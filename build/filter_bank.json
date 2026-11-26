@@ -1,0 +1,4481 @@
+{
+ "note": "sim/filters_bank.py: four paths per channel between two ADRF5040 SP4Ts; every figure through SW1, the row (jogs, fill, ladder), SW2 and the four shared stubs, the switches at the zone's 65 C",
+ "ladder_kinds": {
+  "S": "X in series",
+  "P": "X from the line to ground",
+  "PS": "L then C in series, line to ground",
+  "T": "L and C in parallel, in series with the line",
+  "PP": "L and C in parallel, line to ground",
+  "PCT": "Cc from the line to a parallel L-C tank (L || C) whose parts share one ground pad and via"
+ },
+ "switch": {
+  "part": "ADI ADRF5040BCPZ",
+  "model": "data sheet Rev. B curves (figures 9-18); S-parameters not obtainable",
+  "temp_c": 65.0,
+  "on_path": {
+   "r0": 5.342428748678039,
+   "r1": 1.0722417663896657,
+   "ls": 4.272334081620188e-10,
+   "cp1": 1.2723274083713153e-13,
+   "cp2": 8.292032065712274e-14,
+   "d0": 1.204699085923974,
+   "d1": 0.4089131283071822
+  },
+  "truth_table": {
+   "RF1": "V1 low, V2 low",
+   "RF2": "V1 high, V2 low",
+   "RF3": "V1 low, V2 high",
+   "RF4": "V1 high, V2 high (power-up, pulled high)"
+  }
+ },
+ "line": {
+  "w_mm": 0.29,
+  "gap_mm": 0.25,
+  "z0_ohm": 49.75148339801779,
+  "eeff": 3.1322378793450114,
+  "tan_d": 0.02,
+  "rough_rms_um": 1.0,
+  "loss_db_per_mm": {
+   "0.1 GHz": 0.0011762490776487642,
+   "0.5 GHz": 0.0035726340266421614,
+   "1 GHz": 0.006150153369487777,
+   "1.5 GHz": 0.008611194282366771,
+   "2 GHz": 0.011007416253073507,
+   "3 GHz": 0.015640781711851827
+  }
+ },
+ "geometry": {
+  "d_mm": 21.5,
+  "d_needed_mm": 21.299999999999997,
+  "bend_mm": 0.6,
+  "rows": {
+   "hband": {
+    "x_mm": -9.75,
+    "sw1_port": "RF4",
+    "sw2_port": "RF1",
+    "jog_mm": 7.75,
+    "vertical_mm": 23.0,
+    "ladder_mm": 12.6,
+    "line_before_after_mm": [
+     12.95,
+     12.95
+    ]
+   },
+   "lowband": {
+    "x_mm": -3.25,
+    "sw1_port": "RF3",
+    "sw2_port": "RF2",
+    "jog_mm": 1.25,
+    "vertical_mm": 20.0,
+    "ladder_mm": 18.599999999999998,
+    "line_before_after_mm": [
+     1.950000000000001,
+     1.950000000000001
+    ]
+   },
+   "lband": {
+    "x_mm": 3.25,
+    "sw1_port": "RF2",
+    "sw2_port": "RF3",
+    "jog_mm": 1.25,
+    "vertical_mm": 20.0,
+    "ladder_mm": 15.999999999999998,
+    "line_before_after_mm": [
+     3.250000000000001,
+     3.250000000000001
+    ]
+   },
+   "broad": {
+    "x_mm": 9.75,
+    "sw1_port": "RF1",
+    "sw2_port": "RF4",
+    "jog_mm": 7.75,
+    "vertical_mm": 23.0,
+    "ladder_mm": 16.599999999999998,
+    "line_before_after_mm": [
+     10.950000000000001,
+     10.950000000000001
+    ]
+   }
+  }
+ },
+ "tight_tolerances": true,
+ "tight_bands": [
+  "hband",
+  "lowband"
+ ],
+ "board": {
+  "er": {
+   "nom": 4.4,
+   "lo": 4.2,
+   "hi": 4.7,
+   "src": "JLC04161H-7628 prepreg: JLCPCB quotes 4.4 at high frequency (4.6 in its impedance calculator, at 1 MHz); the project's range (CLAUDE_PCB.md section 14)"
+  },
+  "h_scale": {
+   "nom": 1.0,
+   "lo": 0.9,
+   "hi": 1.1,
+   "src": "7628 prepreg pressed thickness 0.2104 mm +-10 %: IPC-4101/4104-typical (JLCPCB publishes no dielectric tolerance; its +-10 % impedance control is consistent)"
+  },
+  "tan_d": {
+   "nom": 0.02,
+   "lo": 0.015,
+   "hi": 0.025,
+   "src": "7628 loss tangent: not published by JLCPCB; FR-4-typical range"
+  },
+  "etch_mm": {
+   "nom": 0.0,
+   "lo": -0.025,
+   "hi": 0.025,
+   "src": "copper edge position, per edge, panel-wide: +-0.025 mm (IPC-typical for 1 oz outer layers; JLCPCB publishes +-20 % width only for flex). Correlated: a trace widens by 2 x etch as each of its gaps narrows by 2 x etch; a stub's open end moves by the etch"
+  },
+  "t_cu_mm": {
+   "nom": 0.035,
+   "lo": 0.03,
+   "hi": 0.045,
+   "src": "outer copper, 1 oz finished: 30-45 um (IPC-6012-typical with plating)"
+  },
+  "rough_um": {
+   "nom": 1.0,
+   "lo": 0.5,
+   "hi": 2.5,
+   "src": "RMS roughness of standard ED copper: 0.5-2.5 um (IPC-typical; not published by JLCPCB)"
+  },
+  "mask_t_gap_mm": {
+   "nom": 0.025,
+   "lo": 0.02,
+   "hi": 0.03,
+   "src": "solder mask in the gaps between traces: JLCPCB's stack-up page and impedance calculator, 0.8-1.2 mil (20-30 um)"
+  },
+  "mask_er": {
+   "nom": 3.8,
+   "lo": 3.5,
+   "hi": 4.2,
+   "src": "solder mask er: JLCPCB 3.8; LPI-typical 3.5-4.2"
+  },
+  "pad_board": {
+   "nom": 1.0,
+   "lo": 0.85,
+   "hi": 1.15,
+   "src": "0402 pads' capacitance over L2, board-wide (pad etch, mask opening, fillet height): +-15 % (estimate), times 1/h_scale"
+  },
+  "pad_node": {
+   "nom": 1.0,
+   "lo": 0.85,
+   "hi": 1.15,
+   "src": "the same, per node, independent (placement offset, fillet): +-15 % (estimate)"
+  },
+  "via": {
+   "nom": 1.0,
+   "lo": 0.7,
+   "hi": 1.5,
+   "src": "ground-via inductance under a shunt part (drill, plating, registration): x0.7-1.5 of 0.15 nH (filters.py's range)"
+  }
+ },
+ "board_note": "drawn once a board (pad_node once a node); the stubs and lines follow the CPWG's Z0 and eeff on the board; the solder mask's effect on eeff is an estimate (MASK_EEFF_NOM, 4 % at JLCPCB's typical mask)",
+ "bands": {
+  "hband": {
+   "title": "high band, 300-1500 MHz",
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 2.4e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H240FB01D",
+     "lcsc": "C415394",
+     "stock": 24099,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 1.3e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN13NG00D",
+     "lcsc": "C341684",
+     "stock": 46099,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.21
+    },
+    {
+     "name": "C3",
+     "value": 8.6e-12,
+     "tol": "W",
+     "tol_rel": 0.005813953488372094,
+     "mpn": "GJM1555C1H8R6WB01D",
+     "lcsc": "C2220884",
+     "stock": 1216,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 1.2000000000000002e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN12NG00D",
+     "lcsc": "C86128",
+     "stock": 36683,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.14
+    },
+    {
+     "name": "C5",
+     "value": 1.8e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H180FA01D",
+     "lcsc": "C161534",
+     "stock": 74641,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C6",
+     "value": 3.1e-12,
+     "tol": "W",
+     "tol_rel": 0.016129032258064516,
+     "mpn": "GJM1555C1H3R1WB01D",
+     "lcsc": "C2220915",
+     "stock": 28147,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L7",
+     "value": 4.2e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N2G80D",
+     "lcsc": "C412282",
+     "stock": 5233,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.044
+    },
+    {
+     "name": "C7",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C8",
+     "value": 2.4e-12,
+     "tol": "W",
+     "tol_rel": 0.020833333333333336,
+     "mpn": "GJM1555C1H2R4WB01D",
+     "lcsc": "C88889",
+     "stock": 6860,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L9",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C9",
+     "value": 3.9e-12,
+     "tol": "W",
+     "tol_rel": 0.012820512820512822,
+     "mpn": "GJM1555C1H3R9WB01D",
+     "lcsc": "C88893",
+     "stock": 8615,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C10",
+     "value": 1.3999999999999999e-12,
+     "tol": "W",
+     "tol_rel": 0.03571428571428572,
+     "mpn": "GJM1555C1H1R4WB01D",
+     "lcsc": "C2181496",
+     "stock": 10310,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 4.6e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N6G80D",
+     "lcsc": "C412336",
+     "stock": 9361,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.06
+    },
+    {
+     "name": "C11",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C12",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    }
+   ],
+   "ladder": [
+    [
+     "S",
+     "C1"
+    ],
+    [
+     "P",
+     "L2"
+    ],
+    [
+     "S",
+     "C3"
+    ],
+    [
+     "P",
+     "L4"
+    ],
+    [
+     "S",
+     "C5"
+    ],
+    [
+     "P",
+     "C6"
+    ],
+    [
+     "T",
+     "L7",
+     "C7"
+    ],
+    [
+     "P",
+     "C8"
+    ],
+    [
+     "T",
+     "L9",
+     "C9"
+    ],
+    [
+     "P",
+     "C10"
+    ],
+    [
+     "T",
+     "L11",
+     "C11"
+    ],
+    [
+     "P",
+     "C12"
+    ]
+   ],
+   "masks": {
+    "pass 320-1450 MHz": -3.390365944232091,
+    "pass 1450-1500 MHz": -4.70603838086171,
+    "pass 300-1500 MHz": -4.70603838086171,
+    "stop 1563.42-1587.42 MHz": -17.9687161824137,
+    "stop 1559-1610 MHz": -15.997456506485525,
+    "stop 2500-3700 MHz": -49.918756329654215,
+    "stop 4300-5700 MHz": -79.86270116852901,
+    "stop 6500-8000 MHz": -59.84293429605416,
+    "stop 50-200 MHz": -19.998641825281886,
+    "return loss 320-1480 MHz": 11.428116650581055,
+    "output return loss 320-1480 MHz": 8.430972211591362,
+    "at 300 MHz": -2.8365405556842873,
+    "at 320 MHz": -2.2106145492551272,
+    "at 1000 MHz": -2.3178893022457587,
+    "at 1450 MHz": -3.390365944232091,
+    "at 1500 MHz": -4.70603838086171,
+    "at 1575.42 MHz": -23.06938262926277
+   },
+   "monte_carlo": {
+    "pass 320-1450 MHz": -4.287573795376516,
+    "pass 1450-1500 MHz": -7.268147700427415,
+    "pass 300-1500 MHz": -7.268147700427415,
+    "stop 1563.42-1587.42 MHz": -11.286121960166732,
+    "stop 1559-1610 MHz": -10.033462456374487,
+    "stop 2500-3700 MHz": -47.49772279964287,
+    "stop 4300-5700 MHz": -61.09097000778135,
+    "stop 6500-8000 MHz": -52.124117641208976,
+    "stop 50-200 MHz": -19.043238738667625,
+    "return loss 320-1480 MHz": 8.22274347012675,
+    "output return loss 320-1480 MHz": 5.846288212245429
+   },
+   "monte_carlo_points": {
+    "at 300 MHz": [
+     -3.438539626517447,
+     -2.883289457470299,
+     -2.5237929823749643
+    ],
+    "at 320 MHz": [
+     -2.6010230713302516,
+     -2.280586071439277,
+     -2.085278916478546
+    ],
+    "at 1000 MHz": [
+     -3.292916512623502,
+     -2.490985196704019,
+     -1.9503807129910697
+    ],
+    "at 1450 MHz": [
+     -4.172031264081049,
+     -3.5614572749442686,
+     -3.0763229293120298
+    ],
+    "at 1500 MHz": [
+     -7.268147700427415,
+     -4.954876242999763,
+     -3.9777265197944356
+    ],
+    "at 1575.42 MHz": [
+     -29.422576610706233,
+     -23.17643870584685,
+     -14.777771237560552
+    ]
+   },
+   "asked": {
+    "pass 320-1450 MHz": -1.0,
+    "pass 1450-1500 MHz": -3.0,
+    "stop 1563.42-1587.42 MHz": -15.0,
+    "stop 2500-3700 MHz": -50.0,
+    "stop 4300-5700 MHz": -50.0,
+    "stop 6500-8000 MHz": -30.0,
+    "stop 50-200 MHz": -20.0
+   },
+   "fit_masks": [
+    [
+     320000000.0,
+     1450000000.0,
+     "pass",
+     -1.6,
+     3.0
+    ],
+    [
+     1450000000.0,
+     1500000000.0,
+     "pass",
+     -3.0,
+     3.0
+    ],
+    [
+     1563420000.0,
+     1587420000.0,
+     "stop",
+     -18.0,
+     1.0
+    ],
+    [
+     2500000000.0,
+     3700000000.0,
+     "stop",
+     -50.0,
+     1.0
+    ],
+    [
+     4300000000.0,
+     5700000000.0,
+     "stop",
+     -50.0,
+     1.0
+    ],
+    [
+     6500000000.0,
+     8000000000.0,
+     "stop",
+     -30.0,
+     1.0
+    ],
+    [
+     50000000.0,
+     200000000.0,
+     "stop",
+     -20.0,
+     1.0
+    ],
+    [
+     320000000.0,
+     1450000000.0,
+     "rl",
+     10.0,
+     0.5
+    ],
+    [
+     1450000000.0,
+     1500000000.0,
+     "rl",
+     10.0,
+     0.5
+    ],
+    [
+     320000000.0,
+     1500000000.0,
+     "rlo",
+     8.0,
+     0.3
+    ]
+   ],
+   "mean_in_band_loss_db": 2.6185461122500064,
+   "pattern_weighted_loss_db": 2.458597788793559,
+   "per_degree": {
+    "parts_dphi_deg": 0.08265633720532613,
+    "parts_damp_db": 0.0023698528383819806,
+    "switches_damp_db": 0.006044904765919679,
+    "switches_dphi_deg": 0.008496176001480905
+   },
+   "levels": {
+    "band_mhz": [
+     300.0,
+     1500.0
+    ],
+    "frac_in_band": 0.6601364978493127,
+    "bank_loss_db": 2.458597788793559,
+    "feed_dev_db": -0.13024706060969488,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -19.87016535828834,
+     "jack_dbm_per_mhz_dsa0": -50.66197781876458,
+     "jack_dbm_dsamax": -51.62016535828834
+    },
+    "typ": {
+     "jack_dbm_dsa0": -17.37139062612234,
+     "jack_dbm_per_mhz_dsa0": -48.163203086598585,
+     "jack_dbm_dsamax": -49.12139062612234
+    }
+   },
+   "fit_info": {
+    "cost_continuous": 0.1451214957211217,
+    "cost_snapped": 0.3064706098098537,
+    "continuous": {
+     "C1": 3.137972585944436e-11,
+     "L2": 1.0468593700059043e-08,
+     "C3": 9.129866313030115e-12,
+     "L4": 1.0581011743667496e-08,
+     "C5": 2.3034255461623435e-11,
+     "C6": 3.191198845361581e-12,
+     "L7": 4.256257148052681e-09,
+     "C7": 1.0002965103998035e-12,
+     "C8": 2.2903070443911642e-12,
+     "L9": 2.200007171183014e-09,
+     "C9": 3.900728965495186e-12,
+     "C10": 1.4958409036747514e-12,
+     "L11": 4.528831558266541e-09,
+     "C11": 1.005783532602859e-12,
+     "C12": 1.0004369454840929e-12
+    }
+   }
+  },
+  "lowband": {
+   "title": "low band, 10-250 MHz",
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 2.7e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H271FA01D",
+     "lcsc": "C161545",
+     "stock": 5355,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C3",
+     "value": 1.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H181FA01D",
+     "lcsc": "C161535",
+     "stock": 9709,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C5",
+     "value": 3.3e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H331FA01D",
+     "lcsc": "C710844",
+     "stock": 47368,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 2.2000000000000002e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN22NG00D",
+     "lcsc": "C84341",
+     "stock": 15651,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.17
+    },
+    {
+     "name": "L7",
+     "value": 5.8e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN58NG80D",
+     "lcsc": "C2050377",
+     "stock": 2784,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.3
+    },
+    {
+     "name": "C7",
+     "value": 5.1e-12,
+     "tol": "W",
+     "tol_rel": 0.009803921568627453,
+     "mpn": "GJM1555C1H5R1WB01D",
+     "lcsc": "C437506",
+     "stock": 17010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 4.7000000000000004e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN47NG00D",
+     "lcsc": "C98076",
+     "stock": 32047,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.29
+    },
+    {
+     "name": "L9",
+     "value": 2.3e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN23NG8ZD",
+     "lcsc": "C2042891",
+     "stock": 3860,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.08600000000000001
+    },
+    {
+     "name": "C9",
+     "value": 1e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H100FA01D",
+     "lcsc": "C161520",
+     "stock": 37183,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L10",
+     "value": 6.2e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN62NG00D",
+     "lcsc": "C162649",
+     "stock": 7608,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.51
+    },
+    {
+     "name": "L11",
+     "value": 9.1e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN9N1G80D",
+     "lcsc": "C2049208",
+     "stock": 1685,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.052000000000000005
+    },
+    {
+     "name": "C11",
+     "value": 1.2e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H120FB01D",
+     "lcsc": "C161304",
+     "stock": 36524,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L12",
+     "value": 4.7000000000000004e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN47NG00D",
+     "lcsc": "C98076",
+     "stock": 32047,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.29
+    }
+   ],
+   "ladder": [
+    [
+     "S",
+     "C1"
+    ],
+    [
+     "P",
+     "L2"
+    ],
+    [
+     "S",
+     "C3"
+    ],
+    [
+     "P",
+     "L4"
+    ],
+    [
+     "S",
+     "C5"
+    ],
+    [
+     "S",
+     "L6"
+    ],
+    [
+     "PS",
+     "L7",
+     "C7"
+    ],
+    [
+     "S",
+     "L8"
+    ],
+    [
+     "PS",
+     "L9",
+     "C9"
+    ],
+    [
+     "S",
+     "L10"
+    ],
+    [
+     "PS",
+     "L11",
+     "C11"
+    ],
+    [
+     "S",
+     "L12"
+    ]
+   ],
+   "masks": {
+    "pass 10-250 MHz": -3.9145599902724646,
+    "pass 10-11 MHz": -1.7931798556315148,
+    "pass 240-250 MHz": -3.9145599902724646,
+    "stop 0.5-1.7 MHz": -81.21391650436435,
+    "stop 1.7-3 MHz": -57.85391636321158,
+    "stop 3-5 MHz": -33.157172355711026,
+    "stop 290-300 MHz": -47.428105990277714,
+    "stop 290-3000 MHz": -47.428105990277714,
+    "stop 300-1500 MHz": -47.428105990277714,
+    "stop 3000-8000 MHz": -44.550485918783,
+    "return loss 10-250 MHz": 10.781016460971477,
+    "output return loss 10-250 MHz": 10.364269629649305,
+    "at 1.7 MHz": -80.11928341488257,
+    "at 10 MHz": -1.7931798556315148,
+    "at 250 MHz": -3.9145599902724646,
+    "at 290 MHz": -50.84409522441846
+   },
+   "monte_carlo": {
+    "pass 10-250 MHz": -4.610630967726681,
+    "pass 10-11 MHz": -2.1465535455594043,
+    "pass 240-250 MHz": -4.610630967726681,
+    "stop 0.5-1.7 MHz": -80.21206113886115,
+    "stop 1.7-3 MHz": -56.71725796056894,
+    "stop 3-5 MHz": -31.772985747879957,
+    "stop 290-300 MHz": -43.87597225417264,
+    "stop 290-3000 MHz": -42.0281247112969,
+    "stop 300-1500 MHz": -44.06753800398275,
+    "stop 3000-8000 MHz": -38.497121221808044,
+    "return loss 10-250 MHz": 9.466214171375055,
+    "output return loss 10-250 MHz": 8.943125169639856
+   },
+   "monte_carlo_points": {
+    "at 1.7 MHz": [
+     -81.22956064341717,
+     -80.24877251520329,
+     -79.11254534812043
+    ],
+    "at 10 MHz": [
+     -2.1465535455594043,
+     -1.8628842551817077,
+     -1.6269413742810468
+    ],
+    "at 250 MHz": [
+     -4.610630967726681,
+     -4.012885786504092,
+     -3.6545620592906762
+    ],
+    "at 290 MHz": [
+     -53.12119665830259,
+     -50.2899913318457,
+     -45.81827625801432
+    ]
+   },
+   "asked": {
+    "stop 0.5-1.7 MHz": -30.0,
+    "stop 290-300 MHz": -40.0,
+    "stop 290-3000 MHz": -40.0,
+    "stop 300-1500 MHz": -40.0
+   },
+   "fit_masks": [
+    [
+     10000000.0,
+     240000000.0,
+     "pass",
+     -0.75,
+     3.0
+    ],
+    [
+     240000000.0,
+     250000000.0,
+     "pass",
+     -1.9,
+     3.0
+    ],
+    [
+     10000000.0,
+     250000000.0,
+     "rl",
+     12.0,
+     0.5
+    ],
+    [
+     10000000.0,
+     250000000.0,
+     "rlo",
+     10.0,
+     0.3
+    ],
+    [
+     500000.0,
+     1700000.0,
+     "stop",
+     -45.0,
+     1.0
+    ],
+    [
+     1700000.0,
+     3000000.0,
+     "stop",
+     -35.0,
+     1.0
+    ],
+    [
+     290000000.0,
+     3000000000.0,
+     "stopc",
+     -48.0,
+     2.0
+    ],
+    [
+     3000000000.0,
+     8000000000.0,
+     "stop",
+     -30.0,
+     0.3
+    ]
+   ],
+   "mean_in_band_loss_db": 1.7644800727871488,
+   "pattern_weighted_loss_db": 1.7609900769486457,
+   "per_degree": {
+    "parts_dphi_deg": 0.0915901824152247,
+    "parts_damp_db": 0.0028427051136432624,
+    "switches_damp_db": 0.004036579493496895,
+    "switches_dphi_deg": 0.004500132243859464
+   },
+   "levels": {
+    "band_mhz": [
+     10.0,
+     250.0
+    ],
+    "frac_in_band": 0.8287002595342854,
+    "bank_loss_db": 1.7609900769486457,
+    "feed_dev_db": -0.19533511159992303,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -18.25000839721442,
+     "jack_dbm_per_mhz_dsa0": -42.05212081433048,
+     "jack_dbm_dsamax": -50.000008397214415
+    },
+    "typ": {
+     "jack_dbm_dsa0": -15.751233665048417,
+     "jack_dbm_per_mhz_dsa0": -39.55334608216448,
+     "jack_dbm_dsamax": -47.50123366504842
+    }
+   },
+   "fit_info": {
+    "cost_continuous": 47.58748148255753,
+    "cost_snapped": 66.15760175381213,
+    "continuous": {
+     "C1": 2.2456722051224483e-10,
+     "L2": 6.493780396178086e-07,
+     "C3": 1.6547011400992749e-10,
+     "L4": 6.471466210832908e-07,
+     "C5": 2.978868404240493e-10,
+     "L6": 2.1475845628665197e-08,
+     "L7": 5.460266276113743e-08,
+     "C7": 5.412215534890855e-12,
+     "L8": 4.451089645073038e-08,
+     "L9": 2.3058978706145174e-08,
+     "C9": 1.0226158294110663e-11,
+     "L10": 5.870101355708788e-08,
+     "L11": 8.373554370946965e-09,
+     "C11": 1.2241366484284657e-11,
+     "L12": 4.519739565872076e-08
+    }
+   }
+  },
+  "lband": {
+   "title": "L band, 650-1950 MHz",
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 4.7e-11,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "GJM1555C1H470GB01D",
+     "lcsc": "C3843411",
+     "stock": 5742,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 2.6e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN26NG8ZD",
+     "lcsc": "C7295846",
+     "stock": 1051,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.28200000000000003
+    },
+    {
+     "name": "C2",
+     "value": 3.8e-12,
+     "tol": "W",
+     "tol_rel": 0.013157894736842106,
+     "mpn": "GJM1555C1H3R8WB01D",
+     "lcsc": "C2220864",
+     "stock": 1764,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C3",
+     "value": 4.9000000000000005e-12,
+     "tol": "B",
+     "tol_rel": 0.02040816326530612,
+     "mpn": "GJM1555C1H4R9BB01D",
+     "lcsc": "C2203129",
+     "stock": 7888,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN8N0G8ZD",
+     "lcsc": "C1330566",
+     "stock": 7499,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.05
+    },
+    {
+     "name": "C4",
+     "value": 3.3e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H330FA01D",
+     "lcsc": "C162096",
+     "stock": 10103,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C5",
+     "value": 3.9e-12,
+     "tol": "W",
+     "tol_rel": 0.012820512820512822,
+     "mpn": "GJM1555C1H3R9WB01D",
+     "lcsc": "C88893",
+     "stock": 8615,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 1.9e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN19NG00D",
+     "lcsc": "C115489",
+     "stock": 8251,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.27
+    },
+    {
+     "name": "C6",
+     "value": 7e-12,
+     "tol": "W",
+     "tol_rel": 0.007142857142857143,
+     "mpn": "GJM1555C1H7R0WB01D",
+     "lcsc": "C5646000",
+     "stock": 11309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C7",
+     "value": 1.6e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H160FB01J",
+     "lcsc": "C3853959",
+     "stock": 49221,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 3.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN3N8G80D",
+     "lcsc": "C412278",
+     "stock": 14900,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "L9",
+     "value": 1.5000000000000002e-09,
+     "tol": "B",
+     "tol_rel": 0.06666666666666667,
+     "mpn": "LQW15AN1N5B00D",
+     "lcsc": "C18221",
+     "stock": 6077,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C9",
+     "value": 1.1000000000000002e-12,
+     "tol": "W",
+     "tol_rel": 0.04545454545454545,
+     "mpn": "GJM1555C1H1R1WB01D",
+     "lcsc": "C88879",
+     "stock": 1257,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C10a",
+     "value": 1.1000000000000002e-12,
+     "tol": "W",
+     "tol_rel": 0.04545454545454545,
+     "mpn": "GJM1555C1H1R1WB01D",
+     "lcsc": "C88879",
+     "stock": 1257,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L10",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C10b",
+     "value": 2.7999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01785714285714286,
+     "mpn": "GJM1555C1H2R8WB01D",
+     "lcsc": "C527604",
+     "stock": 5741,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 7.1e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN7N1G80D",
+     "lcsc": "C2043904",
+     "stock": 5397,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.069
+    },
+    {
+     "name": "L12",
+     "value": 1.5000000000000002e-09,
+     "tol": "B",
+     "tol_rel": 0.06666666666666667,
+     "mpn": "LQW15AN1N5B00D",
+     "lcsc": "C18221",
+     "stock": 6077,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C12",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C13a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L13",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C13b",
+     "value": 3.1e-12,
+     "tol": "W",
+     "tol_rel": 0.016129032258064516,
+     "mpn": "GJM1555C1H3R1WB01D",
+     "lcsc": "C2220915",
+     "stock": 28147,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L14",
+     "value": 6.5e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN6N5G80D",
+     "lcsc": "C6217566",
+     "stock": 8734,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.065
+    },
+    {
+     "name": "L15",
+     "value": 4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N0G80D",
+     "lcsc": "C412280",
+     "stock": 1367,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C15",
+     "value": 8e-13,
+     "tol": "W",
+     "tol_rel": 0.0625,
+     "mpn": "GJM1555C1HR80WB01D",
+     "lcsc": "C88902",
+     "stock": 211010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C16a",
+     "value": 1.3000000000000001e-12,
+     "tol": "W",
+     "tol_rel": 0.03846153846153846,
+     "mpn": "GJM1555C1H1R3WB01D",
+     "lcsc": "C88880",
+     "stock": 18495,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L16",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C16b",
+     "value": 2.7999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01785714285714286,
+     "mpn": "GJM1555C1H2R8WB01D",
+     "lcsc": "C527604",
+     "stock": 5741,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L17",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    }
+   ],
+   "ladder": [
+    [
+     "S",
+     "C1"
+    ],
+    [
+     "PS",
+     "L2",
+     "C2"
+    ],
+    [
+     "S",
+     "C3"
+    ],
+    [
+     "PS",
+     "L4",
+     "C4"
+    ],
+    [
+     "S",
+     "C5"
+    ],
+    [
+     "PS",
+     "L6",
+     "C6"
+    ],
+    [
+     "S",
+     "C7"
+    ],
+    [
+     "S",
+     "L8"
+    ],
+    [
+     "PS",
+     "L9",
+     "C9"
+    ],
+    [
+     "PCT",
+     "C10a",
+     "L10",
+     "C10b"
+    ],
+    [
+     "S",
+     "L11"
+    ],
+    [
+     "PS",
+     "L12",
+     "C12"
+    ],
+    [
+     "PCT",
+     "C13a",
+     "L13",
+     "C13b"
+    ],
+    [
+     "S",
+     "L14"
+    ],
+    [
+     "PS",
+     "L15",
+     "C15"
+    ],
+    [
+     "PCT",
+     "C16a",
+     "L16",
+     "C16b"
+    ],
+    [
+     "S",
+     "L17"
+    ]
+   ],
+   "masks": {
+    "pass 650-1450 MHz": -5.162562708250695,
+    "pass 1750-1950 MHz": -4.478497595187766,
+    "pass 650-700 MHz": -2.6739430055217364,
+    "stop 1559-1610 MHz": -43.50045408948567,
+    "stop 2500-3700 MHz": -49.607435187163105,
+    "stop 400-500 MHz": -35.03461515280041,
+    "stop 0.5-500 MHz": -35.03461515280041,
+    "stop 3700-4300 MHz": -71.06572576128845,
+    "stop 4300-8000 MHz": -76.95461130894085,
+    "return loss 650-1450 MHz": 11.229264303980795,
+    "output return loss 650-1450 MHz": 9.790926726081214,
+    "return loss 1750-1950 MHz": 17.67676587687491,
+    "output return loss 1750-1950 MHz": 12.394123491757663,
+    "at 1000 MHz": -2.413468832015074,
+    "at 1400 MHz": -3.7202883984615442,
+    "at 1450 MHz": -5.162562708250695,
+    "at 1500 MHz": -17.07229245664142,
+    "at 1530 MHz": -32.11442704847651,
+    "at 1550 MHz": -42.28677368875693,
+    "at 1559 MHz": -43.50045408948567,
+    "at 1585 MHz": -47.64510768001341,
+    "at 1610 MHz": -43.78494871484331,
+    "at 1620 MHz": -42.11217014591468,
+    "at 1650 MHz": -26.492233886325735,
+    "at 1700 MHz": -8.91585709342432,
+    "at 1750 MHz": -4.478497595187766,
+    "at 1875 MHz": -3.6173105113695643
+   },
+   "monte_carlo": {
+    "pass 650-1450 MHz": -7.860582507942614,
+    "pass 1750-1950 MHz": -5.7454560565411406,
+    "pass 650-700 MHz": -3.2068690900834635,
+    "stop 1559-1610 MHz": -32.43039147863427,
+    "stop 2500-3700 MHz": -44.341057831705314,
+    "stop 400-500 MHz": -29.260768201419594,
+    "stop 0.5-500 MHz": -29.260768201419594,
+    "stop 3700-4300 MHz": -51.347087243216976,
+    "stop 4300-8000 MHz": -63.35974813824962,
+    "return loss 650-1450 MHz": 7.11840059569978,
+    "output return loss 650-1450 MHz": 6.98768836377167,
+    "return loss 1750-1950 MHz": 10.31904387075201,
+    "output return loss 1750-1950 MHz": 8.152203380512853
+   },
+   "monte_carlo_points": {
+    "at 1000 MHz": [
+     -3.0542575854896885,
+     -2.502524519210905,
+     -2.0378108908376413
+    ],
+    "at 1400 MHz": [
+     -4.733388102534441,
+     -3.8703231007206282,
+     -3.244266976588539
+    ],
+    "at 1450 MHz": [
+     -7.860582507942614,
+     -5.37078130508082,
+     -4.3548866789927665
+    ],
+    "at 1500 MHz": [
+     -26.281591828027246,
+     -17.471085235991403,
+     -10.82051226259306
+    ],
+    "at 1530 MHz": [
+     -43.1813271470434,
+     -32.41027114496944,
+     -22.3483235789659
+    ],
+    "at 1550 MHz": [
+     -51.5138463144351,
+     -41.3181379487456,
+     -32.25036032742794
+    ],
+    "at 1559 MHz": [
+     -55.79062299626919,
+     -43.622858352030526,
+     -32.469686410455424
+    ],
+    "at 1585 MHz": [
+     -57.21644952098971,
+     -46.96446826602083,
+     -37.08999584018063
+    ],
+    "at 1610 MHz": [
+     -54.24367027170605,
+     -43.85804724348806,
+     -32.43039147863427
+    ],
+    "at 1620 MHz": [
+     -49.88787355003212,
+     -40.64306349328615,
+     -28.708487864480396
+    ],
+    "at 1650 MHz": [
+     -36.84528098593981,
+     -26.42315537961082,
+     -16.14561633442615
+    ],
+    "at 1700 MHz": [
+     -14.08129376906458,
+     -9.196223481686655,
+     -5.840142491254142
+    ],
+    "at 1750 MHz": [
+     -5.7454560565411406,
+     -4.6706829356242405,
+     -3.9647236376990724
+    ],
+    "at 1875 MHz": [
+     -4.596260478988579,
+     -3.7531088689964287,
+     -3.269902236556683
+    ]
+   },
+   "asked": {
+    "stop 1559-1610 MHz": -25.0,
+    "stop 2500-3700 MHz": -40.0,
+    "stop 400-500 MHz": -30.0,
+    "stop 0.5-500 MHz": -30.0
+   },
+   "fit_masks": [
+    [
+     650000000.0,
+     700000000.0,
+     "pass",
+     -1.5,
+     3.0
+    ],
+    [
+     700000000.0,
+     1400000000.0,
+     "pass",
+     -1.0,
+     3.0
+    ],
+    [
+     1750000000.0,
+     1950000000.0,
+     "pass",
+     -1.5,
+     3.0
+    ],
+    [
+     650000000.0,
+     1450000000.0,
+     "rl",
+     12.0,
+     0.5
+    ],
+    [
+     1750000000.0,
+     1950000000.0,
+     "rl",
+     11.0,
+     0.5
+    ],
+    [
+     650000000.0,
+     1450000000.0,
+     "rlo",
+     9.0,
+     0.3
+    ],
+    [
+     1750000000.0,
+     1950000000.0,
+     "rlo",
+     9.0,
+     0.3
+    ],
+    [
+     1400000000.0,
+     1480000000.0,
+     "pass",
+     -3.0,
+     0.7
+    ],
+    [
+     1700000000.0,
+     1750000000.0,
+     "pass",
+     -3.0,
+     0.7
+    ],
+    [
+     1559000000.0,
+     1610000000.0,
+     "stopc",
+     -35.0,
+     2.5
+    ],
+    [
+     2500000000.0,
+     3700000000.0,
+     "stopc",
+     -48.0,
+     2.0
+    ],
+    [
+     3700000000.0,
+     4400000000.0,
+     "stop",
+     -30.0,
+     0.3
+    ],
+    [
+     300000000.0,
+     500000000.0,
+     "stopc",
+     -38.0,
+     3.0
+    ],
+    [
+     10000000.0,
+     300000000.0,
+     "stop",
+     -36.0,
+     1.0
+    ]
+   ],
+   "mean_in_band_loss_db": 3.139171230717044,
+   "pattern_weighted_loss_db": 3.3670019562878277,
+   "per_degree": {
+    "parts_dphi_deg": 0.14940313132558622,
+    "parts_damp_db": 0.01036805884193992,
+    "switches_damp_db": 0.00615378772969466,
+    "switches_dphi_deg": 0.0052741828598728965
+   },
+   "levels": {
+    "band_mhz": [
+     650.0,
+     1950.0
+    ],
+    "frac_in_band": 0.5479931352396358,
+    "bank_loss_db": 3.3670019562878277,
+    "feed_dev_db": -0.07775793977757837,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -21.534666672586482,
+     "jack_dbm_per_mhz_dsa0": -52.67410019565485,
+     "jack_dbm_dsamax": -53.28466667258648
+    },
+    "typ": {
+     "jack_dbm_dsa0": -19.035891940420484,
+     "jack_dbm_per_mhz_dsa0": -50.17532546348885,
+     "jack_dbm_dsamax": -50.785891940420484
+    }
+   },
+   "fit_info": {
+    "cost_continuous": 354.4399145630609,
+    "cost_snapped": 498.54916681258476,
+    "continuous": {
+     "C1": 4.183131204747023e-11,
+     "L2": 2.6167827019619868e-08,
+     "C2": 3.782538146568868e-12,
+     "C3": 4.811130275408565e-12,
+     "L4": 8.439899453475426e-09,
+     "C4": 3.591942655557336e-11,
+     "C5": 4.345169130362212e-12,
+     "L6": 1.8188231407321294e-08,
+     "C6": 6.973363657031498e-12,
+     "C7": 3.161670868803442e-11,
+     "L8": 3.5605521176672506e-09,
+     "L9": 1.871781788592822e-09,
+     "C9": 9.818909541215687e-13,
+     "C10a": 9.464979349217954e-13,
+     "L10": 2.2652882472344374e-09,
+     "C10b": 2.7735265263261145e-12,
+     "L11": 6.5181055953667635e-09,
+     "L12": 2.0634176028288915e-09,
+     "C12": 8.915606164860873e-13,
+     "C13a": 1.1852790809500895e-12,
+     "L13": 2.2097180721235103e-09,
+     "C13b": 3.1893950330899214e-12,
+     "L14": 6.021368862491375e-09,
+     "L15": 4.164035944651821e-09,
+     "C15": 7.758794345159181e-13,
+     "C16a": 1.2698514280351265e-12,
+     "L16": 2.20000039468446e-09,
+     "C16b": 2.847376142044635e-12,
+     "L17": 2.60748512461288e-09
+    }
+   }
+  },
+  "broad": {
+   "title": "broadband, 10-1875 MHz",
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 4.7e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H471FA01D",
+     "lcsc": "C117605",
+     "stock": 2764,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C3",
+     "value": 1.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H181FA01D",
+     "lcsc": "C161535",
+     "stock": 9709,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C5",
+     "value": 6.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H681FA01D",
+     "lcsc": "C782153",
+     "stock": 1689,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 4.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N8G80D",
+     "lcsc": "C412338",
+     "stock": 3529,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.07100000000000001
+    },
+    {
+     "name": "L7",
+     "value": 2.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N8G80D",
+     "lcsc": "C412270",
+     "stock": 7731,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.047
+    },
+    {
+     "name": "C7",
+     "value": 6e-13,
+     "tol": "W",
+     "tol_rel": 0.08333333333333334,
+     "mpn": "GJM1555C1HR60WB01D",
+     "lcsc": "C88901",
+     "stock": 19422,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C8a",
+     "value": 6e-13,
+     "tol": "W",
+     "tol_rel": 0.08333333333333334,
+     "mpn": "GJM1555C1HR60WB01D",
+     "lcsc": "C88901",
+     "stock": 19422,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C8b",
+     "value": 8e-13,
+     "tol": "W",
+     "tol_rel": 0.0625,
+     "mpn": "GJM1555C1HR80WB01D",
+     "lcsc": "C88902",
+     "stock": 211010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L9",
+     "value": 3.7000000000000005e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN3N7G80D",
+     "lcsc": "C412277",
+     "stock": 21215,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "L10",
+     "value": 3.3e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN3N3G8ZD",
+     "lcsc": "C1330610",
+     "stock": 9774,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C10",
+     "value": 9e-13,
+     "tol": "W",
+     "tol_rel": 0.05555555555555556,
+     "mpn": "GJM1555C1HR90WB01D",
+     "lcsc": "C161350",
+     "stock": 15380,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C11a",
+     "value": 1.1000000000000002e-12,
+     "tol": "W",
+     "tol_rel": 0.04545454545454545,
+     "mpn": "GJM1555C1H1R1WB01D",
+     "lcsc": "C88879",
+     "stock": 1257,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C11b",
+     "value": 2.4e-12,
+     "tol": "W",
+     "tol_rel": 0.020833333333333336,
+     "mpn": "GJM1555C1H2R4WB01D",
+     "lcsc": "C88889",
+     "stock": 6860,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L12",
+     "value": 5.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN5N8G80D",
+     "lcsc": "C5143747",
+     "stock": 3404,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.04
+    },
+    {
+     "name": "L13",
+     "value": 1.8000000000000002e-09,
+     "tol": "C",
+     "tol_rel": 0.1111111111111111,
+     "mpn": "LQW15AN1N8C00D",
+     "lcsc": "C703123",
+     "stock": 10343,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.16
+    },
+    {
+     "name": "C13",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C14a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L14",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C14b",
+     "value": 2.8999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01724137931034483,
+     "mpn": "GJM1555C1H2R9WB01D",
+     "lcsc": "C2220838",
+     "stock": 3309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L15",
+     "value": 6.000000000000001e-09,
+     "tol": "C",
+     "tol_rel": 0.03333333333333333,
+     "mpn": "LQW15AN6N0C10D",
+     "lcsc": "C412354",
+     "stock": 2286,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.056
+    },
+    {
+     "name": "L16",
+     "value": 1.8000000000000002e-09,
+     "tol": "C",
+     "tol_rel": 0.1111111111111111,
+     "mpn": "LQW15AN1N8C00D",
+     "lcsc": "C703123",
+     "stock": 10343,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.16
+    },
+    {
+     "name": "C16",
+     "value": 8e-13,
+     "tol": "W",
+     "tol_rel": 0.0625,
+     "mpn": "GJM1555C1HR80WB01D",
+     "lcsc": "C88902",
+     "stock": 211010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C17a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L17",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C17b",
+     "value": 2.8999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01724137931034483,
+     "mpn": "GJM1555C1H2R9WB01D",
+     "lcsc": "C2220838",
+     "stock": 3309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L18",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    }
+   ],
+   "ladder": [
+    [
+     "S",
+     "C1"
+    ],
+    [
+     "P",
+     "L2"
+    ],
+    [
+     "S",
+     "C3"
+    ],
+    [
+     "P",
+     "L4"
+    ],
+    [
+     "S",
+     "C5"
+    ],
+    [
+     "S",
+     "L6"
+    ],
+    [
+     "PS",
+     "L7",
+     "C7"
+    ],
+    [
+     "PCT",
+     "C8a",
+     "L8",
+     "C8b"
+    ],
+    [
+     "S",
+     "L9"
+    ],
+    [
+     "PS",
+     "L10",
+     "C10"
+    ],
+    [
+     "PCT",
+     "C11a",
+     "L11",
+     "C11b"
+    ],
+    [
+     "S",
+     "L12"
+    ],
+    [
+     "PS",
+     "L13",
+     "C13"
+    ],
+    [
+     "PCT",
+     "C14a",
+     "L14",
+     "C14b"
+    ],
+    [
+     "S",
+     "L15"
+    ],
+    [
+     "PS",
+     "L16",
+     "C16"
+    ],
+    [
+     "PCT",
+     "C17a",
+     "L17",
+     "C17b"
+    ],
+    [
+     "S",
+     "L18"
+    ]
+   ],
+   "masks": {
+    "pass 10-1450 MHz": -5.287857653145455,
+    "pass 1750-1875 MHz": -4.643027199623933,
+    "pass 10-11 MHz": -2.070189788056266,
+    "pass 200-1100 MHz": -2.19786909507719,
+    "stop 1559-1610 MHz": -33.96261056622999,
+    "stop 2500-3700 MHz": -54.00881290625075,
+    "stop 0.5-1.7 MHz": -70.57197216611587,
+    "stop 3700-4300 MHz": -68.49265659917128,
+    "stop 4300-8000 MHz": -98.96282744878924,
+    "return loss 10-1450 MHz": 9.826272249826227,
+    "output return loss 10-1450 MHz": 10.363866255470604,
+    "return loss 1750-1875 MHz": 11.367238296267265,
+    "output return loss 1750-1875 MHz": 11.940539552460177,
+    "at 1.7 MHz": -69.50137236211872,
+    "at 5 MHz": -23.362114342523462,
+    "at 7 MHz": -9.743848622530264,
+    "at 10 MHz": -2.070189788056266,
+    "at 1000 MHz": -2.0311445828546186,
+    "at 1400 MHz": -3.5952263676695,
+    "at 1450 MHz": -5.287857653145455,
+    "at 1500 MHz": -20.171173394141093,
+    "at 1530 MHz": -31.877262075366332,
+    "at 1550 MHz": -32.52233446295432,
+    "at 1559 MHz": -33.96261056622999,
+    "at 1585 MHz": -39.49245016616797,
+    "at 1610 MHz": -34.690701815290424,
+    "at 1620 MHz": -33.78127651546408,
+    "at 1650 MHz": -29.969744071684303,
+    "at 1700 MHz": -9.669208239105854,
+    "at 1750 MHz": -4.643027199623933,
+    "at 1875 MHz": -3.8288789502062865
+   },
+   "monte_carlo": {
+    "pass 10-1450 MHz": -9.586011046732944,
+    "pass 1750-1875 MHz": -6.4764658988834425,
+    "pass 10-11 MHz": -2.5807688712681935,
+    "pass 200-1100 MHz": -2.764516279108645,
+    "stop 1559-1610 MHz": -25.53722108140457,
+    "stop 2500-3700 MHz": -44.0206179856126,
+    "stop 0.5-1.7 MHz": -69.5051694775161,
+    "stop 3700-4300 MHz": -48.643988263057395,
+    "stop 4300-8000 MHz": -73.74235660554066,
+    "return loss 10-1450 MHz": 6.430109406392107,
+    "output return loss 10-1450 MHz": 8.20089921246142,
+    "return loss 1750-1875 MHz": 8.080182318215105,
+    "output return loss 1750-1875 MHz": 7.280966466091056
+   },
+   "monte_carlo_points": {
+    "at 1.7 MHz": [
+     -71.1503950268295,
+     -69.6289516349217,
+     -68.42995485743465
+    ],
+    "at 5 MHz": [
+     -25.254452008389855,
+     -23.420445048005398,
+     -21.95908282718249
+    ],
+    "at 7 MHz": [
+     -11.162829589776392,
+     -9.790180120201772,
+     -8.559659048566472
+    ],
+    "at 10 MHz": [
+     -2.5807688712681935,
+     -2.1374225021659305,
+     -1.804076892496291
+    ],
+    "at 1000 MHz": [
+     -2.6224415579089984,
+     -2.142987047947492,
+     -1.8405094529834405
+    ],
+    "at 1400 MHz": [
+     -4.603419223330242,
+     -3.7770910233237807,
+     -3.2350893758607584
+    ],
+    "at 1450 MHz": [
+     -9.586011046732944,
+     -5.547446995045569,
+     -4.39887690809653
+    ],
+    "at 1500 MHz": [
+     -31.146014755254804,
+     -20.90329974857389,
+     -10.379970621627443
+    ],
+    "at 1530 MHz": [
+     -40.43009806453961,
+     -31.21625282971443,
+     -23.50288823733814
+    ],
+    "at 1550 MHz": [
+     -44.428284496801815,
+     -32.949715360057134,
+     -24.44855593618261
+    ],
+    "at 1559 MHz": [
+     -45.03449682280995,
+     -34.41353681635904,
+     -25.53722108140457
+    ],
+    "at 1585 MHz": [
+     -45.32030100104305,
+     -38.30642012527356,
+     -30.28124194266658
+    ],
+    "at 1610 MHz": [
+     -48.595479374241236,
+     -35.067703355703095,
+     -25.7382534512025
+    ],
+    "at 1620 MHz": [
+     -45.93752387631868,
+     -34.24541287917093,
+     -24.89785494360738
+    ],
+    "at 1650 MHz": [
+     -36.057251740108356,
+     -29.13569457520981,
+     -18.573203498762222
+    ],
+    "at 1700 MHz": [
+     -17.378599743895297,
+     -9.888182961392111,
+     -6.024117882159791
+    ],
+    "at 1750 MHz": [
+     -6.4764658988834425,
+     -4.8699220653242925,
+     -4.037955200086137
+    ],
+    "at 1875 MHz": [
+     -4.952614092658087,
+     -4.041709062588114,
+     -3.4806472362368215
+    ]
+   },
+   "asked": {
+    "stop 1559-1610 MHz": -25.0,
+    "stop 2500-3700 MHz": -30.0,
+    "stop 0.5-1.7 MHz": -40.0
+   },
+   "fit_masks": [
+    [
+     10000000.0,
+     12000000.0,
+     "pass",
+     -0.8,
+     3.0
+    ],
+    [
+     12000000.0,
+     1400000000.0,
+     "pass",
+     -0.8,
+     3.0
+    ],
+    [
+     1750000000.0,
+     1875000000.0,
+     "pass",
+     -1.5,
+     3.0
+    ],
+    [
+     10000000.0,
+     1450000000.0,
+     "rl",
+     12.0,
+     0.5
+    ],
+    [
+     1750000000.0,
+     1875000000.0,
+     "rl",
+     11.0,
+     0.5
+    ],
+    [
+     10000000.0,
+     1450000000.0,
+     "rlo",
+     9.0,
+     0.3
+    ],
+    [
+     1750000000.0,
+     1875000000.0,
+     "rlo",
+     9.0,
+     0.3
+    ],
+    [
+     1400000000.0,
+     1480000000.0,
+     "pass",
+     -3.0,
+     0.7
+    ],
+    [
+     1700000000.0,
+     1750000000.0,
+     "pass",
+     -3.0,
+     0.7
+    ],
+    [
+     1559000000.0,
+     1610000000.0,
+     "stopc",
+     -35.0,
+     2.5
+    ],
+    [
+     2500000000.0,
+     3700000000.0,
+     "stopc",
+     -38.0,
+     2.0
+    ],
+    [
+     3700000000.0,
+     4400000000.0,
+     "stop",
+     -25.0,
+     0.3
+    ],
+    [
+     500000.0,
+     1700000.0,
+     "stop",
+     -46.0,
+     1.0
+    ]
+   ],
+   "mean_in_band_loss_db": 1.9037964225900526,
+   "pattern_weighted_loss_db": 2.2994373077640655,
+   "per_degree": {
+    "parts_dphi_deg": 0.1447329045082251,
+    "parts_damp_db": 0.010535774305249213,
+    "switches_damp_db": 0.005754550737334441,
+    "switches_dphi_deg": 0.006125646902223907
+   },
+   "levels": {
+    "band_mhz": [
+     10.0,
+     1875.0
+    ],
+    "frac_in_band": 0.7137982798192966,
+    "bank_loss_db": 2.2994373077640655,
+    "feed_dev_db": -0.12712593217053517,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -19.368466227014196,
+     "jack_dbm_per_mhz_dsa0": -52.07525458846126,
+     "jack_dbm_dsamax": -51.118466227014196
+    },
+    "typ": {
+     "jack_dbm_dsa0": -16.869691494848198,
+     "jack_dbm_per_mhz_dsa0": -49.576479856295265,
+     "jack_dbm_dsamax": -48.6196914948482
+    }
+   },
+   "fit_info": {
+    "cost_continuous": 316.0484574584695,
+    "cost_snapped": 493.539128236425,
+    "continuous": {
+     "C1": 6.462876275697064e-10,
+     "L2": 5.889803524077822e-07,
+     "C3": 2.9499991044109254e-10,
+     "L4": 5.493666673937093e-07,
+     "C5": 1.2616636566662902e-09,
+     "L6": 5.124186840562418e-09,
+     "L7": 2.5024150014426334e-09,
+     "C7": 6.307073420650703e-13,
+     "C8a": 5.570391480788145e-13,
+     "L8": 1.7978451867797203e-09,
+     "C8b": 1.533899779507478e-12,
+     "L9": 3.5872316736916004e-09,
+     "L10": 3.0468022588264218e-09,
+     "C10": 7.292975438848754e-13,
+     "C11a": 1.0007007298931057e-12,
+     "L11": 2.3925488192138294e-09,
+     "C11b": 2.532697414777295e-12,
+     "L12": 5.653363302148519e-09,
+     "L13": 2.1550172572049224e-09,
+     "C13": 9.443873850666456e-13,
+     "C14a": 1.2659437899627977e-12,
+     "L14": 2.328264145920877e-09,
+     "C14b": 2.91181645550543e-12,
+     "L15": 5.490355508970536e-09,
+     "L16": 2.517579131209489e-09,
+     "C16": 7.968863918310749e-13,
+     "C17a": 1.227489808110145e-12,
+     "L17": 2.2000002321258275e-09,
+     "C17b": 2.900435971227015e-12,
+     "L18": 2.8961456475950133e-09
+    }
+   }
+  }
+ },
+ "interaction": {
+  "hband": {
+   "ripple_db": 0.00016596315791517213,
+   "ripple_deg": 0.0002163413270808451,
+   "other_paths_max_db": -96.695572160571,
+   "other_paths_max_at_mhz": 1522.0,
+   "isolation_10db_worse": {
+    "ripple_db": 0.001665590031797226,
+    "ripple_deg": 0.0021359685580332136,
+    "other_paths_max_db": -76.6556460677084,
+    "other_paths_max_at_mhz": 1522.0
+   }
+  },
+  "lowband": {
+   "ripple_db": 7.683015800008519e-06,
+   "ripple_deg": 1.9963838238156185e-05,
+   "other_paths_max_db": -96.14041008786388,
+   "other_paths_max_at_mhz": 1413.0,
+   "isolation_10db_worse": {
+    "ripple_db": 7.684527987716905e-05,
+    "ripple_deg": 0.00020034401066587016,
+    "other_paths_max_db": -76.15547379767405,
+    "other_paths_max_at_mhz": 1413.0
+   }
+  },
+  "lband": {
+   "ripple_db": 0.00047980103340261593,
+   "ripple_deg": 0.0008242450278968697,
+   "other_paths_max_db": -88.47049054319365,
+   "other_paths_max_at_mhz": 2000.0,
+   "isolation_10db_worse": {
+    "ripple_db": 0.004829394373625728,
+    "ripple_deg": 0.008571465858317938,
+    "other_paths_max_db": -68.40923041458535,
+    "other_paths_max_at_mhz": 2000.0
+   }
+  },
+  "broad": {
+   "ripple_db": 0.0004956779957936419,
+   "ripple_deg": 0.0008997114917239424,
+   "other_paths_max_db": -86.02529087055419,
+   "other_paths_max_at_mhz": 2020.0,
+   "isolation_10db_worse": {
+    "ripple_db": 0.004989138322945674,
+    "ripple_deg": 0.008792052952374323,
+    "other_paths_max_db": -65.99301260551974,
+    "other_paths_max_at_mhz": 2020.0
+   }
+  }
+ },
+ "swapped_rows": {
+  "hband": {
+   "mean_loss_db": 2.609427786387959,
+   "masks": {
+    "pass 320-1450 MHz": -3.3734733443335134,
+    "pass 1450-1500 MHz": -4.668764291870851,
+    "pass 300-1500 MHz": -4.668764291870851,
+    "stop 1563.42-1587.42 MHz": -17.90451814231624,
+    "stop 1559-1610 MHz": -15.925736003815757,
+    "stop 2500-3700 MHz": -49.81821853953183,
+    "stop 4300-5700 MHz": -79.96403071446015,
+    "stop 6500-8000 MHz": -56.05904072741339,
+    "stop 50-200 MHz": -19.995143785768146,
+    "return loss 320-1480 MHz": 11.435055966758716,
+    "output return loss 320-1480 MHz": 8.289407838119086,
+    "at 300 MHz": -2.8382794571344254,
+    "at 320 MHz": -2.2064687014330677,
+    "at 1000 MHz": -2.2911833403683075,
+    "at 1450 MHz": -3.3734733443335134,
+    "at 1500 MHz": -4.668764291870851,
+    "at 1575.42 MHz": -23.02437853970373
+   }
+  },
+  "lowband": {
+   "mean_loss_db": 1.7781390233047967,
+   "masks": {
+    "pass 10-250 MHz": -3.9347986870621945,
+    "pass 10-11 MHz": -1.7978495744743666,
+    "pass 240-250 MHz": -3.9347986870621945,
+    "stop 0.5-1.7 MHz": -81.21609036304115,
+    "stop 1.7-3 MHz": -57.857225994867335,
+    "stop 3-5 MHz": -33.162511643949195,
+    "stop 290-300 MHz": -47.308710008059684,
+    "stop 290-3000 MHz": -47.308710008059684,
+    "stop 300-1500 MHz": -47.308710008059684,
+    "stop 3000-8000 MHz": -43.49287201937172,
+    "return loss 10-250 MHz": 10.79355417901872,
+    "output return loss 10-250 MHz": 10.398181174628235,
+    "at 1.7 MHz": -80.12149835301268,
+    "at 10 MHz": -1.7978495744743666,
+    "at 250 MHz": -3.9347986870621945,
+    "at 290 MHz": -50.726119807150745
+   }
+  },
+  "lband": {
+   "mean_loss_db": 3.1229557630337768,
+   "masks": {
+    "pass 650-1450 MHz": -5.13659331855326,
+    "pass 1750-1950 MHz": -4.466982952873964,
+    "pass 650-700 MHz": -2.670963481499003,
+    "stop 1559-1610 MHz": -43.37392031348336,
+    "stop 2500-3700 MHz": -49.694928360954805,
+    "stop 400-500 MHz": -35.01642993269234,
+    "stop 0.5-500 MHz": -35.01642993269234,
+    "stop 3700-4300 MHz": -73.36294945228265,
+    "stop 4300-8000 MHz": -79.59407646200884,
+    "return loss 650-1450 MHz": 10.997082592787253,
+    "output return loss 650-1450 MHz": 9.705545703902573,
+    "return loss 1750-1950 MHz": 18.40918577199104,
+    "output return loss 1750-1950 MHz": 12.299315510135841,
+    "at 1000 MHz": -2.415558421373496,
+    "at 1400 MHz": -3.681851010104826,
+    "at 1450 MHz": -5.13659331855326,
+    "at 1500 MHz": -16.969445270138383,
+    "at 1530 MHz": -31.983184257543034,
+    "at 1550 MHz": -42.15653274152039,
+    "at 1559 MHz": -43.37392031348336,
+    "at 1585 MHz": -47.53942929905983,
+    "at 1610 MHz": -43.71171350008873,
+    "at 1620 MHz": -42.055145465397025,
+    "at 1650 MHz": -26.492994855381433,
+    "at 1700 MHz": -8.965947557491518,
+    "at 1750 MHz": -4.466982952873964,
+    "at 1875 MHz": -3.567951546415664
+   }
+  },
+  "broad": {
+   "mean_loss_db": 1.8450610052473893,
+   "masks": {
+    "pass 10-1450 MHz": -5.205372009342249,
+    "pass 1750-1875 MHz": -4.463465856131706,
+    "pass 10-11 MHz": -2.066718294567193,
+    "pass 200-1100 MHz": -2.113418007278324,
+    "stop 1559-1610 MHz": -33.080500396589215,
+    "stop 2500-3700 MHz": -53.774935729178466,
+    "stop 0.5-1.7 MHz": -70.56891528667444,
+    "stop 3700-4300 MHz": -59.713502896005075,
+    "stop 4300-8000 MHz": -97.52397956211497,
+    "return loss 10-1450 MHz": 9.928023121939964,
+    "output return loss 10-1450 MHz": 10.361202082963128,
+    "return loss 1750-1875 MHz": 12.771835309823738,
+    "output return loss 1750-1875 MHz": 10.787894230071714,
+    "at 1.7 MHz": -69.49825266547897,
+    "at 5 MHz": -23.355692804340997,
+    "at 7 MHz": -9.739708886731629,
+    "at 10 MHz": -2.066718294567193,
+    "at 1000 MHz": -1.9271543690881892,
+    "at 1400 MHz": -3.44757734768395,
+    "at 1450 MHz": -5.205372009342249,
+    "at 1500 MHz": -19.866029120756373,
+    "at 1530 MHz": -31.168205802140502,
+    "at 1550 MHz": -31.67452673647357,
+    "at 1559 MHz": -33.080500396589215,
+    "at 1585 MHz": -38.5918661034862,
+    "at 1610 MHz": -33.87074548336572,
+    "at 1620 MHz": -33.018627885416564,
+    "at 1650 MHz": -29.46527721391727,
+    "at 1700 MHz": -9.67042814071664,
+    "at 1750 MHz": -4.463465856131706,
+    "at 1875 MHz": -3.4966940048090978
+   }
+  },
+  "d_mm": 19.5
+ },
+ "at_26mm": {
+  "hband": {
+   "mean_loss_db": 2.6393477598582216,
+   "masks": {
+    "pass 320-1450 MHz": -3.4315535452552726,
+    "pass 1450-1500 MHz": -4.798476063618617,
+    "pass 300-1500 MHz": -4.798476063618617,
+    "stop 1563.42-1587.42 MHz": -18.085765114081102,
+    "stop 1559-1610 MHz": -16.134177894661256,
+    "stop 2500-3700 MHz": -49.99040929769511,
+    "stop 4300-5700 MHz": -78.54560129503635,
+    "stop 6500-8000 MHz": -65.07134169349467,
+    "stop 50-200 MHz": -20.00574521558482,
+    "return loss 320-1480 MHz": 11.407034409857697,
+    "output return loss 320-1480 MHz": 8.762646875900199,
+    "at 300 MHz": -2.8329724502679703,
+    "at 320 MHz": -2.2199350739354515,
+    "at 1000 MHz": -2.3783286672038297,
+    "at 1450 MHz": -3.4315535452552726,
+    "at 1500 MHz": -4.798476063618617,
+    "at 1575.42 MHz": -23.139468391516417
+   }
+  },
+  "lowband": {
+   "mean_loss_db": 1.7687962090105285,
+   "masks": {
+    "pass 10-250 MHz": -3.9210180759320616,
+    "pass 10-11 MHz": -1.7946805233591026,
+    "pass 240-250 MHz": -3.9210180759320616,
+    "stop 0.5-1.7 MHz": -81.21461517431689,
+    "stop 1.7-3 MHz": -57.85498001927111,
+    "stop 3-5 MHz": -33.15888845946665,
+    "stop 290-300 MHz": -47.388814893902406,
+    "stop 290-3000 MHz": -47.388814893902406,
+    "stop 300-1500 MHz": -47.388814893902406,
+    "stop 3000-8000 MHz": -43.580430417892906,
+    "return loss 10-250 MHz": 10.78532110664642,
+    "output return loss 10-250 MHz": 10.375283508410902,
+    "at 1.7 MHz": -80.11999528573872,
+    "at 10 MHz": -1.7946805233591026,
+    "at 250 MHz": -3.9210180759320616,
+    "at 290 MHz": -50.805872132506344
+   }
+  },
+  "lband": {
+   "mean_loss_db": 3.1780963268326454,
+   "masks": {
+    "pass 650-1450 MHz": -5.232815640919614,
+    "pass 1750-1950 MHz": -4.503708077140468,
+    "pass 650-700 MHz": -2.6788876341182437,
+    "stop 1559-1610 MHz": -43.75997237442011,
+    "stop 2500-3700 MHz": -49.32441493908567,
+    "stop 400-500 MHz": -35.07511615164281,
+    "stop 0.5-500 MHz": -35.07511615164281,
+    "stop 3700-4300 MHz": -60.41269434029647,
+    "stop 4300-8000 MHz": -64.99215372072406,
+    "return loss 650-1450 MHz": 11.732889856985274,
+    "output return loss 650-1450 MHz": 9.988428097631544,
+    "return loss 1750-1950 MHz": 16.268104445108428,
+    "output return loss 1750-1950 MHz": 11.470679830777588,
+    "at 1000 MHz": -2.4060636462947254,
+    "at 1400 MHz": -3.816513781918076,
+    "at 1450 MHz": -5.232815640919614,
+    "at 1500 MHz": -17.321405321251426,
+    "at 1530 MHz": -32.40391460919017,
+    "at 1550 MHz": -42.56028079100489,
+    "at 1559 MHz": -43.75997237442011,
+    "at 1585 MHz": -47.84408418297241,
+    "at 1610 MHz": -43.90260257937372,
+    "at 1620 MHz": -42.19165859443714,
+    "at 1650 MHz": -26.443949212862687,
+    "at 1700 MHz": -8.80230445583593,
+    "at 1750 MHz": -4.503708077140468,
+    "at 1875 MHz": -3.731961828823826
+   }
+  },
+  "broad": {
+   "mean_loss_db": 1.9221289354200861,
+   "masks": {
+    "pass 10-1450 MHz": -5.3522115932404235,
+    "pass 1750-1875 MHz": -4.687940744171479,
+    "pass 10-11 MHz": -2.071058992946801,
+    "pass 200-1100 MHz": -2.2234934371185164,
+    "stop 1559-1610 MHz": -34.20262441729058,
+    "stop 2500-3700 MHz": -53.146729060042325,
+    "stop 0.5-1.7 MHz": -70.57273648840267,
+    "stop 3700-4300 MHz": -69.5380621364466,
+    "stop 4300-8000 MHz": -96.7049684119647,
+    "return loss 10-1450 MHz": 9.775276701213036,
+    "output return loss 10-1450 MHz": 10.364537662469006,
+    "return loss 1750-1875 MHz": 11.82369355975127,
+    "output return loss 1750-1875 MHz": 11.029298716466808,
+    "at 1.7 MHz": -69.50215239082969,
+    "at 5 MHz": -23.363718561632258,
+    "at 7 MHz": -9.744880953200585,
+    "at 10 MHz": -2.071058992946801,
+    "at 1000 MHz": -2.0569164649596274,
+    "at 1400 MHz": -3.6735306572820274,
+    "at 1450 MHz": -5.3522115932404235,
+    "at 1500 MHz": -20.357197616412716,
+    "at 1530 MHz": -32.12445129953124,
+    "at 1550 MHz": -32.769158168907175,
+    "at 1559 MHz": -34.20262441729058,
+    "at 1585 MHz": -39.69545120236718,
+    "at 1610 MHz": -34.838662794785435,
+    "at 1620 MHz": -33.9029796368853,
+    "at 1650 MHz": -30.003877613932136,
+    "at 1700 MHz": -9.65166774254808,
+    "at 1750 MHz": -4.687940744171479,
+    "at 1875 MHz": -3.953069719076929
+   }
+  }
+ },
+ "stubs": {
+  "fitted": [
+   {
+    "name": "LS1",
+    "value": 1.3e-09,
+    "tol": "C",
+    "tol_rel": 0.15384615384615385,
+    "mpn": "LQW15AN1N3C80D",
+    "lcsc": "C412260",
+    "stock": 4853,
+    "package": "0402"
+   },
+   {
+    "name": "LS2",
+    "value": 2.2e-09,
+    "tol": "G",
+    "tol_rel": 0.02,
+    "mpn": "LQW15AN2N2G8ZD",
+    "lcsc": "C2041629",
+    "stock": 6923,
+    "package": "0402"
+   },
+   {
+    "name": "LS3",
+    "value": 2.2e-09,
+    "tol": "G",
+    "tol_rel": 0.02,
+    "mpn": "LQW15AN2N2G8ZD",
+    "lcsc": "C2041629",
+    "stock": 6923,
+    "package": "0402"
+   },
+   {
+    "name": "LS4",
+    "value": 2.2e-09,
+    "tol": "G",
+    "tol_rel": 0.02,
+    "mpn": "LQW15AN2N2G8ZD",
+    "lcsc": "C2041629",
+    "stock": 6923,
+    "package": "0402"
+   },
+   {
+    "name": "LS5",
+    "value": 1.3e-09,
+    "tol": "C",
+    "tol_rel": 0.15384615384615385,
+    "mpn": "LQW15AN1N3C80D",
+    "lcsc": "C412260",
+    "stock": 4853,
+    "package": "0402"
+   }
+  ],
+  "order": [
+   "LS1",
+   "TL 4.4 GHz",
+   "LS2",
+   "TL 5.1 GHz",
+   "LS3",
+   "TL 5.9 GHz",
+   "LS4",
+   "TL 7.2 GHz",
+   "LS5"
+  ],
+  "stub_f_hz": [
+   4400000000.0,
+   5100000000.0,
+   5900000000.0,
+   7200000000.0
+  ],
+  "stub_len_mm": [
+   9.38,
+   8.09,
+   6.99,
+   5.73
+  ],
+  "stub_z_ohm": 50.0,
+  "pitch_mm": 2.0,
+  "inductor_pad_pitch_mm": 0.97,
+  "line_sw2_to_ls1_mm": 1.0,
+  "pads_pf": {
+   "stub_node": 0.15,
+   "end": 0.08
+  },
+  "note": "SW2 RFC -> LS1 -> TL 4.4 GHz (TL201, nearest SW2) -> LS2 -> TL 5.1 -> LS3 -> TL 5.9 -> LS4 -> TL 7.2 -> LS5 -> detector tap; stub lengths unchanged (filters.STUB_F); LS1/LS5 stand for the 1.1 nH asked",
+  "check": {
+   "as drawn before": {
+    "s21_db": {
+     "0.5 GHz": -0.343995960401539,
+     "1 GHz": -1.1669506006753472,
+     "1.5 GHz": -2.093850303640463,
+     "1.875 GHz": -2.668445249734066,
+     "2.5 GHz": -3.079178384723341,
+     "3 GHz": -2.5256018441189227,
+     "3.7 GHz": -1.203343044865515
+    },
+    "s11_db": {
+     "0.5 GHz": -11.259353427272279,
+     "1 GHz": -6.3261102282441595,
+     "1.5 GHz": -4.21990505790701,
+     "1.875 GHz": -3.4308756939225686,
+     "2.5 GHz": -3.00175900932383,
+     "3 GHz": -3.632489368024172,
+     "3.7 GHz": -6.3068516523455305
+    },
+    "s22_db": {
+     "0.5 GHz": -11.248717248388044,
+     "1 GHz": -6.3077986418506,
+     "1.5 GHz": -4.194261815870709,
+     "1.875 GHz": -3.3998602149973762,
+     "2.5 GHz": -2.96198915564829,
+     "3 GHz": -3.5858956089525655,
+     "3.7 GHz": -6.251117205861673
+    },
+    "worst_4p3_8_ghz_db": -12.555993998314856,
+    "worst_4p3_5p7_ghz_db": -12.555993998314856,
+    "worst_6p5_8_ghz_db": -19.694084097377974
+   },
+   "stub section": {
+    "s21_db": {
+     "0.5 GHz": -0.1098427754533564,
+     "1 GHz": -0.22309321099917148,
+     "1.5 GHz": -0.37166977085191,
+     "1.875 GHz": -0.4553442932859879,
+     "2.5 GHz": -0.6811712111535073,
+     "3 GHz": -1.6192615392681564,
+     "3.7 GHz": -8.769070698538979
+    },
+    "s11_db": {
+     "0.5 GHz": -23.978941179024382,
+     "1 GHz": -17.59102610298657,
+     "1.5 GHz": -14.655420938505511,
+     "1.875 GHz": -14.319881405386392,
+     "2.5 GHz": -12.585919706123903,
+     "3 GHz": -6.951973220694457,
+     "3.7 GHz": -1.1078869671983453
+    },
+    "s22_db": {
+     "0.5 GHz": -24.72441481023241,
+     "1 GHz": -18.29804099524685,
+     "1.5 GHz": -15.187712409171912,
+     "1.875 GHz": -14.758352811466299,
+     "2.5 GHz": -13.169913753930413,
+     "3 GHz": -7.780897803961583,
+     "3.7 GHz": -2.2661894361005603
+    },
+    "worst_4p3_8_ghz_db": -42.72864573567615,
+    "worst_4p3_5p7_ghz_db": -42.72864573567615,
+    "worst_6p5_8_ghz_db": -42.76059495770184
+   },
+   "stub section, stubs retuned to 4.26/4.68/6.34/8.08 GHz (not adopted)": {
+    "s21_db": {
+     "0.5 GHz": -0.11095828392570299,
+     "1 GHz": -0.243227128836397,
+     "1.5 GHz": -0.4561510938032215,
+     "1.875 GHz": -0.6016066333851958,
+     "2.5 GHz": -0.7017896459063999,
+     "3 GHz": -1.3230105667813001,
+     "3.7 GHz": -14.83027527203716
+    },
+    "s11_db": {
+     "0.5 GHz": -23.61400986981067,
+     "1 GHz": -16.531356701456556,
+     "1.5 GHz": -12.78827589192866,
+     "1.875 GHz": -11.701134901432122,
+     "2.5 GHz": -12.394436906051192,
+     "3 GHz": -8.427765220132349,
+     "3.7 GHz": -0.4869980257103502
+    },
+    "s22_db": {
+     "0.5 GHz": -24.54731121117122,
+     "1 GHz": -17.272333315401188,
+     "1.5 GHz": -13.237350875057816,
+     "1.875 GHz": -11.990521128891906,
+     "2.5 GHz": -12.884252037570807,
+     "3 GHz": -9.745935826467951,
+     "3.7 GHz": -1.3491197248975353
+    },
+    "worst_4p3_8_ghz_db": -50.073885305190984,
+    "worst_4p3_5p7_ghz_db": -50.073885305190984,
+    "worst_6p5_8_ghz_db": -52.82888303486735
+   },
+   "stub section, worst of 400 boards": {
+    "s21_db": {
+     "0.5 GHz": -0.18647761030743867,
+     "1 GHz": -0.4144356514853876,
+     "1.5 GHz": -0.5575387333897163,
+     "1.875 GHz": -0.5545276562631425,
+     "2.5 GHz": -1.1956247648128078,
+     "3 GHz": -1.0027102850305005,
+     "3.7 GHz": -4.443490873504759
+    },
+    "s11_db": {
+     "0.5 GHz": -17.071696738379053,
+     "1 GHz": -12.63995543892281,
+     "1.5 GHz": -11.88726137885206,
+     "1.875 GHz": -12.991335881997998,
+     "2.5 GHz": -8.366612524793002,
+     "3 GHz": -5.370832768067656,
+     "3.7 GHz": -0.48254938349038135
+    },
+    "s22_db": {
+     "0.5 GHz": -17.2948896035126,
+     "1 GHz": -13.028378730891,
+     "1.5 GHz": -12.25602551411062,
+     "1.875 GHz": -13.288067897417202,
+     "2.5 GHz": -8.872326939996453,
+     "3 GHz": -6.343419345989984,
+     "3.7 GHz": -1.6466421764987995
+    },
+    "worst_4p3_8_ghz_db": -28.21321553054179,
+    "worst_4p3_5p7_ghz_db": -28.21321553054179,
+    "worst_6p5_8_ghz_db": -31.632981488565775
+   }
+  }
+ },
+ "before_stub_section": {
+  "hband": {
+   "masks": {
+    "pass 320-1450 MHz": -4.222414167286212,
+    "pass 1450-1500 MHz": -5.465325532046092,
+    "pass 300-1500 MHz": -5.465325532046092,
+    "stop 1563.42-1587.42 MHz": -15.807432573140884,
+    "stop 1559-1610 MHz": -14.389027445637463,
+    "stop 2500-3700 MHz": -49.322064196779685,
+    "stop 4300-5700 MHz": -51.76000254396847,
+    "stop 6500-8000 MHz": -29.59928191682408,
+    "stop 50-200 MHz": -19.898435524988567,
+    "return loss 320-1480 MHz": 9.125264376224665,
+    "output return loss 320-1480 MHz": 6.095480342166615,
+    "at 300 MHz": -3.9956179916586807,
+    "at 320 MHz": -2.9037587011004273,
+    "at 1450 MHz": -4.222414167286212,
+    "at 1500 MHz": -5.465325532046092,
+    "at 1575.42 MHz": -19.473001979504517
+   },
+   "monte_carlo": {
+    "pass 320-1450 MHz": -5.302237529311634,
+    "pass 1450-1500 MHz": -7.715035918564659,
+    "pass 300-1500 MHz": -7.715035918564659,
+    "stop 1563.42-1587.42 MHz": -10.150615738348714,
+    "stop 1559-1610 MHz": -9.212763252212701,
+    "stop 2500-3700 MHz": -44.79720443570518,
+    "stop 4300-5700 MHz": -35.19606221461578,
+    "stop 6500-8000 MHz": -17.933502056517817,
+    "stop 50-200 MHz": -19.103366285730157,
+    "return loss 320-1480 MHz": 7.592133020016641,
+    "output return loss 320-1480 MHz": 5.104327748127767
+   },
+   "mean_in_band_loss_db": 2.9600886875719974,
+   "levels": {
+    "band_mhz": [
+     300.0,
+     1500.0
+    ],
+    "frac_in_band": 0.6601364978493127,
+    "bank_loss_db": 2.8175105509871856,
+    "feed_dev_db": -0.13024706060969488,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -20.229078120481965,
+     "jack_dbm_per_mhz_dsa0": -51.02089058095821,
+     "jack_dbm_dsamax": -51.979078120481965
+    },
+    "typ": {
+     "jack_dbm_dsa0": -17.730303388315967,
+     "jack_dbm_per_mhz_dsa0": -48.52211584879221,
+     "jack_dbm_dsamax": -49.48030338831597
+    }
+   }
+  },
+  "lowband": {
+   "masks": {
+    "pass 10-250 MHz": -3.6171427302444266,
+    "pass 10-11 MHz": -1.7559672302580585,
+    "pass 240-250 MHz": -3.6171427302444266,
+    "stop 0.5-1.7 MHz": -79.7932388682948,
+    "stop 1.7-3 MHz": -56.495551279035126,
+    "stop 3-5 MHz": -32.02296740187549,
+    "stop 290-300 MHz": -46.07275929331303,
+    "stop 290-3000 MHz": -43.016972081831256,
+    "stop 300-1500 MHz": -46.08869150039833,
+    "stop 3000-8000 MHz": -42.09753552341273,
+    "return loss 10-250 MHz": 11.366464480675907,
+    "output return loss 10-250 MHz": 10.721698858534438,
+    "at 1.7 MHz": -78.700310005661,
+    "at 10 MHz": -1.7559672302580585,
+    "at 250 MHz": -3.6171427302444266,
+    "at 290 MHz": -49.200474256905615
+   },
+   "monte_carlo": {
+    "pass 10-250 MHz": -4.348964188857243,
+    "pass 10-11 MHz": -2.0803483531247253,
+    "pass 240-250 MHz": -4.348964188857243,
+    "stop 0.5-1.7 MHz": -78.77465161755688,
+    "stop 1.7-3 MHz": -55.43403102100009,
+    "stop 3-5 MHz": -30.796519031641175,
+    "stop 290-300 MHz": -42.45884798880119,
+    "stop 290-3000 MHz": -41.32843105531287,
+    "stop 300-1500 MHz": -42.79796367271235,
+    "stop 3000-8000 MHz": -34.08411172607426,
+    "return loss 10-250 MHz": 9.988297597698434,
+    "output return loss 10-250 MHz": 9.463421143885247
+   },
+   "mean_in_band_loss_db": 1.6882876027785976,
+   "levels": {
+    "band_mhz": [
+     10.0,
+     250.0
+    ],
+    "frac_in_band": 0.8287002595342854,
+    "bank_loss_db": 1.6851716275889828,
+    "feed_dev_db": -0.19533511159992303,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -18.174189947854757,
+     "jack_dbm_per_mhz_dsa0": -41.97630236497082,
+     "jack_dbm_dsamax": -49.92418994785476
+    },
+    "typ": {
+     "jack_dbm_dsa0": -15.675415215688755,
+     "jack_dbm_per_mhz_dsa0": -39.477527632804815,
+     "jack_dbm_dsamax": -47.42541521568876
+    }
+   }
+  },
+  "lband": {
+   "masks": {
+    "pass 650-1450 MHz": -6.445489742146373,
+    "pass 1750-1950 MHz": -6.044723206739995,
+    "pass 650-700 MHz": -3.9142290898590177,
+    "stop 1559-1610 MHz": -35.77386734949469,
+    "stop 2500-3700 MHz": -52.84917438824291,
+    "stop 400-500 MHz": -35.681700082954315,
+    "stop 0.5-500 MHz": -35.64716429812727,
+    "stop 3700-4300 MHz": -46.291582947305216,
+    "stop 4300-8000 MHz": -79.04759351756462,
+    "return loss 650-1450 MHz": 8.777383446019249,
+    "output return loss 650-1450 MHz": 4.446068925405142,
+    "return loss 1750-1950 MHz": 13.784549853196586,
+    "output return loss 1750-1950 MHz": 5.316548503297146,
+    "at 1400 MHz": -4.411305170410501,
+    "at 1450 MHz": -6.445489742146373,
+    "at 1500 MHz": -17.067745798917628,
+    "at 1530 MHz": -31.564123667846875,
+    "at 1550 MHz": -34.028569801687624,
+    "at 1559 MHz": -35.77386734949469,
+    "at 1585 MHz": -42.88468747308205,
+    "at 1610 MHz": -41.36370898116958,
+    "at 1620 MHz": -39.92318366560071,
+    "at 1650 MHz": -26.32249633357498,
+    "at 1700 MHz": -11.792013440496918,
+    "at 1750 MHz": -6.044723206739995
+   },
+   "monte_carlo": {
+    "pass 650-1450 MHz": -9.714634712368076,
+    "pass 1750-1950 MHz": -8.79097502973216,
+    "pass 650-700 MHz": -4.75471838058669,
+    "stop 1559-1610 MHz": -26.731220504238316,
+    "stop 2500-3700 MHz": -42.30382538963754,
+    "stop 400-500 MHz": -29.85297329376285,
+    "stop 0.5-500 MHz": -29.85297329376285,
+    "stop 3700-4300 MHz": -34.91122551878175,
+    "stop 4300-8000 MHz": -63.53900505941187,
+    "return loss 650-1450 MHz": 5.812695784116953,
+    "output return loss 650-1450 MHz": 2.675910184837946,
+    "return loss 1750-1950 MHz": 6.808481724411855,
+    "output return loss 1750-1950 MHz": 3.4800956727031256
+   },
+   "mean_in_band_loss_db": 4.103511377925871,
+   "levels": {
+    "band_mhz": [
+     650.0,
+     1950.0
+    ],
+    "frac_in_band": 0.5479931352396358,
+    "bank_loss_db": 4.275332618574612,
+    "feed_dev_db": -0.07775793977757837,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -22.44299733487327,
+     "jack_dbm_per_mhz_dsa0": -53.58243085794164,
+     "jack_dbm_dsamax": -54.19299733487327
+    },
+    "typ": {
+     "jack_dbm_dsa0": -19.944222602707267,
+     "jack_dbm_per_mhz_dsa0": -51.08365612577563,
+     "jack_dbm_dsamax": -51.69422260270727
+    }
+   }
+  },
+  "broad": {
+   "masks": {
+    "pass 10-1450 MHz": -5.4369191648047845,
+    "pass 1750-1875 MHz": -5.559697209479559,
+    "pass 10-11 MHz": -1.6291106524129628,
+    "pass 200-1100 MHz": -3.129802156017169,
+    "stop 1559-1610 MHz": -33.24463512205866,
+    "stop 2500-3700 MHz": -34.56852180025181,
+    "stop 0.5-1.7 MHz": -64.39799292714976,
+    "stop 3700-4300 MHz": -44.166399165952285,
+    "stop 4300-8000 MHz": -63.51516625816845,
+    "return loss 10-1450 MHz": 9.551794164002576,
+    "output return loss 10-1450 MHz": 5.885626142744088,
+    "return loss 1750-1875 MHz": 12.201012646426355,
+    "output return loss 1750-1875 MHz": 5.584760265432531,
+    "at 1.7 MHz": -63.34754691643215,
+    "at 5 MHz": -19.269237249672507,
+    "at 7 MHz": -7.125276441381336,
+    "at 10 MHz": -1.6291106524129628,
+    "at 1400 MHz": -4.243087448123289,
+    "at 1450 MHz": -5.4369191648047845,
+    "at 1500 MHz": -15.62819179670317,
+    "at 1530 MHz": -30.39674569481828,
+    "at 1550 MHz": -31.782684349587402,
+    "at 1559 MHz": -33.24463512205866,
+    "at 1585 MHz": -40.33969765091787,
+    "at 1610 MHz": -37.68312341586843,
+    "at 1620 MHz": -34.059729064110286,
+    "at 1650 MHz": -24.634851095196133,
+    "at 1700 MHz": -9.627558597044988,
+    "at 1750 MHz": -5.559697209479559,
+    "at 1875 MHz": -5.007694098850292
+   },
+   "monte_carlo": {
+    "pass 10-1450 MHz": -8.073581224258513,
+    "pass 1750-1875 MHz": -7.2245452317505805,
+    "pass 10-11 MHz": -2.1318412795011152,
+    "pass 200-1100 MHz": -3.839781561976565,
+    "stop 1559-1610 MHz": -25.72913450988328,
+    "stop 2500-3700 MHz": -30.543899107625933,
+    "stop 0.5-1.7 MHz": -63.1622117238262,
+    "stop 3700-4300 MHz": -34.089485182208435,
+    "stop 4300-8000 MHz": -52.60826074861164,
+    "return loss 10-1450 MHz": 7.460468742713528,
+    "output return loss 10-1450 MHz": 4.374615880212826,
+    "return loss 1750-1875 MHz": 7.820506072833725,
+    "output return loss 1750-1875 MHz": 4.2876869976933785
+   },
+   "mean_in_band_loss_db": 2.203720157265729,
+   "levels": {
+    "band_mhz": [
+     10.0,
+     1875.0
+    ],
+    "frac_in_band": 0.7137982798192966,
+    "bank_loss_db": 2.756852596019206,
+    "feed_dev_db": -0.12712593217053517,
+    "other_losses_db": 2.6999999999999997,
+    "pad_db": 10.0,
+    "min": {
+     "jack_dbm_dsa0": -19.825881515269337,
+     "jack_dbm_per_mhz_dsa0": -52.532669876716405,
+     "jack_dbm_dsamax": -51.57588151526934
+    },
+    "typ": {
+     "jack_dbm_dsa0": -17.327106783103336,
+     "jack_dbm_per_mhz_dsa0": -50.0338951445504,
+     "jack_dbm_dsamax": -49.07710678310333
+    }
+   }
+  }
+ },
+ "before_tightening": {
+  "hband": {
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 2.4e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H240FB01D",
+     "lcsc": "C415394",
+     "stock": 24099,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 1.3e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN13NG00D",
+     "lcsc": "C341684",
+     "stock": 46099,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.21
+    },
+    {
+     "name": "C3",
+     "value": 8.6e-12,
+     "tol": "W",
+     "tol_rel": 0.005813953488372094,
+     "mpn": "GJM1555C1H8R6WB01D",
+     "lcsc": "C2220884",
+     "stock": 1216,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 1.2000000000000002e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN12NG00D",
+     "lcsc": "C86128",
+     "stock": 36683,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.14
+    },
+    {
+     "name": "C5",
+     "value": 1.8e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H180FA01D",
+     "lcsc": "C161534",
+     "stock": 74641,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C6",
+     "value": 3.1e-12,
+     "tol": "W",
+     "tol_rel": 0.016129032258064516,
+     "mpn": "GJM1555C1H3R1WB01D",
+     "lcsc": "C2220915",
+     "stock": 28147,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L7",
+     "value": 4.2e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N2G80D",
+     "lcsc": "C412282",
+     "stock": 5233,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.044
+    },
+    {
+     "name": "C7",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C8",
+     "value": 2.4e-12,
+     "tol": "W",
+     "tol_rel": 0.020833333333333336,
+     "mpn": "GJM1555C1H2R4WB01D",
+     "lcsc": "C88889",
+     "stock": 6860,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L9",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C9",
+     "value": 3.9e-12,
+     "tol": "W",
+     "tol_rel": 0.012820512820512822,
+     "mpn": "GJM1555C1H3R9WB01D",
+     "lcsc": "C88893",
+     "stock": 8615,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C10",
+     "value": 1.3999999999999999e-12,
+     "tol": "W",
+     "tol_rel": 0.03571428571428572,
+     "mpn": "GJM1555C1H1R4WB01D",
+     "lcsc": "C2181496",
+     "stock": 10310,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 4.6e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N6G80D",
+     "lcsc": "C412336",
+     "stock": 9361,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.06
+    },
+    {
+     "name": "C11",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C12",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    }
+   ],
+   "masks": {
+    "pass 320-1450 MHz": -3.389834678523001,
+    "pass 1450-1500 MHz": -4.707260874639976,
+    "pass 300-1500 MHz": -4.707260874639976,
+    "stop 1563.42-1587.42 MHz": -17.96746346565152,
+    "stop 1559-1610 MHz": -15.99688089597372,
+    "stop 2500-3700 MHz": -49.91596074689166,
+    "stop 4300-5700 MHz": -79.86430044927397,
+    "stop 6500-8000 MHz": -59.84502343741677,
+    "stop 50-200 MHz": -20.330559661193636,
+    "return loss 320-1480 MHz": 11.853893754096777,
+    "output return loss 320-1480 MHz": 8.427879483275932,
+    "at 300 MHz": -3.295557097082577,
+    "at 320 MHz": -2.3215901893802977,
+    "at 1000 MHz": -2.3227033435948825,
+    "at 1450 MHz": -3.389834678523001,
+    "at 1500 MHz": -4.707260874639976,
+    "at 1575.42 MHz": -23.06663569630614
+   },
+   "monte_carlo": {
+    "pass 320-1450 MHz": -4.285582782776523,
+    "pass 1450-1500 MHz": -7.270431456411171,
+    "pass 300-1500 MHz": -7.270431456411171,
+    "stop 1563.42-1587.42 MHz": -11.285530457574826,
+    "stop 1559-1610 MHz": -10.033596040115407,
+    "stop 2500-3700 MHz": -47.496215262089265,
+    "stop 4300-5700 MHz": -61.09163240661118,
+    "stop 6500-8000 MHz": -52.12500151193108,
+    "stop 50-200 MHz": -19.341924089991505,
+    "return loss 320-1480 MHz": 8.386760255938984,
+    "output return loss 320-1480 MHz": 5.846802055666089
+   },
+   "mean_in_band_loss_db": 2.5744771403679194
+  },
+  "lowband": {
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 2.7e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H271FA01D",
+     "lcsc": "C161545",
+     "stock": 5355,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C3",
+     "value": 1.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H181FA01D",
+     "lcsc": "C161535",
+     "stock": 9709,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C5",
+     "value": 3.3e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H331FA01D",
+     "lcsc": "C710844",
+     "stock": 47368,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 2.2000000000000002e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN22NG00D",
+     "lcsc": "C84341",
+     "stock": 15651,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.17
+    },
+    {
+     "name": "L7",
+     "value": 5.8e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN58NG80D",
+     "lcsc": "C2050377",
+     "stock": 2784,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.3
+    },
+    {
+     "name": "C7",
+     "value": 5.1e-12,
+     "tol": "W",
+     "tol_rel": 0.009803921568627453,
+     "mpn": "GJM1555C1H5R1WB01D",
+     "lcsc": "C437506",
+     "stock": 17010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 4.7000000000000004e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN47NG00D",
+     "lcsc": "C98076",
+     "stock": 32047,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.29
+    },
+    {
+     "name": "L9",
+     "value": 2.3e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN23NG8ZD",
+     "lcsc": "C2042891",
+     "stock": 3860,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.08600000000000001
+    },
+    {
+     "name": "C9",
+     "value": 1e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H100FA01D",
+     "lcsc": "C161520",
+     "stock": 37183,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L10",
+     "value": 6.2e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN62NG00D",
+     "lcsc": "C162649",
+     "stock": 7608,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.51
+    },
+    {
+     "name": "L11",
+     "value": 9.1e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN9N1G80D",
+     "lcsc": "C2049208",
+     "stock": 1685,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.052000000000000005
+    },
+    {
+     "name": "C11",
+     "value": 1.2e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H120FB01D",
+     "lcsc": "C161304",
+     "stock": 36524,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L12",
+     "value": 4.7000000000000004e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW18AN47NG00D",
+     "lcsc": "C98076",
+     "stock": 32047,
+     "package": "0603",
+     "family": "LQW18AN",
+     "dcr": 0.29
+    }
+   ],
+   "masks": {
+    "pass 10-250 MHz": -4.07614533812832,
+    "pass 10-11 MHz": -1.919451403226287,
+    "pass 240-250 MHz": -4.07614533812832,
+    "stop 0.5-1.7 MHz": -83.08024698409115,
+    "stop 1.7-3 MHz": -59.751493859848914,
+    "stop 3-5 MHz": -35.16905869318605,
+    "stop 290-300 MHz": -47.487568933902374,
+    "stop 290-3000 MHz": -47.487568933902374,
+    "stop 300-1500 MHz": -47.487568933902374,
+    "stop 3000-8000 MHz": -43.62958162865391,
+    "return loss 10-250 MHz": 10.532177287998923,
+    "output return loss 10-250 MHz": 10.118569260179218,
+    "at 1.7 MHz": -81.98647124667991,
+    "at 10 MHz": -1.919451403226287,
+    "at 250 MHz": -4.07614533812832,
+    "at 290 MHz": -51.10522115456377
+   },
+   "monte_carlo": {
+    "pass 10-250 MHz": -4.858925976097181,
+    "pass 10-11 MHz": -2.5121250610370987,
+    "pass 240-250 MHz": -4.858925976097181,
+    "stop 0.5-1.7 MHz": -81.75767592125716,
+    "stop 1.7-3 MHz": -58.34620186370504,
+    "stop 3-5 MHz": -33.49512363912498,
+    "stop 290-300 MHz": -44.14912097917431,
+    "stop 290-3000 MHz": -41.431693443026504,
+    "stop 300-1500 MHz": -44.29268023186537,
+    "stop 3000-8000 MHz": -37.82574833586761,
+    "return loss 10-250 MHz": 9.187713501360312,
+    "output return loss 10-250 MHz": 8.793490525872311
+   },
+   "mean_in_band_loss_db": 1.7650467151215907
+  },
+  "lband": {
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 3.3e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H330FA01D",
+     "lcsc": "C162096",
+     "stock": 10103,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 2.6e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN26NG8ZD",
+     "lcsc": "C7295846",
+     "stock": 1051,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.28200000000000003
+    },
+    {
+     "name": "C2",
+     "value": 3.8e-12,
+     "tol": "W",
+     "tol_rel": 0.013157894736842106,
+     "mpn": "GJM1555C1H3R8WB01D",
+     "lcsc": "C2220864",
+     "stock": 1764,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C3",
+     "value": 4.6e-12,
+     "tol": "W",
+     "tol_rel": 0.010869565217391306,
+     "mpn": "GJM1555C1H4R6WB01D",
+     "lcsc": "C2220908",
+     "stock": 1156,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 8.7e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN8N7G00D",
+     "lcsc": "C269828",
+     "stock": 8552,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.14
+    },
+    {
+     "name": "C4",
+     "value": 3e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H300FB01D",
+     "lcsc": "C882565",
+     "stock": 12855,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C5",
+     "value": 4e-12,
+     "tol": "W",
+     "tol_rel": 0.0125,
+     "mpn": "GJM1555C1H4R0WB01D",
+     "lcsc": "C883563",
+     "stock": 7869,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 1.9e-08,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN19NG00D",
+     "lcsc": "C115489",
+     "stock": 8251,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.27
+    },
+    {
+     "name": "C6",
+     "value": 7e-12,
+     "tol": "W",
+     "tol_rel": 0.007142857142857143,
+     "mpn": "GJM1555C1H7R0WB01D",
+     "lcsc": "C5646000",
+     "stock": 11309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C7",
+     "value": 1.6e-11,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GJM1555C1H160FB01J",
+     "lcsc": "C3853959",
+     "stock": 49221,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 3.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN3N8G80D",
+     "lcsc": "C412278",
+     "stock": 14900,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "L9",
+     "value": 1.5000000000000002e-09,
+     "tol": "B",
+     "tol_rel": 0.06666666666666667,
+     "mpn": "LQW15AN1N5B00D",
+     "lcsc": "C18221",
+     "stock": 6077,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C9",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C10a",
+     "value": 1.1000000000000002e-12,
+     "tol": "W",
+     "tol_rel": 0.04545454545454545,
+     "mpn": "GJM1555C1H1R1WB01D",
+     "lcsc": "C88879",
+     "stock": 1257,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L10",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C10b",
+     "value": 2.7999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01785714285714286,
+     "mpn": "GJM1555C1H2R8WB01D",
+     "lcsc": "C527604",
+     "stock": 5741,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 7.1e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN7N1G80D",
+     "lcsc": "C2043904",
+     "stock": 5397,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.069
+    },
+    {
+     "name": "L12",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C12",
+     "value": 9e-13,
+     "tol": "W",
+     "tol_rel": 0.05555555555555556,
+     "mpn": "GJM1555C1HR90WB01D",
+     "lcsc": "C161350",
+     "stock": 15380,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C13a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L13",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C13b",
+     "value": 3.1e-12,
+     "tol": "W",
+     "tol_rel": 0.016129032258064516,
+     "mpn": "GJM1555C1H3R1WB01D",
+     "lcsc": "C2220915",
+     "stock": 28147,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L14",
+     "value": 6.5e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN6N5G80D",
+     "lcsc": "C6217566",
+     "stock": 8734,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.065
+    },
+    {
+     "name": "L15",
+     "value": 4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N0G80D",
+     "lcsc": "C412280",
+     "stock": 1367,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C15",
+     "value": 8e-13,
+     "tol": "W",
+     "tol_rel": 0.0625,
+     "mpn": "GJM1555C1HR80WB01D",
+     "lcsc": "C88902",
+     "stock": 211010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C16a",
+     "value": 1.3000000000000001e-12,
+     "tol": "W",
+     "tol_rel": 0.03846153846153846,
+     "mpn": "GJM1555C1H1R3WB01D",
+     "lcsc": "C88880",
+     "stock": 18495,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L16",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C16b",
+     "value": 2.7999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01785714285714286,
+     "mpn": "GJM1555C1H2R8WB01D",
+     "lcsc": "C527604",
+     "stock": 5741,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L17",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    }
+   ],
+   "masks": {
+    "pass 650-1450 MHz": -5.162562557718349,
+    "pass 1750-1950 MHz": -4.478497140888712,
+    "pass 650-700 MHz": -2.6739430705732943,
+    "stop 1559-1610 MHz": -43.50045434096571,
+    "stop 2500-3700 MHz": -49.60743369053753,
+    "stop 400-500 MHz": -35.03461409621729,
+    "stop 0.5-500 MHz": -35.03461409621729,
+    "stop 3700-4300 MHz": -71.06572568756413,
+    "stop 4300-8000 MHz": -76.95461091870654,
+    "return loss 650-1450 MHz": 11.229263645449823,
+    "output return loss 650-1450 MHz": 9.790926326847881,
+    "return loss 1750-1950 MHz": 17.67676419983921,
+    "output return loss 1750-1950 MHz": 12.394122938840102,
+    "at 1000 MHz": -2.4134688548472907,
+    "at 1400 MHz": -3.720288246094166,
+    "at 1450 MHz": -5.162562557718349,
+    "at 1500 MHz": -17.072292198841204,
+    "at 1530 MHz": -32.114426585372755,
+    "at 1550 MHz": -42.28677352738866,
+    "at 1559 MHz": -43.50045434096571,
+    "at 1585 MHz": -47.64510753425397,
+    "at 1610 MHz": -43.78494901128909,
+    "at 1620 MHz": -42.11217006162962,
+    "at 1650 MHz": -26.49223364232497,
+    "at 1700 MHz": -8.915856545322075,
+    "at 1750 MHz": -4.478497140888712,
+    "at 1875 MHz": -3.617310125952644
+   },
+   "monte_carlo": {
+    "pass 650-1450 MHz": -7.860582396884144,
+    "pass 1750-1950 MHz": -5.745455420607961,
+    "pass 650-700 MHz": -3.2068690765532972,
+    "stop 1559-1610 MHz": -32.430391577971434,
+    "stop 2500-3700 MHz": -44.34105660297224,
+    "stop 400-500 MHz": -29.260767469247092,
+    "stop 0.5-500 MHz": -29.260767469247092,
+    "stop 3700-4300 MHz": -51.34708708581,
+    "stop 4300-8000 MHz": -63.35974710894253,
+    "return loss 650-1450 MHz": 7.118400715653639,
+    "output return loss 650-1450 MHz": 6.987688152483221,
+    "return loss 1750-1950 MHz": 10.319042709951795,
+    "output return loss 1750-1950 MHz": 8.15220310125898
+   },
+   "mean_in_band_loss_db": 3.1391710504467127
+  },
+  "broad": {
+   "fitted": [
+    {
+     "name": "C1",
+     "value": 5.6e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H561FA01D",
+     "lcsc": "C907748",
+     "stock": 2384,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L2",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C3",
+     "value": 1.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H181FA01D",
+     "lcsc": "C161535",
+     "stock": 9709,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L4",
+     "value": 6.5e-07,
+     "tol": "J",
+     "tol_rel": 0.05,
+     "mpn": "LQW18CNR65J0HD",
+     "lcsc": "C6584860",
+     "stock": 5066,
+     "package": "0603",
+     "family": "LQW18CN",
+     "dcr": 0.52
+    },
+    {
+     "name": "C5",
+     "value": 1.8e-10,
+     "tol": "F",
+     "tol_rel": 0.01,
+     "mpn": "GRM1555C1H181FA01D",
+     "lcsc": "C161535",
+     "stock": 9709,
+     "package": "0402",
+     "family": "GRM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L6",
+     "value": 4.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN4N8G80D",
+     "lcsc": "C412338",
+     "stock": 3529,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.07100000000000001
+    },
+    {
+     "name": "L7",
+     "value": 2.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N8G80D",
+     "lcsc": "C412270",
+     "stock": 7731,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.047
+    },
+    {
+     "name": "C7",
+     "value": 6e-13,
+     "tol": "W",
+     "tol_rel": 0.08333333333333334,
+     "mpn": "GJM1555C1HR60WB01D",
+     "lcsc": "C88901",
+     "stock": 19422,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C8a",
+     "value": 6e-13,
+     "tol": "W",
+     "tol_rel": 0.08333333333333334,
+     "mpn": "GJM1555C1HR60WB01D",
+     "lcsc": "C88901",
+     "stock": 19422,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L8",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C8b",
+     "value": 1e-12,
+     "tol": "W",
+     "tol_rel": 0.05,
+     "mpn": "GJM1555C1H1R0WB01D",
+     "lcsc": "C72134",
+     "stock": 23222,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L9",
+     "value": 3.6000000000000004e-09,
+     "tol": "B",
+     "tol_rel": 0.027777777777777776,
+     "mpn": "LQW15AN3N6B80D",
+     "lcsc": "C3222296",
+     "stock": 5856,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "L10",
+     "value": 2.7e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N7G80D",
+     "lcsc": "C412269",
+     "stock": 11061,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.047
+    },
+    {
+     "name": "C10",
+     "value": 9e-13,
+     "tol": "W",
+     "tol_rel": 0.05555555555555556,
+     "mpn": "GJM1555C1HR90WB01D",
+     "lcsc": "C161350",
+     "stock": 15380,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C11a",
+     "value": 1.1000000000000002e-12,
+     "tol": "W",
+     "tol_rel": 0.04545454545454545,
+     "mpn": "GJM1555C1H1R1WB01D",
+     "lcsc": "C88879",
+     "stock": 1257,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L11",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C11b",
+     "value": 2.4e-12,
+     "tol": "W",
+     "tol_rel": 0.020833333333333336,
+     "mpn": "GJM1555C1H2R4WB01D",
+     "lcsc": "C88889",
+     "stock": 6860,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L12",
+     "value": 5.8e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN5N8G80D",
+     "lcsc": "C5143747",
+     "stock": 3404,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.04
+    },
+    {
+     "name": "L13",
+     "value": 2.5e-09,
+     "tol": "B",
+     "tol_rel": 0.04,
+     "mpn": "LQW15AN2N5B00D",
+     "lcsc": "C237342",
+     "stock": 24121,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.05
+    },
+    {
+     "name": "C13",
+     "value": 9e-13,
+     "tol": "W",
+     "tol_rel": 0.05555555555555556,
+     "mpn": "GJM1555C1HR90WB01D",
+     "lcsc": "C161350",
+     "stock": 15380,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C14a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L14",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C14b",
+     "value": 2.8999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01724137931034483,
+     "mpn": "GJM1555C1H2R9WB01D",
+     "lcsc": "C2220838",
+     "stock": 3309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L15",
+     "value": 6.200000000000001e-09,
+     "tol": "B",
+     "tol_rel": 0.016129032258064516,
+     "mpn": "LQW15AN6N2B00D",
+     "lcsc": "C91627",
+     "stock": 21398,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.09
+    },
+    {
+     "name": "L16",
+     "value": 1.5000000000000002e-09,
+     "tol": "B",
+     "tol_rel": 0.06666666666666667,
+     "mpn": "LQW15AN1N5B00D",
+     "lcsc": "C18221",
+     "stock": 6077,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.03
+    },
+    {
+     "name": "C16",
+     "value": 8e-13,
+     "tol": "W",
+     "tol_rel": 0.0625,
+     "mpn": "GJM1555C1HR80WB01D",
+     "lcsc": "C88902",
+     "stock": 211010,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "C17a",
+     "value": 1.2e-12,
+     "tol": "W",
+     "tol_rel": 0.04166666666666667,
+     "mpn": "GJM1555C1H1R2WB01D",
+     "lcsc": "C76899",
+     "stock": 84372,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L17",
+     "value": 2.2000000000000003e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N2G8ZD",
+     "lcsc": "C2041629",
+     "stock": 6923,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    },
+    {
+     "name": "C17b",
+     "value": 2.8999999999999998e-12,
+     "tol": "W",
+     "tol_rel": 0.01724137931034483,
+     "mpn": "GJM1555C1H2R9WB01D",
+     "lcsc": "C2220838",
+     "stock": 3309,
+     "package": "0402",
+     "family": "GJM1555C1H",
+     "dcr": null
+    },
+    {
+     "name": "L18",
+     "value": 2.4e-09,
+     "tol": "G",
+     "tol_rel": 0.02,
+     "mpn": "LQW15AN2N4G80D",
+     "lcsc": "C412266",
+     "stock": 8892,
+     "package": "0402",
+     "family": "LQW15AN",
+     "dcr": 0.022
+    }
+   ],
+   "masks": {
+    "pass 10-1450 MHz": -5.287857443113601,
+    "pass 1750-1875 MHz": -4.643026861087883,
+    "pass 10-11 MHz": -2.070189749109239,
+    "pass 200-1100 MHz": -2.197868941990226,
+    "stop 1559-1610 MHz": -33.9626093432493,
+    "stop 2500-3700 MHz": -54.00881258862511,
+    "stop 0.5-1.7 MHz": -70.57197215392873,
+    "stop 3700-4300 MHz": -68.49265779803669,
+    "stop 4300-8000 MHz": -98.96283086498379,
+    "return loss 10-1450 MHz": 9.826272241856085,
+    "output return loss 10-1450 MHz": 10.363866336525762,
+    "return loss 1750-1875 MHz": 11.367236548100262,
+    "output return loss 1750-1875 MHz": 11.94054080459219,
+    "at 1.7 MHz": -69.50137235020351,
+    "at 5 MHz": -23.36211433866499,
+    "at 7 MHz": -9.743848633030094,
+    "at 10 MHz": -2.070189749109239,
+    "at 1000 MHz": -2.03114455153465,
+    "at 1400 MHz": -3.5952263303422454,
+    "at 1450 MHz": -5.287857443113601,
+    "at 1500 MHz": -20.171172709742553,
+    "at 1530 MHz": -31.877262781645854,
+    "at 1550 MHz": -32.522333383756475,
+    "at 1559 MHz": -33.9626093432493,
+    "at 1585 MHz": -39.49245043214981,
+    "at 1610 MHz": -34.69070163450659,
+    "at 1620 MHz": -33.78127610747487,
+    "at 1650 MHz": -29.969743564516136,
+    "at 1700 MHz": -9.669208092526251,
+    "at 1750 MHz": -4.643026861087883,
+    "at 1875 MHz": -3.8288784734616117
+   },
+   "monte_carlo": {
+    "pass 10-1450 MHz": -9.586010790365547,
+    "pass 1750-1875 MHz": -6.47646561189773,
+    "pass 10-11 MHz": -2.5807688526777084,
+    "pass 200-1100 MHz": -2.7645161919814933,
+    "stop 1559-1610 MHz": -25.537220594635315,
+    "stop 2500-3700 MHz": -44.02061537184225,
+    "stop 0.5-1.7 MHz": -69.50516947128617,
+    "stop 3700-4300 MHz": -48.643987636998986,
+    "stop 4300-8000 MHz": -73.74235820143188,
+    "return loss 10-1450 MHz": 6.430108840225401,
+    "output return loss 10-1450 MHz": 8.200899371170399,
+    "return loss 1750-1875 MHz": 8.080180568893013,
+    "output return loss 1750-1875 MHz": 7.280966617346742
+   },
+   "mean_in_band_loss_db": 1.903796426970784
+  }
+ }
+}

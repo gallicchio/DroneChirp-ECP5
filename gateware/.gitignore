@@ -1,0 +1,7 @@
+# Build products (gateware/build.py, soc.py, the testbenches, the firmware)
+/build/
+/firmware/build/
+/firmware/sim/sim_device
+*.init
+__pycache__/
+*.pyc

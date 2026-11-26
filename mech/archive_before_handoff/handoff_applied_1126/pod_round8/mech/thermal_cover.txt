@@ -1,0 +1,23 @@
+mech/thermal_cover.py: sim/thermal_layout.py's forward solve on build/thermal_layout_revb.json (layout 1), set point 65 C, split current, groups 0.15-1.80 W, 7.2 W in all; acceptance |flight - lab| <= 1.6 C
+
+the model as it is (h 4 on the zone)
+  lab to prop wash: 1.39 C (GNSS SAWs 0 -1.39)   lab to hot day: 1.18 C (row B.A ICs +1.18)   within the acceptance
+  hottest critical part: 80.6 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.52 0.24 1.07 0.82 = 2.66 W of 7.2
+  flight, prop wash, cover   heaters 1.81 1.71 1.81 1.74 = 7.08 W of 7.2
+  flight, hot day, cover     heaters 0.12 0.14 0.56 0.22 = 1.04 W of 7.2
+
+round seven's cover, h by the same estimate (lab 3.87, flight 5.69)
+  lab to prop wash: 11.11 C (row A.A ICs -11.11)   lab to hot day: 0.35 C (GNSS sampler B -0.35)   OVER the acceptance
+  hottest critical part: 79.9 C (LMX2572 PLL, lab, still air, cover)
+  lab, still air, cover      heaters 0.50 0.23 1.04 0.79 = 2.55 W of 7.2
+  flight, prop wash, cover   heaters 2.00 2.00 2.00 2.00 = 8.00 W of 7.2   loops held at a limit: [1, 2, 3, 4]
+  flight, hot day, cover     heaters 0.39 0.05 0.83 0.61 = 1.88 W of 7.2
+
+round eight's cover (lab 3.20, flight 4.35)
+  lab to prop wash: 2.76 C (row A.A ICs -2.76)   lab to hot day: 0.69 C (switch A2 -0.69)   OVER the acceptance
+  hottest critical part: 80.5 C (LMX2572 PLL, lab, still air, cover)
+  lab, still air, cover      heaters 0.34 0.18 0.86 0.62 = 2.01 W of 7.2
+  flight, prop wash, cover   heaters 1.85 1.95 1.90 1.78 = 7.48 W of 7.2
+  flight, hot day, cover     heaters 0.18 0.10 0.61 0.33 = 1.22 W of 7.2
+

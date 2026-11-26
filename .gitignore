@@ -1,0 +1,66 @@
+# ---- Other people's copyrighted material: on this PC, never committed --------------------------
+# Vendor datasheets (PDF) and their text; tools/jlc_datasheet.py and tools/adi_datasheet.py fetch them again.
+/datasheets/
+/docs/datasheets/
+# Papers (docs/papers/README.md lists them, with links to fetch them again)
+/docs/papers/*.pdf
+/docs/papers/*.txt
+# The generator this board's was adapted from (CostasLink-PYNQ-Z2's gen/, tools/, mfg/), kept beside it
+# while the adaptation is under way; the original is in its own repository.
+/reference/
+# JLCPCB's parts data and EasyEDA's land patterns, cached by tools/jlc_api.py and mfg/footprint_check.py
+/tools/jlc_cache.json
+/mfg/jlc_footprint_cache.json
+*_gerbers_Y*.zip
+
+# ---- Working notes exchanged with Claude (the chat log is the record) ---------------------------
+/QUESTIONS.md
+/ANSWERS.md
+
+# ---- Build intermediates ------------------------------------------------------------------------
+/build/*
+!/build/COST_ESTIMATE.md
+!/build/thermal.json
+!/build/filter_design.json
+!/build/filter_hb_switched.json
+!/build/filter_lb_design.json
+!/build/filter_bank.json
+!/build/filter_bank_layout.json
+!/build/filter_rows_revb.json
+!/build/part_tempco.json
+!/build/bias_lb.json
+!/build/fpga_pins.json
+!/build/stubs_5g.json
+
+# ---- Tools' droppings ---------------------------------------------------------------------------
+fp-info-cache
+*-backups
+*.lck
+.history/
+__pycache__/
+*.pyc
+
+# ---- Design reviewers' working copies ----------------------------------------------------------
+/design_reviews/*/project/
+
+# ---- Vendors' S-parameter files (their copyright; sim/integrated_filters/README.md says where each came from) --------
+/sim/integrated_filters/**/*.s2p
+/sim/integrated_filters/**/*.S2P
+/sim/integrated_filters/**/*.s4p
+/archive/*.tar.gz
+
+# ---- Added at the first commit (2026-11-26) ----
+/tools/jlc_cache.json*
+*.pkl
+*.tmp
+*.pid
+
+# ---- Third-party vendor data (Jason, 2026-11-26): not redistributed; docs/VENDOR_DATA.md lists how to fetch it ----
+/sim/integrated_filters/*/
+!/sim/integrated_filters/__pycache__/
+/hardware/lib/DroneChirp.3dshapes/QTH-020-01-F-D-DP-A.stp
+/gen/vendored/QTH-020-01-F-D-DP-A.stp
+/hardware/lib/DroneChirp.3dshapes/*BWSMA*
+/hardware/lib/DroneChirp.3dshapes/*BWMMCX*
+/gen/vendored/*BWSMA*.wrl
+/gen/vendored/*BWMMCX*.wrl

@@ -1,0 +1,104 @@
+L1     f_c=1575.420000 MHz  out  6.2500 MS/s (D=600, K=30=15x2)  pass +-2.60 MHz  CIC N=4 R=15 shift=15  FIR 41 taps  dphi=0x66f9335d
+L2C    f_c=1227.600000 MHz  out  6.2500 MS/s (D=600, K=30=15x2)  pass +-2.60 MHz  CIC N=4 R=15 shift=15  FIR 41 taps  dphi=0x8c154c98
+L5     f_c=1176.450000 MHz  out 12.5000 MS/s (D=300, K=15=5x3)  pass +-5.20 MHz  CIC N=4 R=5 shift=9  FIR 57 taps  dphi=0x463f1412
+{"frontend": "L1", "floor_db": -80, "ch": "L1", "loss_1bit": 0.618, "pnoise": 0.028} 
+{"frontend": "L1", "floor_db": -30, "ch": "L1", "loss_1bit": 0.568, "pnoise": 0.029} 
+{"frontend": "tri", "floor_db": -80, "ch": "L1", "loss_1bit": 0.373, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -80, "ch": "L2C", "loss_1bit": 0.335, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -80, "ch": "L5", "loss_1bit": 0.324, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -40, "ch": "L1", "loss_1bit": 0.37, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -40, "ch": "L2C", "loss_1bit": 0.34, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -40, "ch": "L5", "loss_1bit": 0.318, "pnoise": 0.063} 
+{"frontend": "tri", "floor_db": -30, "ch": "L1", "loss_1bit": 0.367, "pnoise": 0.064, "loss_fixed_point": 0.009, "loss_signlo_extra": 0.035, "out_sigma": 177.076} {2: np.float64(0.5062034340622056), 3: np.float64(0.15630428692142184), 4: np.float64(0.04662946112298134), 8: np.float64(0.0007653698294853972)}
+{"frontend": "tri", "floor_db": -30, "ch": "L2C", "loss_1bit": 0.341, "pnoise": 0.064, "loss_fixed_point": -0.016, "loss_signlo_extra": 0.035, "out_sigma": 176.442} {2: np.float64(0.5137813178400727), 3: np.float64(0.16096935702266457), 4: np.float64(0.0511944321491086), 8: np.float64(0.0006034387334161292)}
+{"frontend": "tri", "floor_db": -30, "ch": "L5", "loss_1bit": 0.32, "pnoise": 0.064, "loss_fixed_point": -0.001, "loss_signlo_extra": 0.072, "out_sigma": 199.55} {2: np.float64(0.5021642215000655), 3: np.float64(0.1471142754421988), 4: np.float64(0.044786414303664035), 8: np.float64(0.0004284026959558695)}
+1-bit balance (fraction of ones): 0.4999629020690918
+{"frontend": "tri", "floor_db": -20, "ch": "L1", "loss_1bit": 0.336, "pnoise": 0.073} 
+{"frontend": "tri", "floor_db": -20, "ch": "L2C", "loss_1bit": 0.297, "pnoise": 0.073} 
+{"frontend": "tri", "floor_db": -20, "ch": "L5", "loss_1bit": 0.29, "pnoise": 0.073} 
+{"frontend": "wide", "floor_db": -30, "ch": "L1", "loss_1bit": 0.752, "pnoise": 0.245} 
+{"frontend": "wide", "floor_db": -30, "ch": "L2C", "loss_1bit": 0.729, "pnoise": 0.245} 
+{"frontend": "wide", "floor_db": -30, "ch": "L5", "loss_1bit": 0.873, "pnoise": 0.245} 
+{"frontend": "tri", "floor_db": -30, "ch": "L1", "check": "single tone", "cn0_float": 64.987, "cn0_1bit": 64.672, "loss_tone": 0.314}
+{"frontend": "tri", "floor_db": -30, "ch": "L2C", "check": "single tone", "cn0_float": 64.996, "cn0_1bit": 64.663, "loss_tone": 0.333}
+{"frontend": "tri", "floor_db": -30, "ch": "L5", "check": "single tone", "cn0_float": 65.007, "cn0_1bit": 64.723, "loss_tone": 0.284}
+{"case": "cw1590", "inr_db": -30, "ch": "L1", "loss": 0.372}
+{"case": "cw1590", "inr_db": -30, "ch": "L2C", "loss": 0.356}
+{"case": "cw1590", "inr_db": -30, "ch": "L5", "loss": 0.315}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "L1", "loss": 0.363, "loss_cancelled": 0.363, "template_rms_over_noise": 0.011}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "L2C", "loss": 0.364, "loss_cancelled": 0.364, "template_rms_over_noise": 0.015}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "L5", "loss": 0.325, "loss_cancelled": 0.324, "template_rms_over_noise": 0.015}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "L1", "loss": 0.385, "loss_cancelled": 0.382, "template_rms_over_noise": 0.041}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "L2C", "loss": 0.353, "loss_cancelled": 0.348, "template_rms_over_noise": 0.033}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "L5", "loss": 0.314, "loss_cancelled": 0.309, "template_rms_over_noise": 0.035}
+{"case": "cw1590", "inr_db": -20, "ch": "L1", "loss": 0.369}
+{"case": "cw1590", "inr_db": -20, "ch": "L2C", "loss": 0.331}
+{"case": "cw1590", "inr_db": -20, "ch": "L5", "loss": 0.322}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "L1", "loss": 0.412, "loss_cancelled": 0.408, "template_rms_over_noise": 0.02}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "L2C", "loss": 0.368, "loss_cancelled": 0.368, "template_rms_over_noise": 0.015}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "L5", "loss": 0.325, "loss_cancelled": 0.322, "template_rms_over_noise": 0.021}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "L1", "loss": 0.453, "loss_cancelled": 0.398, "template_rms_over_noise": 0.115}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "L2C", "loss": 0.373, "loss_cancelled": 0.339, "template_rms_over_noise": 0.093}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "L5", "loss": 0.374, "loss_cancelled": 0.319, "template_rms_over_noise": 0.109}
+{"case": "cw1590", "inr_db": -15, "ch": "L1", "loss": 0.376}
+{"case": "cw1590", "inr_db": -15, "ch": "L2C", "loss": 0.337}
+{"case": "cw1590", "inr_db": -15, "ch": "L5", "loss": 0.318}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "L1", "loss": 0.384, "loss_cancelled": 0.374, "template_rms_over_noise": 0.033}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "L2C", "loss": 0.372, "loss_cancelled": 0.371, "template_rms_over_noise": 0.029}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "L5", "loss": 0.323, "loss_cancelled": 0.319, "template_rms_over_noise": 0.03}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "L1", "loss": 0.54, "loss_cancelled": 0.4, "template_rms_over_noise": 0.198}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "L2C", "loss": 0.456, "loss_cancelled": 0.347, "template_rms_over_noise": 0.163}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "L5", "loss": 0.505, "loss_cancelled": 0.338, "template_rms_over_noise": 0.189}
+{"case": "cw1590", "inr_db": -10, "ch": "L1", "loss": 0.426}
+{"case": "cw1590", "inr_db": -10, "ch": "L2C", "loss": 0.384}
+{"case": "cw1590", "inr_db": -10, "ch": "L5", "loss": 0.345}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "L1", "loss": 0.428, "loss_cancelled": 0.401, "template_rms_over_noise": 0.054}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "L2C", "loss": 0.366, "loss_cancelled": 0.363, "template_rms_over_noise": 0.047}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "L5", "loss": 0.354, "loss_cancelled": 0.338, "template_rms_over_noise": 0.055}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "L1", "loss": 0.792, "loss_cancelled": 0.381, "template_rms_over_noise": 0.34}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "L2C", "loss": 0.716, "loss_cancelled": 0.377, "template_rms_over_noise": 0.279}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "L5", "loss": 0.836, "loss_cancelled": 0.352, "template_rms_over_noise": 0.319}
+{"case": "cw1590", "inr_db": -5, "ch": "L1", "loss": 0.525}
+{"case": "cw1590", "inr_db": -5, "ch": "L2C", "loss": 0.465}
+{"case": "cw1590", "inr_db": -5, "ch": "L5", "loss": 0.38}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "L1", "loss": 0.498, "loss_cancelled": 0.429, "template_rms_over_noise": 0.085}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "L2C", "loss": 0.411, "loss_cancelled": 0.402, "template_rms_over_noise": 0.088}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "L5", "loss": 0.426, "loss_cancelled": 0.372, "template_rms_over_noise": 0.097}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "L1", "loss": 1.583, "loss_cancelled": 0.462, "template_rms_over_noise": 0.538}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "L2C", "loss": 1.403, "loss_cancelled": 0.443, "template_rms_over_noise": 0.455}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "L5", "loss": 1.84, "loss_cancelled": 0.421, "template_rms_over_noise": 0.518}
+{"case": "cw1590", "inr_db": 0, "ch": "L1", "loss": 0.962}
+{"case": "cw1590", "inr_db": 0, "ch": "L2C", "loss": 0.6}
+{"case": "cw1590", "inr_db": 0, "ch": "L5", "loss": 0.498}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "L1", "loss": 0.732, "loss_cancelled": 0.532, "template_rms_over_noise": 0.136}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "L2C", "loss": 0.576, "loss_cancelled": 0.552, "template_rms_over_noise": 0.181}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "L5", "loss": 0.65, "loss_cancelled": 0.471, "template_rms_over_noise": 0.171}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "L1", "loss": 3.366, "loss_cancelled": 0.632, "template_rms_over_noise": 0.744}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "L2C", "loss": 2.985, "loss_cancelled": 0.649, "template_rms_over_noise": 0.668}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "L5", "loss": 4.056, "loss_cancelled": 0.571, "template_rms_over_noise": 0.734}
+{"case": "cw1590", "inr_db": 5, "ch": "L1", "loss": 1.913}
+{"case": "cw1590", "inr_db": 5, "ch": "L2C", "loss": 0.604}
+{"case": "cw1590", "inr_db": 5, "ch": "L5", "loss": 0.563}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "L1", "loss": 1.344, "loss_cancelled": 0.775, "template_rms_over_noise": 0.231}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "L2C", "loss": 0.966, "loss_cancelled": 0.901, "template_rms_over_noise": 0.343}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "L5", "loss": 1.46, "loss_cancelled": 0.756, "template_rms_over_noise": 0.333}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "L1", "loss": 6.265, "loss_cancelled": 0.941, "template_rms_over_noise": 0.885}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "L2C", "loss": 5.68, "loss_cancelled": 0.962, "template_rms_over_noise": 0.84}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "L5", "loss": 7.738, "loss_cancelled": 0.876, "template_rms_over_noise": 0.887}
+{"case": "cw1590", "inr_db": 10, "ch": "L1", "loss": 2.977}
+{"case": "cw1590", "inr_db": 10, "ch": "L2C", "loss": 0.88}
+{"case": "cw1590", "inr_db": 10, "ch": "L5", "loss": 0.795}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "L1", "loss": 3.017, "loss_cancelled": 1.236, "template_rms_over_noise": 0.417}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "L2C", "loss": 1.419, "loss_cancelled": 1.335, "template_rms_over_noise": 0.574}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "L5", "loss": 3.35, "loss_cancelled": 1.207, "template_rms_over_noise": 0.558}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "L1", "loss": 10.27, "loss_cancelled": 1.441, "template_rms_over_noise": 0.955}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "L2C", "loss": 9.749, "loss_cancelled": 1.449, "template_rms_over_noise": 0.936}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "L5", "loss": 12.314, "loss_cancelled": 1.322, "template_rms_over_noise": 0.958}
+{"prn": 3, "cn0_true": 48.0, "float_peak_over_floor_db": 17.26, "float_cn0_est": 47.17, "1bit_peak_over_floor_db": 16.97, "1bit_cn0_est": 46.88, "1bit+2bit_peak_over_floor_db": 16.48, "1bit+2bit_cn0_est": 46.38}
+{"prn": 7, "cn0_true": 45.0, "float_peak_over_floor_db": 14.77, "float_cn0_est": 44.62, "1bit_peak_over_floor_db": 14.48, "1bit_cn0_est": 44.32, "1bit+2bit_peak_over_floor_db": 13.81, "1bit+2bit_cn0_est": 43.63}
+{"prn": 11, "cn0_true": 45.0, "float_peak_over_floor_db": 14.6, "float_cn0_est": 44.45, "1bit_peak_over_floor_db": 14.38, "1bit_cn0_est": 44.22, "1bit+2bit_peak_over_floor_db": 13.84, "1bit+2bit_cn0_est": 43.65}
+{"prn": 19, "cn0_true": 42.0, "float_peak_over_floor_db": 11.51, "float_cn0_est": 41.19, "1bit_peak_over_floor_db": 11.01, "1bit_cn0_est": 40.65, "1bit+2bit_peak_over_floor_db": 10.42, "1bit+2bit_cn0_est": 40.0}
+{"prn": 24, "cn0_true": 40.0, "float_peak_over_floor_db": 10.52, "float_cn0_est": 40.11, "1bit_peak_over_floor_db": 10.31, "1bit_cn0_est": 39.88, "1bit+2bit_peak_over_floor_db": 9.86, "1bit+2bit_cn0_est": 39.39}
+{"prn": 30, "cn0_true": 38.0, "float_peak_over_floor_db": 6.93, "float_cn0_est": 35.95, "1bit_peak_over_floor_db": 6.57, "1bit_cn0_est": 35.49, "1bit+2bit_peak_over_floor_db": 5.88, "1bit+2bit_cn0_est": 34.58}
+{"prn": 5, "cn0_true": null, "float_peak_over_floor_db": 5.26, "float_cn0_est": 33.73, "1bit_peak_over_floor_db": 5.07, "1bit_cn0_est": 33.45, "1bit+2bit_peak_over_floor_db": 4.54, "1bit+2bit_cn0_est": 32.66}
+wrote /home/jason/mnt/local4TB/2TBext4/frank/stuff/mudd/pcbs/DroneChirp-TXR/sim/gnss_timing/out/results.json

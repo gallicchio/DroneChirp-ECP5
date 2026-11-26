@@ -1,0 +1,201 @@
+{
+ "one_loop": {
+  "lab, still air, no cover": {
+   "heater_w": 1.4125248155749985,
+   "self_heating_c": 30.221898341728853,
+   "crit": {
+    "LMX2572 PLL": 67.85,
+    "clock fanout": 65.77,
+    "flip-flop A": 63.39,
+    "flip-flop B": 64.03,
+    "filter A": 57.36,
+    "filter B": 57.42,
+    "attenuator+detector A": 55.3,
+    "attenuator+detector B": 55.31,
+    "reference input": 54.88
+   },
+   "spread_c": 12.972676037571972,
+   "cold_end_c": 48.59036402347478
+  },
+  "flight, prop wash, no cover": {
+   "heater_w": 18.008255934187577,
+   "self_heating_c": 13.129764422912,
+   "crit": {
+    "LMX2572 PLL": 65.68,
+    "clock fanout": 69.63,
+    "flip-flop A": 80.92,
+    "flip-flop B": 84.89,
+    "filter A": 64.62,
+    "filter B": 64.37,
+    "attenuator+detector A": 71.17,
+    "attenuator+detector B": 70.86,
+    "reference input": 69.75
+   },
+   "spread_c": 20.52055199547746,
+   "cold_end_c": 25.304550451706454
+  },
+  "flight, prop wash, cover": {
+   "heater_w": 2.7558801115083424,
+   "self_heating_c": 33.220642867004855,
+   "crit": {
+    "LMX2572 PLL": 68.65,
+    "clock fanout": 64.64,
+    "flip-flop A": 58.92,
+    "flip-flop B": 61.77,
+    "filter A": 59.37,
+    "filter B": 59.7,
+    "attenuator+detector A": 55.45,
+    "attenuator+detector B": 55.57,
+    "reference input": 54.08
+   },
+   "spread_c": 14.567967789781036,
+   "cold_end_c": 20.170496992041812
+  },
+  "flight, hot day, cover": {
+   "heater_w": -0.7128874912793876,
+   "self_heating_c": 33.22064286701247,
+   "crit": {
+    "LMX2572 PLL": 68.3,
+    "clock fanout": 65.08,
+    "flip-flop A": 60.6,
+    "flip-flop B": 60.73,
+    "filter A": 56.62,
+    "filter B": 56.7,
+    "attenuator+detector A": 53.78,
+    "attenuator+detector B": 53.82,
+    "reference input": 53.56
+   },
+   "spread_c": 14.739737391665791,
+   "cold_end_c": 53.75110348773171
+  },
+  "lab, still air, cover": {
+   "heater_w": 0.1440499440355554,
+   "self_heating_c": 41.05916657204426,
+   "crit": {
+    "LMX2572 PLL": 68.11,
+    "clock fanout": 65.31,
+    "flip-flop A": 61.34,
+    "flip-flop B": 61.84,
+    "filter A": 56.66,
+    "filter B": 56.74,
+    "attenuator+detector A": 53.34,
+    "attenuator+detector B": 53.38,
+    "reference input": 52.93
+   },
+   "spread_c": 15.178938353491809,
+   "cold_end_c": 48.004286973310485
+  }
+ },
+ "three_loops": {
+  "lab, still air, no cover": {
+   "heater_w": 2.013805818904894,
+   "groups_w": [
+    0.23,
+    0.87,
+    0.92
+   ],
+   "self_heating_c": 30.221898341728853,
+   "crit": {
+    "LMX2572 PLL": 73.17,
+    "clock fanout": 69.31,
+    "flip-flop A": 65.53,
+    "flip-flop B": 66.23,
+    "filter A": 65.0,
+    "filter B": 65.02,
+    "attenuator+detector A": 65.38,
+    "attenuator+detector B": 65.37,
+    "reference input": 65.22
+   },
+   "spread_c": 8.168783396676915,
+   "cold_end_c": 48.844183058538725
+  },
+  "flight, prop wash, no cover": {
+   "heater_w": 16.66606456124987,
+   "groups_w": [
+    4.48,
+    7.49,
+    4.7
+   ],
+   "self_heating_c": 13.129764422912,
+   "crit": {
+    "LMX2572 PLL": 62.74,
+    "clock fanout": 63.2,
+    "flip-flop A": 70.54,
+    "flip-flop B": 73.6,
+    "filter A": 65.0,
+    "filter B": 64.56,
+    "attenuator+detector A": 69.81,
+    "attenuator+detector B": 69.41,
+    "reference input": 66.52
+   },
+   "spread_c": 10.859999854885608,
+   "cold_end_c": 22.945502683760175
+  },
+  "flight, prop wash, cover": {
+   "heater_w": 3.451786006328944,
+   "groups_w": [
+    1.33,
+    0.49,
+    1.63
+   ],
+   "self_heating_c": 33.220642867004855,
+   "crit": {
+    "LMX2572 PLL": 74.16,
+    "clock fanout": 69.94,
+    "flip-flop A": 64.06,
+    "flip-flop B": 67.36,
+    "filter A": 65.0,
+    "filter B": 65.44,
+    "attenuator+detector A": 64.88,
+    "attenuator+detector B": 65.06,
+    "reference input": 65.16
+   },
+   "spread_c": 10.104603918656807,
+   "cold_end_c": 21.130536160261602
+  },
+  "flight, hot day, cover": {
+   "heater_w": -0.070172203639631,
+   "groups_w": [
+    -0.32,
+    -0.13,
+    0.39
+   ],
+   "self_heating_c": 33.22064286701247,
+   "crit": {
+    "LMX2572 PLL": 74.99,
+    "clock fanout": 70.34,
+    "flip-flop A": 64.66,
+    "flip-flop B": 65.04,
+    "filter A": 65.0,
+    "filter B": 65.09,
+    "attenuator+detector A": 64.67,
+    "attenuator+detector B": 64.72,
+    "reference input": 65.01
+   },
+   "spread_c": 10.333248009755252,
+   "cold_end_c": 54.34202318647657
+  },
+  "lab, still air, cover": {
+   "heater_w": 0.6566023486039221,
+   "groups_w": [
+    -0.09,
+    0.13,
+    0.61
+   ],
+   "self_heating_c": 41.05916657204426,
+   "crit": {
+    "LMX2572 PLL": 74.56,
+    "clock fanout": 70.1,
+    "flip-flop A": 64.77,
+    "flip-flop B": 65.45,
+    "filter A": 65.0,
+    "filter B": 65.1,
+    "attenuator+detector A": 64.75,
+    "attenuator+detector B": 64.8,
+    "reference input": 65.07
+   },
+   "spread_c": 9.808918636396726,
+   "cold_end_c": 48.58655054095049
+  }
+ }
+}

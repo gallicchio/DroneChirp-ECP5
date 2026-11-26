@@ -1,0 +1,140 @@
+{
+ "board": "ecp5",
+ "_doc": "This board's status for each item in docs/PARITY.md: todo, wip, done (in the design and checked), or n/a (say why). The board's agent keeps it current; seeded by the coordinator on 2026-11-25, to be confirmed by the agent.",
+ "items": {
+  "P1": {
+   "status": "done",
+   "note": "REF_MON H2/G1"
+  },
+  "P2": {
+   "status": "done",
+   "note": "schematic, ERC and pin audit"
+  },
+  "P3": {
+   "status": "done",
+   "note": "ADS7128"
+  },
+  "P4": {
+   "status": "done",
+   "note": "schematic, ERC and pin audit"
+  },
+  "P5": {
+   "status": "done",
+   "note": "schematic, ERC and pin audit"
+  },
+  "P6": {
+   "status": "done",
+   "note": "schematic, ERC and pin audit"
+  },
+  "P7": {
+   "status": "done",
+   "note": "schematic, ERC and pin audit"
+  },
+  "P8": {
+   "status": "done",
+   "note": "A2"
+  },
+  "P9": {
+   "status": "wip",
+   "note": "ten MMCX test points placed (1 k live-line taps, 470 ohm spare outputs); routing in progress (docs/HANDOFF_ROUTING.md)"
+  },
+  "P10": {
+   "status": "wip",
+   "note": "fifth sampler in the schematic; the fabric correlator is replaced by recorded snapshots"
+  },
+  "P11": {
+   "status": "done",
+   "note": "schematic: DM3CS-SF (hinged lid, card detect) + EMMC128-IY29-5B111 on bank 7; layout in progress"
+  },
+  "P12": {
+   "status": "done",
+   "note": "schematic: J901/J902 JST-GH 6, TCA4307 U1506/U1507, PPS_F9P_B on H4; layout in progress"
+  },
+  "P13": {
+   "status": "done",
+   "note": "J1502"
+  },
+  "P14": {
+   "status": "wip",
+   "note": "rows placed as the pod; the as-laid refit waits for the routed board (docs/HANDOFF_ROUTING.md 6.5)"
+  },
+  "P15": {
+   "status": "done",
+   "note": "patterns pushed from the pod repo 2026-11-25"
+  },
+  "P16": {
+   "status": "done",
+   "note": "firmware/CHANGES-ecp5.md"
+  },
+  "P17": {
+   "status": "done",
+   "note": "0.5 A heaters, 2.5 W a group, 9 W cap on the drone alone; the USB limiter as the pod's. 2026-11-26 (thermal agent 2): F1301's input-current cap (config.h F1301: the drone current from U1302 held at 70 % of the 5 A fuse's 75 % continuous rating re-rated at U1413's temperature, a limiter as the USB one; heater_fuse_in_*), and the drone-with-USB cap made live, (2.7 A - U411's +5V current) x 4.6 V (heater_usb_attached_cap_mw), replacing the fixed 7 W (HEATER_DRONE_WITH_USB_MW). The pod's F401 cap (U515) is the same idea on its 5 V PTC; sensors_tmpx_c100() shared. heater_design.py solves on the layout file's model, both boards. 2026-11-26 (thermal agent 3): the gains re-derived for t2 #1 as placed in pl_tap4 (build/thermal_layout_ecp5_cover.json from build/placement_thermal_tap4.json; docs/THERMAL.md 10.1, 10.3), limits unchanged; the pod's HEATER_MAX_MW is now 7500 (its foam as drawn), with F401's cap still min'd in"
+  },
+  "P18": {
+   "status": "wip",
+   "note": "gateware/RECORDER_PLAN.md"
+  },
+  "P19": {
+   "status": "todo",
+   "note": ""
+  },
+  "P20": {
+   "status": "todo",
+   "note": ""
+  },
+  "P21": {
+   "status": "todo",
+   "note": ""
+  },
+  "P22": {
+   "status": "done",
+   "note": "build/harness.json from the netlist (tools/harness.py, tools/harness_config.py); F9P_A/B and TELEM JST-GH 6, TRIG_OUT MMCX (BWMMCX-KE), REF_IN and RF_OUT_A/B SMA (BWSMA-KWE-Z001), GNSS_IN_0/1 U.FL"
+  },
+  "X1": {
+   "status": "done",
+   "note": "net_check.py and doc_check.py split into shared checkers + *_config.py; 199/199 paths, 59 claims, 25 planted faults caught"
+  },
+  "X2": {
+   "status": "todo",
+   "note": ""
+  },
+  "X3": {
+   "status": "todo",
+   "note": "run as_laid_fit.py on this board's copper"
+  },
+  "P23": {
+   "status": "done",
+   "note": "firmware: no boot eye scan, TX_EN or pattern; CFG_SET refuses transmit-at-boot; pre-takeoff check = MAVLink USER_5 param1=1"
+  },
+  "P24": {
+   "status": "done",
+   "note": "libliteeth DHCP then 192.168.10.50; Etherbone static 192.168.10.150; no lease renewal"
+  },
+  "X4": {
+   "status": "done",
+   "note": "fork review 2026-11-25: ported/skipped list in docs/LAYOUT.md (EP pads, LCSC_ALT, PCB_LAYERS)"
+  },
+  "P25": {
+   "status": "todo",
+   "note": "check against S3's ECP5 run; apply the same rules while routing"
+  },
+  "P26": {
+   "status": "todo",
+   "note": "S3: NB7V52M/ADCLK944/LMX2572 decoupling 3.8-10 mm from VCC pins (12-29 ohm at 1 GHz)"
+  },
+  "P27": {
+   "status": "wip",
+   "note": "set by the coordinator 2026-11-26; see PARITY.md and CLAUDE_CODE_CHAT.md"
+  },
+  "P28": {
+   "status": "wip",
+   "note": "set by the coordinator 2026-11-26; see PARITY.md and CLAUDE_CODE_CHAT.md"
+  },
+  "P29": {
+   "status": "wip",
+   "note": "set by the coordinator 2026-11-26; see PARITY.md and CLAUDE_CODE_CHAT.md"
+  }
+ },
+ "P27": "wip",
+ "P28": "wip"
+}

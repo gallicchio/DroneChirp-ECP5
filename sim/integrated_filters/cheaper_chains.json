@@ -1,0 +1,79 @@
+[
+ {
+  "id": "C-2",
+  "gnss_nom": 26.07,
+  "gnss_worst": 23.58,
+  "gnss_p2_5": 24.16,
+  "hi_min": -4.11,
+  "hi_ptp": 0.292,
+  "p1450": -4.42,
+  "mean": 3.83,
+  "hi_ripple_p97_5": 0.327
+ },
+ {
+  "id": "C-5 (2 B8666, no N016)",
+  "gnss_nom": 16.18,
+  "gnss_worst": 14.87,
+  "gnss_p2_5": 15.25,
+  "hi_min": -3.4,
+  "hi_ptp": 0.068,
+  "p1450": -3.48,
+  "mean": 3.85,
+  "hi_ripple_p97_5": 0.107
+ },
+ {
+  "id": "C-6 (3 B8666, no N016)",
+  "gnss_nom": 22.78,
+  "gnss_worst": 20.69,
+  "gnss_p2_5": 21.71,
+  "hi_min": -3.63,
+  "hi_ptp": 0.069,
+  "p1450": -3.65,
+  "mean": 4.29,
+  "hi_ripple_p97_5": 0.095
+ },
+ {
+  "id": "C-4 (as built)",
+  "gnss_nom": 31.79,
+  "gnss_worst": 28.22,
+  "gnss_p2_5": 29.95,
+  "hi_min": -4.48,
+  "hi_ptp": 0.342,
+  "p1450": -4.83,
+  "mean": 4.27,
+  "hi_ripple_p97_5": 0.399
+ },
+ {
+  "id": "D-3 (1 N016)",
+  "gnss_nom": 19.94,
+  "gnss_worst": 17.57,
+  "gnss_p2_5": 18.07,
+  "hi_min": -3.74,
+  "hi_ptp": 0.351,
+  "p1450": -4.16,
+  "mean": 2.62,
+  "hi_ripple_p97_5": 0.4
+ },
+ {
+  "id": "D-4 (no stop part)",
+  "gnss_nom": 3.01,
+  "gnss_worst": 2.61,
+  "gnss_p2_5": 2.81,
+  "hi_min": -2.74,
+  "hi_ptp": 0.04,
+  "p1450": -2.78,
+  "mean": 2.3,
+  "hi_ripple_p97_5": 0.067
+ },
+ {
+  "id": "D-1 (as built)",
+  "gnss_nom": 31.9,
+  "gnss_worst": 28.06,
+  "gnss_p2_5": 29.21,
+  "hi_min": -4.83,
+  "hi_ptp": 0.666,
+  "p1450": -5.53,
+  "mean": 2.8,
+  "hi_ripple_p97_5": 0.762
+ }
+]

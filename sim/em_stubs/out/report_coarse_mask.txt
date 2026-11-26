@@ -1,0 +1,120 @@
+
+==== coarse mesh, lossless (line 53.1 ohm, er_eff 3.403)
+  single stubs alone (EM): 4.4 GHz -> [(np.float64(4.346), np.float64(-59.6))]; 5.1 GHz -> [(np.float64(5.035), np.float64(-74.2))]; 5.9 GHz -> [(np.float64(5.82), np.float64(-70.4))]; 7.2 GHz -> [(np.float64(7.088), np.float64(-59.6))]
+  ideal, er_eff 3.3, filters.py's 2.0 mm     notches [(np.float64(4.4), np.float64(-240.0)), (np.float64(5.1), np.float64(-240.0)), (np.float64(5.9), np.float64(-240.0)), (np.float64(7.2), np.float64(-240.0))]
+                                             worst |S21| 2.5-3.7   -0.8  4.3-5.7  -12.5  5.7-7.5  -26.8 dB;  IL 0.300 GHz 0.13, 1.000 GHz 1.16, 1.500 GHz 2.08, 1.575 GHz 2.21
+  ideal, er_eff 3.3, one node                notches [(np.float64(4.4), np.float64(-240.0)), (np.float64(5.1), np.float64(-240.0)), (np.float64(5.9), np.float64(-240.0)), (np.float64(7.2), np.float64(-240.0))]
+                                             worst |S21| 2.5-3.7   -6.3  4.3-5.7   -0.0  5.7-7.5   -0.0 dB;  IL 0.300 GHz 0.13, 1.000 GHz 1.31, 1.500 GHz 2.69, 1.575 GHz 2.93
+  ideal, er_eff 3.3, 1.19 mm pitch           notches [(np.float64(4.4), np.float64(-240.0)), (np.float64(5.1), np.float64(-240.0)), (np.float64(5.9), np.float64(-240.0)), (np.float64(7.2), np.float64(-240.0))]
+                                             worst |S21| 2.5-3.7   -4.3  4.3-5.7  -10.2  5.7-7.5  -22.6 dB;  IL 0.300 GHz 0.13, 1.000 GHz 1.22, 1.500 GHz 2.35, 1.575 GHz 2.52
+  ideal, EM line er_eff, 1.19 mm pitch       notches [(np.float64(4.333), np.float64(-52.6)), (np.float64(5.022), np.float64(-58.1)), (np.float64(5.81), np.float64(-90.9)), (np.float64(7.09), np.float64(-97.9))]
+                                             worst |S21| 2.5-3.7   -4.0  4.3-5.7  -10.2  5.7-7.5  -22.6 dB;  IL 0.300 GHz 0.13, 1.000 GHz 1.26, 1.500 GHz 2.40, 1.575 GHz 2.58
+  EM uncoupled (singles cascaded)            notches [(np.float64(4.346), np.float64(-56.0)), (np.float64(5.035), np.float64(-75.1)), (np.float64(5.82), np.float64(-70.8)), (np.float64(7.088), np.float64(-72.2))]
+                                             worst |S21| 2.5-3.7   -4.4  4.3-5.7  -11.5  5.7-7.5  -22.9 dB;  IL 0.300 GHz 0.11, 1.000 GHz 1.14, 1.500 GHz 2.22, 1.575 GHz 2.40
+  EM coupled, as placed                      notches [(np.float64(4.146), np.float64(-16.2)), (np.float64(4.589), np.float64(-7.5)), (np.float64(5.883), np.float64(-22.5)), (np.float64(7.31), np.float64(-73.4))]
+                                             worst |S21| 2.5-3.7   -4.7  4.3-5.7   -0.8  5.7-7.5   -4.4 dB;  IL 0.300 GHz 0.12, 1.000 GHz 1.20, 1.500 GHz 2.35, 1.575 GHz 2.54
+  EM coupled, 2.0 mm pitch, finger vias      notches [(np.float64(4.365), np.float64(-58.0)), (np.float64(5.039), np.float64(-65.7)), (np.float64(5.798), np.float64(-63.6)), (np.float64(7.016), np.float64(-75.9))]
+                                             worst |S21| 2.5-3.7   -0.8  4.3-5.7  -13.5  5.7-7.5  -26.0 dB;  IL 0.300 GHz 0.13, 1.000 GHz 1.13, 1.500 GHz 2.04, 1.575 GHz 2.18
+  rejection lost by coupling (200 MHz windows, 4.3-7.5 GHz): vs uncoupled 24.5 dB at 5.10 GHz; vs ideal 20.6 dB at 5.15 GHz
+  fix pitch2.0+fv (2.0 mm pitch, finger vias):
+    uncoupled at its pitch: notches [(np.float64(4.346), np.float64(-56.8)), (np.float64(5.035), np.float64(-82.0)), (np.float64(5.82), np.float64(-82.0)), (np.float64(7.088), np.float64(-75.7))], worst 4.3-5.7 -13.6, 5.7-7.5 -28.4 dB
+    window loss vs uncoupled at its pitch 5.2 dB at 7.10 GHz
+      vs uncoupled 4.346 -> 4.365 GHz (-58.0 dB), +0.4 %
+      vs uncoupled 5.035 -> 5.039 GHz (-65.7 dB), +0.1 %
+      vs uncoupled 5.820 -> 5.798 GHz (-63.6 dB), -0.4 %
+      vs uncoupled 7.088 -> 7.016 GHz (-75.9 dB), -1.0 %
+      vs STUB_F 4.4 -> 4.365 GHz (-58.0 dB), -0.8 %
+      vs STUB_F 5.1 -> 5.039 GHz (-65.7 dB), -1.2 %
+      vs STUB_F 5.9 -> 5.798 GHz (-63.6 dB), -1.7 %
+      vs STUB_F 7.2 -> 7.016 GHz (-75.9 dB), -2.6 %
+  coupled (as placed) vs STUB_F: 4.4 -> 4.589 (+4.3 %); 5.1 -> 4.589 (-10.0 %); 5.9 -> 5.883 (-0.3 %); 7.2 -> 7.310 (+1.5 %)
+  notch shifts, coupled vs uncoupled:
+    4.346 GHz (-56.0 dB) -> 4.146 GHz (-16.2 dB), -4.6 %
+    5.035 GHz (-75.1 dB) -> 4.589 GHz (-7.5 dB), -8.9 %
+    5.820 GHz (-70.8 dB) -> 5.883 GHz (-22.5 dB), +1.1 %
+    7.088 GHz (-72.2 dB) -> 7.310 GHz (-73.4 dB), +3.1 %
+  notch shifts, coupled vs ideal (er_eff 3.3, pitch):
+    4.400 GHz (-240.0 dB) -> 4.589 GHz (-7.5 dB), +4.3 %
+    5.100 GHz (-240.0 dB) -> 4.589 GHz (-7.5 dB), -10.0 %
+    5.900 GHz (-240.0 dB) -> 5.883 GHz (-22.5 dB), -0.3 %
+    7.200 GHz (-240.0 dB) -> 7.310 GHz (-73.4 dB), +1.5 %
+  the whole filter (lumped ladder + stubs), worst in each of filters.masks():
+    filters.py as designed (ideal stubs, 2.0 mm)                   p320 -1.8  p1450 -3.9  s1563 -16.4  s2500 -51.9  s4300 -40.7  s6500 -41.3  s50 -19.7  w5700 -32.5  w4300 -32.5  preturn 9.1  L1575 -19.3
+    ideal stubs at the 1.19 mm pitch                               p320 -1.8  p1450 -3.6  s1563 -16.1  s2500 -57.2  s4300 -28.7  s6500 -31.6  s50 -19.7  w5700 -21.3  w4300 -21.3  preturn 8.6  L1575 -19.0
+    EM stubs, uncoupled                                            p320 -1.7  p1450 -3.6  s1563 -15.5  s2500 -56.8  s4300 -33.6  s6500 -33.2  s50 -19.6  w5700 -22.4  w4300 -22.4  preturn 9.1  L1575 -18.4
+    EM stubs, 2.0 mm pitch, finger vias                            p320 -1.7  p1450 -3.9  s1563 -16.0  s2500 -51.9  s4300 -42.1  s6500 -41.0  s50 -19.6  w5700 -33.0  w4300 -33.0  preturn 9.5  L1575 -18.9
+
+==== coarse mesh, loss (line 53.1 ohm, er_eff 3.403)
+  single stubs alone (EM): 4.4 GHz -> [(np.float64(4.346), np.float64(-29.2))]; 5.1 GHz -> [(np.float64(5.035), np.float64(-30.4))]; 5.9 GHz -> [(np.float64(5.819), np.float64(-31.5))]; 7.2 GHz -> [(np.float64(7.088), np.float64(-33.1))]
+  ideal, er_eff 3.3, filters.py's 2.0 mm     notches [(np.float64(4.399), np.float64(-27.0)), (np.float64(5.102), np.float64(-38.5)), (np.float64(5.905), np.float64(-43.6)), (np.float64(7.198), np.float64(-48.6))]
+                                             worst |S21| 2.5-3.7   -1.7  4.3-5.7  -15.5  5.7-7.5  -28.2 dB;  IL 0.300 GHz 0.36, 1.000 GHz 1.34, 1.500 GHz 2.22, 1.575 GHz 2.35
+  ideal, er_eff 3.3, one node                notches [(np.float64(4.393), np.float64(-29.5)), (np.float64(5.098), np.float64(-30.6)), (np.float64(5.901), np.float64(-31.8)), (np.float64(7.202), np.float64(-33.5))]
+                                             worst |S21| 2.5-3.7   -6.4  4.3-5.7   -6.8  5.7-7.5   -4.0 dB;  IL 0.300 GHz 0.37, 1.000 GHz 1.51, 1.500 GHz 2.86, 1.575 GHz 3.09
+  ideal, er_eff 3.3, 1.19 mm pitch           notches [(np.float64(4.405), np.float64(-26.4)), (np.float64(5.108), np.float64(-32.2)), (np.float64(5.899), np.float64(-33.1)), (np.float64(7.199), np.float64(-45.3))]
+                                             worst |S21| 2.5-3.7   -4.6  4.3-5.7  -13.2  5.7-7.5  -23.2 dB;  IL 0.300 GHz 0.36, 1.000 GHz 1.41, 1.500 GHz 2.50, 1.575 GHz 2.66
+  ideal, EM line er_eff, 1.19 mm pitch       notches [(np.float64(4.338), np.float64(-26.2)), (np.float64(5.03), np.float64(-32.0)), (np.float64(5.809), np.float64(-33.0)), (np.float64(7.089), np.float64(-45.0))]
+                                             worst |S21| 2.5-3.7   -4.6  4.3-5.7  -13.3  5.7-7.5  -23.3 dB;  IL 0.300 GHz 0.37, 1.000 GHz 1.45, 1.500 GHz 2.55, 1.575 GHz 2.72
+  EM uncoupled (singles cascaded)            notches [(np.float64(4.352), np.float64(-26.4)), (np.float64(5.043), np.float64(-32.3)), (np.float64(5.819), np.float64(-34.0)), (np.float64(7.087), np.float64(-45.6))]
+                                             worst |S21| 2.5-3.7   -4.4  4.3-5.7  -14.0  5.7-7.5  -23.6 dB;  IL 0.300 GHz 0.45, 1.000 GHz 1.34, 1.500 GHz 2.34, 1.575 GHz 2.50
+  EM coupled, as placed                      notches [(np.float64(4.153), np.float64(-18.9)), (np.float64(5.928), np.float64(-26.1)), (np.float64(7.302), np.float64(-40.9))]
+                                             worst |S21| 2.5-3.7   -4.8  4.3-5.7   -7.2  5.7-7.5  -12.3 dB;  IL 0.300 GHz 0.46, 1.000 GHz 1.41, 1.500 GHz 2.47, 1.575 GHz 2.64
+  EM coupled, 2.0 mm pitch                   notches [(np.float64(4.433), np.float64(-46.8)), (np.float64(4.82), np.float64(-33.8)), (np.float64(5.87), np.float64(-40.0)), (np.float64(7.147), np.float64(-46.2))]
+                                             worst |S21| 2.5-3.7   -1.7  4.3-5.7  -19.4  5.7-7.5  -26.5 dB;  IL 0.300 GHz 0.45, 1.000 GHz 1.33, 1.500 GHz 2.16, 1.575 GHz 2.28
+  EM coupled, 1.19 mm pitch, finger vias     notches [(np.float64(4.38), np.float64(-27.7)), (np.float64(5.036), np.float64(-32.2)), (np.float64(5.77), np.float64(-34.1)), (np.float64(6.982), np.float64(-43.7))]
+                                             worst |S21| 2.5-3.7   -4.5  4.3-5.7  -15.3  5.7-7.5  -21.7 dB;  IL 0.300 GHz 0.46, 1.000 GHz 1.40, 1.500 GHz 2.42, 1.575 GHz 2.59
+  EM coupled, 2.0 mm pitch, finger vias      notches [(np.float64(4.362), np.float64(-27.4)), (np.float64(5.038), np.float64(-39.2)), (np.float64(5.802), np.float64(-43.3)), (np.float64(7.012), np.float64(-47.6))]
+                                             worst |S21| 2.5-3.7   -1.8  4.3-5.7  -16.3  5.7-7.5  -26.1 dB;  IL 0.300 GHz 0.46, 1.000 GHz 1.32, 1.500 GHz 2.15, 1.575 GHz 2.27
+  rejection lost by coupling (200 MHz windows, 4.3-7.5 GHz): vs uncoupled 12.2 dB at 5.05 GHz; vs ideal 11.4 dB at 4.45 GHz
+  fix pitch2.0 (2.0 mm pitch):
+    uncoupled at its pitch: notches [(np.float64(4.346), np.float64(-27.3)), (np.float64(5.038), np.float64(-38.6)), (np.float64(5.824), np.float64(-43.7)), (np.float64(7.086), np.float64(-49.1))], worst 4.3-5.7 -16.3, 5.7-7.5 -28.5 dB
+    window loss vs uncoupled at its pitch 9.2 dB at 5.05 GHz
+      vs uncoupled 4.346 -> 4.433 GHz (-46.8 dB), +2.0 %
+      vs uncoupled 5.038 -> 4.820 GHz (-33.8 dB), -4.3 %
+      vs uncoupled 5.824 -> 5.870 GHz (-40.0 dB), +0.8 %
+      vs uncoupled 7.086 -> 7.147 GHz (-46.2 dB), +0.9 %
+      vs STUB_F 4.4 -> 4.433 GHz (-46.8 dB), +0.7 %
+      vs STUB_F 5.1 -> 4.820 GHz (-33.8 dB), -5.5 %
+      vs STUB_F 5.9 -> 5.870 GHz (-40.0 dB), -0.5 %
+      vs STUB_F 7.2 -> 7.147 GHz (-46.2 dB), -0.7 %
+  fix placed+fv (1.19 mm pitch, finger vias):
+    uncoupled at its pitch: notches [(np.float64(4.352), np.float64(-26.4)), (np.float64(5.043), np.float64(-32.3)), (np.float64(5.819), np.float64(-34.0)), (np.float64(7.087), np.float64(-45.6))], worst 4.3-5.7 -14.0, 5.7-7.5 -23.6 dB
+    window loss vs uncoupled at its pitch 6.9 dB at 7.10 GHz
+      vs uncoupled 4.352 -> 4.380 GHz (-27.7 dB), +0.6 %
+      vs uncoupled 5.043 -> 5.036 GHz (-32.2 dB), -0.1 %
+      vs uncoupled 5.819 -> 5.770 GHz (-34.1 dB), -0.8 %
+      vs uncoupled 7.087 -> 6.982 GHz (-43.7 dB), -1.5 %
+      vs STUB_F 4.4 -> 4.380 GHz (-27.7 dB), -0.5 %
+      vs STUB_F 5.1 -> 5.036 GHz (-32.2 dB), -1.3 %
+      vs STUB_F 5.9 -> 5.770 GHz (-34.1 dB), -2.2 %
+      vs STUB_F 7.2 -> 6.982 GHz (-43.7 dB), -3.0 %
+  fix pitch2.0+fv (2.0 mm pitch, finger vias):
+    uncoupled at its pitch: notches [(np.float64(4.346), np.float64(-27.3)), (np.float64(5.038), np.float64(-38.6)), (np.float64(5.824), np.float64(-43.7)), (np.float64(7.086), np.float64(-49.1))], worst 4.3-5.7 -16.3, 5.7-7.5 -28.5 dB
+    window loss vs uncoupled at its pitch 4.8 dB at 7.10 GHz
+      vs uncoupled 4.346 -> 4.362 GHz (-27.4 dB), +0.4 %
+      vs uncoupled 5.038 -> 5.038 GHz (-39.2 dB), +0.0 %
+      vs uncoupled 5.824 -> 5.802 GHz (-43.3 dB), -0.4 %
+      vs uncoupled 7.086 -> 7.012 GHz (-47.6 dB), -1.0 %
+      vs STUB_F 4.4 -> 4.362 GHz (-27.4 dB), -0.9 %
+      vs STUB_F 5.1 -> 5.038 GHz (-39.2 dB), -1.2 %
+      vs STUB_F 5.9 -> 5.802 GHz (-43.3 dB), -1.7 %
+      vs STUB_F 7.2 -> 7.012 GHz (-47.6 dB), -2.6 %
+  coupled (as placed) vs STUB_F: 4.4 -> 4.153 (-5.6 %); 5.1 -> none; 5.9 -> 5.928 (+0.5 %); 7.2 -> 7.302 (+1.4 %)
+  notch shifts, coupled vs uncoupled:
+    4.352 GHz (-26.4 dB) -> 4.153 GHz (-18.9 dB), -4.6 %
+    5.043 GHz (-32.3 dB) -> none
+    5.819 GHz (-34.0 dB) -> 5.928 GHz (-26.1 dB), +1.9 %
+    7.087 GHz (-45.6 dB) -> 7.302 GHz (-40.9 dB), +3.0 %
+  notch shifts, coupled vs ideal (er_eff 3.3, pitch):
+    4.405 GHz (-26.4 dB) -> 4.153 GHz (-18.9 dB), -5.7 %
+    5.108 GHz (-32.2 dB) -> none
+    5.899 GHz (-33.1 dB) -> 5.928 GHz (-26.1 dB), +0.5 %
+    7.199 GHz (-45.3 dB) -> 7.302 GHz (-40.9 dB), +1.4 %
+  the whole filter (lumped ladder + stubs), worst in each of filters.masks():
+    filters.py as designed (ideal stubs, 2.0 mm)                   p320 -1.8  p1450 -3.9  s1563 -16.4  s2500 -51.9  s4300 -40.7  s6500 -41.3  s50 -19.7  w5700 -32.5  w4300 -32.5  preturn 9.1  L1575 -19.3
+    ideal stubs at the 1.19 mm pitch                               p320 -1.8  p1450 -3.6  s1563 -16.1  s2500 -57.2  s4300 -28.7  s6500 -31.6  s50 -19.7  w5700 -21.3  w4300 -21.3  preturn 8.6  L1575 -19.0
+    EM stubs, uncoupled                                            p320 -2.2  p1450 -4.2  s1563 -16.1  s2500 -57.0  s4300 -43.4  s6500 -33.5  s50 -19.7  w5700 -22.9  w4300 -22.9  preturn 10.4  L1575 -19.0
+    EM stubs, as placed (coupled)                                  p320 -2.2  p1450 -4.2  s1563 -16.3  s2500 -57.4  s4300 -34.7  s6500 -24.6  s50 -19.7  w5700 -12.9  w4300 -12.9  preturn 9.9  L1575 -19.3
+    EM stubs, 2.0 mm pitch                                         p320 -2.2  p1450 -4.5  s1563 -16.7  s2500 -52.4  s4300 -45.1  s6500 -40.0  s50 -19.7  w5700 -30.7  w4300 -30.7  preturn 10.7  L1575 -19.5
+    EM stubs, 1.19 mm pitch, finger vias                           p320 -2.2  p1450 -4.2  s1563 -16.3  s2500 -57.0  s4300 -41.7  s6500 -33.6  s50 -19.7  w5700 -22.2  w4300 -22.2  preturn 10.0  L1575 -19.2
+    EM stubs, 2.0 mm pitch, finger vias                            p320 -2.2  p1450 -4.5  s1563 -16.6  s2500 -52.7  s4300 -43.9  s6500 -41.1  s50 -19.7  w5700 -33.1  w4300 -33.1  preturn 10.7  L1575 -19.5
+plot: /home/jason/mnt/local4TB/2TBext4/frank/stuff/mudd/pcbs/DroneChirp-TXR/sim/em_stubs/s21_coupled_vs_ideal.png

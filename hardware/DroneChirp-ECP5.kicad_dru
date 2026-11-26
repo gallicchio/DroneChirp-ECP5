@@ -1,0 +1,52 @@
+(version 1)
+# Written by gen/project.py.  Edit that, not this.
+# DroneChirp-ECP5: inside the FPGA's and the eMMC's ball fields (the rule areas BGA_FANOUT, gen/board.rule_areas, over
+# their bodies) JLCPCB accepts 3.5 mil and the escapes need 0.1 mm (gen/bga.py), with 0.3/0.15 mm vias in the pads
+# (ECP5-2ADC-2DAC's gen/rules.py, the same stack-up, built and working).
+(rule "BGA fanout"
+    (constraint track_width (min 0.1mm))
+    (constraint clearance (min 0.1mm))
+    (condition "A.intersectsArea('BGA_FANOUT')"))
+# The USB-C receptacle's locating pegs (NPTH) sit 0.19 mm from its own shell and ground pads (GCT's land pattern, as on
+# ECP5-2ADC-2DAC: its gen/rules.py has the same rule for its J501/J502)
+(rule "USB-C pegs to their own pads"
+    (constraint hole_clearance (min 0.15mm))
+    (condition "A.memberOfFootprint('J1201') && B.memberOfFootprint('J1201')"))
+(rule "via-in-pad under the BGA"
+    (constraint hole_size (min 0.15mm))
+    (constraint via_diameter (min 0.3mm))
+    (condition "A.Type == 'Via' && A.intersectsArea('BGA_FANOUT')"))
+# (no silk_clearance rule: KiCad 10 then reports every designator against Fab text and
+#  courtyards as a silkscreen overlap; its built-in silk checks stay on)
+# The 50 ohm lines' CPWG gap: the ground pour keeps 0.25 mm from every RF track and pad.
+(rule "CPWG gap"
+    (constraint clearance (min 0.25mm))
+    (condition "A.NetClass == 'RF' && B.Type == 'Zone'"))
+# The 100 ohm pairs are edge-coupled microstrip: the pour keeps further off so they are not coplanar.
+(rule "Pair to pour"
+    (constraint clearance (min 0.35mm))
+    (condition "A.NetClass == 'DIFF' && B.Type == 'Zone'"))
+# The SMA launches (review B, Prompt 31): the centre pin keeps no copper ring on the inner and back layers
+# (gen/footprints.sma), and the planes there stay 1.35 mm from its 1.3 mm hole, a 4 mm antipad, so the
+# pin's capacitance to ground through the board is a small fraction of what a 2.5 mm antipad allowed.
+(rule "SMA launch antipad, inner"
+    (constraint hole_clearance (min 1.35mm))
+    (condition "A.Pad_Type == 'Through-hole' && A.NetClass == 'RF' && B.Type == 'Zone'")
+    (layer inner))
+(rule "SMA launch antipad, back"
+    (constraint hole_clearance (min 1.35mm))
+    (condition "A.Pad_Type == 'Through-hole' && A.NetClass == 'RF' && B.Type == 'Zone'")
+    (layer "B.Cu"))
+# Rev B: the RF360 B8666's own land pattern (1.7 x 1.3 mm, 10 pads) leaves 0.0625 mm between its ground and signal
+# pads; gen/footprints trims it to 0.1025 mm, JLCPCB's minimum being 0.1 mm.  Between that part's own pads only.
+(rule "B8666 pad to pad"
+    (constraint clearance (min 0.10mm))
+    (condition "A.Type == 'Pad' && B.Type == 'Pad' && (A.memberOfFootprint('FL?301') || A.memberOfFootprint('FL?302') || A.memberOfFootprint('FL?303')) && (B.memberOfFootprint('FL?301') || B.memberOfFootprint('FL?302') || B.memberOfFootprint('FL?303'))"))
+# (2026-11-24: its condition had been "A.Parent == B.Parent && A.Parent.Value == 'B8666'", which KiCad cannot read: it
+# dropped this whole file, so the CPWG gap, the pair-to-pour gap and the SMA antipads above were never applied either,
+# and every pour was filled 0.2 mm from the 50 ohm lines instead of 0.25.)  The planned line's 0.6 mm neck into ANT (1)
+# and CELL (9) is the pad's own 0.25 mm width along the pad's axis, away from the part: it comes no nearer the ground
+# bar beside it than the pad does, 0.1025 mm.  Tracks to a B8666's pads only.
+(rule "B8666 necks"
+    (constraint clearance (min 0.10mm))
+    (condition "A.Type == 'Track' && B.Type == 'Pad' && (B.memberOfFootprint('FL?301') || B.memberOfFootprint('FL?302') || B.memberOfFootprint('FL?303'))"))

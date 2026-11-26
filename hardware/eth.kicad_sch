@@ -1,0 +1,3951 @@
+(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0")
+	(uuid "f6be3d38-ba2d-e50d-65b8-603db03386a3")
+	(paper "A1")
+	(title_block
+		(title "DroneChirp-ECP5: ethernet: rtl8211fi and rj45")
+		(date "2026-11-25")
+		(rev "A")
+		(company "Jason Gallicchio and Claude")
+		(comment 1 "Made by gen/sch_eth.py")
+		(comment 2 "Hardware CERN-OHL-P-2.0, software MIT")
+		(comment 3 "https://github.com/gallicchio/DroneChirp-ECP5")
+	)
+	(lib_symbols
+		(symbol "DroneChirp:C"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.254)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "C"
+				(at 0.635 2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "C"
+				(at 0.635 -2.54 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0.9652 -3.81 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Unpolarized capacitor"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "cap capacitor"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "C_*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "C_0_1"
+				(polyline
+					(pts
+						(xy -2.032 0.762)
+						(xy 2.032 0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -0.762)
+						(xy 2.032 -0.762)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "C_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.794)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:Crystal_GND24"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "Y"
+				(at 3.175 5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "Crystal_GND24"
+				(at 3.175 3.175 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Four pin crystal, GND on pins 2 and 4"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property private "KLC_S3.3" "The rectangle is not a symbol body but a graphical element"
+				(at 0 -12.7 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property private "KLC_S4.1" "Some pins are on 50mil grid to make the symbol small"
+				(at 0 -15.24 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "quartz ceramic resonator oscillator"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Crystal*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Crystal_GND24_0_1"
+				(polyline
+					(pts
+						(xy -2.54 2.286)
+						(xy -2.54 3.556)
+						(xy 2.54 3.556)
+						(xy 2.54 2.286)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 0)
+						(xy -2.032 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 -2.286)
+						(xy -2.54 -3.556)
+						(xy 2.54 -3.556)
+						(xy 2.54 -2.286)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -1.27)
+						(xy -2.032 1.27)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.143 2.54)
+					(end 1.143 -2.54)
+					(stroke
+						(width 0.3048)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -3.81)
+						(xy 0 -3.556)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.032 0)
+						(xy 2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.032 -1.27)
+						(xy 2.032 1.27)
+					)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Crystal_GND24_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -5.08 90)
+					(length 1.27)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 1.27)
+					(name "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -5.08 90)
+					(length 1.27)
+					(hide yes)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:Ferrite_Bead"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "FB"
+				(at -3.81 0.635 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "FerriteBead"
+				(at 3.81 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Ferrite bead"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "L ferrite bead inductor filter"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Inductor_* L_* *Ferrite*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Ferrite_Bead_0_1"
+				(polyline
+					(pts
+						(xy -2.7686 0.4064)
+						(xy -1.7018 2.2606)
+						(xy 2.7686 -0.3048)
+						(xy 1.6764 -2.159)
+						(xy -2.7686 0.4064)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 1.27)
+						(xy 0 1.2954)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 -1.27)
+						(xy 0 -1.2192)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Ferrite_Bead_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 2.54)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:HR911130A"
+			(pin_names
+				(offset 0.762)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "J"
+				(at 0 29.21 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "HR911130A"
+				(at 0 -29.21 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Hanrun HR911130A RJ45 with 1000BASE-T magnetics, Bob Smith termination and two LEDs"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "HR911130A_1_1"
+				(rectangle
+					(start -11.43 21.59)
+					(end 11.43 -21.59)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin passive line
+					(at -16.51 19.05 0)
+					(length 5.08)
+					(name "MDI0+"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 16.51 0)
+					(length 5.08)
+					(name "MDI0-"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 13.97 0)
+					(length 5.08)
+					(name "MDI1+"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 11.43 0)
+					(length 5.08)
+					(name "MDI1-"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 8.89 0)
+					(length 5.08)
+					(name "MDI2+"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 6.35 0)
+					(length 5.08)
+					(name "MDI2-"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 3.81 0)
+					(length 5.08)
+					(name "MDI3+"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 1.27 0)
+					(length 5.08)
+					(name "MDI3-"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 -3.81 0)
+					(length 5.08)
+					(name "TCT"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 -8.89 0)
+					(length 5.08)
+					(name "LEDG_A"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 -11.43 0)
+					(length 5.08)
+					(name "LEDY_A"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 -16.51 0)
+					(length 5.08)
+					(name "LEDG_K"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -16.51 -19.05 0)
+					(length 5.08)
+					(name "LEDY_K"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 16.51 19.05 180)
+					(length 5.08)
+					(name "BS"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 16.51 13.97 180)
+					(length 5.08)
+					(name "SHIELD"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "SH1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 16.51 11.43 180)
+					(length 5.08)
+					(name "SHIELD"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "SH2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:L"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "L"
+				(at -1.27 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "L"
+				(at 1.905 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Inductor"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "inductor choke coil reactor magnetic"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Choke_* *Coil* Inductor_* L_*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "L_0_1"
+				(arc
+					(start 0 2.54)
+					(mid 0.6323 1.905)
+					(end 0 1.27)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 1.27)
+					(mid 0.6323 0.635)
+					(end 0 0)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 0)
+					(mid 0.6323 -0.635)
+					(end 0 -1.27)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start 0 -1.27)
+					(mid 0.6323 -1.905)
+					(end 0 -2.54)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "L_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:PWR_+1V0_PHY"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "+1V0_PHY"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_+1V0_PHY_0_1"
+				(polyline
+					(pts
+						(xy -0.7620 1.2700)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 0.0000)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 2.5400)
+						(xy 0.7620 1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_+1V0_PHY_1_1"
+				(pin power_in line
+					(at 0.00 0.00 90)
+					(length 0.00)
+					(name "+1V0_PHY"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:PWR_+3V3"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "+3V3"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_+3V3_0_1"
+				(polyline
+					(pts
+						(xy -0.7620 1.2700)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 0.0000)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 2.5400)
+						(xy 0.7620 1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_+3V3_1_1"
+				(pin power_in line
+					(at 0.00 0.00 90)
+					(length 0.00)
+					(name "+3V3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:PWR_+3V3_ETH"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "+3V3_ETH"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_+3V3_ETH_0_1"
+				(polyline
+					(pts
+						(xy -0.7620 1.2700)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 0.0000)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 2.5400)
+						(xy 0.7620 1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_+3V3_ETH_1_1"
+				(pin power_in line
+					(at 0.00 0.00 90)
+					(length 0.00)
+					(name "+3V3_ETH"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:PWR_FLAG"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#FLG"
+				(at 0 1.905 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "PWR_FLAG"
+				(at 0 3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Special symbol for telling ERC where power comes from"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "flag power"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_0"
+				(pin power_out line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(symbol "PWR_FLAG_0_1"
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 1.27)
+						(xy -1.016 1.905)
+						(xy 0 2.54)
+						(xy 1.016 1.905)
+						(xy 0 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:PWR_GND"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "GND"
+				(at 0 -3.810 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_GND_0_1"
+				(polyline
+					(pts
+						(xy 0.0000 0.0000)
+						(xy 0.0000 -1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.2700 -1.2700)
+						(xy 1.2700 -1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.7620 -1.9050)
+						(xy 0.7620 -1.9050)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.2540 -2.5400)
+						(xy 0.2540 -2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_GND_1_1"
+				(pin power_in line
+					(at 0.00 0.00 90)
+					(length 0.00)
+					(name "GND"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:R"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "R"
+				(at 2.032 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "R"
+				(at 0 0 90)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at -1.778 0 90)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Resistor"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "R res resistor"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "R_*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "R_0_1"
+				(rectangle
+					(start -1.016 -2.54)
+					(end 1.016 2.54)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "R_1_1"
+				(pin passive line
+					(at 0 3.81 270)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -3.81 90)
+					(length 1.27)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "DroneChirp:RTL8211F"
+			(pin_names
+				(offset 0.762)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "U"
+				(at 0 36.83 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "RTL8211F"
+				(at 0 -36.83 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "~"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "Realtek RTL8211FI-CG 10/100/1000 Ethernet PHY, RGMII, internal 1.0 V switcher, QFN-40"
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "RTL8211F_1_1"
+				(rectangle
+					(start -17.78 29.21)
+					(end 17.78 -29.21)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(pin input line
+					(at -22.86 26.67 0)
+					(length 5.08)
+					(name "TXC"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "20"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 24.13 0)
+					(length 5.08)
+					(name "TXCTL"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "19"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 21.59 0)
+					(length 5.08)
+					(name "TXD0"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "18"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 19.05 0)
+					(length 5.08)
+					(name "TXD1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "17"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 16.51 0)
+					(length 5.08)
+					(name "TXD2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "16"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 13.97 0)
+					(length 5.08)
+					(name "TXD3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "15"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 8.89 0)
+					(length 5.08)
+					(name "RXC/PHYAD1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "27"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 6.35 0)
+					(length 5.08)
+					(name "RXCTL/PHYAD2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "26"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 3.81 0)
+					(length 5.08)
+					(name "RXD0/RXDLY"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "25"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 1.27 0)
+					(length 5.08)
+					(name "RXD1/TXDLY"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "24"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 -1.27 0)
+					(length 5.08)
+					(name "RXD2/PLLOFF"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "23"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 -3.81 0)
+					(length 5.08)
+					(name "RXD3/PHYAD0"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "22"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 -8.89 0)
+					(length 5.08)
+					(name "MDC"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "13"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at -22.86 -11.43 0)
+					(length 5.08)
+					(name "MDIO"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "14"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 -13.97 0)
+					(length 5.08)
+					(name "INTB/PMEB"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "31"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 -16.51 0)
+					(length 5.08)
+					(name "PHYRSTB"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "12"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -22.86 -21.59 0)
+					(length 5.08)
+					(name "XTAL_IN"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "36"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 -24.13 0)
+					(length 5.08)
+					(name "XTAL_OUT"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "37"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at -22.86 -26.67 0)
+					(length 5.08)
+					(name "CLKOUT"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "35"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 26.67 180)
+					(length 5.08)
+					(name "MDIP0"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 24.13 180)
+					(length 5.08)
+					(name "MDIN0"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 21.59 180)
+					(length 5.08)
+					(name "MDIP1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 19.05 180)
+					(length 5.08)
+					(name "MDIN1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 16.51 180)
+					(length 5.08)
+					(name "MDIP2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 13.97 180)
+					(length 5.08)
+					(name "MDIN2"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 11.43 180)
+					(length 5.08)
+					(name "MDIP3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 8.89 180)
+					(length 5.08)
+					(name "MDIN3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 3.81 180)
+					(length 5.08)
+					(name "LED0/CFG_EXT"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "32"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 1.27 180)
+					(length 5.08)
+					(name "LED1/CFG_LDO0"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "33"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 22.86 -1.27 180)
+					(length 5.08)
+					(name "LED2/CFG_LDO1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "34"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_out line
+					(at 22.86 -6.35 180)
+					(length 5.08)
+					(name "REG_OUT"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "30"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 22.86 -8.89 180)
+					(length 5.08)
+					(name "RSET"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "39"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -17.78 34.29 270)
+					(length 5.08)
+					(name "AVDD33"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "11"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -12.70 34.29 270)
+					(length 5.08)
+					(name "AVDD33"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "40"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -7.62 34.29 270)
+					(length 5.08)
+					(name "DVDD33"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "29"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -2.54 34.29 270)
+					(length 5.08)
+					(name "DVDD_RG"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "28"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 2.54 34.29 270)
+					(length 5.08)
+					(name "AVDD10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 7.62 34.29 270)
+					(length 5.08)
+					(name "AVDD10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 12.70 34.29 270)
+					(length 5.08)
+					(name "AVDD10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "38"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 17.78 34.29 270)
+					(length 5.08)
+					(name "DVDD10"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "21"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0.00 -34.29 90)
+					(length 5.08)
+					(name "GND"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "EP"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+	)
+	(text "Ethernet: RTL8211FI-CG gigabit PHY (RGMII, 3.3 V) and an RJ45 with magnetics" (exclude_from_sim no) (at 20.3200 17.7800 0) (effects (font (size 3.00 3.00) (bold yes)) (justify left bottom)) (uuid "bd377660-a319-a106-5987-75175abbe9b5"))
+	(symbol (lib_id "DroneChirp:RTL8211F") (at 121.9200 152.4000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "6536ed2c-ed60-2d77-53b0-9121d643516f")
+		(property "Reference" "U1101" (at 104.1400 123.1900 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "RTL8211FI-CG" (at 104.1400 181.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:QFN-40-1EP_5x5mm_P0.4mm_EP3.6x3.6mm" (at 121.9200 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 121.9200 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 121.9200 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C717681" (at 121.9200 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "RTL8211FI-CG" (at 121.9200 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "20" (uuid "f2225948-a4b3-a155-a6bb-e126e4fbec67"))
+		(pin "19" (uuid "254e0636-a835-ac56-49eb-b0e443ea6361"))
+		(pin "18" (uuid "799784f9-ddad-5b62-6d54-d98ff128832b"))
+		(pin "17" (uuid "d770494a-773f-6d9e-9793-253a487066f9"))
+		(pin "16" (uuid "df7ecc6e-6e73-03e6-b0ff-42ba2ccf1089"))
+		(pin "15" (uuid "3fd94e89-b85a-2a44-0362-6ce88ba4f31f"))
+		(pin "27" (uuid "89ffb9a0-04fd-a3b9-ed0f-3fb903fe4743"))
+		(pin "26" (uuid "f062c299-c671-6d38-aa43-9db50e345518"))
+		(pin "25" (uuid "a45e3aa0-405a-03e8-e817-d5998a237a7b"))
+		(pin "24" (uuid "259e35d7-58eb-9537-fd29-49a7b17457f5"))
+		(pin "23" (uuid "9bcbaf8d-0209-af2f-4f05-06fcaacdc835"))
+		(pin "22" (uuid "7b32309b-df44-87f2-d79f-78ba5bda3c3f"))
+		(pin "13" (uuid "474901c4-efb3-e263-2a62-5d379c617655"))
+		(pin "14" (uuid "7c91be3c-c337-7fec-3b69-19e4e1a43197"))
+		(pin "31" (uuid "65e0874a-a382-cc4b-566d-2f94c178de3e"))
+		(pin "12" (uuid "2d40179b-c0f3-1f1d-ac9c-5ac84871ed8f"))
+		(pin "36" (uuid "a984ffd5-e640-b755-f7b4-f7869fb2362b"))
+		(pin "37" (uuid "1c6ce5f1-9639-52b5-329a-0b09b15e7448"))
+		(pin "35" (uuid "b82d4bce-9bf7-b265-6e82-5e45882d48f3"))
+		(pin "1" (uuid "544678b5-2bc9-3444-7cb7-533c2bdc022e"))
+		(pin "2" (uuid "160a9cc1-997a-9f80-a4b9-c0c7d1d6ca10"))
+		(pin "4" (uuid "8ccd0702-2a2e-6f23-f10a-a24753f66bef"))
+		(pin "5" (uuid "064ba7da-c5b8-66c3-6404-0c9a0388e8dd"))
+		(pin "6" (uuid "82a8091f-0b12-08d2-e5e3-85030d2fe692"))
+		(pin "7" (uuid "36e3fd25-7e2c-69a3-55ef-035b2f083667"))
+		(pin "9" (uuid "646ea5ac-a106-6090-2c00-43a343888276"))
+		(pin "10" (uuid "29d981b7-ae6a-939a-fa7e-afe3cfcb630a"))
+		(pin "32" (uuid "8477b440-358c-7b99-1c13-9211bbbe0801"))
+		(pin "33" (uuid "5474901f-c27d-bc86-6ac4-c9c2930819e6"))
+		(pin "34" (uuid "542de81f-0a2c-ea81-21a1-7af20ba1ad0b"))
+		(pin "30" (uuid "9b179932-ae54-8533-1513-87fc47570f5c"))
+		(pin "39" (uuid "b8953b63-e91d-d710-98cc-a771f2cfa5e3"))
+		(pin "11" (uuid "16d67825-be3e-75d7-6c53-e13665ca0a2c"))
+		(pin "40" (uuid "2bcff406-2b75-ea1e-88e1-544227eb589d"))
+		(pin "29" (uuid "cbb0f0ef-ad6e-0bce-52d0-38be88d9d30f"))
+		(pin "28" (uuid "e311ba28-84e0-67ba-0614-827b86e5a8f7"))
+		(pin "3" (uuid "8432b931-1d12-ce8a-3fb8-b3d61a623379"))
+		(pin "8" (uuid "67985e9a-8e58-4d85-65a5-b8afe7fcc64f"))
+		(pin "38" (uuid "935f5ebd-dc51-8461-ee02-c319316080e1"))
+		(pin "21" (uuid "3a9b2776-351e-21cc-cda0-ad632ea3bd5b"))
+		(pin "EP" (uuid "34d80aa1-a2d9-2086-dfe7-a91b8f5a385a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "U1101") (unit 1)))))
+	(label "PHY_TXC" (at 93.9800 125.7300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "d7c5015c-e606-8106-5a1b-30e10d582596"))
+	(label "PHY_TX_CTL" (at 93.9800 128.2700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "43d2ab09-8528-0789-2fbc-7e0f8ba1976a"))
+	(label "PHY_TXD0" (at 93.9800 130.8100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "1954ab46-40a0-a257-e11d-976f1daf600f"))
+	(label "PHY_TXD1" (at 93.9800 133.3500 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "1b3e8c15-b373-9c1f-7323-01d84d5a1d81"))
+	(label "PHY_TXD2" (at 93.9800 135.8900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "a6a623e9-9310-7f24-c0ee-ca9776f08adb"))
+	(label "PHY_TXD3" (at 93.9800 138.4300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "f2a3c28b-2718-0c2b-0999-5a80d6699e7d"))
+	(label "PHY_RXC" (at 93.9800 143.5100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "9e17bccc-1c87-9901-0b1d-dd3ba4b79fbd"))
+	(label "PHY_RX_CTL" (at 93.9800 146.0500 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "ba3c110c-4086-1bf0-0c46-430df4ddb3de"))
+	(label "PHY_RXD0" (at 93.9800 148.5900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "0fd1df4f-1a3e-8940-2537-da74f95ca983"))
+	(label "PHY_RXD1" (at 93.9800 151.1300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "76623912-f5d9-19ca-5786-c99265ea65d1"))
+	(label "PHY_RXD2" (at 93.9800 153.6700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "6e768976-d4a9-e7be-0af5-07e84e236f11"))
+	(label "PHY_RXD3" (at 93.9800 156.2100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "6bc2963a-ee00-ef2a-d4c1-c3c89e80fb83"))
+	(label "ETH_MDC" (at 93.9800 161.2900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "a8944f08-9ea9-de78-8607-523af9b07d44"))
+	(label "ETH_MDIO" (at 93.9800 163.8300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "0bf6081b-9d7c-2d9e-54c2-131fd9198cbe"))
+	(label "ETH_INT_N" (at 93.9800 166.3700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "b9c084af-fa14-8a02-8f42-8f776a836374"))
+	(label "PHY_RST_N" (at 93.9800 168.9100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "c3c37f2d-c20d-4fcc-64ec-3a0a00471c7c"))
+	(label "PHY_XI" (at 93.9800 173.9900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "f041a6f9-f813-d17c-30d4-884073500bc4"))
+	(label "PHY_XO" (at 93.9800 176.5300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "d618a64f-e5c7-087d-19c9-41cbb90df73b"))
+	(no_connect (at 99.0600 179.0700) (uuid "7a9e7a26-2ff9-8566-cea4-203a48af4dc3"))
+	(label "MDI0_P" (at 149.8600 125.7300 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "61590f8c-2a94-48de-a090-53b0c6cbbfed"))
+	(label "MDI0_N" (at 149.8600 128.2700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "33bf82d8-4416-9099-6f85-e44fa365a9bd"))
+	(label "MDI1_P" (at 149.8600 130.8100 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "5a6215d9-e1de-d133-5a61-6a42ef792002"))
+	(label "MDI1_N" (at 149.8600 133.3500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "c8398f4f-e331-8b08-01dc-27574795e1c9"))
+	(label "MDI2_P" (at 149.8600 135.8900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "754d3b76-05db-96c4-6445-25f259bfbb32"))
+	(label "MDI2_N" (at 149.8600 138.4300 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "113c524e-0567-184d-a7b7-f3a26aa98144"))
+	(label "MDI3_P" (at 149.8600 140.9700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "fc35cdee-caf5-b56e-98e6-d6d0c1dcbdaa"))
+	(label "MDI3_N" (at 149.8600 143.5100 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "392c7c97-46e0-c853-7faf-a37a49e85432"))
+	(label "PHY_LED0" (at 149.8600 148.5900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "e71d6e88-bb6d-7bbb-160b-f9d6f38a670e"))
+	(label "PHY_LED1" (at 149.8600 151.1300 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "62e1564b-92fb-5d90-f15e-23da4712a14a"))
+	(label "PHY_LED2" (at 149.8600 153.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "187794cf-8859-f259-f719-a10a338bfa64"))
+	(label "PHY_REG_OUT" (at 149.8600 158.7500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "0ff234b4-93bb-f0d2-4e7e-14cd1519e97a"))
+	(label "PHY_RSET" (at 149.8600 161.2900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "3a04fbce-69fe-cd54-e150-d8819ddd4cc2"))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 111.7600 113.0300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "800663b7-9edc-d83b-01d3-9ad7af6c7326")
+		(property "Reference" "#PWR" (at 111.7600 113.0300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 111.7600 109.2200 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 111.7600 113.0300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 111.7600 113.0300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 111.7600 113.0300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "1e525a0a-6606-3083-597e-0a5391f1e80c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 132.0800 107.9500 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e2993794-6d31-fb7b-7b7e-f77e3c4b1627")
+		(property "Reference" "#PWR" (at 132.0800 107.9500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 132.0800 104.1400 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 132.0800 107.9500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 132.0800 107.9500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 132.0800 107.9500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "2c9f1786-1bf1-22f3-021b-ea5a8ac9360c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 121.9200 191.7700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "32d98234-0b0e-b7aa-8234-5ca0b76728c6")
+		(property "Reference" "#PWR" (at 121.9200 191.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 121.9200 195.5800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 121.9200 191.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 121.9200 191.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 121.9200 191.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "65e2d333-b64a-637a-91b8-c2a42bf36790"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:HR911130A") (at 297.1800 152.4000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "7affbeda-544c-3281-1927-8caef7863156")
+		(property "Reference" "J1101" (at 285.7500 130.8100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "RJ45 GbE" (at 285.7500 173.9900 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:RJ45_Hanrun_HR911130A" (at 297.1800 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 297.1800 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 297.1800 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C54408" (at 297.1800 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "HR911130A" (at 297.1800 152.4000 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "2" (uuid "5c1742ab-709b-1412-e7e0-beca845c3b3f"))
+		(pin "3" (uuid "fba62813-c135-8693-bffe-98f6d2b95c02"))
+		(pin "4" (uuid "42482bb4-5422-455f-7565-ae14c02fe4b1"))
+		(pin "7" (uuid "000e5e59-44cd-575e-0c0f-58066be3ea2f"))
+		(pin "5" (uuid "54a6607b-f14a-cb45-7a7c-01aaa7c2d70c"))
+		(pin "6" (uuid "30bf67d6-b961-3eb4-3714-0a23485674b1"))
+		(pin "8" (uuid "b0f9c717-294a-f63f-f250-d707b6d516f1"))
+		(pin "9" (uuid "e7fba695-2571-9bcf-c89e-a6611957f804"))
+		(pin "1" (uuid "fd38879a-4c41-1cb2-8d6e-ed10795b4db8"))
+		(pin "11" (uuid "c80debb6-ffbf-eeff-3d05-807407a30775"))
+		(pin "14" (uuid "41a9fdba-3483-b530-3a1a-fb211ce1d49d"))
+		(pin "12" (uuid "dbb84234-d973-d3a9-369d-a8bfff868645"))
+		(pin "13" (uuid "5b79bc9c-1aef-41e3-266d-05fb06804a44"))
+		(pin "10" (uuid "7f397e04-d8c1-b31e-d3c2-c90b7e28d99d"))
+		(pin "SH1" (uuid "0a391711-1af1-a68b-5fb5-c64cd8902033"))
+		(pin "SH2" (uuid "eaf66176-ab33-fe73-8760-8369b0e27147"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "J1101") (unit 1)))))
+	(label "MDI0_P" (at 275.5900 133.3500 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "c046ed29-cd41-203c-125c-29038b9e7f02"))
+	(label "MDI0_N" (at 275.5900 135.8900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "159b593b-33db-f43a-5307-9ac2034a1610"))
+	(label "MDI1_P" (at 275.5900 138.4300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "44994291-2553-923f-c6df-143d3e1dcd0d"))
+	(label "MDI1_N" (at 275.5900 140.9700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "6aab923c-247c-0299-af31-2569d91fd67f"))
+	(label "MDI2_P" (at 275.5900 143.5100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "4cd28ef4-6fa6-ca4f-e949-05bba6fd1325"))
+	(label "MDI2_N" (at 275.5900 146.0500 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "0c3a6f55-fce4-639c-d436-009ceb7975cd"))
+	(label "MDI3_P" (at 275.5900 148.5900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "27dcf390-8f53-3ea7-7c00-2cff4fd61689"))
+	(label "MDI3_N" (at 275.5900 151.1300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "0058c671-0351-99f4-2f9e-03cdc54f5383"))
+	(label "ETH_TCT" (at 275.5900 156.2100 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "19fa48c7-63a3-69ab-a511-cf0369bb2d64"))
+	(label "ETH_LEDG_A" (at 275.5900 161.2900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "a6081617-e7d1-49ce-6f95-ff3c270c3ab6"))
+	(label "ETH_LEDY_A" (at 275.5900 163.8300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "74f8ef33-0a8c-94d9-63ec-1cb52033d40e"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 275.5900 168.9100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5fe5a929-ee3a-390f-b82e-523f5adc2f02")
+		(property "Reference" "#PWR" (at 275.5900 168.9100 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 275.5900 172.7200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 275.5900 168.9100 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 275.5900 168.9100 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 275.5900 168.9100 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "6960b115-d3bb-f6ef-410e-f051cea306fe"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 275.5900 171.4500 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "1c740924-3837-873d-fe28-546bcd53fbdc")
+		(property "Reference" "#PWR" (at 275.5900 171.4500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 275.5900 175.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 275.5900 171.4500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 275.5900 171.4500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 275.5900 171.4500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "b172b189-d30e-c998-c797-55b1b0c4c099"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 318.7700 133.3500 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "4e435136-a1bc-09b8-e1c1-dae3360297bf")
+		(property "Reference" "#PWR" (at 318.7700 133.3500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 318.7700 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 318.7700 133.3500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 318.7700 133.3500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 318.7700 133.3500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "39f036bd-dc4d-e134-4904-ead8b63f540a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 318.7700 138.4300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "4ef89f87-77b4-b124-73ee-76100f3fac11")
+		(property "Reference" "#PWR" (at 318.7700 138.4300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 318.7700 142.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 318.7700 138.4300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 318.7700 138.4300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 318.7700 138.4300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "ed0ccb76-03eb-af2b-176e-20683d85bffb"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 318.7700 140.9700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "880f30ad-139d-3de0-ace0-d78988af6926")
+		(property "Reference" "#PWR" (at 318.7700 140.9700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 318.7700 144.7800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 318.7700 140.9700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 318.7700 140.9700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 318.7700 140.9700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "a0b60ebc-215e-09f6-3473-3e8a81f11c41"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:R") (at 417.8300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "331f7bec-76bf-436f-ab0a-68be715963d1")
+		(property "Reference" "R1101" (at 417.8300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 417.8300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 417.8300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 417.8300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 417.8300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "395d0991-f57b-be7f-42fc-ae97823b743a"))
+		(pin "2" (uuid "84bcae30-f41d-dec2-2ff0-6a45ba2d7c3b"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1101") (unit 1)))))
+	(label "ETH_TXC" (at 411.4800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "7c4e8fbd-5d6b-9a94-37ad-5a9252ed0348"))
+	(label "PHY_TXC" (at 424.1800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "54c027d2-6158-ec1d-0bc9-9bf3eb366ae5"))
+	(symbol (lib_id "DroneChirp:R") (at 455.9300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "fdb385a9-eb79-9ccd-5925-2fa4702c8fd6")
+		(property "Reference" "R1102" (at 455.9300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 455.9300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 455.9300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 455.9300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 455.9300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "e5031cd3-dfac-f1ae-0bec-01216f65ee93"))
+		(pin "2" (uuid "ffaf8ca0-8ff1-7527-6856-735454838331"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1102") (unit 1)))))
+	(label "ETH_TX_CTL" (at 449.5800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "a3f573d4-b8f7-0126-784b-656cfc7d0abb"))
+	(label "PHY_TX_CTL" (at 462.2800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "a16cb664-ca3b-cbd0-01ce-06f929018732"))
+	(symbol (lib_id "DroneChirp:R") (at 494.0300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5287c4e3-f01d-0624-0d68-6d995c014a3d")
+		(property "Reference" "R1103" (at 494.0300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 494.0300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 494.0300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 494.0300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 494.0300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "0c8b6591-82ff-554c-82f9-e513992954a5"))
+		(pin "2" (uuid "dba51d18-a245-aae4-92da-9ffa459ef3b4"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1103") (unit 1)))))
+	(label "ETH_TXD0" (at 487.6800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "4e6865d9-b876-fa74-2926-8d61772925f2"))
+	(label "PHY_TXD0" (at 500.3800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "8f8bf19d-a1c7-03c9-470b-2b3f06b14851"))
+	(symbol (lib_id "DroneChirp:R") (at 532.1300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "80adfffb-a886-0583-3831-d9e0afde671d")
+		(property "Reference" "R1104" (at 532.1300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 532.1300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 532.1300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 532.1300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 532.1300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "0c23a896-ea7e-1169-2c93-c185a2073317"))
+		(pin "2" (uuid "6ba6e646-8074-24d5-4804-77530396c24b"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1104") (unit 1)))))
+	(label "ETH_TXD1" (at 525.7800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "0df3abd1-54fa-722f-bcf6-c44f0a6d2d09"))
+	(label "PHY_TXD1" (at 538.4800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "a5921241-95ea-3b3a-bef0-5ab398b6d27b"))
+	(symbol (lib_id "DroneChirp:R") (at 570.2300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a5ae8584-5308-de0a-fd56-48f8c257e1e5")
+		(property "Reference" "R1105" (at 570.2300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 570.2300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 570.2300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 570.2300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 570.2300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "3f7fb75b-1e2c-2efa-39f1-822cb557b213"))
+		(pin "2" (uuid "3d0753dc-5b84-824b-5d54-4bf99caebf15"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1105") (unit 1)))))
+	(label "ETH_TXD2" (at 563.8800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "d9c8e022-0389-e71f-9a42-906cc0d48538"))
+	(label "PHY_TXD2" (at 576.5800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "d61ec62c-299b-35f6-79e6-b441b71146c3"))
+	(symbol (lib_id "DroneChirp:R") (at 608.3300 77.4700 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "66f3c8b5-e015-ccc3-09ce-e1bd6b9b165a")
+		(property "Reference" "R1106" (at 608.3300 73.6600 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 608.3300 73.6600 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 608.3300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 608.3300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 608.3300 77.4700 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "d2ab4fe8-c5d6-b9ed-80c1-0cb9cdaff317"))
+		(pin "2" (uuid "677eaf1f-e321-2866-a6e8-ed6ee3f5f92b"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1106") (unit 1)))))
+	(label "ETH_TXD3" (at 601.9800 77.4700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "bded9222-66bd-a73b-6326-68763743da3e"))
+	(label "PHY_TXD3" (at 614.6800 77.4700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "39e27e81-942f-b89b-8485-6a6f795955ab"))
+	(symbol (lib_id "DroneChirp:R") (at 417.8300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "9862c1ff-29d4-c036-5ec1-7b88bf8b0bb9")
+		(property "Reference" "R1107" (at 417.8300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 417.8300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 417.8300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 417.8300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 417.8300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "b12e1262-4a9f-59ab-3b35-e40b55d0b5aa"))
+		(pin "2" (uuid "5afe35ea-6c28-1916-eb3f-9ab455a8a578"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1107") (unit 1)))))
+	(label "PHY_RXC" (at 411.4800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "76b9c8d2-d15b-4284-e8c6-bfd62d3d0f40"))
+	(label "ETH_RXC" (at 424.1800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "5eb896e6-a681-eb51-a4ec-fcc88ec305c0"))
+	(symbol (lib_id "DroneChirp:R") (at 455.9300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "2d8bc7ff-8f11-d1b1-8aa5-bc16566482f1")
+		(property "Reference" "R1108" (at 455.9300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 455.9300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 455.9300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 455.9300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 455.9300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "adc94f1a-26ac-4218-2fa9-c76a636d264d"))
+		(pin "2" (uuid "0dc3bfe4-afea-6fd5-c64e-2d6f0af9b72f"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1108") (unit 1)))))
+	(label "PHY_RX_CTL" (at 449.5800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "5da2d04c-44fa-7fe7-8343-f7e719902a50"))
+	(label "ETH_RX_CTL" (at 462.2800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "22f3b3d8-a034-44c2-1a6c-f2c98fa17ab8"))
+	(symbol (lib_id "DroneChirp:R") (at 494.0300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "29aa43e1-b2ca-a6ed-16db-55df0b78e7b9")
+		(property "Reference" "R1109" (at 494.0300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 494.0300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 494.0300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 494.0300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 494.0300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "f86f7410-b45d-b147-e7f2-013bce423d42"))
+		(pin "2" (uuid "29eab6f1-4d7f-7d0a-b851-f16ad6b0b9d3"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1109") (unit 1)))))
+	(label "PHY_RXD0" (at 487.6800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "8c711ab4-4efb-3b81-8317-4ef3f25ecaf0"))
+	(label "ETH_RXD0" (at 500.3800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "625d736b-b63b-d60b-1ee3-e07f3a646c3d"))
+	(symbol (lib_id "DroneChirp:R") (at 532.1300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e7d98edd-fa1e-88bf-0e67-2e3f5bd3635b")
+		(property "Reference" "R1110" (at 532.1300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 532.1300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 532.1300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 532.1300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 532.1300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "4b219b07-01dd-a046-c834-97d9386b4ce5"))
+		(pin "2" (uuid "ecdad390-bf4b-c692-9e44-6e2b7ab997d0"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1110") (unit 1)))))
+	(label "PHY_RXD1" (at 525.7800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "e69a0a21-5b8c-92cb-da9f-7d3be120ef39"))
+	(label "ETH_RXD1" (at 538.4800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "7b6c2586-4224-7270-1bd5-7557eedcb5f2"))
+	(symbol (lib_id "DroneChirp:R") (at 570.2300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "003db36a-8f2f-aceb-f8c8-dc4b9a568072")
+		(property "Reference" "R1111" (at 570.2300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 570.2300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 570.2300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 570.2300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 570.2300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "e2284604-1e0e-d604-0515-c08326f6dd23"))
+		(pin "2" (uuid "8ed04d9c-3843-7e4f-4bb8-e98321d9a944"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1111") (unit 1)))))
+	(label "PHY_RXD2" (at 563.8800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "877ff881-11c7-52a1-a903-0f8a09fac2a2"))
+	(label "ETH_RXD2" (at 576.5800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "37f3e461-5ba2-458e-d752-2e7a2215391a"))
+	(symbol (lib_id "DroneChirp:R") (at 608.3300 110.4900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "378dd362-8e6b-04ac-b368-3cd6fbbdacf9")
+		(property "Reference" "R1112" (at 608.3300 106.6800 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "22" (at 608.3300 106.6800 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 608.3300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25092" (at 608.3300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF220JTCE" (at 608.3300 110.4900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "23d23332-290b-a6e0-1eab-745dd1bd0945"))
+		(pin "2" (uuid "207866b8-5978-5137-762f-a3392d0564d2"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1112") (unit 1)))))
+	(label "PHY_RXD3" (at 601.9800 110.4900 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "01cc6073-bf3f-e8c4-9360-1eff16e2ab77"))
+	(label "ETH_RXD3" (at 614.6800 110.4900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "c21b67f0-7d25-3354-66df-8cd03d842058"))
+	(symbol (lib_id "DroneChirp:R") (at 417.8300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e8c0f1fb-815a-c9fa-eea3-2844a0f53d5c")
+		(property "Reference" "R1113" (at 419.1000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 419.1000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 417.8300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 417.8300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 417.8300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "072851bf-da2e-3839-69c6-20419aa98990"))
+		(pin "2" (uuid "bdf133eb-e905-4791-8d11-97b4f9e713d7"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1113") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 417.8300 137.1600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a59485da-62a0-937c-9d0b-1397d5d09919")
+		(property "Reference" "#PWR" (at 417.8300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 417.8300 133.3500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 417.8300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "2efcc1c9-7007-5df2-2b92-074f771c6a9c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_RXD3" (at 417.8300 149.8600 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "605750b2-53ab-dc19-3058-813024657bbd"))
+	(symbol (lib_id "DroneChirp:R") (at 455.9300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "3305908a-d974-bdca-37ec-f97b06a013bb")
+		(property "Reference" "R1114" (at 457.2000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 457.2000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 455.9300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 455.9300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 455.9300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "8e451a36-7590-02c9-eecc-24fee905a015"))
+		(pin "2" (uuid "80f68721-9f13-88ec-d88e-d77c695524f9"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1114") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 455.9300 137.1600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "6f76e17e-b770-badb-d49f-97e67e6cca98")
+		(property "Reference" "#PWR" (at 455.9300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 455.9300 133.3500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 455.9300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "11344293-cf98-5401-7052-0a3af1f2775f"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_RXD1" (at 455.9300 149.8600 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "ef58ccd4-91a0-e5fb-654c-3a6ff1c57e4e"))
+	(symbol (lib_id "DroneChirp:R") (at 494.0300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "4eb91802-92ef-7f7e-46aa-f632c6627323")
+		(property "Reference" "R1115" (at 495.3000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 495.3000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 494.0300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 494.0300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 494.0300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "7eb2b5fa-4f14-f4e8-6203-11bc3511417b"))
+		(pin "2" (uuid "d07c0c3b-3098-33c8-5bb6-15a77270751a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1115") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 494.0300 137.1600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e1ca300c-7dd6-0fdd-a1c7-8ce10af95b09")
+		(property "Reference" "#PWR" (at 494.0300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 494.0300 133.3500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 494.0300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 494.0300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 494.0300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "a55453f6-4864-5f2c-c1f4-351a85ecfd8c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_RXD0" (at 494.0300 149.8600 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "52471d15-1cad-789b-dc5b-50e0535a5cb4"))
+	(symbol (lib_id "DroneChirp:R") (at 532.1300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "7c4f8d67-68a4-f5c5-c178-9171f39f415e")
+		(property "Reference" "R1116" (at 533.4000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 533.4000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 532.1300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 532.1300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 532.1300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "50482db7-46d0-3f31-408a-c0dcc6d93e09"))
+		(pin "2" (uuid "dd3d37e0-56f5-364f-10c0-3bf56b4d6cbc"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1116") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 532.1300 137.1600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "83f977e1-731b-b8c6-1bce-8b0a8449dbe2")
+		(property "Reference" "#PWR" (at 532.1300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 532.1300 133.3500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 532.1300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 137.1600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "4ae46065-9add-0e3b-7955-c12f27bf1168"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_LED0" (at 532.1300 149.8600 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "224a2576-c180-830d-6c8d-e4b8ac53cdb1"))
+	(symbol (lib_id "DroneChirp:R") (at 570.2300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "eb58b8f9-a944-9cc8-c4d5-ff260fce90b9")
+		(property "Reference" "R1117" (at 571.5000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 571.5000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 570.2300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 570.2300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 570.2300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "8c2752ed-1b52-9b00-1f01-9edbaf78379b"))
+		(pin "2" (uuid "2cffda50-f975-2b3f-f207-2ba3806e272d"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1117") (unit 1)))))
+	(label "PHY_LED1" (at 570.2300 137.1600 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "79496fcb-ba18-3cda-0f19-c76b20d20b2a"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 570.2300 149.8600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "4e0e064a-312a-5b19-8a5d-728840039b6d")
+		(property "Reference" "#PWR" (at 570.2300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 570.2300 153.6700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 570.2300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "ecab910a-35ba-038f-1459-b3aa4110ad90"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:R") (at 608.3300 143.5100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "aaebf57a-762e-91d8-2660-92d5b719652a")
+		(property "Reference" "R1118" (at 609.6000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 609.6000 143.5100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 608.3300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 608.3300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 608.3300 143.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "a6956bb5-355f-5004-ece3-75d902b2197f"))
+		(pin "2" (uuid "0bc2217c-4934-37e9-4cf5-89abc8a9f90a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1118") (unit 1)))))
+	(label "PHY_LED2" (at 608.3300 137.1600 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "c79dd705-fe36-1cbd-60f4-0b006fb4339a"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 608.3300 149.8600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "c3c51fee-2a50-a178-ccb2-652e43820399")
+		(property "Reference" "#PWR" (at 608.3300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 608.3300 153.6700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 608.3300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 149.8600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "80b06cbe-b899-84a9-ee89-d1edfe2ef01a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:R") (at 417.8300 176.5300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e7d93412-68e2-2e3e-1a88-67656183e04e")
+		(property "Reference" "R1119" (at 419.1000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 419.1000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 417.8300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 417.8300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 417.8300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "b939a7af-64d1-c994-0f12-c73a4a8b5ac6"))
+		(pin "2" (uuid "fc835429-8fd8-2839-add8-efeb42e79201"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1119") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 417.8300 170.1800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "accbc66c-0fa4-e8e0-93fe-b64f62382e1b")
+		(property "Reference" "#PWR" (at 417.8300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 417.8300 166.3700 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 417.8300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "f0b34c6a-453b-68cd-63ce-f8872108fb2f"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "ETH_MDIO" (at 417.8300 182.8800 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "31b8a64b-0ef1-7efc-92e3-148b56fec1b8"))
+	(symbol (lib_id "DroneChirp:R") (at 455.9300 176.5300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "7a00ef7a-1f3e-69d4-6077-e7ecc435ecd4")
+		(property "Reference" "R1120" (at 457.2000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 457.2000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 455.9300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 455.9300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 455.9300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "cdd4062f-9428-7433-bd74-5b2be364ff7a"))
+		(pin "2" (uuid "342642e4-503b-3527-a0e9-02a980355a51"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1120") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 455.9300 170.1800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "3f10f8f9-dfb7-663a-0585-fc669bd198dd")
+		(property "Reference" "#PWR" (at 455.9300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 455.9300 166.3700 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 455.9300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "85a129b9-ae55-eb4c-abf6-8141d0b3d338"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "ETH_INT_N" (at 455.9300 182.8800 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "01c4c520-2b73-976d-7213-35f05a152afa"))
+	(symbol (lib_id "DroneChirp:R") (at 494.0300 176.5300 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "03153890-b8ed-c548-c6df-e9fed6abdbee")
+		(property "Reference" "R1121" (at 494.0300 172.7200 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "330" (at 494.0300 172.7200 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 494.0300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C25104" (at 494.0300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF3300TCE" (at 494.0300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "a79bae4b-5642-21e1-d4a7-84e84cb9877b"))
+		(pin "2" (uuid "bacde515-c2ee-89df-9c6a-e5f6757a27b9"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1121") (unit 1)))))
+	(label "ETH_RST_N" (at 487.6800 176.5300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "786a3e09-05d1-9dab-c359-eea339cf1da4"))
+	(label "PHY_RST_N" (at 500.3800 176.5300 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "4089bca8-608f-4420-158b-0cae48216f91"))
+	(symbol (lib_id "DroneChirp:R") (at 532.1300 176.5300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "7237598d-ea58-9063-c76d-a527dac2ca45")
+		(property "Reference" "R1122" (at 533.4000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "4.7k" (at 533.4000 176.5300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 532.1300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25900" (at 532.1300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF4701TCE" (at 532.1300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "21254cdd-08c2-4cc7-a37e-d9dc98713184"))
+		(pin "2" (uuid "35565a9a-794f-4032-f36c-827b379b5424"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1122") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 532.1300 170.1800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "61d2f1ab-d5bc-e5da-6cbc-188755dd4e02")
+		(property "Reference" "#PWR" (at 532.1300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 532.1300 166.3700 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 532.1300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 170.1800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "59ace4de-4b41-ef94-3820-96fca68c74af"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_RST_N" (at 532.1300 182.8800 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "ec01299b-167b-7bc1-c488-0d371d66fb8d"))
+	(symbol (lib_id "DroneChirp:C") (at 570.2300 176.5300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "06cd3060-f51c-f669-13d2-70e95c2043a6")
+		(property "Reference" "C1101" (at 572.7700 176.5300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "1uF" (at 572.7700 176.5300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 570.2300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C52923" (at 570.2300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05A105KA5NQNC" (at 570.2300 176.5300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "95ce7ebe-2048-e5b4-88c1-f889a7d55137"))
+		(pin "2" (uuid "ffa9b566-9993-f369-91aa-80916d2893fe"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1101") (unit 1)))))
+	(label "PHY_RST_N" (at 570.2300 170.1800 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "45d72a5a-efdb-4f06-7515-2046929cce34"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 570.2300 182.8800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5996a334-fc1e-6cbc-26c8-32bfb093a078")
+		(property "Reference" "#PWR" (at 570.2300 182.8800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 570.2300 186.6900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 570.2300 182.8800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 182.8800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 182.8800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "8d531855-db27-2bef-2fbe-8ea47619ccda"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:R") (at 608.3300 176.5300 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "51e19202-44a9-3485-b8e5-61fe7ebae78d")
+		(property "Reference" "R1123" (at 608.3300 172.7200 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "1k" (at 608.3300 172.7200 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 608.3300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C11702" (at 608.3300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF1001TCE" (at 608.3300 176.5300 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "de87504f-0ed6-84ce-d5c5-a98d212379d2"))
+		(pin "2" (uuid "df84dc35-2b23-ebb0-7a82-0e970c21bd1a"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1123") (unit 1)))))
+	(label "PHY_LED1" (at 601.9800 176.5300 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "3b03182f-9d75-5a23-233f-91627f4f12ce"))
+	(label "ETH_LEDY_A" (at 614.6800 176.5300 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "472c4c8a-b256-0adc-7b5d-f90e37b5d862"))
+	(symbol (lib_id "DroneChirp:R") (at 417.8300 209.5500 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "1f9e06df-e326-bb29-5d34-11b0fe8fe14c")
+		(property "Reference" "R1124" (at 417.8300 205.7400 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "1k" (at 417.8300 205.7400 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 417.8300 209.5500 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 209.5500 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 209.5500 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C11702" (at 417.8300 209.5500 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF1001TCE" (at 417.8300 209.5500 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "0d83363a-0e65-d41d-db60-2df646093392"))
+		(pin "2" (uuid "534f6f7c-3384-7e47-3f89-1e087287040e"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1124") (unit 1)))))
+	(label "PHY_LED2" (at 411.4800 209.5500 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "6d994558-04d0-6a97-7ea8-a83f03fbf17f"))
+	(label "ETH_LEDG_A" (at 424.1800 209.5500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "211de9f5-00d3-351c-45ab-5e1b94ba0e2b"))
+	(symbol (lib_id "DroneChirp:C") (at 455.9300 209.5500 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "9cf13cdf-c448-d1e0-36d6-9e77ffd52c21")
+		(property "Reference" "C1102" (at 458.4700 209.5500 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 458.4700 209.5500 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 455.9300 209.5500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 209.5500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 209.5500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 455.9300 209.5500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 455.9300 209.5500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "0735080b-04e6-36d1-1078-c0110abb205f"))
+		(pin "2" (uuid "9ce5d26a-e922-c21f-f0bb-13e22aea0f9c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1102") (unit 1)))))
+	(label "ETH_TCT" (at 455.9300 203.2000 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "b8abf68c-8ad7-defd-8dea-d89140ca6ae1"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 455.9300 215.9000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a5005a1e-f1a5-4dc0-ad47-69f530d06758")
+		(property "Reference" "#PWR" (at 455.9300 215.9000 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 455.9300 219.7100 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 455.9300 215.9000 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 215.9000 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 215.9000 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "ad85f7d6-6727-d958-9972-d63aeecf80cd"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:Crystal_GND24") (at 436.8800 242.5700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "3a8b4c41-728a-ef69-12b5-af9ab1fc3a8a")
+		(property "Reference" "Y1101" (at 434.3400 238.7600 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "25MHz" (at 434.3400 246.3800 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:Crystal_SMD_3225-4Pin_3.2x2.5mm" (at 436.8800 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 436.8800 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 436.8800 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C9006" (at 436.8800 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "X322525MOB4SI" (at 436.8800 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "2b3e77b8-d244-2cb7-5c89-3751e87ad12b"))
+		(pin "2" (uuid "cee96904-6a84-0b31-9efe-1e3f3df26e63"))
+		(pin "3" (uuid "7d2aa627-b910-5c2e-42f7-dc9507ef182a"))
+		(pin "4" (uuid "7ae3409f-cc45-6f54-c3c5-f3b6161e7a63"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "Y1101") (unit 1)))))
+	(label "PHY_XI" (at 427.9900 242.5700 0) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "556b9911-b525-d259-64e0-1c6189760d98"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 436.8800 252.7300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "281e9b7c-e39e-1c96-4cdf-9ca61dc4b446")
+		(property "Reference" "#PWR" (at 436.8800 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 436.8800 256.5400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 436.8800 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 436.8800 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 436.8800 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "f4aa771f-21aa-9a78-bc88-ce71811f4da5"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_XO" (at 445.7700 242.5700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "43779acd-f049-ba33-173a-7bca7844a3f2"))
+	(symbol (lib_id "DroneChirp:C") (at 494.0300 242.5700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "86f33b6e-c198-0e39-c0b0-70c8ae1e8268")
+		(property "Reference" "C1103" (at 496.5700 242.5700 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "18pF" (at 496.5700 242.5700 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 494.0300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1549" (at 494.0300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402CG180J500NT" (at 494.0300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "a5906213-625c-5532-9ede-3ff8e3a89c78"))
+		(pin "2" (uuid "eef2705f-d700-359c-5bb1-09d645ce8dfa"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1103") (unit 1)))))
+	(label "PHY_XI" (at 494.0300 236.2200 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "c0be5f80-e8cd-f06d-b5ef-5e62b2cc6afa"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 494.0300 248.9200 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "d9fdad66-e608-63b1-a201-0695aa90e3a9")
+		(property "Reference" "#PWR" (at 494.0300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 494.0300 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 494.0300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 494.0300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 494.0300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "96f716d5-8680-3e7c-916e-e9f94c1acced"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 532.1300 242.5700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "3ce52b0d-764b-21b1-cc6a-1b9ca470481b")
+		(property "Reference" "C1104" (at 534.6700 242.5700 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "18pF" (at 534.6700 242.5700 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 532.1300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1549" (at 532.1300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402CG180J500NT" (at 532.1300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "d54b999b-afea-1fb9-098e-623dbfcb2503"))
+		(pin "2" (uuid "e409d486-afb0-0b79-27ad-0a48ced3e58b"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1104") (unit 1)))))
+	(label "PHY_XO" (at 532.1300 236.2200 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "e76b1686-bf6e-4a15-339c-44ba47841cfc"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 532.1300 248.9200 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "53ea32ab-3e2b-5f3f-e946-3fe44f108189")
+		(property "Reference" "#PWR" (at 532.1300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 532.1300 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 532.1300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "e02426fe-5a9b-bbbc-f82e-0521b9bf5eef"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:R") (at 570.2300 242.5700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "85894a3e-8952-a440-da68-9703a3d8f704")
+		(property "Reference" "R1125" (at 571.5000 242.5700 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "2.49k" (at 571.5000 242.5700 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:R_0402_1005Metric" (at 570.2300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C25884" (at 570.2300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "0402WGF2491TCE" (at 570.2300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "429bff31-cd58-c5e9-5726-da96a53b6931"))
+		(pin "2" (uuid "1202eece-c336-a194-a950-80e556911f59"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "R1125") (unit 1)))))
+	(label "PHY_RSET" (at 570.2300 236.2200 90) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "8888ea97-d8b2-5394-359e-ec7e5200ff44"))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 570.2300 248.9200 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "148b107c-ee31-29a5-58ca-2794f423cd8e")
+		(property "Reference" "#PWR" (at 570.2300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 570.2300 252.7300 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 570.2300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 248.9200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "23ce5005-53de-17d5-7ee3-0658de01c7c5"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:L") (at 608.3300 242.5700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "15bf99f0-c650-6d68-7e49-901aec1ebdb8")
+		(property "Reference" "L1101" (at 609.6000 242.5700 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "2.2uH" (at 609.6000 242.5700 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:L_Sunlord_SWPA4018S" (at 608.3300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C279948" (at 608.3300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "SWPA4030S2R2NT" (at 608.3300 242.5700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "3af262ed-4d9b-1b95-c311-42404af90063"))
+		(pin "2" (uuid "9ab2c804-51c8-6d29-3ac8-640f2753816d"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "L1101") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 608.3300 236.2200 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "30ea6fe8-2747-a5cc-a045-08495e1e6e93")
+		(property "Reference" "#PWR" (at 608.3300 236.2200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 608.3300 232.4100 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 608.3300 236.2200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 236.2200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 236.2200 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "81d9dfd3-8234-1eb9-e55c-d5580e781cb7"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "PHY_REG_OUT" (at 608.3300 248.9200 90) (effects (font (size 1.00 1.00)) (justify right bottom)) (uuid "d361385e-4eb9-89ac-2bfc-ecac8fe665dd"))
+	(symbol (lib_id "DroneChirp:Ferrite_Bead") (at 417.8300 275.5900 90) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "cfcdff3b-9f0e-417d-9cc1-e0909407c0f6")
+		(property "Reference" "FB1101" (at 417.8300 279.4000 90) (effects (font (size 1.00 1.00)) (justify top)))
+		(property "Value" "600R@100MHz" (at 417.8300 279.4000 90) (effects (font (size 1.00 1.00)) (justify bottom)))
+		(property "Footprint" "DroneChirp:L_0603_1608Metric" (at 417.8300 275.5900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 275.5900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 275.5900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "LCSC" "C85833" (at 417.8300 275.5900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(property "MPN" "BLM18KG601SN1D" (at 417.8300 275.5900 90) (effects (font (size 1.00 1.00)) (justify left) (hide yes)))
+		(pin "1" (uuid "d81a2104-9d07-6324-5b8a-6b0921637da7"))
+		(pin "2" (uuid "b427de8c-6607-8462-8b82-118e8d2ad0ff"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "FB1101") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3") (at 411.4800 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "3de91217-67ed-7127-d0f2-0ce4f5137946")
+		(property "Reference" "#PWR" (at 411.4800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3" (at 411.4800 271.7800 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 411.4800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 411.4800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 411.4800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "4d52e16a-16a9-aa36-d293-1a9db76483b0"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 424.1800 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "cd4f2568-9e5e-a274-1faa-9ef6de261446")
+		(property "Reference" "#PWR" (at 424.1800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 424.1800 271.7800 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 424.1800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 424.1800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 424.1800 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "83f234b1-9964-f87c-3e9f-be69909831bd"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_FLAG") (at 455.9300 270.5100 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board no) (dnp no)
+		(uuid "d69e7ff5-aa92-6a76-0412-54145930e6d3")
+		(property "Reference" "#FLG_eth01" (at 454.6600 267.9700 0) (effects (font (size 1.27 1.27)) (justify left bottom) (hide yes)))
+		(property "Value" "PWR_FLAG" (at 454.6600 270.5100 0) (effects (font (size 1.27 1.27)) (justify left top) (hide yes)))
+		(property "Footprint" "" (at 455.9300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "6a10e485-67bd-7bc5-c9bc-9bcf9634e518"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#FLG_eth01") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 455.9300 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "ada7c904-50e5-b70e-7516-020cb499beae")
+		(property "Reference" "#PWR" (at 455.9300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 455.9300 271.7800 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 455.9300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "805c878c-8a89-ae53-e29c-462ad5578222"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_FLAG") (at 494.0300 270.5100 0) (unit 1) (exclude_from_sim no) (in_bom no) (on_board no) (dnp no)
+		(uuid "8b11014d-f4ba-0a2e-809e-84b854520d8d")
+		(property "Reference" "#FLG_eth02" (at 492.7600 267.9700 0) (effects (font (size 1.27 1.27)) (justify left bottom) (hide yes)))
+		(property "Value" "PWR_FLAG" (at 492.7600 270.5100 0) (effects (font (size 1.27 1.27)) (justify left top) (hide yes)))
+		(property "Footprint" "" (at 494.0300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 270.5100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "f1081e3c-0ebd-8740-c496-15b2f48a9a62"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#FLG_eth02") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 494.0300 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "be690118-5b8d-dec4-dd52-5276b2cbec62")
+		(property "Reference" "#PWR" (at 494.0300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 494.0300 271.7800 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 494.0300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 494.0300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 494.0300 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "a6ca7eae-a89d-7e02-2b7d-0e00e6082f9f"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 532.1300 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "1c01280e-e62a-d328-5fc4-bbdb815a8858")
+		(property "Reference" "C1105" (at 534.6700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "10uF" (at 534.6700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0603_1608Metric" (at 532.1300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C96446" (at 532.1300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL10A106MA8NRNC" (at 532.1300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "e935a1e6-a148-8698-5b9d-ec75c8a5febf"))
+		(pin "2" (uuid "4e428c92-285c-dab8-30eb-4d23d3271629"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1105") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 532.1300 269.2400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5d012a10-e637-c4e9-9827-64b5dc6c802b")
+		(property "Reference" "#PWR" (at 532.1300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 532.1300 265.4300 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 532.1300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "b08b4fad-04f5-f4be-9264-6f50f2483805"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 532.1300 281.9400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "218eb396-824e-a435-2308-e8fce46cfbb6")
+		(property "Reference" "#PWR" (at 532.1300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 532.1300 285.7500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 532.1300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "abc6d5b0-0e02-8d44-b0b3-c12ad7f7a3cb"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 570.2300 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "f6fdc2ab-ac79-9699-8ce0-1c27029a1d77")
+		(property "Reference" "C1106" (at 572.7700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "10uF" (at 572.7700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0603_1608Metric" (at 570.2300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C96446" (at 570.2300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL10A106MA8NRNC" (at 570.2300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "b3075bab-4acf-7898-916f-625446687e54"))
+		(pin "2" (uuid "bdc51c0a-6ba0-4e57-acd8-5aec7779af31"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1106") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 570.2300 269.2400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "08f7b4ca-a41e-1560-970f-ffe07c22bc7a")
+		(property "Reference" "#PWR" (at 570.2300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 570.2300 265.4300 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 570.2300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "4e1b7777-e38b-de5e-ecf0-f7a9da266f86"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 570.2300 281.9400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "1fe191b4-ff46-96da-5f1a-57550df78de3")
+		(property "Reference" "#PWR" (at 570.2300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 570.2300 285.7500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 570.2300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "2bc00363-71f2-f65a-3e2b-0528313d7af8"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 608.3300 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a97b73cc-33f1-2bee-1505-1e03891b923a")
+		(property "Reference" "C1107" (at 610.8700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 610.8700 275.5900 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 608.3300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 608.3300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 608.3300 275.5900 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "dee545fc-b4a0-28f6-782e-91d7da78b1a2"))
+		(pin "2" (uuid "8c773612-714a-91c4-feb0-90af99874e59"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1107") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 608.3300 269.2400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "bc79fdc2-4637-190b-7b1b-9b200e2811e5")
+		(property "Reference" "#PWR" (at 608.3300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 608.3300 265.4300 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 608.3300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 269.2400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "6c0c41ca-d569-90c5-824e-de1794368d82"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 608.3300 281.9400 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "ec3492ba-6bff-8ff2-1cde-b8089e465911")
+		(property "Reference" "#PWR" (at 608.3300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 608.3300 285.7500 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 608.3300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 281.9400 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "66a08358-10de-5016-bbeb-9355be7cf996"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 417.8300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "7f8dc362-1483-6200-2008-648504e91029")
+		(property "Reference" "C1108" (at 420.3700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 420.3700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 417.8300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 417.8300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 417.8300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "fa942fea-4035-ffc6-02ed-69adffdc416e"))
+		(pin "2" (uuid "91f5fcdc-814d-c5ba-3991-443a3a086a64"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1108") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 417.8300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "bde4eb0e-fd6a-e71f-7a3b-dc36fb7c6e58")
+		(property "Reference" "#PWR" (at 417.8300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 417.8300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 417.8300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "21152250-880e-1f29-3f87-66b06db421ed"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 417.8300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "f119d148-1c96-b954-d18a-5a7da8e9e21b")
+		(property "Reference" "#PWR" (at 417.8300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 417.8300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 417.8300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "7434d3a2-18ca-0a1c-35ef-0ee4fd097c2f"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 455.9300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "f4d2245f-fcc7-1bd9-5646-4828b4ac2aba")
+		(property "Reference" "C1109" (at 458.4700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 458.4700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 455.9300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 455.9300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 455.9300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "af0ee198-9d87-18f7-9170-21cd6ad0c1ba"))
+		(pin "2" (uuid "f2456208-dee6-9970-671a-2c3b31e86946"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1109") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 455.9300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "76c4eae6-8468-00ef-d91d-2edd33cc2914")
+		(property "Reference" "#PWR" (at 455.9300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 455.9300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 455.9300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "6b5106da-319c-7fd5-9ffc-95091d11d828"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 455.9300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "37a701a6-d37e-226b-4281-a2a09ced8896")
+		(property "Reference" "#PWR" (at 455.9300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 455.9300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 455.9300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "be775560-75a1-0969-7df7-76c98e775dfe"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 494.0300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "598ada5e-ff27-737d-9b78-c3c0b5653c56")
+		(property "Reference" "C1110" (at 496.5700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 496.5700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 494.0300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 494.0300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 494.0300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 494.0300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 494.0300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "c7c19c9d-1a26-d858-3519-6f2774a988f0"))
+		(pin "2" (uuid "3bcd8b6e-2e4d-2717-47b9-93c068fb4500"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1110") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+3V3_ETH") (at 494.0300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a16e3a12-0ab2-3277-da2a-fd95597c22bc")
+		(property "Reference" "#PWR" (at 494.0300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+3V3_ETH" (at 494.0300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 494.0300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 494.0300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 494.0300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "1d32876a-dcf8-cfdc-9421-f30398cd61cc"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 494.0300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "46da80a0-3617-a111-e365-30ac79ecb8df")
+		(property "Reference" "#PWR" (at 494.0300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 494.0300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 494.0300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 494.0300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 494.0300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "3ddb8890-3b1d-0084-73ca-d320ca52559c"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 532.1300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "ed7110b8-a1d2-46ab-3b30-ba5a8f6e3419")
+		(property "Reference" "C1111" (at 534.6700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "10uF" (at 534.6700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0603_1608Metric" (at 532.1300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 532.1300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 532.1300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C96446" (at 532.1300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL10A106MA8NRNC" (at 532.1300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "ad5336a8-7103-6589-2fa3-694b18da91b6"))
+		(pin "2" (uuid "591baa92-2af4-58a9-06e0-1acf35a1d039"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1111") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 532.1300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "80b87b7d-9b97-c289-6ba4-b6dfeb6ee807")
+		(property "Reference" "#PWR" (at 532.1300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 532.1300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 532.1300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "508dc5fc-347b-fe6c-2436-8cac3b5af899"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 532.1300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "c02bd7eb-f0ac-0a6a-f08d-f0224716f80f")
+		(property "Reference" "#PWR" (at 532.1300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 532.1300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 532.1300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 532.1300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 532.1300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "745f6a0c-25b5-af99-6f8f-bb730bad7963"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 570.2300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "17d40ad3-90f0-5e36-2213-7173867b6224")
+		(property "Reference" "C1112" (at 572.7700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 572.7700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 570.2300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 570.2300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 570.2300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 570.2300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 570.2300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "9988c088-89b2-3298-391a-f1e396f0cd8a"))
+		(pin "2" (uuid "13584d47-539b-d427-8239-fe94f17d99f9"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1112") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 570.2300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "07c6b997-1c4b-40dc-5802-59fe332bfd53")
+		(property "Reference" "#PWR" (at 570.2300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 570.2300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 570.2300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "239d57bb-ac14-0024-f35f-5c12c1e626b3"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 570.2300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "16da5235-d283-b614-d63f-28dbdf5d7dc5")
+		(property "Reference" "#PWR" (at 570.2300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 570.2300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 570.2300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 570.2300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 570.2300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "dd7eb121-df41-9763-6816-32048889f083"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 608.3300 308.6100 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "ea2f5288-3952-4832-e8e9-68e940d92720")
+		(property "Reference" "C1113" (at 610.8700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 610.8700 308.6100 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 608.3300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 608.3300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 608.3300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 608.3300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 608.3300 308.6100 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "8d3c9398-1b7e-1b31-bb71-dd2f70fc4b0b"))
+		(pin "2" (uuid "1f2ac08b-4f03-6b64-bd71-d13edee99f12"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1113") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 608.3300 302.2600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "faba379a-cad4-9909-d981-20cc7284c5ce")
+		(property "Reference" "#PWR" (at 608.3300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 608.3300 298.4500 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 608.3300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 302.2600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "cf599f6b-1ef5-c98f-96b3-7bae87a1e4dd"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 608.3300 314.9600 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "62193013-f823-596e-4aba-cc72da246d78")
+		(property "Reference" "#PWR" (at 608.3300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 608.3300 318.7700 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 608.3300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 608.3300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 608.3300 314.9600 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "81d36857-08b7-aa7f-97ea-fcd247253393"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 417.8300 341.6300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "8ad59e96-8efd-2c5f-914e-f5936ce3e97a")
+		(property "Reference" "C1114" (at 420.3700 341.6300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 420.3700 341.6300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 417.8300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 417.8300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 417.8300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 417.8300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 417.8300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "748fcf12-ca09-fdee-c6ea-8516a85f67dc"))
+		(pin "2" (uuid "95d4a5da-15e9-281e-ba09-4c934653aff8"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1114") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 417.8300 335.2800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "0e80d7a7-bfc5-9bb9-65f8-c1f52377d496")
+		(property "Reference" "#PWR" (at 417.8300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 417.8300 331.4700 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 417.8300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "f957b177-ba9e-3dd0-1894-ce6186734954"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 417.8300 347.9800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "a01037ab-eeee-ed0e-2820-769d5865ebda")
+		(property "Reference" "#PWR" (at 417.8300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 417.8300 351.7900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 417.8300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 417.8300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 417.8300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "98952efe-80fd-c041-3f11-0111519f1a38"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:C") (at 455.9300 341.6300 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "dd83a46b-bb6c-58b9-c849-f49c5e6f00ab")
+		(property "Reference" "C1115" (at 458.4700 341.6300 0) (effects (font (size 1.27 1.27)) (justify left bottom)))
+		(property "Value" "100nF" (at 458.4700 341.6300 0) (effects (font (size 1.27 1.27)) (justify left top)))
+		(property "Footprint" "DroneChirp:C_0402_1005Metric" (at 455.9300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Datasheet" "~" (at 455.9300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Description" "" (at 455.9300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "LCSC" "C1525" (at 455.9300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "MPN" "CL05B104KO5NNNC" (at 455.9300 341.6300 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(pin "1" (uuid "84ad8c36-b37c-89ff-8fdb-615ed247cd2b"))
+		(pin "2" (uuid "cf3e9060-db66-3196-03bd-dba5b3b0510d"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "C1115") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_+1V0_PHY") (at 455.9300 335.2800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "c12cf645-7efc-6016-455e-63919a954335")
+		(property "Reference" "#PWR" (at 455.9300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "+1V0_PHY" (at 455.9300 331.4700 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "" (at 455.9300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 335.2800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "b9eef9de-143e-4008-a2fd-784d09f6a081"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(symbol (lib_id "DroneChirp:PWR_GND") (at 455.9300 347.9800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "73fdca7a-367d-b1ee-e498-b61cfa71b9bc")
+		(property "Reference" "#PWR" (at 455.9300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 455.9300 351.7900 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Footprint" "" (at 455.9300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 455.9300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "" (at 455.9300 347.9800 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "878454b5-90d1-56f6-0c47-0d29c03c5da5"))
+		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5" (reference "#PWR") (unit 1)))))
+	(label "ETH_TXC" (at 407.6700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "b318d6ee-51a0-0956-22f9-dfb3e3fef3be"))
+	(hierarchical_label "ETH_TXC" (shape input) (at 422.9100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "990ef8a5-1c69-30ca-5cdf-565d8c787ad9"))
+	(label "ETH_TX_CTL" (at 445.7700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "49b28cf9-5977-b518-2deb-a1c980aaa924"))
+	(hierarchical_label "ETH_TX_CTL" (shape input) (at 461.0100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b5ea8962-f276-762d-898b-0046377995be"))
+	(label "ETH_TXD0" (at 483.8700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "339ae18c-3fa4-13ab-5adc-09466a7b827f"))
+	(hierarchical_label "ETH_TXD0" (shape input) (at 499.1100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a48e4467-6242-3e3a-82ac-792446d6a1e0"))
+	(label "ETH_TXD1" (at 521.9700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "9a4abfc4-f79c-65da-bb2a-0ce873a35a25"))
+	(hierarchical_label "ETH_TXD1" (shape input) (at 537.2100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d55d6915-67ca-56d1-311e-008f21490d0c"))
+	(label "ETH_TXD2" (at 560.0700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "ac3b75dd-9136-3783-179f-149a7197c849"))
+	(hierarchical_label "ETH_TXD2" (shape input) (at 575.3100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "5e106e0f-b6c8-167d-2682-3e79960f0851"))
+	(label "ETH_TXD3" (at 598.1700 374.6500 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "85c3e14e-a78a-3468-8763-eb2b0dbeeef4"))
+	(hierarchical_label "ETH_TXD3" (shape input) (at 613.4100 374.6500 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a0da43fa-7944-4572-c8c9-60b857b05fea"))
+	(label "ETH_RXC" (at 407.6700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "f68f758e-e6e0-68ce-8a0d-39940b43f141"))
+	(hierarchical_label "ETH_RXC" (shape output) (at 422.9100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "d96f7a1e-5b21-be07-7a34-50aaf94c6b88"))
+	(label "ETH_RX_CTL" (at 445.7700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "9cd28e68-1e3f-0cf0-cf5a-07e880bdc7be"))
+	(hierarchical_label "ETH_RX_CTL" (shape output) (at 461.0100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "885eed28-af80-8414-e082-1aa85cfbd5e5"))
+	(label "ETH_RXD0" (at 483.8700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "e0d27354-49df-7bea-95ef-879bb23c4475"))
+	(hierarchical_label "ETH_RXD0" (shape output) (at 499.1100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b885db48-df99-3a44-cf3d-3136affc281c"))
+	(label "ETH_RXD1" (at 521.9700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "26b48599-ab8e-d047-f656-860851c21339"))
+	(hierarchical_label "ETH_RXD1" (shape output) (at 537.2100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "23efb0ac-fb90-c813-f2de-35bad7f0e4f3"))
+	(label "ETH_RXD2" (at 560.0700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "61e5d15b-a481-3946-81fb-35c8c89716d5"))
+	(hierarchical_label "ETH_RXD2" (shape output) (at 575.3100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "84f11385-35f6-eaba-31de-8df228058426"))
+	(label "ETH_RXD3" (at 598.1700 407.6700 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "7ffbc160-55a5-0e63-9cef-052fc22b45ba"))
+	(hierarchical_label "ETH_RXD3" (shape output) (at 613.4100 407.6700 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "3ffdf5f8-389a-aa74-03c7-d5830c7cc8cb"))
+	(label "ETH_MDC" (at 407.6700 440.6900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "44dac98d-438c-94e5-2387-8803a011312f"))
+	(hierarchical_label "ETH_MDC" (shape input) (at 422.9100 440.6900 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "e23354e8-c0f3-8018-b9a7-5e01ea71c9ca"))
+	(label "ETH_MDIO" (at 445.7700 440.6900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "42de4767-1c98-2f77-5332-64d38e44ba6e"))
+	(hierarchical_label "ETH_MDIO" (shape bidirectional) (at 461.0100 440.6900 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "a2f12baf-7236-5f22-b9d0-b25beceec0a9"))
+	(label "ETH_RST_N" (at 483.8700 440.6900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "9e2582dd-2629-ffb9-3379-90f983752446"))
+	(hierarchical_label "ETH_RST_N" (shape input) (at 499.1100 440.6900 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "b0e72552-ff00-826b-f466-467f06972542"))
+	(label "ETH_INT_N" (at 521.9700 440.6900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "2a49aafa-2d0b-1851-587e-358238cb8cb4"))
+	(hierarchical_label "ETH_INT_N" (shape output) (at 537.2100 440.6900 0) (effects (font (size 1.27 1.27)) (justify left)) (uuid "be0b60ae-c9a0-2b6e-ff01-bb5ad709ef40"))
+	(text_box "RTL8211FI-CG (industrial, -40 to +85 C).  +3V3_ETH is +3V3 through a 600 ohm bead: AVDD33\nx2, DVDD33 and DVDD_RG, 10 uF + 100 nF a pin (Realtek 9.x: the switcher's input caps\nwithin 5 mm of DVDD33).  REG_OUT through 2.2 uH (a power inductor: 600 mA) is +1V0_PHY for\nDVDD10 and AVDD10 x3 only.  RSET 2.49 k 1 %.  25 MHz crystal, 18 pF loads.  Reset: 330 ohm\nfrom the FPGA, 4.7 k up and 1 uF: about 5 ms after power even with the FPGA unconfigured.\nThe jack (HR911130A) holds the magnetics, the line side's Bob Smith termination (to pin\n10, grounded here) and two LEDs: yellow = LED1 (100M), green = LED2 (1000M).  The chip-\nside centre taps (pin 1, joined inside) get 100 nF to ground: the RTL8211F's MDI is a\nvoltage-mode driver (no centre-tap supply)." (exclude_from_sim no) (at 30.4800 459.7400 0) (size 85.0900 17.7800)
+		(margins 0.9525 0.9525 0.9525 0.9525) (stroke (width 0) (type default))
+		(fill (type color) (color 255 255 194 1)) (effects (font (size 1.00 1.00)) (justify left top)) (uuid "b9d19dde-5904-0691-d775-0e32c96bea80"))
+	(wire (pts (xy 99.0600 125.7300) (xy 93.9800 125.7300)) (stroke (width 0) (type default)) (uuid "ddac4387-1c9e-0a14-4cf7-5c7aae4ddbcb"))
+	(wire (pts (xy 99.0600 128.2700) (xy 93.9800 128.2700)) (stroke (width 0) (type default)) (uuid "0804f5cd-4f8d-6f3f-ff64-db95d92f8b3c"))
+	(wire (pts (xy 99.0600 130.8100) (xy 93.9800 130.8100)) (stroke (width 0) (type default)) (uuid "0cd5c1f6-5852-b541-9952-b0e9f209f0f5"))
+	(wire (pts (xy 99.0600 133.3500) (xy 93.9800 133.3500)) (stroke (width 0) (type default)) (uuid "0cdccc0c-2be9-4d4f-bd2d-605e15d163a4"))
+	(wire (pts (xy 99.0600 135.8900) (xy 93.9800 135.8900)) (stroke (width 0) (type default)) (uuid "fa69d587-8fd1-b3bf-3a11-e2131efeebd4"))
+	(wire (pts (xy 99.0600 138.4300) (xy 93.9800 138.4300)) (stroke (width 0) (type default)) (uuid "9af4a084-a798-ca1c-f650-6e208aa1250f"))
+	(wire (pts (xy 99.0600 143.5100) (xy 93.9800 143.5100)) (stroke (width 0) (type default)) (uuid "e005bffd-426b-ba7a-9980-a01d7ad3dfa6"))
+	(wire (pts (xy 99.0600 146.0500) (xy 93.9800 146.0500)) (stroke (width 0) (type default)) (uuid "7d359c96-62f1-e943-36bf-47038a6456d2"))
+	(wire (pts (xy 99.0600 148.5900) (xy 93.9800 148.5900)) (stroke (width 0) (type default)) (uuid "2c1b4e04-f44d-8d68-f840-745e2e663803"))
+	(wire (pts (xy 99.0600 151.1300) (xy 93.9800 151.1300)) (stroke (width 0) (type default)) (uuid "00fb45f9-76e4-7e29-5281-f110b51e1795"))
+	(wire (pts (xy 99.0600 153.6700) (xy 93.9800 153.6700)) (stroke (width 0) (type default)) (uuid "f915eb4b-2ada-e0b3-843e-b4dd0017317e"))
+	(wire (pts (xy 99.0600 156.2100) (xy 93.9800 156.2100)) (stroke (width 0) (type default)) (uuid "3adaded2-c7e8-6065-6b17-28e48d9d112a"))
+	(wire (pts (xy 99.0600 161.2900) (xy 93.9800 161.2900)) (stroke (width 0) (type default)) (uuid "b13ff09e-a9c3-70e0-c47b-2ef55f248ac6"))
+	(wire (pts (xy 99.0600 163.8300) (xy 93.9800 163.8300)) (stroke (width 0) (type default)) (uuid "e85a7d26-f95d-128b-32c0-5183c7bc19a3"))
+	(wire (pts (xy 99.0600 166.3700) (xy 93.9800 166.3700)) (stroke (width 0) (type default)) (uuid "13704f3d-a98d-ef7e-28fe-d9b936bbb476"))
+	(wire (pts (xy 99.0600 168.9100) (xy 93.9800 168.9100)) (stroke (width 0) (type default)) (uuid "e05dcf45-b1d1-0106-0c32-5faae4852392"))
+	(wire (pts (xy 99.0600 173.9900) (xy 93.9800 173.9900)) (stroke (width 0) (type default)) (uuid "23525aa2-c40d-82c2-9faa-572f9099a550"))
+	(wire (pts (xy 99.0600 176.5300) (xy 93.9800 176.5300)) (stroke (width 0) (type default)) (uuid "e685ca48-efea-ad4c-ebc1-59cc0f8bbaaf"))
+	(wire (pts (xy 144.7800 125.7300) (xy 149.8600 125.7300)) (stroke (width 0) (type default)) (uuid "0a30ac6d-7e4a-745b-e3b4-fc9ceafc8a79"))
+	(wire (pts (xy 144.7800 128.2700) (xy 149.8600 128.2700)) (stroke (width 0) (type default)) (uuid "53625a45-bdd1-f968-3cce-f9c70f75f285"))
+	(wire (pts (xy 144.7800 130.8100) (xy 149.8600 130.8100)) (stroke (width 0) (type default)) (uuid "afd1b188-0575-ebc3-d4dd-2b6b2b7cd377"))
+	(wire (pts (xy 144.7800 133.3500) (xy 149.8600 133.3500)) (stroke (width 0) (type default)) (uuid "05722b65-fa8a-c669-7b70-81e577680fa7"))
+	(wire (pts (xy 144.7800 135.8900) (xy 149.8600 135.8900)) (stroke (width 0) (type default)) (uuid "8b6e6a55-1015-f872-9e58-daeff5fec5cd"))
+	(wire (pts (xy 144.7800 138.4300) (xy 149.8600 138.4300)) (stroke (width 0) (type default)) (uuid "8f0ec54a-2a0f-27db-e086-b7cd148e6d9d"))
+	(wire (pts (xy 144.7800 140.9700) (xy 149.8600 140.9700)) (stroke (width 0) (type default)) (uuid "3cf47ce9-23ef-0e36-908e-f09e1a21504a"))
+	(wire (pts (xy 144.7800 143.5100) (xy 149.8600 143.5100)) (stroke (width 0) (type default)) (uuid "4d1b13e2-e473-fd89-dd2f-631c7ab9fbf7"))
+	(wire (pts (xy 144.7800 148.5900) (xy 149.8600 148.5900)) (stroke (width 0) (type default)) (uuid "91758812-1b14-d526-f293-bc9a35ed6ce3"))
+	(wire (pts (xy 144.7800 151.1300) (xy 149.8600 151.1300)) (stroke (width 0) (type default)) (uuid "35052ed6-10e0-048d-c120-ab3ea0331a0d"))
+	(wire (pts (xy 144.7800 153.6700) (xy 149.8600 153.6700)) (stroke (width 0) (type default)) (uuid "86ac7dff-0c72-675f-131d-ac53ca2859e7"))
+	(wire (pts (xy 144.7800 158.7500) (xy 149.8600 158.7500)) (stroke (width 0) (type default)) (uuid "dd0b818d-cf5a-9f54-18bf-80b1d5036f2a"))
+	(wire (pts (xy 144.7800 161.2900) (xy 149.8600 161.2900)) (stroke (width 0) (type default)) (uuid "9df7afe1-3190-863b-9fe4-bd670125fdaa"))
+	(wire (pts (xy 104.1400 118.1100) (xy 104.1400 113.0300)) (stroke (width 0) (type default)) (uuid "006ea012-da9f-98db-5520-cc4452c50d0b"))
+	(wire (pts (xy 109.2200 118.1100) (xy 109.2200 113.0300)) (stroke (width 0) (type default)) (uuid "d09b4fd7-8f50-735c-fc42-fa3030af1ad3"))
+	(wire (pts (xy 114.3000 118.1100) (xy 114.3000 113.0300)) (stroke (width 0) (type default)) (uuid "66ed63f2-3348-b780-658a-635500cf24d3"))
+	(wire (pts (xy 119.3800 118.1100) (xy 119.3800 113.0300)) (stroke (width 0) (type default)) (uuid "be69dc4b-c954-0be5-2a71-0e88b645d941"))
+	(wire (pts (xy 104.1400 113.0300) (xy 109.2200 113.0300)) (stroke (width 0) (type default)) (uuid "d42881e4-a923-ab39-e7b6-de0e3aef53dc"))
+	(wire (pts (xy 109.2200 113.0300) (xy 111.7600 113.0300)) (stroke (width 0) (type default)) (uuid "0b872596-e812-aadc-4b0d-a09bcfe53c45"))
+	(wire (pts (xy 111.7600 113.0300) (xy 114.3000 113.0300)) (stroke (width 0) (type default)) (uuid "9b11a5da-3145-6da5-857e-3cd5f3e0692f"))
+	(wire (pts (xy 114.3000 113.0300) (xy 119.3800 113.0300)) (stroke (width 0) (type default)) (uuid "fa50b79e-e98b-9552-bd4b-13adb21bbc43"))
+	(wire (pts (xy 124.4600 118.1100) (xy 124.4600 107.9500)) (stroke (width 0) (type default)) (uuid "4ff8744f-d9fe-8c37-2613-4ca545801ccc"))
+	(wire (pts (xy 129.5400 118.1100) (xy 129.5400 107.9500)) (stroke (width 0) (type default)) (uuid "e3a807b4-9c93-19b2-23ff-98b920e547e1"))
+	(wire (pts (xy 134.6200 118.1100) (xy 134.6200 107.9500)) (stroke (width 0) (type default)) (uuid "fef00485-24ca-1f70-648e-b5675551e067"))
+	(wire (pts (xy 139.7000 118.1100) (xy 139.7000 107.9500)) (stroke (width 0) (type default)) (uuid "ddf5749a-3307-68cc-8f66-d61fc97d6147"))
+	(wire (pts (xy 124.4600 107.9500) (xy 129.5400 107.9500)) (stroke (width 0) (type default)) (uuid "9eafd8bf-df6a-c581-e8de-78c0ee1c964a"))
+	(wire (pts (xy 129.5400 107.9500) (xy 132.0800 107.9500)) (stroke (width 0) (type default)) (uuid "b3792c3c-22d9-d752-49e0-8539bafa6eb1"))
+	(wire (pts (xy 132.0800 107.9500) (xy 134.6200 107.9500)) (stroke (width 0) (type default)) (uuid "8c546dd3-f0e0-a478-3e63-c7a5ba1f794d"))
+	(wire (pts (xy 134.6200 107.9500) (xy 139.7000 107.9500)) (stroke (width 0) (type default)) (uuid "d61f06c7-5318-5b79-0783-5c5492263ade"))
+	(wire (pts (xy 121.9200 186.6900) (xy 121.9200 191.7700)) (stroke (width 0) (type default)) (uuid "6983ce2e-26ff-bb6c-c158-2aed448646e8"))
+	(wire (pts (xy 280.6700 133.3500) (xy 275.5900 133.3500)) (stroke (width 0) (type default)) (uuid "994940cb-ca0b-0297-f7c6-388def0a7691"))
+	(wire (pts (xy 280.6700 135.8900) (xy 275.5900 135.8900)) (stroke (width 0) (type default)) (uuid "1d4a6436-6154-b1e6-816f-6fbe5a3c0b51"))
+	(wire (pts (xy 280.6700 138.4300) (xy 275.5900 138.4300)) (stroke (width 0) (type default)) (uuid "96433adb-ac10-d98c-dcc6-de880ac23a16"))
+	(wire (pts (xy 280.6700 140.9700) (xy 275.5900 140.9700)) (stroke (width 0) (type default)) (uuid "d6992ec3-d2a6-3300-aa17-8153d384c8bc"))
+	(wire (pts (xy 280.6700 143.5100) (xy 275.5900 143.5100)) (stroke (width 0) (type default)) (uuid "2cc914f6-514c-6413-fc5d-989fdeddee21"))
+	(wire (pts (xy 280.6700 146.0500) (xy 275.5900 146.0500)) (stroke (width 0) (type default)) (uuid "88c76b66-6af4-23a5-4678-de51b5ea3add"))
+	(wire (pts (xy 280.6700 148.5900) (xy 275.5900 148.5900)) (stroke (width 0) (type default)) (uuid "711514bc-8380-8249-1c01-65a596888aa1"))
+	(wire (pts (xy 280.6700 151.1300) (xy 275.5900 151.1300)) (stroke (width 0) (type default)) (uuid "10c7421d-3360-8f3a-61c6-43433e1e1685"))
+	(wire (pts (xy 280.6700 156.2100) (xy 275.5900 156.2100)) (stroke (width 0) (type default)) (uuid "e3d0e934-14c4-6973-3911-c4b265898a2e"))
+	(wire (pts (xy 280.6700 161.2900) (xy 275.5900 161.2900)) (stroke (width 0) (type default)) (uuid "d47cc7eb-385d-70f6-1835-d1f88ad8f5a9"))
+	(wire (pts (xy 280.6700 163.8300) (xy 275.5900 163.8300)) (stroke (width 0) (type default)) (uuid "a7190222-4098-1b9b-73b9-9ecbb6c77df3"))
+	(wire (pts (xy 280.6700 168.9100) (xy 275.5900 168.9100)) (stroke (width 0) (type default)) (uuid "be197fce-9d22-fe7c-68aa-e1e8ec3a9fe6"))
+	(wire (pts (xy 280.6700 171.4500) (xy 275.5900 171.4500)) (stroke (width 0) (type default)) (uuid "90d0fd30-ae88-5132-bad9-da69cb7923b3"))
+	(wire (pts (xy 313.6900 133.3500) (xy 318.7700 133.3500)) (stroke (width 0) (type default)) (uuid "2baad773-2ddb-c54a-2e72-c69c579c993d"))
+	(wire (pts (xy 313.6900 138.4300) (xy 318.7700 138.4300)) (stroke (width 0) (type default)) (uuid "c8c68056-0cd2-2058-ede5-929d8b56247c"))
+	(wire (pts (xy 313.6900 140.9700) (xy 318.7700 140.9700)) (stroke (width 0) (type default)) (uuid "ee50d4bb-3726-35e8-9d4e-546e17239d02"))
+	(wire (pts (xy 414.0200 77.4700) (xy 411.4800 77.4700)) (stroke (width 0) (type default)) (uuid "8eecee3b-c536-5211-76dc-2fdeea446226"))
+	(wire (pts (xy 421.6400 77.4700) (xy 424.1800 77.4700)) (stroke (width 0) (type default)) (uuid "6daa7953-5e02-5e74-498d-919938f731fd"))
+	(wire (pts (xy 452.1200 77.4700) (xy 449.5800 77.4700)) (stroke (width 0) (type default)) (uuid "4b8e4923-282f-b485-7431-052dbab1bc96"))
+	(wire (pts (xy 459.7400 77.4700) (xy 462.2800 77.4700)) (stroke (width 0) (type default)) (uuid "8e101841-a7f3-c49b-7125-acf6c6da64aa"))
+	(wire (pts (xy 490.2200 77.4700) (xy 487.6800 77.4700)) (stroke (width 0) (type default)) (uuid "7034ef1d-f89e-7321-cca9-d2dd1c6d6b2f"))
+	(wire (pts (xy 497.8400 77.4700) (xy 500.3800 77.4700)) (stroke (width 0) (type default)) (uuid "7a241134-0480-3d53-467f-b6110bbbd5df"))
+	(wire (pts (xy 528.3200 77.4700) (xy 525.7800 77.4700)) (stroke (width 0) (type default)) (uuid "c01d0c5b-be6a-02a3-411c-cfd97057b831"))
+	(wire (pts (xy 535.9400 77.4700) (xy 538.4800 77.4700)) (stroke (width 0) (type default)) (uuid "48449a51-f876-1a01-9428-cc5bc6602db5"))
+	(wire (pts (xy 566.4200 77.4700) (xy 563.8800 77.4700)) (stroke (width 0) (type default)) (uuid "1c1ecaaf-10d0-3af5-28a8-cad9c5afadfb"))
+	(wire (pts (xy 574.0400 77.4700) (xy 576.5800 77.4700)) (stroke (width 0) (type default)) (uuid "6ae1f634-af91-985c-216b-cd55b855e92d"))
+	(wire (pts (xy 604.5200 77.4700) (xy 601.9800 77.4700)) (stroke (width 0) (type default)) (uuid "ef3ee4ad-3e53-3e1f-bd6d-abf89af6e2f0"))
+	(wire (pts (xy 612.1400 77.4700) (xy 614.6800 77.4700)) (stroke (width 0) (type default)) (uuid "0930a7fe-d264-b903-a6be-1315d819dd31"))
+	(wire (pts (xy 414.0200 110.4900) (xy 411.4800 110.4900)) (stroke (width 0) (type default)) (uuid "4d81b95b-ebfc-4d0c-90b0-4ae918005d14"))
+	(wire (pts (xy 421.6400 110.4900) (xy 424.1800 110.4900)) (stroke (width 0) (type default)) (uuid "5f575cf8-44ae-fe78-28d0-a48df7414ebe"))
+	(wire (pts (xy 452.1200 110.4900) (xy 449.5800 110.4900)) (stroke (width 0) (type default)) (uuid "0e9319b1-f772-03c3-9491-a7ec67f7f222"))
+	(wire (pts (xy 459.7400 110.4900) (xy 462.2800 110.4900)) (stroke (width 0) (type default)) (uuid "d3c09828-8c4d-1374-41e2-88a3a323075a"))
+	(wire (pts (xy 490.2200 110.4900) (xy 487.6800 110.4900)) (stroke (width 0) (type default)) (uuid "6f19d9f4-463b-0ccb-aa5b-c2e2861bab07"))
+	(wire (pts (xy 497.8400 110.4900) (xy 500.3800 110.4900)) (stroke (width 0) (type default)) (uuid "44ebb3ae-3c3e-7e5b-3b2c-11f3e2ad5bbb"))
+	(wire (pts (xy 528.3200 110.4900) (xy 525.7800 110.4900)) (stroke (width 0) (type default)) (uuid "5a17742b-5af4-a708-36c5-f515818deea7"))
+	(wire (pts (xy 535.9400 110.4900) (xy 538.4800 110.4900)) (stroke (width 0) (type default)) (uuid "de31ea3a-bacb-29d7-52da-716b2168da37"))
+	(wire (pts (xy 566.4200 110.4900) (xy 563.8800 110.4900)) (stroke (width 0) (type default)) (uuid "1c906e6b-36f5-17b0-356a-7f232057c6c0"))
+	(wire (pts (xy 574.0400 110.4900) (xy 576.5800 110.4900)) (stroke (width 0) (type default)) (uuid "4447e502-ff8c-1ced-39a6-f17fcdffd6c6"))
+	(wire (pts (xy 604.5200 110.4900) (xy 601.9800 110.4900)) (stroke (width 0) (type default)) (uuid "145e7775-464c-9bc3-9c24-9f7ff9c02a2b"))
+	(wire (pts (xy 612.1400 110.4900) (xy 614.6800 110.4900)) (stroke (width 0) (type default)) (uuid "efecd19f-ad91-e857-3adc-8dcfe778b3fd"))
+	(wire (pts (xy 417.8300 139.7000) (xy 417.8300 137.1600)) (stroke (width 0) (type default)) (uuid "63d8dd43-7522-3340-3b19-f7f5812ceb34"))
+	(wire (pts (xy 417.8300 147.3200) (xy 417.8300 149.8600)) (stroke (width 0) (type default)) (uuid "9abcf630-b15b-c03d-f57d-17967c746450"))
+	(wire (pts (xy 455.9300 139.7000) (xy 455.9300 137.1600)) (stroke (width 0) (type default)) (uuid "3821d06c-5499-f4f2-cd05-64b945e5ffaa"))
+	(wire (pts (xy 455.9300 147.3200) (xy 455.9300 149.8600)) (stroke (width 0) (type default)) (uuid "cc31ee58-8eea-c2a8-79ee-f57f4ee307ed"))
+	(wire (pts (xy 494.0300 139.7000) (xy 494.0300 137.1600)) (stroke (width 0) (type default)) (uuid "41310b18-60e4-fdfc-8831-ef7a0f5ce3ff"))
+	(wire (pts (xy 494.0300 147.3200) (xy 494.0300 149.8600)) (stroke (width 0) (type default)) (uuid "626374fd-05a9-3651-a5a4-c8d78c6e812f"))
+	(wire (pts (xy 532.1300 139.7000) (xy 532.1300 137.1600)) (stroke (width 0) (type default)) (uuid "9e1935c7-ad0f-6bcf-3fcf-f1b26f88ca43"))
+	(wire (pts (xy 532.1300 147.3200) (xy 532.1300 149.8600)) (stroke (width 0) (type default)) (uuid "da150b86-7f3f-551c-0413-1936ddd558b8"))
+	(wire (pts (xy 570.2300 139.7000) (xy 570.2300 137.1600)) (stroke (width 0) (type default)) (uuid "09537a28-b755-b697-7eaa-3a84cd6313cf"))
+	(wire (pts (xy 570.2300 147.3200) (xy 570.2300 149.8600)) (stroke (width 0) (type default)) (uuid "8c201de3-841e-a41a-9561-cc71b9e19413"))
+	(wire (pts (xy 608.3300 139.7000) (xy 608.3300 137.1600)) (stroke (width 0) (type default)) (uuid "ffbd1b4b-cf40-d91b-ad96-b699f8e5e2c5"))
+	(wire (pts (xy 608.3300 147.3200) (xy 608.3300 149.8600)) (stroke (width 0) (type default)) (uuid "4f7344b4-85e5-b387-6af5-7919c5b371bb"))
+	(wire (pts (xy 417.8300 172.7200) (xy 417.8300 170.1800)) (stroke (width 0) (type default)) (uuid "5b32c822-a230-c486-e76d-53d1ca6f55a2"))
+	(wire (pts (xy 417.8300 180.3400) (xy 417.8300 182.8800)) (stroke (width 0) (type default)) (uuid "4ae8cf47-341a-38b0-26c6-4885c2675c22"))
+	(wire (pts (xy 455.9300 172.7200) (xy 455.9300 170.1800)) (stroke (width 0) (type default)) (uuid "945542cb-1e33-35a1-7fc9-4da55ecf7bfd"))
+	(wire (pts (xy 455.9300 180.3400) (xy 455.9300 182.8800)) (stroke (width 0) (type default)) (uuid "cd093fe4-65f8-1342-53b0-d714703bae1d"))
+	(wire (pts (xy 490.2200 176.5300) (xy 487.6800 176.5300)) (stroke (width 0) (type default)) (uuid "86d5b955-d267-0803-62a8-19430bf9f1d1"))
+	(wire (pts (xy 497.8400 176.5300) (xy 500.3800 176.5300)) (stroke (width 0) (type default)) (uuid "840d62ff-7efd-77f2-566b-efecab94a975"))
+	(wire (pts (xy 532.1300 172.7200) (xy 532.1300 170.1800)) (stroke (width 0) (type default)) (uuid "ca26f162-e5c5-eb0a-8c87-1bfed35fcb6b"))
+	(wire (pts (xy 532.1300 180.3400) (xy 532.1300 182.8800)) (stroke (width 0) (type default)) (uuid "c78d1d0e-473c-dbcb-1b57-56da90612923"))
+	(wire (pts (xy 570.2300 172.7200) (xy 570.2300 170.1800)) (stroke (width 0) (type default)) (uuid "1d8db86b-fc3f-c452-fc39-5baa60d916e6"))
+	(wire (pts (xy 570.2300 180.3400) (xy 570.2300 182.8800)) (stroke (width 0) (type default)) (uuid "1418bc55-3d92-d3cf-b727-b1fccffed8ab"))
+	(wire (pts (xy 604.5200 176.5300) (xy 601.9800 176.5300)) (stroke (width 0) (type default)) (uuid "74d109d3-138c-232f-58e4-d1da421c4888"))
+	(wire (pts (xy 612.1400 176.5300) (xy 614.6800 176.5300)) (stroke (width 0) (type default)) (uuid "2828715f-95ae-dd09-900f-d8794f9a03a6"))
+	(wire (pts (xy 414.0200 209.5500) (xy 411.4800 209.5500)) (stroke (width 0) (type default)) (uuid "fa755fab-e8f8-9547-272e-29e06b6acc24"))
+	(wire (pts (xy 421.6400 209.5500) (xy 424.1800 209.5500)) (stroke (width 0) (type default)) (uuid "5d219dd8-012c-484a-9c16-583efa064892"))
+	(wire (pts (xy 455.9300 205.7400) (xy 455.9300 203.2000)) (stroke (width 0) (type default)) (uuid "07f3b65c-5ba3-4485-fb91-7f5c8a32ef0b"))
+	(wire (pts (xy 455.9300 213.3600) (xy 455.9300 215.9000)) (stroke (width 0) (type default)) (uuid "175fa5a7-9f34-854b-d1b2-c7e10ac7afab"))
+	(wire (pts (xy 433.0700 242.5700) (xy 427.9900 242.5700)) (stroke (width 0) (type default)) (uuid "2bcaf4ff-2d9f-c6c7-0875-c9852976caef"))
+	(wire (pts (xy 436.8800 247.6500) (xy 436.8800 252.7300)) (stroke (width 0) (type default)) (uuid "0cb39589-98f5-7483-8ee2-a4b8aa36f942"))
+	(wire (pts (xy 440.6900 242.5700) (xy 445.7700 242.5700)) (stroke (width 0) (type default)) (uuid "18650981-d7fd-f32d-7e54-202859fea8d9"))
+	(wire (pts (xy 494.0300 238.7600) (xy 494.0300 236.2200)) (stroke (width 0) (type default)) (uuid "7591ceef-8bed-53e0-4cf9-9197ffb1d349"))
+	(wire (pts (xy 494.0300 246.3800) (xy 494.0300 248.9200)) (stroke (width 0) (type default)) (uuid "9cb4b3f6-8159-9591-ea9b-6e18419f96e5"))
+	(wire (pts (xy 532.1300 238.7600) (xy 532.1300 236.2200)) (stroke (width 0) (type default)) (uuid "4b698652-4478-abd6-5fde-3382e2fc9965"))
+	(wire (pts (xy 532.1300 246.3800) (xy 532.1300 248.9200)) (stroke (width 0) (type default)) (uuid "5cf88e42-5856-32cc-0a25-d5719d0a1e8d"))
+	(wire (pts (xy 570.2300 238.7600) (xy 570.2300 236.2200)) (stroke (width 0) (type default)) (uuid "643b23d5-377d-0296-fec1-88e617b181c7"))
+	(wire (pts (xy 570.2300 246.3800) (xy 570.2300 248.9200)) (stroke (width 0) (type default)) (uuid "2ae3d80a-0cb8-3d68-e7a6-45f181c15c6b"))
+	(wire (pts (xy 608.3300 238.7600) (xy 608.3300 236.2200)) (stroke (width 0) (type default)) (uuid "02c04bfd-2ce3-49ec-6369-93d2f1a136b9"))
+	(wire (pts (xy 608.3300 246.3800) (xy 608.3300 248.9200)) (stroke (width 0) (type default)) (uuid "50271a1d-5bb9-bd28-2324-5034cf3ea767"))
+	(wire (pts (xy 414.0200 275.5900) (xy 411.4800 275.5900)) (stroke (width 0) (type default)) (uuid "3485ceef-2c45-359e-08ee-2121352a9a72"))
+	(wire (pts (xy 421.6400 275.5900) (xy 424.1800 275.5900)) (stroke (width 0) (type default)) (uuid "6e5b80e0-8f74-9d04-2a56-7262a2b7047f"))
+	(wire (pts (xy 455.9300 270.5100) (xy 455.9300 275.5900)) (stroke (width 0) (type default)) (uuid "8c9f1bd1-983e-174a-ef02-153c05da679c"))
+	(wire (pts (xy 494.0300 270.5100) (xy 494.0300 275.5900)) (stroke (width 0) (type default)) (uuid "25847e21-aaa0-6ed4-1a35-74f95c2775e2"))
+	(wire (pts (xy 532.1300 271.7800) (xy 532.1300 269.2400)) (stroke (width 0) (type default)) (uuid "f163130b-8d65-e7c8-5585-2ad51d1c1e61"))
+	(wire (pts (xy 532.1300 279.4000) (xy 532.1300 281.9400)) (stroke (width 0) (type default)) (uuid "74de2859-0abe-515f-7769-84fca8699fbb"))
+	(wire (pts (xy 570.2300 271.7800) (xy 570.2300 269.2400)) (stroke (width 0) (type default)) (uuid "8ca3b450-e601-0e14-9e54-0553c93c1fe6"))
+	(wire (pts (xy 570.2300 279.4000) (xy 570.2300 281.9400)) (stroke (width 0) (type default)) (uuid "db05757a-5d75-cd89-5ebd-59a7485b1949"))
+	(wire (pts (xy 608.3300 271.7800) (xy 608.3300 269.2400)) (stroke (width 0) (type default)) (uuid "fdb5dfa7-7b3d-f700-7e85-521f675c2c51"))
+	(wire (pts (xy 608.3300 279.4000) (xy 608.3300 281.9400)) (stroke (width 0) (type default)) (uuid "0a96215b-3e36-e69b-1f95-8ceedb48e8d5"))
+	(wire (pts (xy 417.8300 304.8000) (xy 417.8300 302.2600)) (stroke (width 0) (type default)) (uuid "2cfa61c5-1c3c-69ee-d82f-f93703bc09a1"))
+	(wire (pts (xy 417.8300 312.4200) (xy 417.8300 314.9600)) (stroke (width 0) (type default)) (uuid "2efe358f-787c-4ec1-7264-05b98ac3ee32"))
+	(wire (pts (xy 455.9300 304.8000) (xy 455.9300 302.2600)) (stroke (width 0) (type default)) (uuid "199f417f-2cbe-7ce6-0a2d-58626057520c"))
+	(wire (pts (xy 455.9300 312.4200) (xy 455.9300 314.9600)) (stroke (width 0) (type default)) (uuid "aacc8e6c-48d9-5a5b-3f11-67946e23b56a"))
+	(wire (pts (xy 494.0300 304.8000) (xy 494.0300 302.2600)) (stroke (width 0) (type default)) (uuid "ee7fa5ab-5fed-4af1-9e63-bd111775b795"))
+	(wire (pts (xy 494.0300 312.4200) (xy 494.0300 314.9600)) (stroke (width 0) (type default)) (uuid "9551688a-0d38-fa05-0996-810068a4fa18"))
+	(wire (pts (xy 532.1300 304.8000) (xy 532.1300 302.2600)) (stroke (width 0) (type default)) (uuid "abf1a2c1-6d32-90b1-d319-812cbbcc925c"))
+	(wire (pts (xy 532.1300 312.4200) (xy 532.1300 314.9600)) (stroke (width 0) (type default)) (uuid "4cb9d11c-0362-e519-c0f6-ba61117cb3ac"))
+	(wire (pts (xy 570.2300 304.8000) (xy 570.2300 302.2600)) (stroke (width 0) (type default)) (uuid "93fc3de4-0463-bfee-8bf1-767a6f6812ff"))
+	(wire (pts (xy 570.2300 312.4200) (xy 570.2300 314.9600)) (stroke (width 0) (type default)) (uuid "484d3f34-bef2-b0c8-bcb5-cab49471c637"))
+	(wire (pts (xy 608.3300 304.8000) (xy 608.3300 302.2600)) (stroke (width 0) (type default)) (uuid "154046bf-b9e9-bff7-1ce6-5d3dda139d2d"))
+	(wire (pts (xy 608.3300 312.4200) (xy 608.3300 314.9600)) (stroke (width 0) (type default)) (uuid "6afecfbc-6702-e270-f8e3-7cc1d83fb2a8"))
+	(wire (pts (xy 417.8300 337.8200) (xy 417.8300 335.2800)) (stroke (width 0) (type default)) (uuid "cfb4f647-7d7c-fd0a-4d9d-a686c09ec207"))
+	(wire (pts (xy 417.8300 345.4400) (xy 417.8300 347.9800)) (stroke (width 0) (type default)) (uuid "88361c9c-b26d-88fe-6df0-a8907be0f5b3"))
+	(wire (pts (xy 455.9300 337.8200) (xy 455.9300 335.2800)) (stroke (width 0) (type default)) (uuid "108a89e2-6079-841e-e852-f9ba6e018107"))
+	(wire (pts (xy 455.9300 345.4400) (xy 455.9300 347.9800)) (stroke (width 0) (type default)) (uuid "b5360c32-0dfb-0aca-e8e8-6efc4a760916"))
+	(wire (pts (xy 407.6700 374.6500) (xy 422.9100 374.6500)) (stroke (width 0) (type default)) (uuid "a652bd6c-0ae7-7fed-e2aa-51afcadfaf81"))
+	(wire (pts (xy 445.7700 374.6500) (xy 461.0100 374.6500)) (stroke (width 0) (type default)) (uuid "be048752-9da7-50b0-4fc1-065a1b5e742f"))
+	(wire (pts (xy 483.8700 374.6500) (xy 499.1100 374.6500)) (stroke (width 0) (type default)) (uuid "63210cb6-1bbf-20b6-f565-40e315b37447"))
+	(wire (pts (xy 521.9700 374.6500) (xy 537.2100 374.6500)) (stroke (width 0) (type default)) (uuid "e05e0efe-c671-fd83-e8ec-0751e94301cf"))
+	(wire (pts (xy 560.0700 374.6500) (xy 575.3100 374.6500)) (stroke (width 0) (type default)) (uuid "63020589-a995-7323-d0b2-6cc9d2272fb7"))
+	(wire (pts (xy 598.1700 374.6500) (xy 613.4100 374.6500)) (stroke (width 0) (type default)) (uuid "91aaccfa-73eb-dcf8-cf08-af20739813bb"))
+	(wire (pts (xy 407.6700 407.6700) (xy 422.9100 407.6700)) (stroke (width 0) (type default)) (uuid "ddedaaa8-b05b-fae5-4230-58321694292f"))
+	(wire (pts (xy 445.7700 407.6700) (xy 461.0100 407.6700)) (stroke (width 0) (type default)) (uuid "7a6e3cca-55dd-ae37-ce05-874f8c8fdc75"))
+	(wire (pts (xy 483.8700 407.6700) (xy 499.1100 407.6700)) (stroke (width 0) (type default)) (uuid "946ccb1e-d488-a2a1-a786-b58ba4473c82"))
+	(wire (pts (xy 521.9700 407.6700) (xy 537.2100 407.6700)) (stroke (width 0) (type default)) (uuid "458e817e-4708-ca3e-05f9-ce5620d37703"))
+	(wire (pts (xy 560.0700 407.6700) (xy 575.3100 407.6700)) (stroke (width 0) (type default)) (uuid "d364d037-3c50-90cd-a7da-face6e16e17a"))
+	(wire (pts (xy 598.1700 407.6700) (xy 613.4100 407.6700)) (stroke (width 0) (type default)) (uuid "2a748284-8bed-ce0a-7770-b065068f5fda"))
+	(wire (pts (xy 407.6700 440.6900) (xy 422.9100 440.6900)) (stroke (width 0) (type default)) (uuid "0ba6145e-8e86-74b8-5cc8-a5a624aa0d79"))
+	(wire (pts (xy 445.7700 440.6900) (xy 461.0100 440.6900)) (stroke (width 0) (type default)) (uuid "bec9eed1-8055-2b94-4d03-64a69f06da4e"))
+	(wire (pts (xy 483.8700 440.6900) (xy 499.1100 440.6900)) (stroke (width 0) (type default)) (uuid "0cb63764-2ade-58e5-e008-34e75d31caec"))
+	(wire (pts (xy 521.9700 440.6900) (xy 537.2100 440.6900)) (stroke (width 0) (type default)) (uuid "107c6332-8e82-00a2-dee6-d906c0cc8dd6"))
+	(junction (at 109.2200 113.0300) (diameter 0) (color 0 0 0 0) (uuid "fdfd95fb-b493-67b9-2d70-1f1be0645540"))
+	(junction (at 111.7600 113.0300) (diameter 0) (color 0 0 0 0) (uuid "f872a006-c6df-df28-ad73-d25c82df1d9a"))
+	(junction (at 114.3000 113.0300) (diameter 0) (color 0 0 0 0) (uuid "91f48055-2527-e05d-9d87-ea7c2bc04841"))
+	(junction (at 129.5400 107.9500) (diameter 0) (color 0 0 0 0) (uuid "9a2c860a-5706-fc6e-20c1-3a12c3e191f8"))
+	(junction (at 132.0800 107.9500) (diameter 0) (color 0 0 0 0) (uuid "4d72faeb-ed2c-0a0c-f8ba-2a3f5d113c00"))
+	(junction (at 134.6200 107.9500) (diameter 0) (color 0 0 0 0) (uuid "fbbac165-b910-6244-bfbb-75cf81391afe"))
+	(embedded_fonts no)
+)

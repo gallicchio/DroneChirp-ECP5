@@ -1,0 +1,47 @@
+--- a/gen/library.py
++++ b/gen/library.py
+@@ -125,14 +125,17 @@
+                      [("atom", "rotate"), [("atom", "xyz"), ("atom", "0"), ("atom", "0"), ("atom", "%g" % rot)]]])
+ 
+ 
+-def _box_wrl(size, rgb):
+-    """A box of size (w, l, h) mm standing on the board, in VRML (KiCad's units: 2.54 mm)."""
++def _box_wrl(size, rgb, centre=(0.0, 0.0)):
++    """A box of size (w, l, h) mm standing on the board, in VRML (KiCad's units: 2.54 mm).  `centre`: where the
++    body's middle sits in the footprint's frame (x, y down, mm), for a footprint whose origin is a pin (mech agent,
++    2026-11-26: the XT30's box sat on pad 1, 8.6 mm off its housing).  VRML's y is up."""
+     w, l, h = (v / 2.54 for v in size)
++    cx, cy = centre[0] / 2.54, -centre[1] / 2.54
+     return ("#VRML V2.0 utf8\n# a stand-in made by gen/library.py: the part's size, no detail\n"
+-            "Transform { translation 0 0 %.4f children [ Shape {\n"
++            "Transform { translation %.4f %.4f %.4f children [ Shape {\n"
+             "  appearance Appearance { material Material { diffuseColor %.3f %.3f %.3f specularColor 0.2 0.2 0.2"
+             " shininess 0.3 } }\n  geometry Box { size %.4f %.4f %.4f } } ] }\n"
+-            % (h / 2, rgb[0], rgb[1], rgb[2], w, l, h))
++            % (cx, cy, h / 2, rgb[0], rgb[1], rgb[2], w, l, h))
+ 
+ 
+ def _stock_model(node):
+@@ -213,7 +216,7 @@
+     for model, lib in sorted(models_needed.items(), key=lambda kv: kv[0]):
+         base = os.path.splitext(model)[0]
+         if isinstance(lib, tuple) and lib[0] == BOX:
+-            write(os.path.join(SHAPES, model), _box_wrl(lib[1], lib[2]))
++            write(os.path.join(SHAPES, model), _box_wrl(*lib[1:]))          # size, colour[, centre] (mech agent)
+             have += 1
+             continue
+         if lib == VENDORED:
+--- a/gen/footprints.py
++++ b/gen/footprints.py
+@@ -617,5 +617,11 @@
+     "SMA_BWSMA-KWE-Z001": ("SMA-TH_5P-L14.5-W6.0-H9.6_BWSMA-KWE-Z001.wrl", None),
+     "MMCX_BWMMCX-KE_Vertical": ("MMCX-TH_BWMMCX-KE.wrl", None),
+     "Samtec_QTH-020-01-F-D-DP-A": ("QTH-020-01-F-D-DP-A.stp", None),
++    # (mech agent, 2026-11-26) stand-in boxes where a generated footprint had no 3D model (CLAUDE_PCB.md 7: every part
++    # has one; the cover's check reads them): ("box", (w, l, h) mm, colour, the body's centre in the footprint's frame)
++    "Harwin_S03-15100300_Ring0.6mm": ("Harwin_S03_box.wrl", ("box", (15.0, 10.0, 3.15), (0.7, 0.7, 0.72), (0.0, 0.0))),
++    "Balun_MACOM_ETC1-1-13": ("ETC1-1-13_box.wrl", ("box", (3.94, 3.83, 2.95), (0.92, 0.92, 0.9), (0.0, 0.0))),
++    # Samtec MMCX-J-P-X-ST-SM1 drawing: 3.45 tall on its 3.95 mm land
++    "MMCX_Samtec_MMCX-J-P-H-ST-SM1_Vertical": ("MMCX_SM1_box.wrl", ("box", (3.95, 3.95, 3.45), (0.85, 0.8, 0.5), (0.0, 0.0))),
+ }
+ MODEL_ROT = {}

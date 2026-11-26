@@ -1,0 +1,315 @@
+{
+ "_doc": "Which files the two DroneChirp boards share. tools/parity_check.py reads this. It is itself shared: edit it in one repo, then run tools/parity_check.py --push tools/parity_manifest.json. The first rule that matches a path wins. shared = must be byte-identical in both repos; forked = may differ on purpose (give the reason); ignore = caches and generated files; home = one copy only, in the repo the reason names (home=REPO), which the other links to. docs/PARITY.md has the rules.",
+ "repos": [
+  "DroneChirp-TXR",
+  "DroneChirp-ECP5"
+ ],
+ "rules": [
+  [
+   "ignore",
+   "tools/jlc_cache.json*",
+   "the part-search cache"
+  ],
+  [
+   "ignore",
+   "mfg/jlc_footprint_cache.json",
+   "cache"
+  ],
+  [
+   "ignore",
+   "hardware/checks/*",
+   "check results, generated per board"
+  ],
+  [
+   "ignore",
+   "firmware/src/gen/*",
+   "generated from each board's design"
+  ],
+  [
+   "ignore",
+   "firmware/test/gen/*",
+   "generated from each board's design"
+  ],
+  [
+   "ignore",
+   "**/__pycache__/*",
+   "Python cache"
+  ],
+  [
+   "shared",
+   "LICENSE-HARDWARE.txt",
+   "the CERN-OHL-P-2.0 text"
+  ],
+  [
+   "ignore",
+   "sim/em_lib/logs/*",
+   "EM queue logs"
+  ],
+  [
+   "shared",
+   "docs/PARITY.md",
+   ""
+  ],
+  [
+   "forked",
+   "docs/parity_status.json",
+   "each board's own status for the PARITY items"
+  ],
+  [
+   "shared",
+   "docs/TELEMETRY.md",
+   "the shared telemetry and interface specification"
+  ],
+  [
+   "shared",
+   "docs/HARNESS.md",
+   "the drone harness: every cable is the same for both boards"
+  ],
+  [
+   "shared",
+   "docs/RECORDING_FORMAT.md",
+   "the GNSS recording files: one post-processing pipeline"
+  ],
+  [
+   "shared",
+   "docs/MAVLINK.md",
+   "the MAVLink dialect on TELEM2"
+  ],
+  [
+   "forked",
+   "docs/INTERFACES.md",
+   "each board's own interfaces; the shared parts are in TELEMETRY.md, HARNESS.md and MAVLINK.md"
+  ],
+  [
+   "forked",
+   "docs/TO_FETCH.md",
+   "the pod's list holds both boards' items; the ECP5 list only its own"
+  ],
+  [
+   "forked",
+   "docs/research/ECP5_PARTS.md",
+   "ECP5 board only"
+  ],
+  [
+   "forked",
+   "docs/LAYOUT.md",
+   "each board's layout notes"
+  ],
+  [
+   "forked",
+   "docs/REVB.md",
+   "the pod's revision notes"
+  ],
+  [
+   "forked",
+   "docs/INTERFACES_POD.md",
+   "the ECP5 board's record of the pod's interfaces at the fork"
+  ],
+  [
+   "forked",
+   "docs/POWER_BUDGET.md",
+   "each board's power budget"
+  ],
+  [
+   "forked",
+   "docs/THERMAL.md",
+   "each board's own thermal state (heater layouts, cover h, fuses)"
+  ],
+  [
+   "forked",
+   "docs/images/*",
+   "each board's figures"
+  ],
+  [
+   "forked",
+   "docs/decision/*",
+   "the pod's decision pages"
+  ],
+  [
+   "home",
+   "docs/PRIOR_WORK.md",
+   "home=DroneChirp-TXR: one copy; the ECP5 repo links to it"
+  ],
+  [
+   "home",
+   "docs/gnss_timing/*",
+   "home=DroneChirp-TXR: one copy; the ECP5 repo links to it"
+  ],
+  [
+   "home",
+   "docs/study/*",
+   "home=DroneChirp-TXR: one copy; the ECP5 repo links to it"
+  ],
+  [
+   "forked",
+   "docs/HANDOFF*.md",
+   "each board's own hand-off notes between agents"
+  ],
+  [
+   "shared",
+   "docs/research/*",
+   "research applies to both boards"
+  ],
+  [
+   "shared",
+   "docs/*.md",
+   "shared unless listed above"
+  ],
+  [
+   "shared",
+   "tools/parity_check.py",
+   ""
+  ],
+  [
+   "shared",
+   "tools/parity_manifest.json",
+   ""
+  ],
+  [
+   "forked",
+   "tools/pin_audit_config*.py",
+   "each board's pin-audit configuration"
+  ],
+  [
+   "forked",
+   "tools/harness_config.py",
+   "each board's connector-to-function map for tools/harness.py"
+  ],
+  [
+   "forked",
+   "tools/pin_doc.py",
+   "ECP5 board only: its FPGA pin document"
+  ],
+  [
+   "forked",
+   "tools/doc_check_config.py",
+   "each board's document claims for tools/doc_check.py (X1)"
+  ],
+  [
+   "forked",
+   "tools/net_check_config.py",
+   "each board's paths and no-connect rules for tools/net_check.py (X1)"
+  ],
+  [
+   "forked",
+   "tools/route_*",
+   "each board's routing-campaign scripts (the ECP5 board's; the pod's are its own)"
+  ],
+  [
+   "forked",
+   "tools/trial_run.sh",
+   "the ECP5 board's trial-build launcher"
+  ],
+  [
+   "shared",
+   "tools/*",
+   "generic tools"
+  ],
+  [
+   "forked",
+   "sim/budget.py",
+   "each board's power budget"
+  ],
+  [
+   "forked",
+   "sim/power_budget.py",
+   "ECP5 board only"
+  ],
+  [
+   "forked",
+   "sim/power_paths.py",
+   "each board's power paths"
+  ],
+  [
+   "forked",
+   "sim/pll_loop.py",
+   "each board's VCO (3.75 GHz on the pod, 5 GHz on the ECP5 board)"
+  ],
+  [
+   "forked",
+   "sim/stubs_5g.py",
+   "ECP5 board only"
+  ],
+  [
+   "forked",
+   "sim/thermal*",
+   "each board's own thermal model"
+  ],
+  [
+   "shared",
+   "sim/*",
+   "the filter rows, patterns and telescope models are one design"
+  ],
+  [
+   "shared",
+   "firmware/src/sensors.c",
+   "one sensor driver; each board's addresses are in sensors_config.h"
+  ],
+  [
+   "forked",
+   "firmware/src/sensors_config.h",
+   "each board's sensor addresses"
+  ],
+  [
+   "forked",
+   "firmware/*",
+   "the ECP5 port (firmware/CHANGES-ecp5.md). MERGE PENDING (PARITY item X2): move common modules to shared files"
+  ],
+  [
+   "forked",
+   "gen/*",
+   "each board's generator (the ECP5 board forked the pod's)"
+  ],
+  [
+   "forked",
+   "gateware/*",
+   "Vivado/Verilog on the Brain-1, LiteX on the ECP5; they share specifications (RECORDING_FORMAT.md, MAVLINK.md), not code"
+  ],
+  [
+   "forked",
+   "hardware/*",
+   "each board's KiCad project"
+  ],
+  [
+   "forked",
+   "mech/*",
+   "each board's own cover (the ECP5 board's is still the pod's copy, to redo for its outline)"
+  ],
+  [
+   "forked",
+   "mfg/release*",
+   "each board's release"
+  ],
+  [
+   "shared",
+   "mfg/*",
+   "the release and cost tools"
+  ],
+  [
+   "forked",
+   "README.md",
+   "each board's own"
+  ],
+  [
+   "forked",
+   "PLAN.md",
+   "each board's own"
+  ],
+  [
+   "forked",
+   "CLAUDE_CODE_CHAT.md",
+   "each board's own log"
+  ]
+ ],
+ "harness_connectors": [
+  "F9P_A",
+  "F9P_B",
+  "TELEM",
+  "TRIG_OUT",
+  "REF_IN",
+  "RF_OUT_A",
+  "RF_OUT_B",
+  "GNSS_IN_0",
+  "GNSS_IN_1"
+ ]
+}

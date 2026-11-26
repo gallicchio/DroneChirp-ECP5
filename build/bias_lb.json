@@ -1,0 +1,496 @@
+{
+ "levels": {
+  "hb as budget.py has it": {
+   "min": {
+    "jack_dbm_dsa0": -18.26017500160709,
+    "jack_dbm_dsamax": -50.010175001607095,
+    "detector_dbm": -26.27756324158889
+   },
+   "typ": {
+    "jack_dbm_dsa0": -15.761400269441094,
+    "jack_dbm_dsamax": -47.5114002694411,
+    "detector_dbm": -23.778788509422892
+   },
+   "filter_loss_db": 1.2,
+   "frac_in_band": 0.6946216184378768
+  },
+  "hb through the switches": {
+   "min": {
+    "jack_dbm_dsa0": -18.909829051264374,
+    "jack_dbm_dsamax": -50.659829051264374,
+    "detector_dbm": -26.927217291246173
+   },
+   "typ": {
+    "jack_dbm_dsa0": -16.411054319098376,
+    "jack_dbm_dsamax": -48.161054319098376,
+    "detector_dbm": -24.428442559080175
+   },
+   "filter_loss_db": 1.8496540496572824,
+   "frac_in_band": 0.6946216184378768
+  },
+  "lb": {
+   "min": {
+    "jack_dbm_dsa0": -17.655709505049835,
+    "jack_dbm_dsamax": -49.405709505049835,
+    "detector_dbm": -25.69280768974808
+   },
+   "typ": {
+    "jack_dbm_dsa0": -15.156934772883837,
+    "jack_dbm_dsamax": -46.90693477288384,
+    "detector_dbm": -23.194032957582078
+   },
+   "filter_loss_db": 1.1831743437227473,
+   "frac_in_band": 0.8287002595342854,
+   "lines": 385,
+   "per_line_dbm_dsa0_typ": -41.01154206796885,
+   "pattern_longest_run_bits": 59,
+   "pattern_ripple_pp_db": 3.7885355116793606
+  }
+ },
+ "tap_variants": [
+  {
+   "r_tap": 22.0,
+   "loopback_worst_mvppd": 185.02113549505083,
+   "over_150": 1.2334742366336722,
+   "into_balun_db_vs_22": 1.1755339202996661e-07
+  },
+  {
+   "r_tap": 20.0,
+   "loopback_worst_mvppd": 189.31564145217467,
+   "over_150": 1.2621042763478312,
+   "into_balun_db_vs_22": -0.04652323758185935
+  }
+ ],
+ "feed_mean_dev_db_10_250": -0.1788519526612401,
+ "stages": [
+  {
+   "part": "LQW18ANR10G00D",
+   "damping_ohm": null,
+   "lcsc": "C98088",
+   "stock": 35379,
+   "package": "0603",
+   "damping_lcsc": null
+  },
+  {
+   "part": "LQW18ANR33G00D",
+   "damping_ohm": 680,
+   "lcsc": "C162651",
+   "stock": 19132,
+   "package": "0603",
+   "damping_lcsc": "C25130"
+  },
+  {
+   "part": "LQH2MCN100K02L",
+   "damping_ohm": 680,
+   "lcsc": "C91613",
+   "stock": 5291,
+   "package": "0806",
+   "damping_lcsc": "C25130"
+  }
+ ],
+ "worst_feed_ohm": 414.35278029126204,
+ "dips_mhz_ohm": [
+  [
+   208.85015346533345,
+   524.0066887190405
+  ],
+  [
+   800.5678012125469,
+   564.4773344125338
+  ]
+ ],
+ "feed_ohm_nominal": {
+  "1 MHz": 66.29507498323727,
+  "3 MHz": 189.21081639663086,
+  "10 MHz": 483.89125386988644,
+  "20 MHz": 640.0518850150487,
+  "50 MHz": 698.9333196245412,
+  "100 MHz": 628.2957923794739,
+  "200 MHz": 524.7657793341546,
+  "300 MHz": 563.5118058569011,
+  "500 MHz": 635.6300630799313,
+  "1000 MHz": 684.6618127176297,
+  "1500 MHz": 3526.9017553661097,
+  "2000 MHz": 3958.477316106864,
+  "3000 MHz": 1132.376005063335
+ },
+ "checks": {
+  "today: 100 nH, 1 nF C0G": {
+   "label": "today: 100 nH, 1 nF C0G",
+   "feed_min_ohm": 6.332210805700514,
+   "feed_min_at_mhz": 10.0,
+   "node_dev_db": [
+    -8.243379428845119,
+    -0.01074878337460749
+   ],
+   "into_balun_dbm_min_part": [
+    -11.021037386081797,
+    -2.7884067406112867
+   ],
+   "into_balun_dbm_typ_part": [
+    -8.522262653915798,
+    -0.2896320084452869
+   ],
+   "loopback_worst_mvppd": 87.09771711105766,
+   "loopback_worst_at_mhz": 10.0,
+   "loopback_over_150": 0.5806514474070511,
+   "loopback_check_1p25": false,
+   "loopback_check_1p0": false,
+   "at 10 MHz": {
+    "feed_ohm": 6.332210805700513,
+    "into_balun_db": -8.243379428845119,
+    "loopback_mvppd": 87.09771711105766
+   },
+   "at 20 MHz": {
+    "feed_ohm": 12.570022446711505,
+    "into_balun_db": -3.2055865304932585,
+    "loopback_mvppd": 137.71164446664974
+   },
+   "at 50 MHz": {
+    "feed_ohm": 31.40661826754611,
+    "into_balun_db": -0.6858321839621104,
+    "loopback_mvppd": 176.7379765461365
+   },
+   "at 100 MHz": {
+    "feed_ohm": 62.79441723358345,
+    "into_balun_db": -0.2072488431525869,
+    "loopback_mvppd": 185.61570786646612
+   },
+   "at 300 MHz": {
+    "feed_ohm": 194.82846599601527,
+    "into_balun_db": -0.03645439616762282,
+    "loopback_mvppd": 188.96221931000807
+   },
+   "at 1000 MHz": {
+    "feed_ohm": 952.6239904875931,
+    "into_balun_db": -0.011872200850633778,
+    "loopback_mvppd": 189.58965828772634
+   },
+   "at 1500 MHz": {
+    "feed_ohm": 3843.4660768115227,
+    "into_balun_db": -0.01074878337460749,
+    "loopback_mvppd": 189.78991375228102
+   }
+  },
+  "new feed, 10 nF C0G blocks": {
+   "label": "new feed, 10 nF C0G blocks",
+   "feed_min_ohm": 483.89125386988644,
+   "feed_min_at_mhz": 10.0,
+   "node_dev_db": [
+    -0.22088291823360764,
+    -0.014238969349792735
+   ],
+   "into_balun_dbm_min_part": [
+    -2.998540875470287,
+    -2.791896926586472
+   ],
+   "into_balun_dbm_typ_part": [
+    -0.49976614330428704,
+    -0.29312219442047216
+   ],
+   "loopback_worst_mvppd": 185.02113549505077,
+   "loopback_worst_at_mhz": 203.67000455937085,
+   "loopback_over_150": 1.2334742366336717,
+   "loopback_check_1p25": false,
+   "loopback_check_1p0": true,
+   "at 10 MHz": {
+    "feed_ohm": 483.89125386988644,
+    "into_balun_db": -0.16975244429833403,
+    "loopback_mvppd": 186.4844369968126
+   },
+   "at 20 MHz": {
+    "feed_ohm": 639.6630130042222,
+    "into_balun_db": -0.163613394995682,
+    "loopback_mvppd": 186.33367778641994
+   },
+   "at 50 MHz": {
+    "feed_ohm": 698.9922926404317,
+    "into_balun_db": -0.16574459923615037,
+    "loopback_mvppd": 186.2082719450241
+   },
+   "at 100 MHz": {
+    "feed_ohm": 629.0574517817912,
+    "into_balun_db": -0.1845842943565389,
+    "loopback_mvppd": 185.79442016400625
+   },
+   "at 300 MHz": {
+    "feed_ohm": 563.9088412702627,
+    "into_balun_db": -0.20118209055674274,
+    "loopback_mvppd": 185.44771929604732
+   },
+   "at 1000 MHz": {
+    "feed_ohm": 689.3499419777218,
+    "into_balun_db": -0.10553304094485765,
+    "loopback_mvppd": 187.6321133998055
+   },
+   "at 1500 MHz": {
+    "feed_ohm": 3526.90175536611,
+    "into_balun_db": -0.014238969349792735,
+    "loopback_mvppd": 189.79225895102007
+   }
+  },
+  "new feed, 100 nF X7R blocks": {
+   "label": "new feed, 100 nF X7R blocks",
+   "feed_min_ohm": 483.89125386988644,
+   "feed_min_at_mhz": 10.0,
+   "node_dev_db": [
+    -0.22103520405780297,
+    -0.01435436013339146
+   ],
+   "into_balun_dbm_min_part": [
+    -2.998693161294482,
+    -2.792012317370071
+   ],
+   "into_balun_dbm_typ_part": [
+    -0.4999184291284824,
+    -0.2932375852040709
+   ],
+   "loopback_worst_mvppd": 185.02600016055385,
+   "loopback_worst_at_mhz": 203.67000455937085,
+   "loopback_over_150": 1.2335066677370257,
+   "loopback_check_1p25": false,
+   "loopback_check_1p0": true,
+   "at 10 MHz": {
+    "feed_ohm": 483.89125386988644,
+    "into_balun_db": -0.17148034491286715,
+    "loopback_mvppd": 186.10955468555355
+   },
+   "at 20 MHz": {
+    "feed_ohm": 639.6630130042222,
+    "into_balun_db": -0.1641893939758423,
+    "loopback_mvppd": 186.24846508481536
+   },
+   "at 50 MHz": {
+    "feed_ohm": 698.9922926404317,
+    "into_balun_db": -0.1659054864045154,
+    "loopback_mvppd": 186.20277461412772
+   },
+   "at 100 MHz": {
+    "feed_ohm": 629.0574517817912,
+    "into_balun_db": -0.18467961786817602,
+    "loopback_mvppd": 185.79896954948927
+   },
+   "at 300 MHz": {
+    "feed_ohm": 563.9088412702627,
+    "into_balun_db": -0.20135268093230976,
+    "loopback_mvppd": 185.45228731222238
+   },
+   "at 1000 MHz": {
+    "feed_ohm": 689.3499419777218,
+    "into_balun_db": -0.10568689419259683,
+    "loopback_mvppd": 187.63684055094666
+   },
+   "at 1500 MHz": {
+    "feed_ohm": 3526.90175536611,
+    "into_balun_db": -0.01435436013339146,
+    "loopback_mvppd": 189.79776107741287
+   }
+  }
+ },
+ "ranked": [
+  {
+   "worst_ohm": 414.35278029126204,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     680
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 408.4875041263778,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     470
+    ],
+    [
+     "LQH2MCN100K02L",
+     680
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 385.09077855520286,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR47G00D",
+     470
+    ],
+    [
+     "LQH2MCN100K02L",
+     680
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 383.5880705295083,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR47G00D",
+     470
+    ],
+    [
+     "LQH2MCN100K02L",
+     470
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 383.44529592421486,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR47G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     470
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 382.5575004318785,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR47G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     680
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 376.4176683852598,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     470
+    ],
+    [
+     "LQH2MCN100K02L",
+     470
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 376.34871606434945,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     470
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 376.33584501659107,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     330
+    ],
+    [
+     "LQH2MCN100K02L",
+     470
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 372.32820476796905,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR47G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     1000
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 371.73182062815334,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     470
+    ],
+    [
+     "LQH2MCN100K02L",
+     1000
+    ]
+   ]
+  },
+  {
+   "worst_ohm": 369.1031815333728,
+   "stages": [
+    [
+     "LQW18ANR10G00D",
+     null
+    ],
+    [
+     "LQW18ANR33G00D",
+     680
+    ],
+    [
+     "LQH2MCN100K02L",
+     1000
+    ]
+   ]
+  }
+ ]
+}

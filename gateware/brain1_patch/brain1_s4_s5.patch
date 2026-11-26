@@ -1,0 +1,400 @@
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/constraints/dctx_pins.xdc txr_b/constraints/dctx_pins.xdc
+--- txr_a/constraints/dctx_pins.xdc	2026-11-25 13:34:38.296477926 -0800
++++ txr_b/constraints/dctx_pins.xdc	2026-11-25 13:35:21.297423109 -0800
+@@ -49,16 +49,23 @@
+ set_property PACKAGE_PIN L4 [get_ports s_pps_f9p]   ;# S11, pin 26: rev B, the ZED-F9P's TIMEPULSE (MRCC)
+ set_property PACKAGE_PIN N1 [get_ports s_rx_sel]    ;# S2,  pin 17: rev B, RX muxes (0 loopback, 1 GNSS)
+ set_property PACKAGE_PIN N3 [get_ports s_gnss_en]   ;# S3,  pin 18: rev B, the GNSS LNAs on
+-set_property IOSTANDARD $S_IOSTANDARD [get_ports {s_pps s_tx_en s_alert_n s_pps_f9p s_rx_sel s_gnss_en}]
++set_property PACKAGE_PIN P2 [get_ports s_ref_mon]   ;# S4,  pin 19: round seven, REF_MON (10 MHz at VIO), sampled
++set_property PACKAGE_PIN R4 [get_ports s_trig]      ;# S5,  pin 20: round seven, TRIG OUT
++set_property IOSTANDARD $S_IOSTANDARD [get_ports {s_pps s_tx_en s_alert_n s_pps_f9p s_rx_sel s_gnss_en s_ref_mon s_trig}]
+ # ALERT_N is open drain with its pull-up on the pod; a weak pull-up here too,
+ # so an absent pod reads "no alert". PPS and the test pad are pulled down so
+ # they do not float without a pod.
+ set_property PULLUP   TRUE [get_ports s_alert_n]
+-set_property PULLDOWN TRUE [get_ports {s_pps s_pps_f9p}]
++set_property PULLDOWN TRUE [get_ports {s_pps s_pps_f9p s_ref_mon}]
+ set_property DRIVE 4       [get_ports {s_rx_sel s_gnss_en}]
+ set_property SLEW SLOW     [get_ports {s_rx_sel s_gnss_en}]
+ set_property DRIVE 4       [get_ports s_tx_en]
+ set_property SLEW SLOW     [get_ports s_tx_en]
++set_property DRIVE 8       [get_ports s_trig]
++set_property SLEW FAST     [get_ports s_trig]
++# REF_MON is sampled in FCLK0 (an asynchronous input, two flip-flops); TRIG OUT leaves from lane 0's TX clock
++set_false_path -from [get_ports s_ref_mon]
++set_false_path -to   [get_ports s_trig]
+ 
+ # ---- LEDs D1..D8 (bank 13, powered from Port A's VIO), as in the bench design
+ set_property PACKAGE_PIN W12  [get_ports {led[0]}]
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/README.md txr_b/README.md
+--- txr_a/README.md	2026-11-25 13:34:38.303893242 -0800
++++ txr_b/README.md	2026-11-25 13:44:38.425267748 -0800
+@@ -213,6 +213,8 @@
+ | S0 (P1) | TX_EN out | low after configuration. `IO_CTRL[0]` asks for it; it goes high only while the GTP PLL is locked and both transmitters are out of reset, unless `IO_CTRL[1]` overrides that |
+ | S1 (M3) | ALERT_N in | live level, a sticky flag (cleared by `IO_CTRL[8]`) and a count of falling edges; weak pull-up |
+ | S11 (L4) | test pad | input, readable in `STATUS[7]`; weak pull-down |
++| S4 (P2) | REF_MON in | round seven (version 2): the GPSDO's 10 MHz, squared on the pod, sampled in FCLK0 (P2 is not clock-capable) and counted against FCLK0 and against each PPS (`rtl/refmon_trig.v`); weak pull-down, so a pod without it reads absent |
++| S5 (R4) | TRIG OUT | round seven (version 2): from lane 0's transmit clock, the source in `TRIG_CTRL`; to the pod's 74LVC1G17 and the TRIG OUT MMCX |
+ | S13 (L5) | PPS in | as above; weak pull-down |
+ 
+ ### Transceiver controls kept from the bench design
+@@ -238,13 +240,15 @@
+ | `0x000` | `ID` | R | `0x44435458` ("DCTX") |
+ | `0x004` | `INFO` | R | `[15:0]` line rate in Mb/s (3750), `[19:16]` RX output divider (1), `[20]` TX buffer bypassed, `[21]` RX buffer bypassed (0), `[23]` PPS ISERDES built in, `[31:24]` version (1) |
+ | `0x008` | `CTRL` | RW | `[0]` TX soft reset, `[1]` RX soft reset (both lanes, the wizard's), `[4]` reset the P2C_CLK MMCM (it also resets itself every 8 ms while unlocked) |
+-| `0x00C` | `STATUS` | R | `[0]` GTP PLL0 locked, `[1]` PLL0 reference lost, `[2]` P2C_CLK MMCM locked, `[3]` TX ready (PLL0 locked, both TX reset FSMs done), `[4]` TX_EN pin as driven, `[5]` ALERT_N pin (1 = no alert), `[6]` ALERT_N seen low since cleared, `[7]` S11, `[8]` `[9]` lane 0 / lane 1 TX MMCM locked |
++| `0x00C` | `STATUS` | R | `[0]` GTP PLL0 locked, `[1]` PLL0 reference lost, `[2]` P2C_CLK MMCM locked, `[3]` TX ready (PLL0 locked, both TX reset FSMs done), `[4]` TX_EN pin as driven, `[5]` ALERT_N pin (1 = no alert), `[6]` ALERT_N seen low since cleared, `[7]` S11, `[8]` `[9]` lane 0 / lane 1 TX MMCM locked, `[10]` REF_MON present (more than 1000 edges in the last gate; version 2) |
+ | `0x010` | `IO_CTRL` | RW | `[0]` TX_EN request (0 after configuration), `[1]` drive TX_EN without the TX-ready interlock; W1 `[8]` clear the ALERT_N flag |
+ | `0x014` | `ALERT_COUNT` | R | `[15:0]` ALERT_N falling edges since configuration |
+ | `0x018`, `0x01C` | `FREQ_TX0`, `FREQ_TX1` | R | transmit word clock cycles in one gate |
+ | `0x020`, `0x024` | `FREQ_RX0`, `FREQ_RX1` | R | recovered word clock cycles in one gate |
+ | `0x028` | `FREQ_P2C` | R | P2C_CLK (`pclk`) cycles in one gate |
+ | `0x02C`, `0x030` | `FREQ_GATE`, `FCLK_HZ` | R | gate length in FCLK0 cycles (2^26), nominal FCLK0 (125000000) |
++| `0x034` | `TRIG_CTRL` | RW | TRIG OUT on S5 (version 2): `[2:0]` source (0 the level `[4]`, 1 lane 0's pattern start, 2 the PPS edge, 3 the eye-search level `[6]`), `[5]` invert, `[31:16]` pulse width in transmit words (5.33 ns); after configuration 0x0020_0001 (the pattern start, 32 words) |
++| `0x038` | `FREQ_REFMON` | R | REF_MON (S4) rising edges in one gate (version 2): Hz = count x `FCLK_HZ` / `FREQ_GATE` |
+ | `0x040` | `PAT_CTRL` | RW | `[0]` pattern 0 bank, `[1]` pattern 1 bank, `[2]` shared (lane 1 plays pattern 0): applied together at the next pattern boundary. W1 `[8]` SYNC: restart both lanes at word 0 now |
+ | `0x044` | `PAT_STAT` | R | `[2:0]` lane 0's setting in use, `[3]` lane 0 pending, `[6:4]` lane 1's, `[7]` lane 1 pending, `[8]` some lane does not yet play `PAT_CTRL` |
+ | `0x048` | `PAT_INFO` | R | `[9:0]` words per pattern (300), `[15:10]` bits per word (20) |
+@@ -283,6 +287,8 @@
+ | `0x320` | `PPS_TX0` | R | lane 0 at the last edge: `[8:0]` word on TXDATA, `[12]` bank, `[13]` pattern, `[31:28]` captures mod 16 (compare with `PPS_SEQ`) |
+ | `0x324` | `PPS_TX0_COUNT` | R | lane 0's transmit word count at that capture |
+ | `0x328`, `0x32C` | `PPS_TX1`, `PPS_TX1_COUNT` | R | the same for lane 1 |
++| `0x330` | `PPS_REFMON` | R | REF_MON edges between the last two PPS edges (version 2): 10,000,000 a second; one count is 100 ppb |
++| `0x334` | `PPS_REFMON_TOTAL` | R | REF_MON's running count at the last PPS edge: differences over n seconds give 100 / n ppb |
+ 
+ Multi-word values come from other clock domains as coherent snapshots, a few microseconds
+ old. For the PPS registers read `PPS_SEQ` before and after and repeat if it changed
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/rtl/dctx_top.v txr_b/rtl/dctx_top.v
+--- txr_a/rtl/dctx_top.v	2026-11-25 13:34:38.289707631 -0800
++++ txr_b/rtl/dctx_top.v	2026-11-25 13:35:21.297352128 -0800
+@@ -58,11 +58,13 @@
+     input  wire        s_pps_f9p,     // S11 (L4): rev B, the ZED-F9P's TIMEPULSE (rev A: a test pad)
+     output wire        s_rx_sel,      // S2  (N1): rev B, RX muxes: 0 loopback (the pod's pull-down), 1 GNSS samplers
+     output wire        s_gnss_en,     // S3  (N3): rev B, the GNSS LNAs on (the pod pulls it down: off)
++    input  wire        s_ref_mon,     // S4  (P2): round seven, REF_MON: the GPSDO's 10 MHz squared, at VIO
++    output wire        s_trig,        // S5  (R4): round seven, TRIG OUT (10 k down on the pod, to an MMCX)
+ 
+     output wire [7:0]  led
+ );
+     localparam [31:0] ID       = 32'h44435458;   // "DCTX"
+-    localparam [7:0]  VERSION  = 8'd1;
++    localparam [7:0]  VERSION  = 8'd2;          // 2: REF_MON counter (S4), TRIG OUT (S5)
+     localparam        GATE_LOG2 = 26;
+     localparam        W  = 20;                   // bits per word
+     localparam        NW = 300;                  // words per pattern (6000 bits)
+@@ -120,6 +122,7 @@
+     reg         r_tx_force   = 1'b0;       // drive TX_EN without the TX-ready interlock
+     reg         r_rx_sel     = 1'b0;       // rev B: S2, RX muxes to the GNSS samplers (0: loopback)
+     reg         r_gnss_en    = 1'b0;       // rev B: S3, the GNSS LNAs on
++    reg  [31:0] r_trig_ctrl  = 32'h0020_0001;   // TRIG OUT (S5): lane 0's pattern start, 32 words (171 ns) wide
+     reg         p_alert_clr  = 1'b0;
+     reg  [2:0]  r_pat_cfg    = 3'b000;     // {shared, pattern 1 bank, pattern 0 bank}
+     reg         pat_cfg_tog  = 1'b0;
+@@ -164,6 +167,7 @@
+                     pat_cfg_tog <= ~pat_cfg_tog;
+                     if (wr_data[8]) pat_sync_tog <= ~pat_sync_tog;
+                 end
++                8'h34: r_trig_ctrl <= wr_data;
+                 8'h4C: r_pat_addr <= wr_data[10:0];
+                 default: ;
+             endcase
+@@ -517,6 +521,15 @@
+     endgenerate
+     freq_counter #(.GATE_LOG2(GATE_LOG2)) u_fp2c (.ref_clk(clk), .meas_clk(pclk), .count(freq_p2c));
+ 
++    // ---------------------------------------------------------------- REF_MON (S4) and TRIG OUT (S5)
++    wire [31:0] refmon_gate, refmon_pps, refmon_total;
++    wire        refmon_present;
++    wire        tx0_start = (tx_idx[0] == {IW{1'b0}});
++    refmon_trig #(.GATE_LOG2(GATE_LOG2)) u_refmon (
++        .clk(clk), .ref_mon(s_ref_mon), .pps_tog(pps_tog),
++        .gate_count(refmon_gate), .pps_count(refmon_pps), .pps_total(refmon_total), .present(refmon_present),
++        .tx_clk(tx_clk[0]), .tx_start(tx0_start), .ctrl(r_trig_ctrl), .trig(s_trig));
++
+     wire [3:0] pll_st;
+     cdc_sync #(.W(4)) u_pll_st (.clk(clk), .d({tx_mmcm_lock, pll0refclklost, pll0lock}), .q(pll_st));
+     wire tx_ready = pll_st[0] & st_gt[0][0] & st_gt[1][0];
+@@ -551,7 +564,7 @@
+             8'h04: rd_data = {VERSION, USE_ISERDES[0], 1'b0, RXBUF_BYPASSED, TXBUF_BYPASSED,
+                               RXOUT_DIV[3:0], LINE_RATE_MBPS[15:0]};
+             8'h08: rd_data = {27'd0, r_mmcm_rst, 2'd0, r_soft_reset};
+-            8'h0C: rd_data = {22'd0, pll_st[3:2], spare_s, alert_sticky, alert_s, s_tx_en, tx_ready,
++            8'h0C: rd_data = {21'd0, refmon_present, pll_st[3:2], spare_s, alert_sticky, alert_s, s_tx_en, tx_ready,
+                               mmcm_st[0], pll_st[1:0]};
+             8'h10: rd_data = {14'd0, r_gnss_en, r_rx_sel, 14'd0, r_tx_force, r_tx_en};
+             8'h14: rd_data = {16'd0, alert_count};
+@@ -562,6 +575,8 @@
+             8'h28: rd_data = freq_p2c;
+             8'h2C: rd_data = 32'd1 << GATE_LOG2;
+             8'h30: rd_data = FCLK_HZ;
++            8'h34: rd_data = r_trig_ctrl;
++            8'h38: rd_data = refmon_gate;
+             8'h40: rd_data = {29'd0, r_pat_cfg};
+             8'h44: rd_data = {23'd0, pat_stat};
+             8'h48: rd_data = {16'd0, 6'd20, 10'd300};
+@@ -599,6 +614,8 @@
+             8'h24: rd_data = s_cap_cnt[0];
+             8'h28: rd_data = {s_cap_n[1], 14'd0, s_cap_pat[1], s_cap_bank[1], 3'd0, s_cap_idx[1]};
+             8'h2C: rd_data = s_cap_cnt[1];
++            8'h30: rd_data = refmon_pps;
++            8'h34: rd_data = refmon_total;
+             default: rd_data = 32'd0;
+             endcase
+         default: rd_data = 32'd0;
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/rtl/refmon_trig.v txr_b/rtl/refmon_trig.v
+--- txr_a/rtl/refmon_trig.v	1969-12-31 16:00:00.000000000 -0800
++++ txr_b/rtl/refmon_trig.v	2026-11-25 13:34:38.310178616 -0800
+@@ -0,0 +1,88 @@
++// refmon_trig.v - the reference counted (S4, REF_MON) and TRIG OUT (S5): DroneChirp-TXR docs/TELEMETRY.md items 1
++// and 8 (round seven), written for the pod by the DroneChirp-ECP5 gateware agent.
++//
++// REF_MON: the GPSDO's 10 MHz, squared on the pod (LTC6957-1 OUT2 through an SN65LVDS2 at VIO), on S4 (P2, not
++// clock-capable).  It is sampled as data in FCLK0 (125 MHz: 12.5 samples a period), so it needs no clock routing
++// and is counted even with the pod's clocks off.  Its rising edges are counted:
++//   gate_count  edges in the last 2^GATE_LOG2 FCLK0 cycles (the FREQ_* gate): Hz = count x FCLK_HZ / 2^GATE_LOG2
++//   pps_count   edges between the last two PPS edges (the GPSDO's PPS, the tagger's edge toggle): Hz against GPS
++//   pps_total   the running count at the last PPS edge: differences over n seconds give 100 / n ppb
++//   present     gate_count > PRESENT_MIN
++// The PPS toggle crosses from pclk by a two-flop synchroniser: +-1 FCLK0 cycle (8 ns) of jitter on each PPS gate.
++//
++// TRIG OUT on S5, from lane 0's transmit clock (the pattern's own clock, so its edge is fixed against the words):
++//   ctrl[2:0] source: 0 the level ctrl[4]; 1 lane 0's pattern start (the word with index 0, every 300 words);
++//                     2 the GPSDO PPS (the tagger's edge, synchronised: +-1 word, 5.3 ns); 3 the eye-search level
++//                     ctrl[6] (sw/eye_search.py holds it high while it counts at each step)
++//   ctrl[5] invert; ctrl[31:16] pulse width in transmit words (0 = 1)
++`default_nettype none
++module refmon_trig #(
++    parameter GATE_LOG2   = 26,
++    parameter PRESENT_MIN = 1000
++) (
++    input  wire        clk,            // FCLK0
++    input  wire        ref_mon,        // S4, asynchronous
++    input  wire        pps_tog,        // the tagger's edge toggle (pclk)
++    output reg  [31:0] gate_count = 32'd0,
++    output reg  [31:0] pps_count = 32'd0,
++    output reg  [31:0] pps_total = 32'd0,
++    output wire        present,
++    input  wire        tx_clk,         // lane 0's TXUSRCLK2
++    input  wire        tx_start,       // tx_clk: lane 0's word index is 0
++    input  wire [31:0] ctrl,           // clk domain register (quasi-static)
++    output reg         trig = 1'b0     // S5
++);
++    // ---- REF_MON, in clk
++    wire       rm_s;
++    cdc_sync u_rm (.clk(clk), .d(ref_mon), .q(rm_s));
++    reg        rm_d = 1'b0;
++    reg [31:0] cnt = 32'd0;
++    reg [GATE_LOG2-1:0] gate = {GATE_LOG2{1'b0}};
++    reg [31:0] at_gate = 32'd0;
++    wire       pps_s;
++    cdc_sync u_pps (.clk(clk), .d(pps_tog), .q(pps_s));
++    reg        pps_d = 1'b0;
++    always @(posedge clk) begin
++        rm_d  <= rm_s;
++        if (rm_s && !rm_d) cnt <= cnt + 1'b1;
++        gate  <= gate + 1'b1;
++        if (&gate) begin
++            gate_count <= cnt - at_gate;
++            at_gate    <= cnt;
++        end
++        pps_d <= pps_s;
++        if (pps_s ^ pps_d) begin
++            pps_count <= cnt - pps_total;
++            pps_total <= cnt;
++        end
++    end
++    assign present = gate_count > PRESENT_MIN;
++
++    // ---- TRIG OUT, in tx_clk
++    wire [2:0]  src;
++    wire        lvl, inv, es;
++    wire [15:0] width;
++    cdc_sync #(.W(22)) u_ctl (.clk(tx_clk), .d({ctrl[31:16], ctrl[6:4], ctrl[2:0]}), .q({width, es, inv, lvl, src}));
++    wire       pps_t;
++    cdc_sync u_ppst (.clk(tx_clk), .d(pps_tog), .q(pps_t));
++    reg        pps_td = 1'b0;
++    reg [15:0] left = 16'd0;
++    reg        pulse = 1'b0, level = 1'b0;
++    always @(posedge tx_clk) begin
++        pps_td <= pps_t;
++        case (src)
++            3'd1: pulse <= tx_start;
++            3'd2: pulse <= pps_t ^ pps_td;
++            default: pulse <= 1'b0;
++        endcase
++        if (pulse)            left <= (width == 16'd0) ? 16'd1 : width;
++        else if (left != 0)   left <= left - 1'b1;
++        case (src)
++            3'd0: level <= lvl;
++            3'd3: level <= es;
++            default: level <= (left != 0);
++        endcase
++        trig <= level ^ inv;
++    end
++endmodule
++`default_nettype wire
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/sw/dctx.py txr_b/sw/dctx.py
+--- txr_a/sw/dctx.py	2026-11-25 13:34:38.298612501 -0800
++++ txr_b/sw/dctx.py	2026-11-25 13:43:08.901093277 -0800
+@@ -56,6 +56,10 @@
+ FREQ_TX0, FREQ_TX1, FREQ_RX0, FREQ_RX1, FREQ_P2C, FREQ_GATE, FCLK_HZ = \
+     0x018, 0x01C, 0x020, 0x024, 0x028, 0x02C, 0x030
+ PAT_CTRL, PAT_STAT, PAT_INFO, PAT_ADDR, PAT_DATA = 0x040, 0x044, 0x048, 0x04C, 0x050
++# version 2 (round seven): TRIG OUT on S5, REF_MON on S4 (rtl/refmon_trig.v)
++TRIG_CTRL, FREQ_REFMON = 0x034, 0x038
++TRIG_SOURCES = {"level": 0, "start": 1, "pps": 2, "eyescan": 3}
++REFMON_HZ = 10e6
+ 
+ # ---- per lane, at 0x100 (lane 0) and 0x200 (lane 1)
+ LANE_BASE = (0x100, 0x200)
+@@ -68,6 +72,7 @@
+ PPS_CTRL, PPS_STAT, PPS_SEQ, PPS_TAG_LO, PPS_TAG_HI, PPS_DELTA = 0x300, 0x304, 0x308, 0x30C, 0x310, 0x314
+ PPS_NOW_LO, PPS_NOW_HI, PPS_TX0, PPS_TX0_COUNT, PPS_TX1, PPS_TX1_COUNT = \
+     0x318, 0x31C, 0x320, 0x324, 0x328, 0x32C
++PPS_REFMON, PPS_REFMON_TOTAL = 0x330, 0x334     # REF_MON edges between the last two PPS edges; its running count
+ # words between the PPS edge and the transmit-side capture, from tb/tb_pps_tagger.v
+ PPS_CAPTURE_WORDS = 8
+ 
+@@ -452,6 +457,12 @@
+     pst = regs.rd(PPS_STAT)
+     print("PPS (S13)     : line %d, %d edges since clear, last interval %s"
+           % (pst & 1, regs.rd(PPS_SEQ), fmt_interval(regs.rd(PPS_DELTA))))
++    if info >> 24 >= 2:
++        print(fmt_refmon(regs.freq(FREQ_REFMON), regs.rd(PPS_REFMON), bool(st & (1 << 10)), regs.rd(PPS_SEQ) > 1))
++        tc = regs.rd(TRIG_CTRL)
++        name = [k for k, v in TRIG_SOURCES.items() if v == tc & 7]
++        print("TRIG OUT (S5) : %s%s, %d words wide" % (name[0] if name else tc & 7, ", inverted" if tc & 0x20 else "",
++                                                       max(1, tc >> 16)))
+     if getattr(args, "pod", False):
+         try:
+             cmd_pod(regs, lanes, args)
+@@ -466,6 +477,22 @@
+     return "%.9f s (%+.1f ns from 1 s)" % (s, (s - 1.0) * 1e9)
+ 
+ 
++def fmt_refmon(hz_fclk, pps_count, present, have_pps):
++    """REF_MON (S4): Hz against FCLK0, and against the GPSDO PPS in ppb (+-100 ppb a second: one count)."""
++    if not present:
++        return "REF_MON (S4)  : absent (no edges in the last gate; a pod before round seven has none)"
++    ppb = (pps_count - REFMON_HZ) / REFMON_HZ * 1e9 if have_pps and pps_count else None
++    return "REF_MON (S4)  : %.4f MHz against FCLK0%s" % (
++        hz_fclk / 1e6, (", %d edges between PPS edges: %+.0f ppb" % (pps_count, ppb)) if ppb is not None else
++        ", no PPS to gate it")
++
++
++def cmd_trig(regs, lanes, args):
++    v = TRIG_SOURCES[args.source] | (0x10 if args.level else 0) | (0x20 if args.invert else 0) | (args.width << 16)
++    regs.wr(TRIG_CTRL, v)
++    print("TRIG OUT (S5): %s%s, %d words (5.33 ns each)" % (args.source, " inverted" if args.invert else "", args.width))
++
++
+ def cmd_pattern_status(regs, lanes, args=None):
+     s = pat_setting(regs)
+     ps = regs.rd(PAT_STAT)
+@@ -923,6 +950,12 @@
+     p.add_argument("addr")
+     p.add_argument("value", nargs="?")
+     p.set_defaults(fn=cmd_drp)
++    p = sub.add_parser("trig", help="TRIG OUT on S5: level | start (lane 0's pattern start) | pps | eyescan")
++    p.add_argument("source", choices=list(TRIG_SOURCES))
++    p.add_argument("--level", type=int, default=0)
++    p.add_argument("--invert", action="store_true")
++    p.add_argument("--width", type=int, default=32, help="pulse width in transmit words (5.33 ns)")
++    p.set_defaults(fn=cmd_trig)
+     p = sub.add_parser("rd")
+     p.add_argument("offset")
+     p.set_defaults(fn=cmd_rd)
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/sw/test_sw.py txr_b/sw/test_sw.py
+--- txr_a/sw/test_sw.py	2026-11-25 13:34:38.299120022 -0800
++++ txr_b/sw/test_sw.py	2026-11-25 13:43:08.904231585 -0800
+@@ -615,5 +615,15 @@
+         self.assertIn("112-125 (14 steps", text)
+ 
+ 
++
++class TestRefmon(unittest.TestCase):
++    """round seven: REF_MON's decoding (rtl/refmon_trig.v; tb/tb_refmon_trig.v tests the RTL)."""
++    def test_fmt_refmon(self):
++        import dctx
++        self.assertIn("+100 ppb", dctx.fmt_refmon(10e6, 10000001, True, True))
++        self.assertIn("absent", dctx.fmt_refmon(0, 0, False, True))
++        self.assertIn("no PPS", dctx.fmt_refmon(10e6, 0, True, False))
++        self.assertEqual(dctx.TRIG_SOURCES["pps"], 2)
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=1)
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/tb/run_tests.sh txr_b/tb/run_tests.sh
+--- txr_a/tb/run_tests.sh	2026-11-25 13:34:38.293269439 -0800
++++ txr_b/tb/run_tests.sh	2026-11-25 13:35:45.131352251 -0800
+@@ -22,4 +22,5 @@
+ run tb_lb_checker     tb/tb_lb_checker.v     rtl/lb_checker.v rtl/pat_player.v rtl/pat_ram.v rtl/cdc.v
+ run tb_pattern_switch tb/tb_pattern_switch.v rtl/pat_player.v rtl/pat_ram.v rtl/cdc.v
+ run tb_pps_tagger     tb/tb_pps_tagger.v     rtl/pps_tagger.v rtl/pat_player.v rtl/pat_ram.v rtl/cdc.v
++run tb_refmon_trig    tb/tb_refmon_trig.v    rtl/refmon_trig.v rtl/cdc.v
+ exit $status
+diff -ruN '--exclude=out' '--exclude=__pycache__' '--exclude=bitstreams' txr_a/tb/tb_refmon_trig.v txr_b/tb/tb_refmon_trig.v
+--- txr_a/tb/tb_refmon_trig.v	1969-12-31 16:00:00.000000000 -0800
++++ txr_b/tb/tb_refmon_trig.v	2026-11-25 13:35:45.116325947 -0800
+@@ -0,0 +1,61 @@
++// tb_refmon_trig.v - REF_MON counted against the FCLK0 gate and against PPS, its present bit, and TRIG OUT's
++// sources (level, inversion, lane 0's pattern start every 300 words, the PPS edge) and pulse width.
++// Scaled: a 2^12-cycle gate (32.768 us), a PPS every 20 us; REF_MON at 10 MHz; TX words at 187.5 MHz.
++`timescale 1ns/1ps
++`default_nettype none
++module tb_refmon_trig;
++    reg clk = 0, tx_clk = 0, ref_mon = 0, pps_tog = 0;
++    always #4 clk = ~clk;                       // FCLK0 125 MHz
++    always #(8.0/3.0) tx_clk = ~tx_clk;         // TXUSRCLK2 187.5 MHz (5.333 ns)
++    always #50 ref_mon = ~ref_mon;              // 10 MHz
++    reg  [8:0]  idx = 0;                        // lane 0's word index, 0..299
++    always @(posedge tx_clk) idx <= (idx == 299) ? 9'd0 : idx + 1'b1;
++    reg  [31:0] ctrl = 32'h0020_0001;           // pattern start, 32 words
++    wire [31:0] gate_count, pps_count, pps_total;
++    wire        present, trig;
++    refmon_trig #(.GATE_LOG2(12), .PRESENT_MIN(100)) dut (
++        .clk(clk), .ref_mon(ref_mon), .pps_tog(pps_tog), .gate_count(gate_count), .pps_count(pps_count),
++        .pps_total(pps_total), .present(present), .tx_clk(tx_clk), .tx_start(idx == 0), .ctrl(ctrl), .trig(trig));
++    integer fails = 0, hi, t, rises, first_rise;
++    reg     trig_d;
++    task check(input ok, input [8*64-1:0] what);
++        begin
++            if (ok) $display("PASS %0s", what); else begin $display("FAIL %0s", what); fails = fails + 1; end
++        end
++    endtask
++    initial begin
++        // PPS every 20 us, from t = 10 us
++        #10000;
++        repeat (4) begin pps_tog = ~pps_tog; #20000; end
++        check(pps_count >= 199 && pps_count <= 201, "REF_MON between PPS edges: 200 +-1");
++        $display("     pps_count %0d, gate_count %0d (exact 327.68), pps_total %0d", pps_count, gate_count, pps_total);
++        check(gate_count == 327 || gate_count == 328, "REF_MON in a 2^12-cycle gate: 327.68 +-1");
++        check(present, "present (count > 100)");
++        // TRIG OUT, source 1: rises once every 300 words, 32 words high
++        hi = 0; rises = 0; first_rise = -1; trig_d = 0;
++        for (t = 0; t < 900; t = t + 1) begin
++            @(posedge tx_clk); #0.1;
++            if (trig) hi = hi + 1;
++            if (trig && !trig_d) rises = rises + 1;
++            trig_d = trig;
++        end
++        check(rises == 3 && hi == 96, "TRIG OUT on the pattern start: 3 pulses of 32 words in 900 words");
++        $display("     rises %0d, high %0d words", rises, hi);
++        // source 0 (level), inverted
++        ctrl = 32'h0000_0010; repeat (8) @(posedge tx_clk); #0.1;
++        check(trig == 1, "TRIG OUT level 1");
++        ctrl = 32'h0000_0030; repeat (8) @(posedge tx_clk); #0.1;
++        check(trig == 0, "TRIG OUT level 1, inverted");
++        // source 2: the PPS edge, 10 words wide
++        ctrl = 32'h000A_0002; repeat (8) @(posedge tx_clk);
++        hi = 0; pps_tog = ~pps_tog;
++        for (t = 0; t < 40; t = t + 1) begin @(posedge tx_clk); #0.1; if (trig) hi = hi + 1; end
++        check(hi == 10, "TRIG OUT on a PPS edge: 10 words");
++        // no REF_MON: absent after a gate
++        force ref_mon = 0; #70000;
++        check(!present && gate_count == 0, "no REF_MON: count 0, not present");
++        if (fails == 0) $display("ALL TESTS PASSED"); else $display("%0d FAILED", fails);
++        $finish;
++    end
++endmodule
++`default_nettype wire

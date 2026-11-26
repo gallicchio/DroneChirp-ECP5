@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""heater_design.py - the four heater loops' PI gains, derived from the thermal model of the chosen heater layout.
+
+DroneChirp-ECP5 (2026-11-25): the board's own thermal layout does not exist yet (the board agent lays it out in
+phase 2).  Until it does:
+  - the gains are the pod's, DroneChirp-TXR rev B's (its build/thermal_layout_revb.json, layout f953), kept in
+    tools/pod_heater_gains.json: every number the headers need, taken by running this derivation on the pod's tree
+    (`--snapshot-pod [~/pcbs/DroneChirp-TXR]`, which reads that tree and writes only the JSON here);
+  - `make gen` renders src/gen/heater_params.h and test/gen/thermal_model.h from that file, and `--check` fails if
+    they differ from it.
+When build/thermal_layout_ecp5.json exists (LAYOUT_ECP5: the name to give sim/thermal_layout.py's --json for this
+board), the script derives the gains from it instead, on this tree's sim/thermal.py and gen/outline.py; `--check` then
+fails until `make gen` has been run, which is the point: the committed gains are for a board that no longer exists.
+The heat capacity scales with the zone's area (C_PER_MM2 x outline.ZONE), and the 7.2 W budget is checked against
+the layout file's p_total.
+
+Derivation (printed by the script, numbers from the model):
+  1. Steady state.  sim/thermal_layout.py's plate (sim/thermal.py's assemble(): the outline, slots, bridges and zone
+     from gen/outline.py, the parts from build/placement.json) with the layout's heaters and sensors patched in, as
+     its --show does: for each case, every loop sensor's response to one watt in each group's five resistors (GR) and
+     in its BCP56 (GQ), K/W, and the no-heater temperatures T0.  A group's power P divides by current: the resistors
+     take KR P^2 (KR = 10 ohm / (5 V)^2), the transistor the rest, so a sensor reads T0 + GR (KR P^2) + GQ (P - KR P^2).
+     The loops' steady state (thermal_layout.clamped_powers: each loop at the set point, or held at 0 or 2 W)
+     reproduces the layout file's powers_w as a check.  The incremental gain matrix at the operating point,
+     G = GR 2 KR P + GQ (1 - 2 KR P), gives loop k's gain G_kk.
+  2. Dynamics.  PLAN.md section 7: about 11 J/K of board and parts for the first board's zone; this zone has 2.4
+     times its area (sim/THERMAL_LAYOUT.md "What limits it"), so 26.4 J/K (4.0 kJ/(m^2 K): 1.6 mm of FR4, its copper
+     and the parts), split equally over the four sensor regions, C_k = 6.6 J/K.  The lumped model relaxes each node
+     towards the plate's steady state for the lagged heater power: C dT/dt = L (T_ss(q) - T), L = Meq^-1, Meq =
+     GR 5/6 + GQ/6 (the group's heat spread as equal sixths).  Heat reaches a sensor from its nearest heater element
+     after a diffusion lag d^2/alpha (alpha = thermal.sheet() / the areal heat capacity).  Add the TMP117's sampling
+     (250 ms cycle, 8 x 15.5 ms average), its package lag (~1 s, estimate) and the set-point filter: dead time theta.
+  3. Tuning.  Skogestad's SIMC rule for a first-order plus dead-time plant, per loop, at the design case's
+     operating point ("flight, prop wash, cover", where the groups run hardest):
+         Kp = tau_k / (G_kk (tau_c + theta)),  Ti = min(tau_k, 4 (tau_c + theta)),  Ki = Kp / Ti
+     with tau_k = C_k Meq_kk and a closed-loop time constant tau_c = 10 s.  Anti-windup is conditional integration
+     (the integrator holds while the output is limited in the direction the error pushes), clamped to 0..2 W.  The
+     script closes all four loops on the coupled nonlinear model (2 W per group, 6.5 W total, the rate limit, the
+     TMP117's quantisation) from cold and through a 10 C ambient drop; test/test_heater.c repeats that against the
+     firmware's own controller code.  The layout uses its whole 6.5 W in prop wash at 0 C air, so a further 10 C
+     drop there cannot be held: the model says so (no loop regulates) and the test expects it.
+     The heater current's set-point filter (16.9 k / 1 uF / 16.9 k / 1 uF || 4.7 k, poles 15.6 and 46.5 Hz) adds
+     14 ms to the dead time.
+
+The cases are the layout search's: "lab, still air, cover" (the calibration: the cover is part of the design,
+PLAN.md section 7), "flight, prop wash, cover" and "flight, hot day, cover".  "lab, still air, no cover" is left
+out: in it this layout's loop 3 sits at 0 W and loop 1 near 2 W.
+
+    python3 tools/heater_design.py           # writes src/gen/heater_params.h and test/gen/thermal_model.h
+    python3 tools/heater_design.py --check   # fails if they are stale
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FW = os.path.dirname(HERE)
+ROOT = os.path.dirname(FW)
+POD_ROOT = os.path.expanduser("~/pcbs/DroneChirp-TXR")                # the pod's tree, for --snapshot-pod only
+POD_LAYOUT = os.path.join("build", "thermal_layout_revb.json")        # rev B: f953 (its sim/THERMAL_LAYOUT.md "Rev B")
+LAYOUT_ECP5 = os.path.join(ROOT, "build", "thermal_layout_ecp5.json")  # this board's, when the board agent has made it
+# thermal agent 2 (2026-11-26): the layout as placed saved on the cover's model, the cover as built and the lab fan
+# (sim/thermal_layout.py --show placed --json, which now records its model and frozen placement); the gains come from it
+# when it exists (docs/THERMAL.md 10).  Thermal agent 3: t2 #1 as placed in pl_tap4 (frozen as
+# build/placement_thermal_tap4.json; until then pl_tap1's heaters)
+LAYOUT_ECP5_COVER = os.path.join(ROOT, "build", "thermal_layout_ecp5_cover.json")
+if os.path.exists(LAYOUT_ECP5_COVER):
+    LAYOUT_ECP5 = LAYOUT_ECP5_COVER
+POD_GAINS = os.path.join(HERE, "pod_heater_gains.json")
+OUT_PARAMS = os.path.join(FW, "src", "gen", "heater_params.h")
+OUT_MODEL = os.path.join(FW, "test", "gen", "thermal_model.h")
+thermal = TL = outline = None                  # sim/thermal.py, sim/thermal_layout.py, gen/outline.py: derive() loads them
+
+
+def frozen_placement(root, layout):
+    """The frozen placement the layout file was searched on ("placement": {"frozen": path in the tree}), so the
+    derivation solves the board the layout was made for; THERMAL_PLACEMENT, if set, comes first."""
+    try:
+        p = json.load(open(layout)).get("placement", {}).get("frozen")
+    except (OSError, ValueError):
+        return
+    if p and not os.environ.get("THERMAL_PLACEMENT") and os.path.exists(os.path.join(root, p)):
+        os.environ["THERMAL_PLACEMENT"] = os.path.join(root, p)
+
+
+def load_modules(root):
+    """The thermal model of the tree at `root` (this one, or the pod's for a snapshot)."""
+    global thermal, TL, outline, KR
+    for m in ("thermal", "thermal_layout", "outline"):
+        sys.modules.pop(m, None)
+    sys.path.insert(0, os.path.join(root, "sim"))
+    import thermal as _th  # noqa: E402
+    import thermal_layout as _tl  # noqa: E402
+    import outline as _ol  # noqa: E402  (thermal.py puts gen/ on the path)
+    thermal, TL, outline, KR = _th, _tl, _ol, _tl.KR
+CASES = ["lab, fan, cover", "flight, prop wash, cover", "flight, hot day, cover"]   # load_layout(): the file's
+DESIGN_CASE = "flight, prop wash, cover"
+NG = 4
+T_SET = 65.0
+C_PER_MM2 = 11.0 * 2.4 / 6544      # J/(K mm2): the pod's PLAN.md section 7's 11 J/K for the first board's zone, times 2.4
+                                   # for rev A's 6544 mm2; the pod's rev B zone (9144 mm2) is 36.9 J/K.  C_TOTAL is this
+                                   # times the zone's area (zone_area_m2(), outline.ZONE)
+TAU_C = 10.0                   # s, closed-loop time constant
+SENSOR_LAG = 1.0               # s, TMP117 package to the board (estimate)
+T_SAMPLE = 0.25                # s, TMP117 CONV = 010, AVG = 01 (Table 7-7)
+T_AVG = 8 * 0.0155             # s, eight 15.5 ms conversions
+P_GROUP_MAX = 2.5              # W: 0.500 A at 5 V (HEATER_GROUP_MAX_MW; five 1.5 ohm 2512s a string, 2026-11-25)
+P_TOTAL_MAX = 9.0              # W: HEATER_MAX_MW default (this board's own heater buck; prop wash uses about 6.3-6.9 W)
+KR = None                      # the resistors' share: KR P^2 (thermal_layout.KR, set by load_modules)
+# the heater current set point (schematic): PWM 0-3.3 V -> R1 16.9 k -> C1 1 uF -> R2 16.9 k -> C2 1 uF || R3 6.04 k
+# -> 0-0.500 V across the 1 ohm sense = 0-0.500 A
+PWM_R1, PWM_C1, PWM_R2, PWM_C2, PWM_R3 = 16.9e3, 1e-6, 16.9e3, 1e-6, 6.04e3
+RATE_W_PER_S = 0.2             # W/s per group
+
+
+def load_layout(layout):
+    d = json.load(open(layout))
+    # the model the layout was searched and saved on (sim/thermal_layout.py's "model": each case's inputs; files
+    # without one predate the per-case h of 2026-11-26 and were made on thermal.SINGLE_H, one h of 4 over the zone),
+    # and its cases (the lab's: "lab, fan, cover" since then): responses() solves on them
+    global CASES
+    m = d.get("model")
+    TL.BASE = dict(thermal.SINGLE_H) if m is None else {c: dict(v) for c, v in m["cases"].items()}
+    CASES = list(d["layouts"][0]["powers_w"])
+    lay = d["layouts"][0]
+    el, nodes = TL.layout_from_dict(lay)
+    return d, lay, el, nodes
+
+
+def responses(el, nodes, name):
+    """T0 (sensors, no heater), GR and GQ (sensors x groups, K/W) for one case, as thermal_layout.direct builds them."""
+    p = TL.Plate(name, **TL.overrides({}, name))     # the case's own inputs, under the layout file's model
+    W = TL.obs_matrix(nodes)
+    fR, fQ = [], []
+    for g in range(NG):
+        qR = np.zeros(TL.NXM * TL.NYM)
+        qQ = np.zeros(TL.NXM * TL.NYM)
+        for kind, rot, I, J, gg in el.el:
+            if gg != g:
+                continue
+            v = TL.patch_vector(TL.KMAP[(kind, rot)], I, J)
+            if kind == "R":
+                qR += v / TL.N_R
+            else:
+                qQ += v
+        fR.append(p.solve(qR))
+        fQ.append(p.solve(qQ))
+    T0 = (W @ p.T0)[getattr(TL, "NO", TL.NC):]   # the sensors follow the observed parts
+    GR = np.array([(W @ f)[getattr(TL, "NO", TL.NC):] for f in fR]).T
+    GQ = np.array([(W @ f)[getattr(TL, "NO", TL.NC):] for f in fQ]).T
+    return T0, GR, GQ
+
+
+def steady(T0, GR, GQ):
+    """The loops' steady state: powers, and which loops hold their sensor at the set point.  A loop held at 0 or
+    2 W does not; if the groups together need more than the total limit the firmware scales them all down, and
+    none does."""
+    P, held = TL.clamped_powers(GR, GQ, T_SET - T0, "current")
+    reg = [int(k not in held) for k in range(NG)]
+    if P.sum() > P_TOTAL_MAX + 0.01:
+        reg = [0] * NG
+    return P, reg
+
+
+def incremental(GR, GQ, P):
+    return GR * (2 * KR * P)[None, :] + GQ * (1 - 2 * KR * P)[None, :]
+
+
+def zone_area_m2():
+    x0, x1, y0, y1 = outline.ZONE
+    return (x1 - x0) * (y1 - y0) * 1e-6
+
+
+def c_total():
+    return C_PER_MM2 * zone_area_m2() * 1e6
+
+
+def diffusion_lags(lay):
+    """Each loop's sensor to its group's nearest heater element (board frame, mm), and d^2 / alpha."""
+    alpha = thermal.sheet() / (c_total() / zone_area_m2())
+    dist = []
+    for k, s in enumerate(lay["sensors"]):
+        dist.append(min(math.hypot(h["x"] - s["x"], h["y"] - s["y"]) for h in lay["heaters"] if h["group"] == k + 1))
+    return [(d * 1e-3) ** 2 / alpha for d in dist], dist, alpha
+
+
+def pwm_filter():
+    """The set-point filter's DC gain and poles: C1 dv1/dt = (vin - v1)/R1 - (v1 - v2)/R2,
+    C2 dv2/dt = (v1 - v2)/R2 - v2/R3."""
+    a = np.array([[-1 / (PWM_R1 * PWM_C1) - 1 / (PWM_R2 * PWM_C1), 1 / (PWM_R2 * PWM_C1)],
+                  [1 / (PWM_R2 * PWM_C2), -1 / (PWM_R2 * PWM_C2) - 1 / (PWM_R3 * PWM_C2)]])
+    poles = np.sort(-np.linalg.eigvals(a).real)          # rad/s
+    gain = PWM_R3 / (PWM_R1 + PWM_R2 + PWM_R3)
+    return gain, poles
+
+
+def simulate(T0, GR, GQ, C, lags, kp, ki, t_end, step_at=None, dt=0.05):
+    """The coupled nonlinear 4-node model with heater-side lags, the firmware's PI with clamping anti-windup, group
+    and total limits, rate limit, 0.25 s sampling and 7.8125 mC quantisation.  Returns (t, T sensors, P groups)."""
+    L = np.linalg.inv(GR * 5 / 6 + GQ / 6)
+    T = T0.copy()
+    q = np.zeros(NG)
+    P = np.zeros(NG)
+    integ = np.zeros(NG)
+    t_next = 0.0
+    out_t, out_T, out_P = [], [], []
+    Tamb = T0.copy()
+    for i in range(int(t_end / dt)):
+        t = i * dt
+        if step_at is not None and t >= step_at:
+            Tamb = T0 - 10.0
+        if t >= t_next - 1e-9:
+            t_next += T_SAMPLE
+            meas = np.round(T / 0.0078125) * 0.0078125
+            e = T_SET - meas
+            u = kp * e + integ
+            want = np.clip(u, 0, P_GROUP_MAX)
+            tot = want.sum()
+            if tot > P_TOTAL_MAX:
+                want *= P_TOTAL_MAX / tot
+            newP = np.clip(want, P - RATE_W_PER_S * T_SAMPLE, P + RATE_W_PER_S * T_SAMPLE)
+            for k in range(NG):
+                sat_hi = newP[k] < u[k] - 1e-9
+                sat_lo = newP[k] > u[k] + 1e-9
+                if not ((sat_hi and e[k] > 0) or (sat_lo and e[k] < 0)):
+                    integ[k] = min(max(integ[k] + ki[k] * e[k] * T_SAMPLE, 0.0), P_GROUP_MAX)
+            P = newP
+        q += (P - q) * dt / np.array(lags)
+        target = Tamb + GR @ (KR * q * q) + GQ @ (q - KR * q * q)
+        T += dt * (L @ (target - T)) / C
+        if i % int(1.0 / dt) == 0:
+            out_t.append(t)
+            out_T.append(T.copy())
+            out_P.append(P.copy())
+    return np.array(out_t), np.array(out_T), np.array(out_P)
+
+
+def derive(root, layout):
+    """The whole derivation on the tree at `root` for the layout file `layout`: every number the two headers need."""
+    frozen_placement(root, layout)             # before thermal.py reads the placement
+    load_modules(root)
+    d, lay, el, nodes = load_layout(layout)
+    assert d["groups"] == NG and d["split"] == "current", "expected the four-group, current-split layout"
+    assert abs(d["tset"] - T_SET) < 1e-9 and abs(d["p_total"] - P_TOTAL_MAX) < 1e-9
+    res = {}
+    print("1. steady state (%s, layout '%s', model %s): sensor rows, group columns" % (
+        os.path.relpath(layout, root), lay["label"], d.get("model", {}).get("name", "single-h")))
+    for name in CASES:
+        T0, GR, GQ = responses(el, nodes, name)
+        P, reg = steady(T0, GR, GQ)
+        Pd, regd = steady(T0 - 10.0, GR, GQ)
+        res[name] = dict(T0=T0, GR=GR, GQ=GQ, P=P, reg=reg, P_drop=Pd, reg_drop=regd)
+        want = lay["powers_w"][name]
+        print("  %-26s T0 %s C; P for 65 C %s W (layout file %s); 10 C colder: %s W, regulating %s" % (
+            name, np.round(T0, 2), np.round(P, 3), want, np.round(Pd, 2), regd))
+        assert np.allclose(P, want, atol=0.02), "the model does not reproduce %s's powers" % os.path.basename(layout)
+    M = res[DESIGN_CASE]
+    G = incremental(M["GR"], M["GQ"], M["P"])
+    Meq = M["GR"] * 5 / 6 + M["GQ"] / 6
+    print("   %s: loop gains G_kk %s K/W (GR %s, GQ %s)" % (DESIGN_CASE, np.round(np.diag(G), 2),
+                                                          np.round(np.diag(M["GR"]), 2), np.round(np.diag(M["GQ"]), 2)))
+    C = np.full(NG, c_total() / NG)
+    L = np.linalg.inv(Meq)
+    ev = np.linalg.eigvals(np.diag(1 / C) @ L)
+    assert (ev.real > 0).all(), "the lumped model is unstable"
+    lags, dist, alpha = diffusion_lags(lay)
+    fgain, fpoles = pwm_filter()
+    t_filter = float(np.sum(1 / fpoles))                 # the filter's lags add to the dead time (sum of time constants)
+    ripple = fgain * 4 / math.pi * 1.65 * np.prod(fpoles / (2 * math.pi * 16e6 / 4096))   # fundamental at 3.9 kHz
+    print("   PWM set-point filter: gain %.4f (3.3 V -> %.1f mV = %.1f mA), poles %.1f and %.1f Hz (time constants %.1f "
+          "and %.1f ms: %.3f s of the dead time); ripple at 3.9 kHz %.1f uA" % (
+              fgain, 3300 * fgain, 3300 * fgain, fpoles[0] / 2 / math.pi, fpoles[1] / 2 / math.pi,
+              1e3 / fpoles[0], 1e3 / fpoles[1], t_filter, ripple * 1e6))
+    assert abs(3300 * fgain - 500) < 1, "the filter's DC gain must give the schematic's 0.500 A full scale"
+    theta = [lg + SENSOR_LAG + T_SAMPLE / 2 + T_AVG / 2 + t_filter for lg in lags]
+    print("2. dynamics: C_k = %.2f J/K (%.0f J/(m^2 K) over %.0f mm^2); time constants %s s; diffusivity %.2e m^2/s; "
+          "nearest heater %s mm; diffusion lags %s s; dead time theta %s s" % (
+              C[0], c_total() / zone_area_m2(), zone_area_m2() * 1e6, np.round(np.sort(1 / ev.real)[::-1], 1), alpha,
+              np.round(dist, 1), np.round(lags, 1), np.round(theta, 1)))
+    kp, ki, ti, tau = [], [], [], []
+    for k in range(NG):
+        tk = C[k] * Meq[k, k]
+        kpk = tk / (G[k, k] * (TAU_C + theta[k]))
+        tik = min(tk, 4 * (TAU_C + theta[k]))
+        tau.append(tk)
+        kp.append(kpk)
+        ti.append(tik)
+        ki.append(kpk / tik)
+    print("3. SIMC, tau_c %.0f s: tau_k %s s, Kp %s mW/C, Ti %s s, Ki %s mW/(C s)" % (
+        TAU_C, np.round(tau, 1), np.round(np.array(kp) * 1e3, 1), np.round(ti, 1), np.round(np.array(ki) * 1e3, 3)))
+    kp_a, ki_a = np.array(kp), np.array(ki)
+    for name in CASES:
+        r = res[name]
+        t, Ts, Ps = simulate(r["T0"], r["GR"], r["GQ"], C, lags, kp_a, ki_a, 4 * 3600, step_at=2 * 3600)
+        settled = Ts[(t > 6000) & (t < 7200)]
+        regd = np.array(r["reg_drop"], bool)
+        after = Ts[t > 3 * 3600][:, regd] if regd.any() else np.zeros((1, 1)) + T_SET
+        print("   %-26s overshoot %+.2f C, last 20 min before the step within %.4f C, after the 10 C drop: %s, "
+              "peak power %.2f W" % (name, (Ts.max() - T_SET), np.abs(settled - T_SET).max(),
+                                      ("final within %.4f C" % np.abs(after - T_SET).max()) if regd.any()
+                                      else "no loop can hold (the %.1f W budget is spent)" % P_TOTAL_MAX,
+                                      Ps.sum(1).max()))
+    lst = lambda a: [float(x) for x in np.ravel(a)]   # noqa: E731
+    return dict(layout=os.path.relpath(layout, root), label=lay["label"], kr=float(KR), kp=lst(kp), ki=lst(ki), ti=lst(ti),
+                tau=lst(tau), theta=lst(theta), lags=lst(lags), G_diag=lst(np.diag(G)), C=lst(C),
+                cases={name: dict(T0=lst(r["T0"]), GR=[lst(row) for row in r["GR"]], GQ=[lst(row) for row in r["GQ"]],
+                                  P=lst(r["P"]), P_drop=lst(r["P_drop"]), reg=[int(x) for x in r["reg"]],
+                                  reg_drop=[int(x) for x in r["reg_drop"]]) for name, r in res.items()})
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--snapshot-pod", nargs="?", const=POD_ROOT, metavar="POD_ROOT",
+                    help="derive the pod's gains on its tree (read only) and write tools/pod_heater_gains.json")
+    a = ap.parse_args()
+    if a.snapshot_pod:
+        r = derive(a.snapshot_pod, os.path.join(a.snapshot_pod, POD_LAYOUT))
+        r["source"] = "the pod's %s (DroneChirp-TXR rev B; tools/pod_heater_gains.json)" % r["layout"]
+        json.dump(r, open(POD_GAINS, "w"), indent=1)
+        print("wrote %s" % os.path.relpath(POD_GAINS, FW))
+        return
+    if os.path.exists(LAYOUT_ECP5):
+        r = derive(ROOT, LAYOUT_ECP5)
+        r["source"] = "this board's %s" % r["layout"]
+    else:
+        r = json.load(open(POD_GAINS))
+        print("heater_design: %s does not exist yet: the pod's gains, from %s (%s)" % (
+            os.path.relpath(LAYOUT_ECP5, ROOT), os.path.relpath(POD_GAINS, FW), r["source"]))
+        print("   Kp %s mW/C, Ki %s mW/(C s), Ti %s s" % (np.round(np.array(r["kp"]) * 1e3, 1),
+                                                         np.round(np.array(r["ki"]) * 1e3, 4), np.round(r["ti"], 1)))
+    params = render_params(r)
+    model = render_model(r)
+    if a.check:
+        stale = [p for p, txt in ((OUT_PARAMS, params), (OUT_MODEL, model)) if not os.path.exists(p) or open(p).read() != txt]
+        if stale:
+            raise SystemExit("stale: %s (run make gen)" % ", ".join(stale))
+        print("heater_design: outputs up to date")
+        return
+    os.makedirs(os.path.dirname(OUT_PARAMS), exist_ok=True)
+    os.makedirs(os.path.dirname(OUT_MODEL), exist_ok=True)
+    open(OUT_PARAMS, "w").write(params)
+    open(OUT_MODEL, "w").write(model)
+    print("wrote %s, %s" % (os.path.relpath(OUT_PARAMS, FW), os.path.relpath(OUT_MODEL, FW)))
+
+
+def fmt4(fmt, v):
+    return ", ".join(fmt % x for x in v)
+
+
+def render_params(r):
+    G = r["G_diag"]
+    L = ["/* heater_params.h - GENERATED by tools/heater_design.py from the thermal model of",
+         " * %s," % r["source"],
+         " * layout '%s'." % r["label"],
+         " * See the script's docstring.  Do not edit: change the script and run `make gen`.",
+         " *",
+         " * Design case \"%s\": loop gains G_kk %s K/W; C_k %.2f J/K;" % (DESIGN_CASE, fmt4("%.2f", G), r["C"][0]),
+         " * tau_k = C_k Meq_kk %s s;" % fmt4("%.1f", r["tau"]),
+         " * diffusion lags %s s; dead time %s s;" % (fmt4("%.1f", r["lags"]), fmt4("%.1f", r["theta"])),
+         " * SIMC with tau_c = %.0f s: Kp = tau_k / (G_kk (tau_c + theta)), Ti = min(tau_k, 4 (tau_c + theta))." % TAU_C,
+         " */",
+         "#ifndef HEATER_PARAMS_H", "#define HEATER_PARAMS_H", "",
+         "#define HEATER_KP_MW_PER_C   { %s }" % fmt4("%.1ff", [k * 1e3 for k in r["kp"]]),
+         "#define HEATER_KI_MW_PER_CS  { %s }" % fmt4("%.4ff", [k * 1e3 for k in r["ki"]]),
+         "#define HEATER_TI_S          { %s }" % fmt4("%.1ff", r["ti"]),
+         "#define HEATER_RATE_MW_PER_S %.1ff" % (RATE_W_PER_S * 1e3),
+         "#define HEATER_SAMPLE_S      %.3ff" % T_SAMPLE,
+         "", "#endif", ""]
+    return "\n".join(L)
+
+
+def render_model(r):
+    L = ["/* thermal_model.h - GENERATED by tools/heater_design.py: the lumped 4-node model of the regulated zone for",
+         " * test/test_heater.c, from the thermal model of %s." % r["source"],
+         " * Each node relaxes towards the plate's steady state for the lagged group powers q: C dT/dt = L (T_ss(q) - T),",
+         " * L = Meq^-1, Meq = GR 5/6 + GQ/6, T_ss(q) = T0 + GR (KR q^2) + GQ (q - KR q^2) (the resistors take KR q^2, the",
+         " * BCP56 the rest).  Per case: T0, GR, GQ (sensor rows, group columns, K/W), the steady-state powers and which",
+         " * loops regulate, at the case's air and 10 C colder. */",
+         "#ifndef THERMAL_MODEL_H", "#define THERMAL_MODEL_H", "",
+         "#define TM_NG %d" % NG,
+         "#define TM_NCASES %d" % len(CASES),
+         "#define TM_KR_PER_W %.4f" % r["kr"],
+         "#define TM_P_TOTAL_MAX_MW %.0f" % (P_TOTAL_MAX * 1e3),
+         "static const double tm_C[TM_NG] = { %s };" % fmt4("%.4f", r["C"]),
+         "static const double tm_lag_s[TM_NG] = { %s };" % fmt4("%.3f", r["lags"]),
+         "/* the heater set-point filter (schematic): R1, C1, R2, C2, R3 */",
+         "static const double tm_pwm_filter[5] = { %g, %g, %g, %g, %g };" % (PWM_R1, PWM_C1, PWM_R2, PWM_C2, PWM_R3),
+         "static const struct {",
+         "    const char *name;",
+         "    double T0[TM_NG], GR[TM_NG][TM_NG], GQ[TM_NG][TM_NG];",
+         "    double p_w[TM_NG], p_drop_w[TM_NG];",
+         "    int reg[TM_NG], reg_drop[TM_NG];",
+         "} tm_cases[TM_NCASES] = {"]
+    for name in CASES:
+        c = r["cases"][name]
+        L.append("    { \"%s\"," % name)
+        L.append("      { %s }," % fmt4("%.4f", c["T0"]))
+        L.append("      { " + ", ".join("{ %s }" % fmt4("%.5f", row) for row in c["GR"]) + " },")
+        L.append("      { " + ", ".join("{ %s }" % fmt4("%.5f", row) for row in c["GQ"]) + " },")
+        L.append("      { %s }, { %s }," % (fmt4("%.4f", c["P"]), fmt4("%.4f", c["P_drop"])))
+        L.append("      { %s }, { %s } }," % (fmt4("%d", c["reg"]), fmt4("%d", c["reg_drop"])))
+    L += ["};", "", "#endif", ""]
+    return "\n".join(L)
+
+
+if __name__ == "__main__":
+    main()

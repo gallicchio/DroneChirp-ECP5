@@ -1,0 +1,99 @@
+L1     f_c=1575.420000 MHz  out  6.2500 MS/s (D=600, K=30=15x2)  pass +-2.60 MHz  CIC N=4 R=15 shift=15  FIR 41 taps  dphi=0x66f9335d
+B1I    f_c=1561.098000 MHz  out  6.2500 MS/s (D=600, K=30=15x2)  pass +-2.60 MHz  CIC N=4 R=15 shift=15  FIR 41 taps  dphi=0x536b4c7f
+G1     f_c=1601.720000 MHz  out 12.5000 MS/s (D=300, K=15=5x3)  pass +-4.90 MHz  CIC N=4 R=5 shift=9  FIR 47 taps  dphi=0x8ae1b787
+{"frontend": "L1g", "floor_db": -80, "ch": "L1", "loss_1bit": 0.634, "pnoise": 0.025} 
+{"frontend": "L1g", "floor_db": -80, "ch": "B1I", "loss_1bit": 0.566, "pnoise": 0.025} 
+{"frontend": "L1g", "floor_db": -80, "ch": "G1", "loss_1bit": 0.568, "pnoise": 0.025} 
+{"frontend": "L1g", "floor_db": -40, "ch": "L1", "loss_1bit": 0.638, "pnoise": 0.025, "loss_fixed_point": 0.009, "loss_signlo_extra": 0.029, "out_sigma": 290.801} {2: np.float64(0.49842244538169816), 3: np.float64(0.150153746479074), 4: np.float64(0.042312576116705844), 8: np.float64(-3.9314069542807605e-05)}
+{"frontend": "L1g", "floor_db": -40, "ch": "B1I", "loss_1bit": 0.575, "pnoise": 0.025, "loss_fixed_point": -0.009, "loss_signlo_extra": 0.069, "out_sigma": 259.777} {2: np.float64(0.49015418829704277), 3: np.float64(0.1493368819463182), 4: np.float64(0.04464662493360007), 8: np.float64(0.0008036617483916552)}
+{"frontend": "L1g", "floor_db": -40, "ch": "G1", "loss_1bit": 0.572, "pnoise": 0.025, "loss_fixed_point": 0.007, "loss_signlo_extra": 0.014, "out_sigma": 296.966} {2: np.float64(0.43649078643469114), 3: np.float64(0.13087941643926693), 4: np.float64(0.03679506878694626), 8: np.float64(0.0003797446992488874)}
+1-bit balance (fraction of ones): 0.4999806880950928
+{"frontend": "L1g", "floor_db": -30, "ch": "L1", "loss_1bit": 0.571, "pnoise": 0.026} 
+{"frontend": "L1g", "floor_db": -30, "ch": "B1I", "loss_1bit": 0.518, "pnoise": 0.026} 
+{"frontend": "L1g", "floor_db": -30, "ch": "G1", "loss_1bit": 0.509, "pnoise": 0.026} 
+{"frontend": "L1g", "floor_db": -20, "ch": "L1", "loss_1bit": 0.314, "pnoise": 0.035} 
+{"frontend": "L1g", "floor_db": -20, "ch": "B1I", "loss_1bit": 0.293, "pnoise": 0.035} 
+{"frontend": "L1g", "floor_db": -20, "ch": "G1", "loss_1bit": 0.277, "pnoise": 0.035} 
+{"frontend": "L1g", "floor_db": -40, "ch": "L1", "check": "single tone", "cn0_float": 65.029, "cn0_1bit": 64.504, "loss_tone": 0.525}
+{"frontend": "L1g", "floor_db": -40, "ch": "B1I", "check": "single tone", "cn0_float": 65.78, "cn0_1bit": 65.3, "loss_tone": 0.479}
+{"frontend": "L1g", "floor_db": -40, "ch": "G1", "check": "single tone", "cn0_float": 65.268, "cn0_1bit": 64.815, "loss_tone": 0.454}
+{"case": "cw1590", "inr_db": -30, "ch": "L1", "loss": 0.624}
+{"case": "cw1590", "inr_db": -30, "ch": "B1I", "loss": 0.581}
+{"case": "cw1590", "inr_db": -30, "ch": "G1", "loss": 0.548}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "L1", "loss": 0.63, "loss_cancelled": 0.628, "template_rms_over_noise": 0.015}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "B1I", "loss": 0.592, "loss_cancelled": 0.582, "template_rms_over_noise": 0.041}
+{"case": "tx_leak_A", "inr_db": -30, "ch": "G1", "loss": 0.559, "loss_cancelled": 0.556, "template_rms_over_noise": 0.03}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "L1", "loss": 0.649, "loss_cancelled": 0.643, "template_rms_over_noise": 0.038}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "B1I", "loss": 0.582, "loss_cancelled": 0.577, "template_rms_over_noise": 0.032}
+{"case": "tx_leak_prbs", "inr_db": -30, "ch": "G1", "loss": 0.574, "loss_cancelled": 0.569, "template_rms_over_noise": 0.031}
+{"case": "cw1590", "inr_db": -20, "ch": "L1", "loss": 0.594}
+{"case": "cw1590", "inr_db": -20, "ch": "B1I", "loss": 0.588}
+{"case": "cw1590", "inr_db": -20, "ch": "G1", "loss": 0.56}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "L1", "loss": 0.602, "loss_cancelled": 0.597, "template_rms_over_noise": 0.023}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "B1I", "loss": 0.647, "loss_cancelled": 0.569, "template_rms_over_noise": 0.117}
+{"case": "tx_leak_A", "inr_db": -20, "ch": "G1", "loss": 0.596, "loss_cancelled": 0.567, "template_rms_over_noise": 0.098}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "L1", "loss": 0.633, "loss_cancelled": 0.595, "template_rms_over_noise": 0.107}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "B1I", "loss": 0.586, "loss_cancelled": 0.562, "template_rms_over_noise": 0.085}
+{"case": "tx_leak_prbs", "inr_db": -20, "ch": "G1", "loss": 0.611, "loss_cancelled": 0.564, "template_rms_over_noise": 0.094}
+{"case": "cw1590", "inr_db": -15, "ch": "L1", "loss": 0.665}
+{"case": "cw1590", "inr_db": -15, "ch": "B1I", "loss": 0.592}
+{"case": "cw1590", "inr_db": -15, "ch": "G1", "loss": 0.577}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "L1", "loss": 0.618, "loss_cancelled": 0.605, "template_rms_over_noise": 0.036}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "B1I", "loss": 0.829, "loss_cancelled": 0.584, "template_rms_over_noise": 0.202}
+{"case": "tx_leak_A", "inr_db": -15, "ch": "G1", "loss": 0.641, "loss_cancelled": 0.563, "template_rms_over_noise": 0.169}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "L1", "loss": 0.754, "loss_cancelled": 0.644, "template_rms_over_noise": 0.193}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "B1I", "loss": 0.668, "loss_cancelled": 0.602, "template_rms_over_noise": 0.143}
+{"case": "tx_leak_prbs", "inr_db": -15, "ch": "G1", "loss": 0.717, "loss_cancelled": 0.578, "template_rms_over_noise": 0.163}
+{"case": "cw1590", "inr_db": -10, "ch": "L1", "loss": 0.73}
+{"case": "cw1590", "inr_db": -10, "ch": "B1I", "loss": 0.632}
+{"case": "cw1590", "inr_db": -10, "ch": "G1", "loss": 0.641}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "L1", "loss": 0.673, "loss_cancelled": 0.639, "template_rms_over_noise": 0.059}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "B1I", "loss": 1.298, "loss_cancelled": 0.559, "template_rms_over_noise": 0.349}
+{"case": "tx_leak_A", "inr_db": -10, "ch": "G1", "loss": 0.797, "loss_cancelled": 0.562, "template_rms_over_noise": 0.287}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "L1", "loss": 1.088, "loss_cancelled": 0.681, "template_rms_over_noise": 0.325}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "B1I", "loss": 0.835, "loss_cancelled": 0.617, "template_rms_over_noise": 0.255}
+{"case": "tx_leak_prbs", "inr_db": -10, "ch": "G1", "loss": 1.045, "loss_cancelled": 0.61, "template_rms_over_noise": 0.284}
+{"case": "cw1590", "inr_db": -5, "ch": "L1", "loss": 0.819}
+{"case": "cw1590", "inr_db": -5, "ch": "B1I", "loss": 0.72}
+{"case": "cw1590", "inr_db": -5, "ch": "G1", "loss": 0.791}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "L1", "loss": 0.761, "loss_cancelled": 0.64, "template_rms_over_noise": 0.111}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "B1I", "loss": 2.563, "loss_cancelled": 0.579, "template_rms_over_noise": 0.548}
+{"case": "tx_leak_A", "inr_db": -5, "ch": "G1", "loss": 1.282, "loss_cancelled": 0.599, "template_rms_over_noise": 0.464}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "L1", "loss": 1.885, "loss_cancelled": 0.799, "template_rms_over_noise": 0.516}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "B1I", "loss": 1.335, "loss_cancelled": 0.681, "template_rms_over_noise": 0.423}
+{"case": "tx_leak_prbs", "inr_db": -5, "ch": "G1", "loss": 1.929, "loss_cancelled": 0.704, "template_rms_over_noise": 0.464}
+{"case": "cw1590", "inr_db": 0, "ch": "L1", "loss": 1.255}
+{"case": "cw1590", "inr_db": 0, "ch": "B1I", "loss": 0.856}
+{"case": "cw1590", "inr_db": 0, "ch": "G1", "loss": 1.261}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "L1", "loss": 1.073, "loss_cancelled": 0.73, "template_rms_over_noise": 0.194}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "B1I", "loss": 5.174, "loss_cancelled": 0.635, "template_rms_over_noise": 0.762}
+{"case": "tx_leak_A", "inr_db": 0, "ch": "G1", "loss": 2.432, "loss_cancelled": 0.691, "template_rms_over_noise": 0.663}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "L1", "loss": 3.61, "loss_cancelled": 0.979, "template_rms_over_noise": 0.722}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "B1I", "loss": 2.69, "loss_cancelled": 0.93, "template_rms_over_noise": 0.634}
+{"case": "tx_leak_prbs", "inr_db": 0, "ch": "G1", "loss": 3.947, "loss_cancelled": 0.9, "template_rms_over_noise": 0.679}
+{"case": "cw1590", "inr_db": 5, "ch": "L1", "loss": 1.882}
+{"case": "cw1590", "inr_db": 5, "ch": "B1I", "loss": 0.671}
+{"case": "cw1590", "inr_db": 5, "ch": "G1", "loss": 2.289}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "L1", "loss": 1.737, "loss_cancelled": 0.828, "template_rms_over_noise": 0.334}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "B1I", "loss": 9.225, "loss_cancelled": 0.803, "template_rms_over_noise": 0.906}
+{"case": "tx_leak_A", "inr_db": 5, "ch": "G1", "loss": 4.725, "loss_cancelled": 0.842, "template_rms_over_noise": 0.834}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "L1", "loss": 6.724, "loss_cancelled": 1.348, "template_rms_over_noise": 0.873}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "B1I", "loss": 5.166, "loss_cancelled": 1.262, "template_rms_over_noise": 0.812}
+{"case": "tx_leak_prbs", "inr_db": 5, "ch": "G1", "loss": 7.468, "loss_cancelled": 1.305, "template_rms_over_noise": 0.851}
+{"case": "cw1590", "inr_db": 10, "ch": "L1", "loss": 2.456}
+{"case": "cw1590", "inr_db": 10, "ch": "B1I", "loss": 0.305}
+{"case": "cw1590", "inr_db": 10, "ch": "G1", "loss": 3.032}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "L1", "loss": 3.531, "loss_cancelled": 1.051, "template_rms_over_noise": 0.543}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "B1I", "loss": 14.117, "loss_cancelled": 1.036, "template_rms_over_noise": 0.968}
+{"case": "tx_leak_A", "inr_db": 10, "ch": "G1", "loss": 8.46, "loss_cancelled": 1.076, "template_rms_over_noise": 0.934}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "L1", "loss": 11.067, "loss_cancelled": 1.685, "template_rms_over_noise": 0.952}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "B1I", "loss": 8.895, "loss_cancelled": 1.624, "template_rms_over_noise": 0.923}
+{"case": "tx_leak_prbs", "inr_db": 10, "ch": "G1", "loss": 11.905, "loss_cancelled": 1.675, "template_rms_over_noise": 0.943}
+{"prn": 3, "cn0_true": 48.0, "float_peak_over_floor_db": 17.15, "float_cn0_est": 47.06, "1bit_peak_over_floor_db": 16.37, "1bit_cn0_est": 46.27, "1bit+2bit_peak_over_floor_db": 15.94, "1bit+2bit_cn0_est": 45.82}
+{"prn": 7, "cn0_true": 45.0, "float_peak_over_floor_db": 14.31, "float_cn0_est": 44.14, "1bit_peak_over_floor_db": 13.85, "1bit_cn0_est": 43.67, "1bit+2bit_peak_over_floor_db": 13.5, "1bit+2bit_cn0_est": 43.31}
+{"prn": 11, "cn0_true": 45.0, "float_peak_over_floor_db": 14.35, "float_cn0_est": 44.19, "1bit_peak_over_floor_db": 14.02, "1bit_cn0_est": 43.84, "1bit+2bit_peak_over_floor_db": 13.44, "1bit+2bit_cn0_est": 43.24}
+{"prn": 19, "cn0_true": 42.0, "float_peak_over_floor_db": 11.24, "float_cn0_est": 40.9, "1bit_peak_over_floor_db": 10.92, "1bit_cn0_est": 40.55, "1bit+2bit_peak_over_floor_db": 10.76, "1bit+2bit_cn0_est": 40.38}
+{"prn": 24, "cn0_true": 40.0, "float_peak_over_floor_db": 9.85, "float_cn0_est": 39.38, "1bit_peak_over_floor_db": 9.49, "1bit_cn0_est": 38.98, "1bit+2bit_peak_over_floor_db": 9.2, "1bit+2bit_cn0_est": 38.64}
+{"prn": 30, "cn0_true": 38.0, "float_peak_over_floor_db": 9.08, "float_cn0_est": 38.51, "1bit_peak_over_floor_db": 8.55, "1bit_cn0_est": 37.9, "1bit+2bit_peak_over_floor_db": 8.43, "1bit+2bit_cn0_est": 37.76}
+{"prn": 5, "cn0_true": null, "float_peak_over_floor_db": 5.1, "float_cn0_est": 33.5, "1bit_peak_over_floor_db": 5.03, "1bit_cn0_est": 33.39, "1bit+2bit_peak_over_floor_db": 5.32, "1bit+2bit_cn0_est": 33.81}
+wrote /home/jason/mnt/local4TB/2TBext4/frank/stuff/mudd/pcbs/DroneChirp-TXR/sim/gnss_timing/out/results_l1group.json

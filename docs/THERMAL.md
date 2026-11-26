@@ -1,0 +1,537 @@
+# Thermal: both boards' heated zones, in degrees and in time (thermal agents 1-3, 2026-11-26)
+
+One document for DroneChirp-ECP5 and DroneChirp-TXR (the pod): tools/parity_manifest.json shares docs/*.md, so the
+two copies are identical. The earlier layout study is each repo's sim/THERMAL_LAYOUT.md and docs/LAYOUT.md "Thermal".
+
+- Thermal agent 1 (from about 10:40): the cover's per-case h, the robust searches, the lab fan, the bring-up h
+  measurement, F401's cap on the pod (sections 1-7).
+- Thermal agent 2 (from about 11:55): F1301's and the USB-attached caps on the ECP5 (section 7), the acceptance in
+  time (section 8), the layout levers and the proposals (sections 9-10).
+- Thermal agent 3 (from about 13:55): the pod's 9 mm roof foam as drawn (h 3.84) and its 7.5 W heater cap (7.1, 10.2,
+  10.3); the ECP5's t2 #1 as placed in pl_tap4, and its gains (10.1, 10.3).
+
+## 0. Where it stands (thermal agent 2, at hand-back)
+
+- **Both boards meet the gate as laid out today:** ECP5 (t2 #1 as placed in pl_tap4, cover as built) P2f 3.49 ps;
+  pod (f953, 9 mm roof foam as drawn, h 3.84, 7.5 W) 4.00 ps, against 4.6 ps worst over the variants. **The ECP5 now
+  meets its P3 / P4 targets too** (6.07 / 1.41 ps against 7.0 / 1.5; pl_tap1's heaters gave 9.82 / 3.05 ps): all 24
+  heater elements moved to the timing-searched t2 #1 (section 10.1).
+- **F1301 -> Littelfuse 0437008.WR (C206954)**, the firmware cap retuned as the second line (7.4).
+- **Foam:** ECP5 as built; pod 9 mm roof foam as drawn, whose cut-outs bring flight h to 3.84, so the pod's heater cap
+  is now 7.5 W (10.2). **Gains** re-derived on those models (10.3).
+- **The gate is timing (coordinator, 2026-11-26): P2f <= 4.6 ps worst over the variants** (section 8). P3 and P4 are
+  targets; P1 and P2 are reported until the LMX2572's and NB7V52M's tempcos are measured (section 6, step 6).
+- **Firmware (ECP5):** F1301's input-current cap and a live drone-with-USB cap (section 7); make test 10,625 checks
+  (pod 16,241), 0 failures.
+- **Why the paths that fail fail:** P1 and P2 on the PLL's 2.5 ps/C (a sibling's figure) and the NB7V52M's 1.2 ps/C
+  bound (its sibling 0.09); the ECP5's P3 and P4 on the delay chip and the monitor sampler, both on the bottom near
+  heater elements.
+
+## 1. The model change (thermal agent 1, done)
+
+- **sim/thermal.py `CASES`:** each case carries its own `h_zone`, `h_rest` and `g_standoff` (W/K a hole). `assemble()`
+  takes a case's `g_connector`, `g_standoff` and `g_sma` when it has them.
+- **The covers' values**, all estimates, from mech/'s 1-D `h_eff()` (kept as `thermal.h_cover()`):
+
+  | | ECP5, lab still | ECP5, flight | pod, lab still | pod, flight |
+  |---|---:|---:|---:|---:|
+  | h over the zone (W/m2 K, both faces' mean) | 3.17 | 4.30 | 3.20 (top 3.33, bottom 3.07) | 4.35 (4.58, 4.11) |
+  | h outside the zone | 8 (open guards) | 30 | 9 (bare board) | 35 |
+  | each hole | 0.08 W/K (six brass standoffs to the frame) | 0.08 | 0.04 W/K (two, to the Brain-1) | 0.04 |
+
+  - The cross-section: board, the air gap (conduction plus radiation at e 0.9), PE foam (k 0.038), 1.6 mm PETG (k 0.20),
+    the outside air (h 9 still, 35 prop wash). ECP5: roof 3 mm of foam over 8.8 mm of air, floor 6 mm over 2.4 mm. Pod
+    (round eight): roof 3 mm over 8.8 mm, floor 6 mm over 2.0 mm.
+  - Left out: air exchange (the gaskets and glands fitted), the side walls, 2-D spreading in the shell.
+- **`thermal.SINGLE_H`:** the model of the 2026-11-25 acceptance (h 4 over the zone in every cover case), as per-case
+  overrides. **Check:** under `--model single-h` both accepted layouts come out as accepted: ECP5 1.43 / 1.91 C, pod
+  1.39 / 1.18 C; all 35 parts to 0.00 C, the group powers to under 0.001 W.
+- **sim/thermal_layout.py:** `Plate` and `Model` build each case from its own values. `--model single-h`, `--robust
+  LABEL ...` (the worst over variants; every rule holds in each), `--h-sens`, `--zone-h`, `--part-at`, `--lab-still`.
+  `sensitivity_variants()` (used by `--show`) moves each h +-25 % and the cover's inputs.
+- **firmware/tools/heater_design.py** solves on the model its layout file was saved with (files without one: single-h).
+
+## 2. The accepted layouts on the cover's model (thermal agent 1)
+
+ECP5: build/placement_thermal_cover.json (a frozen copy of build/pl_tap1.json, 09:54; no heater or sensor moved). Pod:
+f953 as placed, build/placement_thermal_cover.json (10:26).
+
+| | ECP5 | pod |
+|---|---|---|
+| nominal, still-air lab: prop wash / hot day | 2.30 / 2.62 C, 6.99 W, hottest part 84.6 C | 2.76 / 0.69 C, 7.48 W against its 7.2 W |
+| regulates from .. to (air) | -1.4 .. 40.1 C | 1.8 .. 42.4 C within 7.2 W |
+| worst with one h +-25 % | 5.00 C (flight zone h +25 %: loop 1 at its 2.5 W) | 9.99 C (flight zone h +25 %: every group at 2.0 W) |
+
+## 3. Why no heater layout passes +-25 % on h: the heat balance (thermal agent 1)
+
+The heaters' total with every loop at 65 C, negative allowed (layout-insensitive: heat in = heat out):
+
+| | ECP5 lab / prop wash / hot day | pod lab / prop wash / hot day |
+|---|---|---|
+| nominal | 1.11 / 7.12 / 0.21 W | 1.96 / 7.17 / 1.17 W |
+| flight zone h -25 % | - / 5.76 / **-0.35** | - / 5.93 / 0.68 |
+| flight zone h +25 % | - / 8.46 / 0.75 | - / **8.35** / 1.71 |
+
+- **ECP5: the hot day is bounded by the zone's own 3.74 W** (the PLL, the fan-outs, four NB7V52Ms, the delay chip U105,
+  the REFCLK buffer U104, the monitor sampler U1403).
+- **Pod: prop wash's budget binds.** 7.2 W is the 5 V supply's (1.78 A against SYZYGY's 2 A and F401), not the
+  drivers'. 8.0 W declined. (Since raised to 7.5 W, 1.84 A, for the foam as drawn: 10.2.)
+- **Rejected:** moving U104 and U1403 out of the ECP5's zone (57 ps and 36 ps of drift over the 30 C cold-end swing);
+  a 68/70 C set point (the hottest part 87.9-90.7 C; the LMX2572, ADCLK944 and NB7V52M are 85 C parts); 1 oz inner
+  copper on the ECP5 (hot day 1.2 C, but prop wash needs 10 W).
+
+## 4. Decisions (coordinator, 2026-11-26)
+
+1. **Calibrate in the lab with the fan on the cover** (sim/PATH_MODEL.md 10.4: one 120 mm fan, 5.5 +- 1 m/s). The
+   model's lab case is `"lab, fan, cover"`: flight's h with 22 C air. `--lab-still` keeps the old case.
+2. **Design for +-10 % on flight h and +-25 % on the lab's**, each cover's h measured at bring-up and the foam trimmed
+   (section 6).
+3. **Pod: thicker roof foam is the preferred fix for its budget;** F401 kept with a firmware cap (section 7.1).
+4. **ECP5: uprate F1301** (thermal agent 2's finding; section 7.3), the firmware cap as the second line.
+5. **The acceptance is timing** (thermal agent 2's recast, section 8): **P2f at or below 4.6 ps, worst over the
+   variants, is the gate on both boards.** P3 and P4 are targets. P1 and P2 are reported, not gated, until the
+   LMX2572's and NB7V52M's delay tempcos are measured (section 6, step 6). The +-1.6 C is retired as a gate.
+6. **Keep the accepted layouts** (ECP5 pl_tap1's, pod f953) unless a timing search improves P3/P4 without worsening
+   P2f. The pod's 6 mm roof foam if it also eases its 7.2 W budget at flight h +10 %.
+7. **Pod: the heaters' total cap is 7.5 W** with the 9 mm roof foam as drawn (h 3.84; section 10.2), and the DNA's
+   5 V load 1850 mA. Foam-core caps are kept as an available margin, not fitted.
+8. **ECP5: the heaters re-placed to t2 #1** (build/pl_tap4.json; section 10.1).
+
+## 5. The searches (results in build/thermal_cover/ and build/thermal_timing/)
+
+| board | run | model | robust to | objective | best worst-case |
+|---|---|---|---|---|---|
+| ECP5 | s_nom | cover, still-air lab | nominal | C | 1.38 C, one hot-day group at -0.01 W (score 2.52) |
+| ECP5 | s_rob | cover, still-air lab | lab and flight zone h +-25 % | C | 2.94 C, negative powers: infeasible |
+| ECP5 | l3_rob | lab fan, floor foam 3 mm (h 4.79) | lab +-25 %, flight +-10 % | C | 2.34 C nominal, **2.65 C**; 3.60 / 7.37 / 0.44 W |
+| ECP5 | l3b_rob | as l3, 20 kicks, 4 starts | as l3 | C | 1.98 C nominal, **2.49 C** (from l3_rob #2; 2604 s); hottest 84.9 C |
+| ECP5 | t1 | as l3 | as l3 | **timing**, every path | stopped (P1/P2's bounds drove the score; not gated) |
+| ECP5 | **t2** | as l3 | as l3 | **timing**, P2f/P3/P4 | **every path within budget**: P2f 3.47, P3 5.42, P4 1.26 ps (section 9) |
+| ECP5 | t3 | the cover as built (h 4.30) | as l3 | timing, P2f/P3/P4 | 108-110 % (P2f 4.95 ps): the hot day's 0.05 W floor dominated at 4.30 |
+| pod | s_nom | cover, still-air lab, 7.2 W | nominal | C | 3.32 C, every group at 1.8 W in prop wash |
+| pod | g9_rob | lab fan, roof foam 9 mm (h 3.56) | lab +-25 %, flight +-10 % | C | 3.40 C nominal, **3.75 C**; 3.03 / 6.17 / 0.81 W |
+| pod | g6_rob | roof foam 6 mm (h 3.83), 20 kicks | as g9 | C | stopped in its polish (9 mm decided; best start score 3.06) |
+| pod | t1, t2 | roof foam 6 mm (h 3.83) | as g9 | timing | stopped: f953 already meets the gate and the target |
+
+- The ECP5 never met +-1.6 C on both flight cases, even on the single-h model (1.8-1.9 C); the pod's f953 met it
+  there (1.53 C) after seven rounds.
+- The ECP5's limit: on the hot day its heaters fall to 0.2-0.4 W, so the zone's field is the parts' own; in the lab it
+  is the parts' plus 3.6 W of heaters. Four groups of six elements can't make the difference uniform.
+
+## 6. Bring-up: measure each cover's h, then trim the foam (thermal agent 1)
+
+1. Fit the cover, the foam as built, the gaskets and glands; the board on its stand, the air at 22 +- 2 C.
+2. Run the loops at 65 C. After 30 min of steady state, log the four groups' powers (HEATER_MW) and the air
+   temperature: in still air (no drafts), then with the calibration fan (PATH_MODEL.md 10.4).
+3. Fit h: `sim/thermal_layout.py --show <layout> --zone-h L,F` at a few h; pick the h whose total power matches each
+   measurement. Near the design point dP/dh is about 0.85 W per W/m2 K at 22 C, still or fanned.
+4. Flight's h is the fanned one (the same outside air), corrected by the anemometer if the fan was off its 5.5 m/s.
+5. More than 10 % off the design's flight h: change the foam, from the 1-D options below.
+
+| ECP5 roof foam (gap) | floor foam (gap) | lab still h | flight h |
+|---|---|---:|---:|
+| 3 mm (8.8) | 6 mm (2.4) | 3.17 | 4.30 (as built) |
+| 1.5 mm (10.3) | 6 mm | 3.38 | 4.73 |
+| 3 mm | 4.5 mm (3.9) | 3.27 | 4.49 |
+| 3 mm | 3 mm (5.4) | 3.43 | 4.79 (l3's design point) |
+| 1.5 mm | 3 mm | 3.64 | 5.21 |
+| 6 mm (5.8) | 6 mm | 2.88 | 3.78 |
+
+| pod roof foam (gap), floor 6 mm (2.0) | lab still h | flight h |
+|---|---:|---:|
+| 3 mm (8.8, round eight) | 3.20 | 4.35 |
+| 6 mm (5.8) | 2.91 | 3.83 |
+| 9 mm (2.8; cut round the cans' 3.15 mm, mech to check) | 2.74 | 3.56 |
+| 9 mm as drawn (its cut-outs and the ten capped ports; mech/check_cover.py, cell by cell) | 2.88 | **3.84** (4.01 at e 0.9 everywhere) |
+| 9 mm as drawn, foam-core caps (not fitted) | | about 3.74 |
+
+- Stock: ECP5 roof 1.5 / 3 / 6 mm, floor 3 / 4.5 / 6 mm; pod roof 3 / 6 / 9 mm.
+
+6. **Measure the two unpublished delay tempcos on the first board** (coordinator, 2026-11-26), which gate P1 and P2:
+   the LMX2572's REF-to-RFout delay and the NB7V52M's clock-to-Q against temperature.
+   - **The step:** hold the zone at 63, 65 and 67 C (SETPOINT; the loops settle in about 10 min), or warm one region
+     with one group at a fixed power, and log each step's phase.
+   - **The readback:** the transmit monitor and the injection fold (FRONTEND.md 1.5: the flip-flop against its sampler
+     to 0.04-0.07 ps in 1 s) on the ECP5; on the pod the fold, and the chirp's phase at the jack against REF IN on a
+     scope or VNA locked to the same reference. The four TMP117s and the TMP1075s give each part's temperature.
+   - **What it gives:** ps/C for the PLL (today the LMX2594's 2.5) and the NB7V52M (today the 1.2 bound; its sibling
+     0.09). Put them in sim/thermal_timing.py's TEMPCO, rerun it, and gate P1 and P2 if the budgets then hold.
+
+## 7. The input paths against temperature, and their firmware caps
+
+### 7.1 Pod: F401, the 5 V PTC (thermal agent 1; fault found and capped)
+
+- **F401** (ASMD1206-200, +5V_SZG to +5V, on the tongue at (28.5, 2.6), outside the cover; U515, a TMP1075 at (28, 8),
+  reads within about 1 C of it). Datasheets: datasheets/ASMD1206-200_JDTfuse.pdf and ASMD1206_JDTfuse_2026.pdf.
+
+  | ambient (C) | -40 | -20 | 0 | 25 | 40 | 50 | 60 | 70 | 85 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | hold (A) | 2.88 | 2.63 | 2.34 | 2.00 | 1.74 | 1.58 | 1.42 | 1.17 | 0.93 |
+
+- **The fault:** a warm-up at the 7.2 W cap draws 1.78 A, over the hold above 37.7 C (the bench: F401 at 41.5-45.6 C;
+  hot day 49 C). Steady regulation (0.6-0.8 A) is within it everywhere.
+- **The cap (firmware, done):** v5 x (0.9 x I_hold(T_U515) - I_other): 7.3 W at 25 C, 5.77 W at 45 C, 5.05 W at 55 C,
+  3.57 W at 70 C and above (config.h "F401", heater_fuse_cap_mw(), sensors_tmpx_c100()).
+- **What it costs:** without the cover on the bench the zone stays below the set point (6.0 W allowed, 6.5 W needed).
+- **With the 7.5 W cap (thermal agent 3):** a warm-up draws 1.84 A, over the hold above 34 C; this cap falls below 7.5 W
+  above U515 21.8 C (7.3 W at 25 C). In the model (f953, h 3.84) U515 reads 13.1 C in prop wash (F401 11.6 C) in every
+  flight-h variant: the cap there is 5 V x (0.9 x 2.16 - 0.34) = 8.0 W, so 7.5 W governs and the draw is 85 % of the
+  hold. Lab fan: U515 38.8 C, 6.2 W allowed against 3.5-4.3 W needed; hot day 49.6 C, 5.4 W against 1.15 W.
+- **Alternative, not adopted:** ASMD1206-260-6V (same footprint; 2.60 / 2.23 / 2.03 / 1.87 A at 25 / 40 / 50 / 60 C).
+
+### 7.2 ECP5: no PTC; the regulators' limits have margin (thermal agent 1)
+
+- TPS2121 limits over TJ -40 to 125 C: U1304 4.6-5.8 A against at most 2.86 A; U1311 2.86-3.81 A against 2.0 A.
+- The LM76005 bucks: U1313's peak 2.75 A against a 4.5 A minimum.
+
+### 7.3 ECP5: F1301, the drone input's fuse (thermal agent 2)
+
+- **The part today:** Littelfuse 0466005.NRHF (466 Series, 1206 thin film, very fast-acting, 5 A, 32 V, one-shot), at
+  (16.5, -60.5) under the XT30's + pin. Datasheet from LCSC: datasheets/0466005.NRHF_C57525.pdf (text in
+  datasheets/txt/).
+- **Its re-rating** (the figure, read off; the datasheet's example agrees: 70 C gives 0.75 x 0.80), on top of
+  Littelfuse's 75 % for continuous use:
+
+  | ambient (C) | -40 | -20 | 0 | 25 | 40 | 50 | 60 | 70 | 80 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | % of rating | 115 | 112 | 107.5 | 100 | 94.5 | 90 | 85.5 | 80 | 75 |
+  | continuous, 5 A part (A) | 4.31 | 4.20 | 4.03 | 3.75 | 3.54 | 3.38 | 3.21 | 3.00 | 2.81 |
+
+- **Its temperature in the model** (accepted layout, the cover's h): lab with the fan 29 C, prop wash 7.5 C, hot day in
+  flight 47 C; **parked in still 40 C air (the hottest case) 62 C**. U1413, 5.7 mm away, reads 1.7-3 C above it.
+- **The finding:** the board alone at maximum load on a 2S pack at 6.0 V draws 2.65 A (docs/POWER_BUDGET.md: 15.9 W),
+  and with a 9 W warm-up 4.50 A. Against 3.75 A at 25 C and 3.21 A at 62 C (continuous), F1301 is undersized for 2S
+  whatever the heaters do. **Coordinator: uprate it (the primary fix); the firmware cap stays as the second line.**
+  The replacement: section 7.4.
+- **The firmware cap (done; config.h "F1301", heater.c heater_fuse_in_*, app.c fuse_limiter):**
+  - The drone current (U1302, INA226 0x44) held at or below 0.7 x 0.75 x I_rated x K(T), T from U1413 (TMP1075 0x5D).
+    With the 5 A part: 2.63 A at 25 C, 2.36 A at 50 C, 2.10 A at 70 C and above.
+  - Each telemetry cycle: target = heater power now + (I_lim - 50 mA - I_in) x V_in x 0.85; down at once above I_lim,
+    up with a 1 s time constant below I_lim - 100 mA, held between.
+  - U1413 unreadable: the 70 C point. U1302 unreadable: 0.85 x 6.0 V x I_lim less +5V_BUCK's power.
+  - Cost with the 5 A part on 2S at 6.0 V: in prop wash (U1413 near 9 C, I_lim 2.75 A) the heaters get about 5 W of
+    the 7 W needed at POWER_BUDGET's 1.94 A board; at maximum board load none. From about 7.0 V at typical load, and
+    on 3S and up always, it does not bind.
+  - Tests: test_heater.c t_fuse_in (2S at 6.1 V in prop wash: held at 2706 mA under a 2749 mA limit, 7.15 W of heat at
+    the sim's 1.6 A board; a 60 C fuse, a 0.4 A load step, U1413 and U1302 silent).
+- **The drone-with-USB cap, now live** (config.h USB_ATTACHED_*, heater_usb_attached_cap_mw): (2.7 A - U411's +5V
+  current) x 4.6 V, in place of the fixed 7 W (HEATER_DRONE_WITH_USB_MW), which assumed a 1.6 A board and at
+  POWER_BUDGET's 1.94 A put 3.46 A on a 3 A source when the drone dropped.
+  - 3.5 W at 1.94 A, 5.06 W at 1.6 A, 0 W above 2.7 A; U411 unreadable: no heat. The heaters are current sinks set at
+    +5V_HEAT's 5 V, so 4.6 V leaves 8 % in hand.
+  - In the sim the drone-loss step on VBUS is 2612-2676 mA at boards of 1.6-2.4 A. Test: test_power.c
+    t_usb_attached_live.
+  - sim/power_budget.py reads it, and docs/POWER_BUDGET.md and docs/INTERFACES.md (SOURCE_CAP_MW, HEATER_MAX_MW) say
+    so; doc_check: 0 stale.
+
+### 7.4 ECP5: the uprated F1301 (thermal agent 2; sent to the coordinator for the layout agent's swap)
+
+**The rule (coordinator):** maximum board load plus a 9 W warm-up at 6.0 V (4.50 A) under 0.75 x the fuse's re-rated
+rating at 62 C, with the XT30 and the harness within their ratings. On a 466-like curve (85 % at 62 C) that needs 7.1 A
+of rating or more.
+
+**The choice: Littelfuse 0437008.WR, LCSC C206954** (3110 at JLCPCB on 2026-11-26, Extended like the 466, about
+$0.20). 437 Series, 1206 ceramic, fast-acting, 8 A, 32 V AC / 35 V DC, 50 A interrupting at 35 V DC, 8.0 mohm,
+7.23 A2s, -55 to 150 C; datasheets/0437008.WR_C206954.pdf.
+
+- **Its re-rating** (read off the figure; the datasheet's 75 C example, 0.85, agrees), on top of Littelfuse's 80 % for
+  continuous use:
+
+  | ambient (C) | -40 | -20 | 0 | 25 | 40 | 50 | 60 | 62 | 70 | 80 |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | % of rating | 125 | 116 | 108 | 100 | 95 | 92 | 89.4 | 88.9 | 87 | 84.7 |
+
+- **Against the rule:** 0.75 x 8 A x 0.889 = 5.33 A at 62 C against 4.50 A: 1.19x (1.26x on Littelfuse's own 80 %).
+  The 466 there: 3.2 A, 0.71x. The 7 A sibling (0437007.WR, C99542) passes by only 4 %.
+- **The same pads:** its recommended land (1.00 x 1.80 mm, 1.50 mm gap) sits on F1301's Fuse_1206_3216Metric pads
+  (1.25 x 1.75 mm at +-1.40 mm). No footprint change.
+- **The XT30 and the harness:** XT30PW-M 15 A rated (UL1977), 30 A for 1 min; silicone leads 15 A or more at 18 AWG,
+  20 A or more at 16 AWG. Both out-rate the fuse, which still protects them.
+- **The INA226 shunt** (10 mohm, 1 W, 1206) takes 0.64 W at the fuse's 8 A; a 10 A fuse would put it at its 1 W, the
+  reason for not going higher.
+- **Inrush:** the LM74800-limited inrush is about 0.0008 A2s, nothing against any candidate's I2t.
+- **Alternatives surveyed, all drop-ins** (datasheets saved): 0501010.WR1 (C207003, 10 A, 150 A at 32 V DC, the shunt
+  at 1 W); 0458008.DR (C187562, the flattest curve, 96 % at 70 C, a taller body); 0440008.WR (C206974); AEM
+  AF1206F8.00TM (C311032); JDT JFC1206-1800FS (C136353, 47k in stock, no continuous rule stated); Schurter 3413.0328.24
+  (C3166443, 750 A at 32 V DC, the only one rated for a LiPo-class short, $0.70, time-lag); Bourns SF-1206F700-2 and
+  Eaton CC12H7A (7 A). The 466 Series stops at 5 A.
+- **The firmware cap, retuned as the second line** (config.h FUSE_IN_PART 437; the 466's table kept behind 466):
+  0.7 x 0.75 x 8 A x K(T): 4.20 A at 25 C, 3.86 A at 50 C, 3.65 A at 70 C and above. It does not cut in the design case
+  (prop wash at maximum load on 6.0 V draws 4.0 A against 4.4 A at U1413's 9 C), and binds only warm and heavy: at
+  62 C a 9 W warm-up at maximum load on 6.0 V is held to about 5.5 W, where the zone needs almost none.
+- **For the board agent:** F1301's value and LCSC code in gen/ (sch_power.py's "FUSE5A" and the BOM).
+
+## 8. The acceptance in time (thermal agent 2)
+
+The +-1.6 C stands for a timing-drift budget. `sim/thermal_timing.py` puts each layout back in time: each timing
+part's delay tempco (ps/C) times its own lab-to-flight change from the forward solve (every case and model variant),
+summed along each path the calibration relies on. Every tempco is used as a magnitude and every term adds: no part
+publishes a sign for its bound, so nothing may cancel.
+
+### 8.1 The tempcos
+
+| part | ps/C | kind | source |
+|---|---:|---|---|
+| LTC6957-1 (U101, the reference squarer) | 0.15 | data sheet | datasheets/6957fb.pdf: dtPD/dT at FILTB = FILTA = H, the 10 MHz setting |
+| LMX2572 (U102, the PLL) | 2.5 | sibling | unpublished; the LMX2594's REF-to-output 2.5 ps/C (sim/consigned_parts/lab_to_flight.py) |
+| ADCLK944 (U103; the ECP5's second stage U1401) | 0.075 | data sheet | adclk944.pdf Table 2: 75 fs/C |
+| NB7V52M (the transmit flip-flops, the GNSS samplers, the ECP5's monitor sampler U1403) | 1.2 | bound | nb7v52m.pdf Table 5: tPD 200 typ / 350 max over -40..85 C; its sibling NBSG53A publishes 0.09 |
+| LMK1D1204 (U104, the REFCLK buffer) | 1.9 | bound | lmk1d1204.pdf 6.5: tPD 0.300-0.575 ns over -40..105 C and VDD |
+| MC100EP196B (U105, the ECP5's delay line) | 4.6 | data sheet | mc100ep196b-d.pdf Table 11: SETMIN 2500 / 2700 ps at 25 / 85 C (3.3 ps/C), plus the D0 step's 11 / 15 ps at the eye's D of about 20 |
+| four SAWs a lane (SAFFB1G56AC0F0A) | 1.4 | assumed | FRONTEND.md 2.8: 4 x 10 ns x 35 ppm/C |
+| four LNAs a lane (BGA524N6) | 0.14 | assumed | FRONTEND.md 2.8: 0.035 ps/C each |
+| the passive path (balun, band switches, the row, the attenuator) | 0.3 | model | PATH_MODEL.md 5: 0.116 deg/C at about 1.2 GHz, 95 % of the coefficient draws (row A, to 350 MHz: 0.58 ps/C but 0.07 deg/C) |
+
+### 8.2 The paths and their budgets
+
+FRONTEND.md states no thermal-drift budget (a line for it is proposed below). It states the terms at its +-0.92 C (1.4) and a timing budget against the
+system's target: 12 ps RSS and **30 ps worst-case sum against the RTK target's 33-67 ps** (4.2), so 3 ps of slack at
+the lower edge. The pod's in-zone share there is 1.4 (front end) + 0.1 (passive) + 0.1 (fan-out) ps, with the fold;
+the flip-flop against the sampler is 2.2 ps of thermal bound without it. Proposed budgets, lab to flight, worst case:
+
+| path | what | terms | budget (proposed) | from |
+|---|---|---|---:|---|
+| **P2f** | **the chirp against the GNSS samples, the fold running** (the calibration in flight) | passive path, four SAWs, four LNAs, fan-out skew (ECP5: and U1401) | **4.6 ps** | FRONTEND 4.2's in-zone 1.6 ps plus its 3 ps of slack |
+| P2 | the same without the fold | P2f's, plus the flip-flop and the sampler | 6.8 ps | P2f plus FRONTEND 1.4's 2.2 ps thermal bound |
+| P1 | the chirp at the jack against REF IN (the GPSDO's time, no GNSS) | squarer, PLL, fan-out, flip-flop, passive path | 7.0 ps | the 2.6-7 ps (1.4-3.8 deg at 1.5 GHz) the design quotes (consigned_parts/README.md, JACOBS 2.3) |
+| P3 | the data in the flip-flops' eye | (ECP5: delay chip,) REFCLK buffer, fan-out | a third of the margin: 7 ps (ECP5, +-21 ps at 5 Gb/s), 14.3 ps (pod, +-43 ps at 3.75 Gb/s) | the rest for the rails (power_paths.py: up to 27 %) and the FPGA's SerDes outside the zone |
+| P4 | the ECP5's transmit monitor | U1403, U1401 | 1.5 ps | the monitor's own 1-2 ps |
+
+- With GNSS (sampler A), P1's squarer, PLL and fan-out are common to the chirp and the samples and cancel; P1 matters
+  only on the GPSDO's time alone. P2's flip-flop and sampler are what the fold measures (0.04-0.07 ps in 1 s).
+- **The gate (coordinator, 2026-11-26): P2f <= 4.6 ps worst over the variants, both boards. P3 and P4 are targets;
+  P1 and P2 are reported until the PLL's and NB7V52M's tempcos are measured.**
+- **How 4.6 ps was derived:** FRONTEND.md 4.2 budgets the pod's in-zone terms at its +-0.92 C as 1.4 ps (the front
+  end), 0.1 ps (the passive path; 1.0 ps with the jack, which is outside the zone and not the heaters' to hold) and
+  0.1 ps (the fan-out): 1.6 ps. Its worst-case sum is 30 ps against the RTK target's 33 ps lower edge (1 cm; 4.2-4.3),
+  3 ps of slack. Giving the zone that slack: 1.6 + 3.0 = 4.6 ps. P2's 6.8 ps adds FRONTEND 1.4's 2.2 ps thermal bound
+  on the flip-flop against the sampler.
+- **A line proposed for docs/gnss_timing/FRONTEND.md 4.2** (shared; the coordinator pushes it): "The heated zone's
+  lab-to-flight drift on the non-common path, with the fold running (P2f: the passive path, the four SAWs and four
+  LNAs of the lane, the fan-out's skew), is held to 4.6 ps worst case over the cover's h variants: this table's
+  1.6 ps of in-zone terms at +-0.92 C plus the 3 ps between the 30 ps worst-case sum and the 33 ps target. It is the
+  thermal acceptance of both boards (docs/THERMAL.md 8; sim/thermal_timing.py)."
+- Each path is computed for each channel and row (P1, P2) and each lane (lane 0 with channel A); the table gives the
+  worst.
+
+### 8.3 The accepted layouts and the best robust ones, in ps (lab fan; variants: lab zone h +-25 %, flight +-10 %)
+
+| layout | model | P1 / 7.0 | P2f / 4.6 | P2 / 6.8 | P3 | P4 / 1.5 | worst C (35 parts) |
+|---|---|---|---|---|---|---|---|
+| ECP5 accepted (pl_tap1) | the cover as built (h 4.30) | 4.86 / 10.49 | **2.42 / 4.00** | 4.56 / 8.58 | 5.87 / 9.82 (of 7.0) | 2.07 / 3.05 | 2.30 / 2.62 C nominal |
+| ECP5 accepted (pl_tap1) | floor foam 3 mm (h 4.79) | 5.08 / 10.91 | **2.53 / 3.81** | 4.58 / 8.71 | 7.11 / 11.23 (of 7.0) | 2.23 / 3.14 | group 1 at its 2.5 W in prop wash |
+| ECP5 l3_rob | floor foam 3 mm (h 4.79) | 3.95 / 9.22 | **2.88 / 4.46** | 5.43 / 8.50 | 5.18 / 7.89 (of 7.0) | 2.67 / 3.44 | 2.34 / 2.65 |
+| ECP5 l3b_rob | floor foam 3 mm (h 4.79) | 3.88 / 7.79 | 2.96 / **4.88** | 5.76 / 8.08 | 2.20 / 5.20 | 1.18 / 2.17 | 1.98 / 2.49 |
+| pod f953 (accepted) | round eight (h 4.35) | 4.67 / 11.29 | **2.83 / 4.29** | 4.93 / 9.31 | 3.15 / 5.86 (of 14.3) | - | 2.37 / 2.01 |
+| pod f953 | roof foam 6 mm (h 3.83) | 4.76 / 9.73 | **3.05 / 4.00** | 6.54 / 9.27 | 4.49 / 6.50 | - | |
+| pod f953 | roof foam 9 mm (h 3.56) | 6.41 / 11.04 | **3.07 / 3.95** | 7.70 / 10.19 | 5.32 / 7.16 | - | 2.05 / 3.42 |
+| pod g9_rob | roof foam 9 mm (h 3.56) | 8.76 / 10.57 | 6.00 / **6.67** | 11.96 / 13.70 | 4.30 / 5.19 | - | 3.40 / 3.75 |
+| pod f953, 7.5 W | roof foam 9 mm as drawn (h 3.84) | 4.71 / 9.69 | **3.05 / 4.00** | 6.50 / 9.24 | 4.46 / 6.48 | - | 2.58 nominal |
+
+(each cell: nominal / worst over the variants, ps; build/thermal_cover/timing_t1.json, timing_l3b.json,
+timing_acc_479.json, timing_f953_foam.log, timing_f953_{356,383,435}.json; build/thermal3/t384_c75.json)
+
+**The foams, on the accepted layouts** (heater power in prop wash, nominal / flight h +10 %; the gate P2f worst):
+
+| board, foam | flight h | prop wash W | hot day | P2f worst | P3 worst |
+|---|---:|---|---|---:|---:|
+| ECP5, roof 3 / floor 6 mm (as built) | 4.30 | 6.99 / 7.48 of 9 (group 1 at 2.5 W at +10 %) | loops 1, 4 at 0 W at -10 % | 4.00 | 9.82 |
+| ECP5, roof 3 / floor 3 mm | 4.79 | 7.54 / 8.02 (group 1 at 2.5 W nominal) | every loop regulates | 3.81 | 11.23 |
+| pod, roof 3 mm (round eight) | 4.35 | **7.48 / 7.82 of 7.2** (groups 2, 3 at 2.0 W at +10 %) | loop 4 at 0 W | 4.29 | 5.86 |
+| pod, roof 6 mm | 3.83 | **6.88 / 7.32 of 7.2** | loop 4 at 0 W at -10 % | 4.00 | 6.50 |
+| pod, roof 9 mm | 3.56 | 6.56 / 6.98 | loop 4 at 0 W in every variant | 3.95 | 7.16 |
+| pod, roof 9 mm as drawn | 3.84 | **6.89 / 7.34 of 7.5** (7.2 W: capped, P2f 5.12) | loop 4 at 0 W at -10 % | 4.00 | 6.48 |
+
+- **ECP5: keep the cover as built.** The 3 mm floor foam helps the hot day but runs group 1 out of power in prop wash
+  on this layout and moves the eye (P3) the wrong way; P2f passes either way.
+- **Pod: 6 mm roof foam.** It takes prop wash from 7.48 to 6.88 W at nominal h (under the 7.2 W cap) and from 7.82 to
+  7.32 W at +10 % (0.12 W over: the zone then sags a little, common mode); P2f 4.00 ps. 9 mm fits +10 % but loses
+  loop 4 on the hot day in every variant.
+
+- **P2f, the path the calibration relies on, holds at today's swing** on both accepted layouts, nominal and over the
+  variants. The SAWs are its largest term (1.4 ps/C).
+- **The degree objective can make time worse:** g9_rob, the best degree layout for 9 mm foam (3.75 C), takes P2f to
+  6.7 ps where f953 on the same model holds 3.95 ps: it let lane 1's SAWs swing 3.4-3.75 C to win elsewhere. On the
+  ECP5, l3b_rob's better 2.49 C takes P2f from l3_rob's 4.46 ps to 4.88 ps (lane 1's SAWs -2.5 C in prop wash).
+- **What fails over the variants, and why:**
+  - P1 and P2: the PLL's 2.5 ps/C (a sibling's figure) and the two NB7V52M bounds (1.2 ps/C; the sibling 0.09). A
+    measured tempco would likely clear both.
+  - P3 on the ECP5: the delay chip, 4.6 ps/C, on the bottom near heater elements (+1.3 to +1.5 C in prop wash).
+  - P4 on the ECP5: the monitor sampler U1403, also on the bottom near heaters (+1.7 to +2.8 C in prop wash).
+
+## 9. The timing-weighted search (thermal agent 2)
+
+- **sim/thermal_layout.py --objective timing:** the timing parts become observation rows beside the 35 critical
+  parts; the score's main term is 2 x the worst path's drift over its budget (every row, case and variant), with
+  0.25 x the critical parts' worst C beside it (--c-weight); --paths picks the paths scored. Every other rule is as
+  before (powers, loops, strings, 85 C). **Checked:** its numbers for t2's layouts equal thermal_timing.py's direct
+  solve (P2f 3.47, P3 5.42, P4 1.26 ps both ways).
+- **--groups 5** (a what-if, not run: the coordinator held it back unless P2f failed): a fifth group (R550-R554, Q505)
+  and a fifth loop sensor (U514 on the ECP5, U516 on the pod: a TMP1075 on the monitors' bus). Neither pMCU has a free
+  pin for a fifth PWM; on the ECP5 PA15 (PPS_3V3, which the FPGA also has) could become TIM2 CH1, with a TLV9061, a
+  BCP56, a 1 ohm sense and five 2512s.
+- Every run of thermal agent 2's was one core (OMP/OPENBLAS/MKL threads 1) on the frozen
+  build/placement_thermal_cover.json, with a PID file; all have ended.
+
+**Results (build/thermal_timing/; each verified by direct solve, `verify_t2_*`):**
+
+| run | layout | model searched | P2f / P3 / P4 worst (ps) | worst C | on the cover as built (h 4.30): P2f / P3 / P4 |
+|---|---|---|---|---|---|
+| smoke | descent from l3_rob, nominal only | h 4.79 | 2.16 / 3.86 / 0.83 (nominal) | 1.61 | - |
+| **t2** | **#1, from smoke** | h 4.79, robust | **3.47 / 5.42 / 1.26** | 3.26 | **3.46 / 5.98 / 1.40: every target met** |
+| t2 | #3, from l3b_rob | h 4.79, robust | 3.06 / 4.96 / 1.32 | 3.64 | 3.00 / 4.50 / 1.41 |
+| t3 | from the accepted | h 4.30, robust, 0.05 W floor | 4.95 / 7.52 / 1.62 | 3.03 | - |
+| sensors only | the accepted heaters, the four sensors moved | h 4.30, robust | 4.21 / 10.29 / 2.99 | 2.95 | the lever alone does not reach P3/P4 |
+| (accepted) | pl_tap1 as placed | | | 2.75 nominal | 4.00 / 9.82 / 3.05 |
+
+- **What the timing search did:** moved heater elements away from the two bottom-side chips the targets hang on (the
+  delay chip U105 at (40, 123.5) and the monitor sampler U1403 at (49.8, 100.5)), so their lab-to-flight changes fell
+  from +1.27 / +1.71 C to under +-1.1 C; and it let parts no path weighs swing more (detector B -3.1 C, attenuator B
+  -2.3 C, flip-flop A -1.8 C on the hot day). Those move the level, not the time: the PE43711 at 0.0038 dB/C is about
+  0.009 dB; the NB7V52M's swing has only a min/max bound.
+- **Sensor placement alone** (the accepted heaters held, the four TMP117s free) does not help: P3 and P4 need the heat
+  moved off U105 and U1403, not the loops re-pointed.
+- **t2 #1 on the cover as built:** 6.97 W in prop wash (7.47 W at flight h +10 %, of 9 W), hottest part 84.7 C, every
+  loop regulating from -4.6 to 39.8 C air (the accepted: -1.4 to 40.1 C); loop 4 at 0 W on the hot day (the
+  accepted's loops 1 and 4 reach 0 W at flight h -10 %). Figure: docs/images/ecp5/thermal/t2_layout1_asbuilt.png.
+
+## 10. Proposals (thermal agent 2)
+
+### 10.1 Layouts: the pod's f953 kept; the ECP5 re-placed to t2 #1 (pl_tap4)
+
+- **ECP5 until pl_tap4: pl_tap1's heaters and sensors as placed** (build/placement_thermal_cover.json; no move). On the cover as
+  built with the lab fan: 2.75 C worst over the 35 parts (prop wash 1.31, hot day 2.75 C), 6.99 W in prop wash, every
+  loop regulating from -1.4 to 40.1 C air within 9 W. **P2f 2.42 / 4.00 ps (gate 4.6: pass)**, P3 5.87 / 9.82 ps
+  (target 7.0), P4 2.07 / 3.05 ps (target 1.5).
+- **Pod: f953 as placed** (build/placement_thermal_cover.json; coordinator: keep). With 9 mm of roof foam as drawn
+  (h 3.84) and the lab fan: 6.89 W in prop wash, 7.34 W at flight h +10 % (the 7.5 W cap never binds in the variants);
+  loop 4 at 0 W on the hot day at flight h -10 %. **P2f 3.05 / 4.00 ps (pass)**, P3 4.46 / 6.48 ps (target 14.3);
+  every loop regulating from -4.3 to 41.0 C air within 7.5 W, hottest part 81.2 C. The pod's search was stopped: f953
+  already meets the gate and the target.
+- **ECP5, the option the rule allows: t2 #1** improves P3 and P4 and P2f together on the cover as built (P2f 4.00 ->
+  3.46, P3 9.82 -> 5.98, P4 3.05 -> 1.40 ps: every target met). Its cost: **all 24 heater elements move** (the strings
+  153-160 mm, under the 160 mm rule) and U505 / U506 by 3.6 / 3.2 mm; detector B and attenuator B swing about 3 C.
+  The coordinator's call: keep pl_tap1 (gate met, targets missed) or re-place to t2 #1 (the table below; the layout
+  agents own the placement, and the drive resistors follow their BCP56s, thermal_layout.place_followers). **Adopted:
+  pl_tap4, below.**
+
+  **t2 #1** (build/thermal_timing/t2.json layout 1; heaters on B.Cu, sensors on F.Cu; board frame, mm):
+
+  | ref | group | kind | x | y | rot | ref | group | kind | x | y | rot |
+  |---|---|---|---:|---:|---:|---|---|---|---:|---:|---:|
+  | R507 | 1 | 2512 | 72.0 | 34.0 | 90 | R529 | 3 | 2512 | 10.0 | 131.0 | 90 |
+  | R508 | 1 | 2512 | 65.0 | 30.0 | 0 | R530 | 3 | 2512 | 9.0 | 117.0 | 90 |
+  | R509 | 1 | 2512 | 65.0 | 49.0 | 90 | R531 | 3 | 2512 | 30.0 | 113.0 | 0 |
+  | R510 | 1 | 2512 | 5.0 | 49.0 | 0 | R532 | 3 | 2512 | 43.0 | 104.0 | 0 |
+  | R511 | 1 | 2512 | 17.0 | 39.0 | 90 | R533 | 3 | 2512 | 43.0 | 82.0 | 0 |
+  | Q501 | 1 | BCP56 | 65.0 | 36.0 | 0 | Q503 | 3 | BCP56 | 25.0 | 134.0 | 0 |
+  | R518 | 2 | 2512 | 52.0 | 130.0 | 90 | R543 | 4 | 2512 | 8.0 | 39.0 | 0 |
+  | R519 | 2 | 2512 | 45.0 | 134.0 | 0 | R544 | 4 | 2512 | 6.0 | 44.0 | 0 |
+  | R520 | 2 | 2512 | 40.5 | 110.5 | 0 | R545 | 4 | 2512 | 11.0 | 64.0 | 90 |
+  | R521 | 2 | 2512 | 41.0 | 48.0 | 90 | R546 | 4 | 2512 | 61.5 | 60.0 | 90 |
+  | R522 | 2 | 2512 | 40.0 | 37.0 | 90 | R547 | 4 | 2512 | 54.5 | 56.0 | 0 |
+  | Q502 | 2 | BCP56 | 72.0 | 121.0 | 0 | Q504 | 4 | BCP56 | 15.0 | 47.0 | 0 |
+
+  Sensors (TMP117, F.Cu): U505 (75.0, 29.0), U506 (51.0, 127.0), U507 (10.0, 112.0), U508 (3.0, 37.0); the accepted
+  has U505 at (77, 32), U506 at (48, 128), U507 and U508 where t2 #1 has them. If it is adopted, the gains are
+  re-derived from its file (heater_design.py) and the firmware tests rerun.
+
+- **ECP5: t2 #1 as placed, build/pl_tap4.json** (thermal agent 3's check). The layout helper's
+  build/la7/heat/make_pl_tap4.py: pl_tap3 plus t2 #1's moves.
+  - Q501 nudged +0.5 mm and R507 +0.25 mm in x, clear of the newer bottom parts.
+  - The drive resistors R505/R515/R526/R527/R541 follow their BCP56s, and C510/C511 their sensors.
+  - Frozen for the model as build/placement_thermal_tap4.json (md5 509b8e70...).
+- **On the cover as built with the lab fan** (`THERMAL_PLACEMENT=build/placement_thermal_tap4.json
+  sim/thermal_timing.py --show placed --cap-total 9.0`, build/thermal3/tap4_timing.json):
+  - **P2f 2.07 / 3.49 ps (gate 4.6: pass)**;
+  - **P3 3.19 / 6.07 ps (target 7.0: met)**;
+  - **P4 0.38 / 1.41 ps (target 1.5: met)**;
+  - P1 4.42 / 7.43 ps and P2 5.01 / 6.90 ps (reported).
+  - Within 0.1 ps of t2 #1 on pl_tap1's other parts (3.46 / 5.98 / 1.40).
+  - The delay chip's and the monitor sampler's prop-wash change: U105 +1.3 -> -0.2 C, U1403 +1.7 -> +0.3 C.
+- **Power:** 6.96 W in prop wash, 7.46 W at flight h +10 % (of 9 W). Every loop regulates from -5.2 to 39.8 C air.
+  - Loop 4 is at 0 W on the hot day; at flight h -10 % so are loops 1 and 3.
+  - The closed loop holds the hot day within 0.1 C. F1301 and U1413 read as on pl_tap1 (29.3 / 7.5 / 47.1 C).
+- **Temperatures:** 3.04 C worst over the 35 parts (prop wash 1.44, hot day 3.04 C).
+  - The hottest part is the PLL: 84.7 C on the hot day, and 85.5 C in the lab at lab h -25 %.
+  - t2 #1 itself gives the same 85.5 C there: it is the layout on h 4.30 (it was searched at 4.79), not the nudges.
+
+### 10.2 The covers' foam
+
+- **ECP5: as built** (roof 3 mm over 8.8 mm of air, floor 6 mm over 2.4 mm; flight h 4.30). Not the 3 mm floor
+  (section 8.3).
+- **Pod: roof foam 9 mm** (coordinator, decided: over 2.8 mm of air, cut round the cans and the tall parts; floor 6 mm
+  over 2.0 mm as round eight; flight h 3.56 for the whole foam, lab still 2.74). 6 mm eased the budget (7.32 W at
+  +10 %) but not under 7.2 W, and with the cap enforced (`thermal_timing.py --cap-total 7.2`: the groups scaled down
+  together, as heater.c does) P2f became 4.96 ps, over the gate. Then trim at bring-up from the measured h (section 6).
+- **The pod's foam as drawn (mech helper; thermal agent 3):** mech/foam_roof_9mm.dxf, cut 1.0 mm clear round the cans
+  SH701/702 and SH801/802, the baluns T201/T301, J701/J801 and their nuts, the four roof MMCX test points and J403's
+  port. mech/check_cover.py works the same 1-D stack in each 1 mm cell from the STLs (the cans' and jacks' metal tops at
+  e 0.1): **flight h 3.84, lab still 2.88** (4.01 at e 0.9 everywhere). Of the 0.29 over 3.56: roof cut-outs +0.09,
+  floor cut-outs +0.08, the ten capped ports +0.10, the parts' tops +0.02.
+  - **f953 at 3.84** (`thermal_timing.py --show placed --zone-h 3.84,3.84 --cap-total CAP`, build/thermal3/):
+
+    | flight h, total cap | prop wash nominal / +10 % (W) | P2f nominal / worst (ps) | P2f at flight h +10 % | P3 worst |
+    |---|---|---|---|---|
+    | 3.84, 7.2 W | 6.89 / 7.34, capped to 7.2 | 3.05 / **5.12 (fail)** | 5.12 | 6.48 |
+    | **3.84, 7.5 W** | 6.89 / 7.34 | 3.05 / **4.00** | 3.29 | 6.48 |
+    | 3.74 (foam-core caps), 7.5 W | 6.77 / 7.21 | 3.06 / 4.00 | 3.33 | 6.71 |
+    | 3.74 (foam-core caps), 7.2 W | 6.77 / 7.21, 0.01 W short | 3.06 / 4.00 | 3.45 | 6.71 |
+    | 4.01 (e 0.9 everywhere), 7.5 W | 7.09 / about 7.56, 0.06 W short | 3.00 / 4.00 | 3.91 | 6.12 |
+
+    The worst P2f (4.00) is the lab zone h -25 % variant in prop wash, which no cap touches. Where the cap binds, every
+    group is scaled down and the zone sags in common mode: about 1.3 ps of P2f for each 0.1 W short. **With 7.5 W the
+    gate holds up to a nominal flight h of about 4.06** (4.04: P2f 4.35 ps, group 2 at its 2 W; 4.10: 5.21 ps).
+  - **So the pod's HEATER_MAX is 7.5 W** (config.h HEATER_MAX_MW_DEFAULT and _LIMIT 7500; heater_design.py
+    P_TOTAL_MAX 7.5). The 5 V at 7.5 W: 1.50 A of heater plus the pod's other 0.34 A (sim/budget.py) = **1.84 A** at
+    5.0 V, 92 % of SYZYGY's 2 A a pod. The firmware turns mW into current at the measured 5 V, so the draw rises as the
+    rail sags (1.92 A at 4.75 V); 2 A holds down to 4.52 V, and below that the groups' full scale (4 x 0.403 A) holds
+    it to 1.95 A. The Brain-1's 5 V is 2.5 A shared with its USB +5V: 0.66 A left (nothing is planned on its USB). F401
+    (section 7.1) allows 8.0 W in prop wash and governs from U515 21.8 C up. The DNA's max_5v_load is 1850 mA.
+  - **Available margin, not fitted (coordinator: skip for now): foam-core caps** on the ten capped ports, about -0.10
+    on h (3.74): prop wash at +10 % 7.34 -> 7.21 W, so 0.29 W in hand under 7.5 W instead of 0.16 W; P2f's worst is
+    unchanged. At 7.2 W they alone would pass by 0.01 W. The mech helper's other levers: the floor cut by the 0.2 mm
+    rule, -0.06 (not recommended: the BCP56s drive the heaters); a 6 + 3 mm laminate, -0.02.
+  - Then trim at bring-up from the measured h (section 6).
+
+### 10.3 Firmware
+
+- **ECP5:** F1301's cap retuned to the 0437008.WR (config.h FUSE_IN_PART 437) and the live USB-attached cap (section
+  7.3-7.4).
+- **Gains re-derived on the cover's model** (firmware/tools/heater_design.py now reads build/thermal_layout_ecp5_cover.json
+  and the pod's build/thermal_layout_revb_cover.json (9 mm as drawn, h 3.84, 7.5 W), written by `sim/thermal_layout.py --show placed --json`, which now
+  records its model and frozen placement). The layouts are unchanged; the h moves the gains by about 1 %:
+
+  | | Kp (mW/C), loops 1-4 | Ki (mW/(C s)) | was (single-h model) |
+  |---|---|---|---|
+  | ECP5 (t2 #1 as placed in pl_tap4, cover as built, lab fan) | 719.6, 773.7, 629.3, 628.7 | 11.92, 15.67, 11.10, 10.82 | Kp 882.1, 681.3, 651.7, 723.0 (pl_tap1's heaters on the cover: 892.6, 676.1, 648.8, 723.1) |
+  | pod (9 mm roof foam as drawn, h 3.84, 7.5 W, lab fan) | 605.4, 603.7, 632.8, 301.2 | 12.61, 9.33, 10.73, 3.58 | Kp 600.8, 610.8, 633.2, 297.6 (h 3.56, 7.2 W: 613.9, 592.5, 632.1, 308.0) |
+
+- The ECP5's gains moved with pl_tap4 (loop 1's Kp -19 %, loop 2's +14 %, loop 4's -13 %): its loops now sit 3-6 mm
+  from their nearest heater (dead times 2.3-5.1 s).
+- make gen, make check-gen, make test (thermal agent 3): ECP5 10,624 checks (one fewer: on the hot day loop 4 now
+  idles at 0 W, so the "zone ok" check there is skipped), pod 16,241 checks (at 7.5 W), 0 failures; ARM builds
+  31.5 kB and 29.7 kB. In prop wash a 10 C colder day cannot be held: the closed loop then holds 7.50 W in
+  all, as test_heater.c expects.
+
+### 10.4 The acceptance numbers
+
+| | gate / targets (ps) | ECP5 pl_tap4 (t2 #1), cover as built | pod f953, 9 mm roof foam as drawn (h 3.84), 7.5 W |
+|---|---|---|---|
+| P2f, worst over the variants | **<= 4.6** | **3.49** (pl_tap1: 4.00) | **4.00** |
+| P2f, nominal | | 2.07 | 3.05 |
+| P3 (eye) | target 7.0 / 14.3 | 6.07 (nominal 3.19; pl_tap1 9.82) | 6.48 (nominal 4.46) |
+| P4 (monitor) | target 1.5 | 1.41 (nominal 0.38; pl_tap1 3.05) | - |
+| P1, P2 (reported) | 7.0, 6.8 | 7.43, 6.90 | 9.69, 9.24 |
+| worst over the 35 parts, nominal (C) | (no longer a gate) | 3.04 (prop wash 1.44, hot day 3.04) | 2.58 (prop wash 2.19, hot day 2.58) |
+
+## Coordinator decisions, 2026-11-26 (after thermal agent 3)
+
+- **Pod:** HEATER_MAX 7.5 W, with 9 mm roof foam as drawn (flight h 3.84). P2f 4.00 ps worst; the gate holds to a
+  nominal flight h of about 4.06. Foam-core caps are spare margin, not fitted.
+- **ECP5:** t2 #1 heater layout adopted as pl_tap4 (P2f 3.49, P3 6.07, P4 1.41 ps worst). Gains re-derived from the
+  frozen copy build/placement_thermal_tap4.json. If pl_tap4 changes, redo the gains by hand: check-gen won't flag it.
+- **The ECP5 PLL corner case is accepted with a procedure bound.** The LMX2572 reaches 85.5 C (0.5 C over its 85 C
+  rating) only in the lab case at lab h -25 %. The lab-fan procedure's check (lab heater power within ±15 % of the model)
+  keeps the lab h well inside that corner. If the check shows lab heater power more than 15 % below the model (too little
+  airflow), raise the fan speed before running.

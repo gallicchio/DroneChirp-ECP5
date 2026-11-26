@@ -1,0 +1,60 @@
+--- a/gen/library.py
++++ b/gen/library.py
+@@ -63,7 +63,9 @@
+     ("Package_SON", "WSON-12-1EP_3x3mm_P0.5mm_EP1.5x2.5mm.step"): ("WSON12_box.wrl", (BOX, (3.0, 3.0, 0.8), (0.15, 0.15, 0.15))),
+     ("Package_BGA", "LFBGA-153_11.5x13mm_Layout14x14_P0.5mm.step"): ("BGA153_box.wrl", (BOX, (11.5, 13.0, 0.8), (0.15, 0.15, 0.15))),
+     ("Connector_Card", "microSD_HC_Molex_104031-0811.step"): ("MicroSD104031_box.wrl", (BOX, (14.0, 11.9, 1.42), (0.75, 0.75, 0.78))),
+-    ("Connector_AMASS", "AMASS_XT30PW-M_1x02_P2.50mm_Horizontal.step"): ("XT30PW_box.wrl", (BOX, (10.2, 13.95, 5.2), (0.9, 0.75, 0.1))),
++    # (mech agent, 2026-11-26) the XT30PW-M30's housing (data sheet: 9.9 x 9.0, 5.2 tall) on the footprint's F.Fab box,
++    # x -7.45..2.45, y -13.1..-4.1 from pad 1; it was a 10.2 x 13.95 box centred on pad 1, 8.6 mm off the housing
++    ("Connector_AMASS", "AMASS_XT30PW-M_1x02_P2.50mm_Horizontal.step"): ("XT30PW_box.wrl", (BOX, (9.9, 9.0, 5.2), (0.9, 0.75, 0.1), (-2.5, -8.6))),
+     ("Package_DFN_QFN", "Texas_RNP0030B_WQFN-30-1EP_4x6mm_P0.5mm_EP1.8x4.5mm.step"): ("RNP30_box.wrl", (BOX, (4.0, 6.0, 0.8), (0.15, 0.15, 0.15))),
+ }
+ 
+@@ -145,14 +147,17 @@
+                      [("atom", "rotate"), [("atom", "xyz"), ("atom", "0"), ("atom", "0"), ("atom", "%g" % rot)]]])
+ 
+ 
+-def _box_wrl(size, rgb):
+-    """A box of size (w, l, h) mm standing on the board, in VRML (KiCad's units: 2.54 mm)."""
++def _box_wrl(size, rgb, centre=(0.0, 0.0)):
++    """A box of size (w, l, h) mm standing on the board, in VRML (KiCad's units: 2.54 mm).  `centre`: where the
++    body's middle sits in the footprint's frame (x, y down, mm), for a footprint whose origin is a pin (mech agent,
++    2026-11-26: the XT30's box sat on pad 1, 8.6 mm off its housing).  VRML's y is up."""
+     w, l, h = (v / 2.54 for v in size)
++    cx, cy = centre[0] / 2.54, -centre[1] / 2.54
+     return ("#VRML V2.0 utf8\n# a stand-in made by gen/library.py: the part's size, no detail\n"
+-            "Transform { translation 0 0 %.4f children [ Shape {\n"
++            "Transform { translation %.4f %.4f %.4f children [ Shape {\n"
+             "  appearance Appearance { material Material { diffuseColor %.3f %.3f %.3f specularColor 0.2 0.2 0.2"
+             " shininess 0.3 } }\n  geometry Box { size %.4f %.4f %.4f } } ] }\n"
+-            % (h / 2, rgb[0], rgb[1], rgb[2], w, l, h))
++            % (cx, cy, h / 2, rgb[0], rgb[1], rgb[2], w, l, h))
+ 
+ 
+ def _stock_model(node):
+@@ -233,7 +238,7 @@
+     for model, lib in sorted(models_needed.items(), key=lambda kv: kv[0]):
+         base = os.path.splitext(model)[0]
+         if isinstance(lib, tuple) and lib[0] == BOX:
+-            write(os.path.join(SHAPES, model), _box_wrl(lib[1], lib[2]))
++            write(os.path.join(SHAPES, model), _box_wrl(*lib[1:]))          # size, colour[, centre] (mech agent)
+             have += 1
+             continue
+         if lib == VENDORED:
+--- a/gen/footprints_board.py
++++ b/gen/footprints_board.py
+@@ -139,4 +139,13 @@
+     # the trimmed 0402 wears KiCad's 0402 model (gen/library.py takes a generated footprint's model from footprints.MODELS)
+     import footprints
+     footprints.MODELS.setdefault("C_0402_1005Metric_BGA", ("C_0402_1005Metric.step", "Capacitor_SMD"))
++    # (mech agent, 2026-11-26) stand-in boxes for parts with no 3D model (gen/library.py: ("box", (w, l, h), colour, centre))
++    for name, model in {
++            "RJ45_Hanrun_HR911130A":            # HR911130A data sheet p. 2: B 16.04, A 21.30, C 13.50; the mouth at y -10.92
++                ("RJ45_HR911130A_box.wrl", ("box", (16.04, 21.30, 13.5), (0.75, 0.75, 0.72), (0.0, -0.27))),
++            "microSD_Hirose_DM3CS-SF":          # Hirose DM3CS-SF drawing: 13.8 x 14.1, 1.83 tall
++                ("DM3CS_box.wrl", ("box", (13.8, 14.1, 1.83), (0.75, 0.75, 0.78), (0.0, 0.0))),
++            "Harwin_S03-15100300_Ring0.6mm": ("Harwin_S03_box.wrl", ("box", (15.0, 10.0, 3.15), (0.7, 0.7, 0.72), (0.0, 0.0))),
++            "Balun_MACOM_ETC1-1-13": ("ETC1-1-13_box.wrl", ("box", (3.94, 3.83, 2.95), (0.92, 0.92, 0.9), (0.0, 0.0)))}.items():
++        footprints.MODELS.setdefault(name, model)
+     return out

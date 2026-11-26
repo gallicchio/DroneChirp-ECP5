@@ -1,0 +1,92 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-11-26T13:43:04",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.7",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6",
+            "violations": []
+        },
+        {
+            "path": "/FPGA: ECP5-5G, SDRAM, flash, configuration/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/bef717bb-cb3e-8b17-5134-2d15d6135571",
+            "violations": []
+        },
+        {
+            "path": "/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/9991c4f8-6319-3682-1700-46139ebb8f5a",
+            "violations": []
+        },
+        {
+            "path": "/Signal: clock, retiming, output chains/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/e98149b1-1d05-3e84-406b-64f31cf539e4",
+            "violations": []
+        },
+        {
+            "path": "/GNSS: front ends, samplers, RX muxes/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25",
+            "violations": []
+        },
+        {
+            "path": "/Bands: the four-band filter banks and their switches/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/04e6d0c9-4dcf-d892-fab9-a2c853e5e9ff",
+            "violations": []
+        },
+        {
+            "path": "/Control: the pMCU, the pod's regulators, PPS/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/96564def-f5aa-3236-1a39-5b6d1dedcf67",
+            "violations": []
+        },
+        {
+            "path": "/Heaters and sensors/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/0b202a5b-ca7f-6e12-fc66-da5d59ae9790",
+            "violations": []
+        },
+        {
+            "path": "/Ethernet: RTL8211FI and RJ45/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/39dac67c-f681-0b06-7d87-7360408f83d5",
+            "violations": []
+        },
+        {
+            "path": "/USB: FT2232H, USB-C/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/c11b0248-30b9-edee-f311-9659663c0060",
+            "violations": []
+        },
+        {
+            "path": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/92ef81f4-f655-5707-b6f2-5b6e36e2bbf5",
+            "violations": []
+        },
+        {
+            "path": "/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/",
+            "uuid_path": "/37e1e548-a172-03e3-7147-aed20d3946b6/9a8c9cb2-85b8-da80-11ce-c83108ef9d5b",
+            "violations": []
+        }
+    ],
+    "source": "DroneChirp-ECP5.kicad_sch"
+}

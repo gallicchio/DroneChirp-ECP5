@@ -1,0 +1,488 @@
+/* hw.h on a PC: a model of the board for sim_device.c.  Time is virtual (hw_delay_us advances it), so an eye scan
+ * of 64 steps takes milliseconds.  The models keep only the behaviour the host tool and the firmware rely on:
+ *   - the pattern RAMs (and a debug window on them: bus 0x9000_0000 + lane x 0x10_0000 + 8 x word, low then high);
+ *   - the delay word's TCA6416A (U107, 0x20: one-byte commands, the register pairs, outputs 0xFF and every port an
+ *     input at its power-on reset, the board's pull-downs on every port) and the MC100EP196B behind it (D0-D9, LEN
+ *     transparent low and latching on its rising edge, SETMIN, SETMAX); the firmware's delay.c drives it;
+ *   - an eye for each lane against the word the MC100EP196B really applies (the latched word only once the ports
+ *     are outputs and LEN has latched it; D = 0 while the ports are inputs): 20 steps a bit (200 ps / 10 ps), lane 0
+ *     centred at 505, lane 1 at 508, clean within +-7 steps, a few errors one step further, not locked beyond; the
+ *     lag moves by one bit from one eye to the next (the flip-flop takes the neighbouring bit);
+ *   - the pMCU: ID "DCHR", CONTROL, BAND -> BAND_DRIVEN after 1 ms, a count of every write (to prove a repeated
+ *     request is not acted on twice);
+ *   - a 16 MB flash (erase to 0xFF, program ANDs), a 32 MB SDRAM, a capture that fills it at once with
+ *     byte i of lane L = (i * 7 + L * 101) & 0xff. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../hw.h"
+#include "../proto.h"
+
+#define DEPTH 10240
+static uint64_t vt_us;                       /* virtual time */
+static uint64_t ram[2][DEPTH];
+static uint32_t len_k[2], len_r[2], st_q0[2], st_s0[2], src[2];
+static int running, txready = 1;
+static uint64_t start_us, start_count;
+static uint32_t n_starts, resets;
+static uint32_t pod_ctl;
+static uint64_t lag_clear_us[2], lag_restart_us[2];
+static uint8_t flash[16 << 20];
+static uint8_t sdram[32 << 20];
+static uint64_t band_written_us;
+static uint16_t band_pending;
+uint32_t sim_pod_writes;                     /* exported for the test hooks */
+uint32_t sim_band_a_writes, sim_atten_max_writes, sim_unguarded_tx;
+static uint8_t podreg[0x130];      /* 0x4000 + offset; 0x100-0x12D the ECP5 board's power block */
+static int pod_band_now(void) { return podreg[0x5C] | podreg[0x5D] << 8; }       /* BAND_DRIVEN */
+static int atten_max_now(void) { return podreg[0x10] == 127 && podreg[0x12] == 127; }
+static uint32_t cap_status, cap_dma[2];
+static uint64_t cap_count;
+static uint32_t pps_n;
+
+/* The TCA6416A (U107) at 0x20 and the MC100EP196B (U105) it drives (docs/INTERFACES.md 2).  Checks the firmware's
+ * order: a port turned to an output before its output register was written since the expander's power-on reset is a
+ * glitch (it would drive the power-up 1); LEN rising in the same byte as a D bit changes is a race (the chip's 200 ps
+ * setup time).  Every register write is logged for the host tests (hw_bus_read 0x9F0002xx and 0x9F0003xx). */
+static uint8_t tca_out[2], tca_pol[2], tca_cfg[2], tca_out_written;
+static unsigned ep_latched;
+uint32_t sim_tca_glitches, sim_tca_races, sim_tca_writes, sim_tca_misuse;
+static uint32_t tca_log[64];
+static uint8_t tca_pins(int p) { return tca_out[p] & (uint8_t)~tca_cfg[p]; }    /* inputs read 0: pulled low */
+static unsigned ep_d(void) { return tca_pins(0) | (tca_pins(1) & 3u) << 8; }
+static int ep_len(void) { return (tca_pins(1) >> 2) & 1; }
+static unsigned ep_word(void)                       /* the word the MC100EP196B applies */
+{
+	if (tca_pins(1) & 0x08) return 0;               /* SETMIN */
+	if (tca_pins(1) & 0x10) return 1023;            /* SETMAX */
+	return ep_len() ? ep_latched : ep_d();          /* LEN high holds; low is transparent */
+}
+static void tca_por(void)
+{
+	tca_out[0] = tca_out[1] = 0xFF;
+	tca_pol[0] = tca_pol[1] = 0;
+	tca_cfg[0] = tca_cfg[1] = 0xFF;
+	tca_out_written = 0;
+	ep_latched = 0;
+}
+static void tca_reg_write(unsigned r, uint8_t v)
+{
+	unsigned d0 = ep_d();
+	int len0 = ep_len();
+	int p = r & 1;
+	if (r == 2 || r == 3) {
+		tca_out[p] = v;
+		tca_out_written |= 1u << p;
+	} else if (r == 4 || r == 5)
+		tca_pol[p] = v;
+	else if (r == 6 || r == 7) {
+		if ((tca_cfg[p] & ~v) && !(tca_out_written & (1u << p)))
+			sim_tca_glitches++;                     /* outputs turned on with the power-up 0xFF */
+		tca_cfg[p] = v;
+	}                                               /* 0, 1: the input ports, read only */
+	if (ep_len() && !len0) {                        /* LEN's rising edge latches D */
+		if (ep_d() != d0)
+			sim_tca_races++;                        /* D moved with the edge: the old word, pessimistically */
+		ep_latched = d0;
+	}
+	tca_log[sim_tca_writes++ % 64] = r | (uint32_t)v << 8 | (uint32_t)ep_word() << 16;   /* and the word applied */
+}
+static uint8_t tca_reg_read(unsigned r)
+{
+	int p = r & 1;
+	if (r < 2) return tca_pins(p) ^ (tca_pol[p] & tca_cfg[p]);
+	if (r < 4) return tca_out[p];
+	if (r < 6) return tca_pol[p];
+	return tca_cfg[p];
+}
+int hw_i2c_write1(unsigned addr7, unsigned cmd, const uint8_t *buf, unsigned n)
+{
+	if (addr7 != HW_DELAY_I2C_ADDR || cmd > 7) return -1;
+	for (unsigned i = 0, r = cmd; i < n; i++, r ^= 1)     /* the pair: the next byte goes to the other register */
+		tca_reg_write(r, buf[i]);
+	vt_us += 20 + 90 * (2 + n);                         /* 100 kHz: 9 bits a byte */
+	return 0;
+}
+int hw_i2c_read1(unsigned addr7, unsigned cmd, uint8_t *buf, unsigned n)
+{
+	if (addr7 != HW_DELAY_I2C_ADDR || cmd > 7) return -1;
+	for (unsigned i = 0, r = cmd; i < n; i++, r ^= 1)
+		buf[i] = tca_reg_read(r);
+	vt_us += 30 + 90 * (3 + n);                         /* the command, a repeated start, the address again */
+	return 0;
+}
+
+void sim_init(void)
+{
+	tca_por();
+	memset(flash, 0xff, sizeof(flash));
+	memset(podreg, 0, sizeof(podreg));
+	uint32_t id = 0x44434852u;
+	memcpy(podreg + 0x00, &id, 4);
+	podreg[0x04] = 0x02; podreg[0x05] = 0x00;          /* firmware 0.2 */
+	podreg[0x08] = 0x06; podreg[0x09] = 0x03;          /* CONTROL resets to 0x0306 */
+	podreg[0x06] = 0x07;                               /* STATUS: PLL locked, reference present, VIO good */
+	podreg[0x5A] = 0x0E; podreg[0x5C] = 0x0E;          /* BAND power-on 0x000E */
+	podreg[0x08] = 0x06; podreg[0x09] = 0x07;          /* the ECP5 board's CONTROL default 0x0706 ([10] ALERT on USB) */
+	/* the power block: on the drone, 7200 mW allowed, rails at their nominal voltages */
+	static const uint16_t pw[8] = {2, 0, 7200, 7200, 0, 0, 0, 0};
+	static const int16_t mv[7] = {15800, 0, 1200, 1200, 2500, 5000, 3300};
+	static const int16_t ma[7] = {820, 0, 412, 96, 150, 1730, 41};
+	for (int i = 0; i < 8; i++) { podreg[0x100 + 2 * i] = pw[i] & 0xff; podreg[0x101 + 2 * i] = pw[i] >> 8; }
+	for (int i = 0; i < 7; i++) {
+		podreg[0x110 + 2 * i] = mv[i] & 0xff; podreg[0x111 + 2 * i] = (uint16_t)mv[i] >> 8;
+		podreg[0x120 + 2 * i] = ma[i] & 0xff; podreg[0x121 + 2 * i] = (uint16_t)ma[i] >> 8;
+	}
+}
+
+uint32_t hw_us(void) { return (uint32_t)vt_us; }
+void hw_delay_us(uint32_t us) { vt_us += us; }
+uint32_t hw_uptime_s(void) { return (uint32_t)(vt_us / 1000000); }
+uint32_t hw_linerate_mbps(void) { return 5000; }
+uint32_t hw_refclk_khz(void) { return 312500; }
+uint32_t hw_pattern_depth(void) { return DEPTH; }
+uint32_t hw_capture_fifo(void) { return 2048; }
+uint32_t hw_sys_clk_hz(void) { return 62500000; }
+int hw_is_25f(void) { return 0; }
+const char *hw_ident(void) { return "DroneChirp-ECP5 45F 5g gateware (PC SIMULATION, firmware/sim)"; }
+
+uint32_t hw_dcu_status(void) { return txready ? 0x7 : 0x10; }
+uint32_t hw_dcu_resets(void) { return resets; }
+void hw_dcu_restart(void) { resets++; running = 0; }
+void hw_dcu_rx_restart(unsigned mask) { (void)mask; }
+int hw_dcu_sci(int write, unsigned sel, unsigned adr, unsigned data, uint8_t *out)
+{
+	static uint8_t sci[3][64];
+	if (sel > 2 || adr > 63) return -1;
+	if (write) sci[sel][adr] = data;
+	*out = sci[sel][adr];
+	return 0;
+}
+
+void hw_pat_write(int lane, uint32_t addr, uint64_t w) { if (addr < DEPTH) ram[lane][addr] = w & 0xFFFFFFFFFFull; }
+uint64_t hw_pat_read(int lane, uint32_t addr) { return addr < DEPTH ? ram[lane][addr] : 0; }
+void hw_lane_length(int lane, uint32_t k, uint32_t r) { len_k[lane] = k; len_r[lane] = r; }
+void hw_lane_start(int lane, uint32_t q0, uint32_t s0) { st_q0[lane] = q0; st_s0[lane] = s0; }
+void hw_lane_source(int lane, unsigned source, unsigned prbs, unsigned txpol, unsigned rxpol)
+{ (void)prbs; (void)txpol; (void)rxpol; src[lane] = source; }
+void hw_lane_fixed(int lane, uint64_t w) { (void)lane; (void)w; }
+void hw_lag(int lane, int restart, int clear)
+{
+	if (restart) lag_restart_us[lane] = vt_us;
+	if (clear) lag_clear_us[lane] = vt_us;
+}
+
+static uint64_t count_now(void) { return vt_us * 125; }
+void hw_start(unsigned mode, uint64_t target)
+{
+	(void)target;
+	/* mode 1/2: the next PPS (on the second, virtual); 0: now; 3: at target (taken as now here) */
+	uint64_t t = vt_us;
+	if (mode == 1 || mode == 2)
+		t = (vt_us / 1000000 + 1) * 1000000;
+	start_us = t;
+	start_count = t * 125;
+	running = 1;
+	n_starts++;
+}
+void hw_stop(void) { running = 0; }
+void hw_pps_control(unsigned clear, unsigned falling) { (void)falling; if (clear) pps_n = 0; }
+
+/* the eye model */
+static void eye(int lane, unsigned d, int *locked, uint32_t *err_per_ms, int *lag)
+{
+	int c = lane ? 508 : 505, P = 20, w = 7;
+	int x = (int)d - c;
+	int k = (x >= 0 ? (x + P / 2) / P : -((-x + P / 2 - 1) / P));
+	int ph = x - k * P;                      /* -10 .. 9 */
+	int a = ph < 0 ? -ph : ph;
+	*lag = 520 + lane * 37 + k;
+	if (a <= w) { *locked = 1; *err_per_ms = 0; }
+	else if (a == w + 1) { *locked = 1; *err_per_ms = 1000; }
+	else { *locked = 0; *err_per_ms = 0; }
+}
+
+int hw_snapshot(struct hw_snapshot *s)
+{
+	memset(s, 0, sizeof(*s));
+	s->count = count_now();
+	s->start_count = start_count;
+	s->n_starts = n_starts;
+	s->start_state = running ? 6 : 0;
+	for (int ln = 0; ln < 2; ln++) {
+		uint32_t n = 40 * len_k[ln] + len_r[ln];
+		uint64_t words = running && vt_us > start_us ? (vt_us - start_us) * 125 : 0;
+		uint32_t p0 = 40 * st_q0[ln] + st_s0[ln];
+		s->lane[ln].pos = (n ? (uint32_t)((p0 + 40 * words) % n) : 0) | (running ? 1u << 20 : 0);
+		int locked, lag; uint32_t epm;
+		eye(ln, ep_word(), &locked, &epm, &lag);
+		int tx_on = pod_ctl & 1;
+		int searching = vt_us - lag_restart_us[ln] < 80;       /* ~80 us to find the lag */
+		if (locked && tx_on && !searching && !(pod_ctl & 4)) {
+			uint64_t since = vt_us - (lag_clear_us[ln] > lag_restart_us[ln] + 80 ? lag_clear_us[ln] : lag_restart_us[ln] + 80);
+			s->lane[ln].lag = (uint32_t)lag | (2u << 16);
+			s->lane[ln].bits = since * 125 * 40;
+			s->lane[ln].errors = since * epm / 1000;
+			s->lane[ln].errwords = (uint32_t)s->lane[ln].errors;
+		} else
+			s->lane[ln].lag = (uint32_t)lag | (1u << 16);
+	}
+	for (int i = 0; i < 2; i++) {            /* a PPS each virtual second, the F9P's 1234 cycles later */
+		uint64_t sec = vt_us / 1000000;
+		uint64_t ec = sec * 125000000ull + (i ? 1234 : 0);
+		s->pps[i].edge = (ec << 2) | (i ? 3 : 2);
+		s->pps[i].interval = sec ? 500000000ull : 0;
+		s->pps[i].n = (uint32_t)sec;
+		s->pps[i].det = ec + 6;
+		s->pps[i].level = (vt_us % 1000000) < 100000;
+		uint32_t n0 = 40 * len_k[0] + len_r[0], n1 = 40 * len_k[1] + len_r[1];
+		uint64_t w = running && ec + 6 > start_count ? (ec + 6 - start_count) : 0;
+		s->pps[i].pos0 = (n0 ? (uint32_t)((40 * st_q0[0] + st_s0[0] + 40 * w) % n0) : 0) | (running ? 1u << 20 : 0);
+		s->pps[i].pos1 = (n1 ? (uint32_t)((40 * st_q0[1] + st_s0[1] + 40 * w) % n1) : 0) | (running ? 1u << 20 : 0);
+	}
+	return 0;
+}
+
+void hw_pod_set(int tx_en, int force, int rx_sel, int gnss_en)
+{
+	pod_ctl = (tx_en & 1) | (force & 1) << 1 | (rx_sel & 1) << 2 | (gnss_en & 1) << 3;
+}
+uint32_t hw_pod_control(void) { return pod_ctl; }
+uint32_t hw_pod_status(void) { return ((pod_ctl & 1) && txready) | 2; }
+void hw_pod_alert_clear(void) {}
+
+/* hw_delay_*: the firmware's own delay.c, over hw_i2c_write1/hw_i2c_read1 and the TCA6416A model above */
+uint32_t hw_freq_dp(void) { return 125000000; }
+uint32_t hw_freq_refclk(void) { return 312500000 / 16; }
+uint32_t hw_freq_eth_rx(void) { return 125000000; }
+
+int hw_i2c_read(unsigned addr7, unsigned sub, uint8_t *buf, unsigned n)
+{
+	if (addr7 == HW_DELAY_I2C_ADDR) { sim_tca_misuse++; return -1; }   /* a two-byte sub-address to the expander */
+	if (addr7 != 0x31 || sub < 0x4000 || sub + n > 0x4000 + sizeof(podreg)) return -1;
+	if (band_written_us && vt_us - band_written_us >= 1000) {   /* the switches have moved */
+		podreg[0x5C] = band_pending & 0xff; podreg[0x5D] = band_pending >> 8;
+		band_written_us = 0;
+	}
+	memcpy(buf, podreg + (sub - 0x4000), n);
+	vt_us += 50 + 25 * n;                                       /* ~100 kHz */
+	return 0;
+}
+int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n)
+{
+	if (addr7 == HW_DELAY_I2C_ADDR) { sim_tca_misuse++; return -1; }
+	if (addr7 != 0x31 || sub < 0x4000 || sub + n > 0x4100) return -1;     /* the 0x41xx block is read-only */
+	memcpy(podreg + (sub - 0x4000), buf, n);
+	if (sub == 0x4000 + 0x5A) {
+		band_pending = buf[0] | (n > 1 ? buf[1] << 8 : 0); band_written_us = vt_us;
+		if (band_pending == 0) sim_band_a_writes++;
+	}
+	if ((sub == 0x4010 || sub == 0x4012) && n == 2 && (buf[0] | buf[1] << 8) == 127) sim_atten_max_writes++;
+	if (sub == 0x4008 && n == 2 && (buf[0] & 1) && !(pod_band_now() == 0 && atten_max_now())) sim_unguarded_tx++;
+	sim_pod_writes++;
+	vt_us += 50 + 25 * n;
+	return 0;
+}
+
+static uint32_t ddc_dt[2], ddc_en;
+int hw_ddc(unsigned enable, unsigned shift, uint32_t d0, uint32_t d1) { (void)shift; ddc_en = enable; ddc_dt[0] = d0; ddc_dt[1] = d1; return 0; }
+void hw_capture_arm(unsigned lanes, unsigned decim, unsigned trigger, unsigned source, uint32_t words, uint64_t target,
+                    uint32_t base0, uint32_t base1)
+{
+	(void)decim; (void)target; (void)source;
+	uint32_t bytes = words * 5;
+	for (int ln = 0; ln < 2; ln++) {
+		cap_dma[ln] = 0;
+		if (!(lanes & (1u << ln))) continue;
+		uint8_t *b = sdram + (ln ? base1 : base0);
+		for (uint32_t i = 0; i < bytes; i++)
+			b[i] = (uint8_t)(i * 7 + ln * 101);
+		cap_dma[ln] = bytes / 2;
+	}
+	cap_count = trigger == 0 ? count_now() : (vt_us / 1000000 + 1) * 125000000ull;
+	cap_status = 0x4 | 0x300;
+}
+void hw_capture_abort(void) { cap_status = 0x300; }
+uint32_t hw_capture_status(void) { return cap_status; }
+uint64_t hw_capture_start_count(void) { return cap_count; }
+uint32_t hw_capture_dma(int lane) { return cap_dma[lane]; }
+const uint8_t *hw_sdram(uint32_t off) { return sdram + off; }
+uint32_t hw_sdram_capture_offset(void) { return 16u << 20; }
+uint32_t hw_sdram_capture_bytes(void) { return 8u << 20; }
+
+uint32_t hw_flash_offset(const char *w)
+{
+	if (!strcmp(w, "config")) return 0x2F0000;
+	if (!strcmp(w, "patterns")) return 0x300000;
+	return 0x200000;
+}
+int hw_flash_read(uint32_t off, void *buf, uint32_t n) { if (off + n > sizeof(flash)) return -1; memcpy(buf, flash + off, n); return 0; }
+int hw_flash_erase(uint32_t off, uint32_t n)
+{
+	uint32_t a = off & ~0xfffu, e = (off + n + 0xfff) & ~0xfffu;
+	if (e > sizeof(flash)) return -1;
+	memset(flash + a, 0xff, e - a);
+	vt_us += 45000 * ((e - a) / 4096);       /* W25Q128JV sector erase ~45 ms typical */
+	return 0;
+}
+int hw_flash_write(uint32_t off, const void *buf, uint32_t n)
+{
+	const uint8_t *b = buf;
+	if (off + n > sizeof(flash)) return -1;
+	for (uint32_t i = 0; i < n; i++)
+		flash[off + i] &= b[i];
+	vt_us += n / 256 * 700;
+	return 0;
+}
+
+void hw_eb_addr(const uint8_t *mac, uint32_t ip) { (void)mac; (void)ip; }
+uint32_t hw_bus_read(uint32_t a)
+{
+	if (a == 0x9F000000u) return sim_pod_writes;
+	if (a == 0x9F000004u) return sim_band_a_writes;
+	if (a == 0x9F000008u) return sim_atten_max_writes;
+	if (a == 0x9F00000Cu) return sim_unguarded_tx;        /* CONTROL[0] set while not on row A at full attenuation */
+	/* the delay word's expander and chip: [0x200] outputs and configuration, [0x204] the pins and the word the
+	 * MC100EP196B applies, then the glitch, race, register-write and wrong-protocol counts; [0x300 + 4 i] the
+	 * register write i (mod 64): register | value << 8 | the word the chip applies after it << 16 */
+	if (a == 0x9F000200u) return tca_out[0] | tca_out[1] << 8 | tca_cfg[0] << 16 | (uint32_t)tca_cfg[1] << 24;
+	if (a == 0x9F000204u) return tca_pins(0) | tca_pins(1) << 8 | ep_word() << 16;
+	if (a == 0x9F000208u) return sim_tca_glitches;
+	if (a == 0x9F00020Cu) return sim_tca_races;
+	if (a == 0x9F000210u) return sim_tca_writes;
+	if (a == 0x9F000214u) return sim_tca_misuse;
+	if ((a & 0xFFFFFF00u) == 0x9F000300u) return tca_log[(a >> 2) & 63];
+	if ((a & 0xF0000000u) == 0x90000000u) {          /* debug window on the pattern RAMs */
+		int lane = (a >> 20) & 1;
+		uint32_t w = (a & 0xFFFFF) >> 3;
+		uint64_t v = w < DEPTH ? ram[lane][w] : 0;
+		return (a & 4) ? (uint32_t)(v >> 32) : (uint32_t)v;
+	}
+	return 0;
+}
+void clocks_poll(void);
+void hw_bus_write(uint32_t a, uint32_t v)
+{
+	if (a == 0x9F000104u)                            /* test hook: the expander's power-on reset (+3V3_DLY cycled) */
+		tca_por();
+	if (a == 0x9F000100u)                            /* test hook: let v us of virtual time pass, the main loop's */
+		for (uint32_t t = 0; t < v; t += 100000) {  /* clock poll running every 100 ms of it */
+			vt_us += v - t < 100000 ? v - t : 100000;
+			clocks_poll();
+		}
+}
+
+/* The clock meters: every clock at its nominal rate, REF_MON 20 ppb fast against the PPS (both PPS present) */
+const char *const hw_clock_names[CLK_N] = {"clk25", "dp", "p2c", "ref_mon", "rx0", "rx1", "mon_rx", "eth_rx"};
+static unsigned clk_pps_sel;
+static uint32_t trig_ctl = 125u << 16;
+void hw_clocks(struct hw_clocks *c)
+{
+	static const uint32_t nominal[CLK_N] = {25000000, 125000000, 312500000, 10000000, 250000000, 250000000,
+	                                        250000000, 125000000};
+	static const uint16_t scale[CLK_N] = {1, 1, 16, 1, 16, 16, 16, 1};
+	memset(c, 0, sizeof(*c));
+	uint64_t secs = vt_us / 1000000;
+	for (int i = 0; i < CLK_N; i++) {
+		struct hw_clock *r = &c->c[i];
+		r->built = r->present = 1;
+		r->scale = scale[i];
+		r->nominal_hz = nominal[i];
+		uint32_t counts = i == CLK_CLK25 ? 62500000u : nominal[i] / scale[i];
+		r->gate = secs ? counts : 0;
+		r->pps = secs ? counts : 0;
+		r->pps_total = (uint32_t)(secs * counts);
+		if (i == CLK_REF_MON) {                      /* 10 MHz x (1 + 20e-9): 0.2 counts a second */
+			r->pps_total = (uint32_t)(secs * 10000000ull + secs / 5);
+			r->pps = secs ? (uint32_t)(r->pps_total - ((secs - 1) * 10000000ull + (secs - 1) / 5)) : 0;
+		}
+	}
+	c->pps_present = secs ? 3 : 0;
+	c->pps_sys[0] = c->pps_sys[1] = secs ? 62500000u : 0;
+	c->seq = (uint32_t)(secs & 0xff) | (uint32_t)(secs & 0xff) << 8;
+	c->pps_sel = clk_pps_sel;
+}
+void hw_clocks_pps_select(unsigned sel) { clk_pps_sel = sel & 1; }
+int hw_trig(unsigned source, unsigned invert, unsigned level, unsigned width)
+{
+	trig_ctl = (source & 7) | (level & 1) << 4 | (invert & 1) << 5 | (trig_ctl & (1u << 6)) | (width & 0xffff) << 16;
+	return 0;
+}
+uint32_t hw_trig_control(void) { return trig_ctl; }
+void hw_trig_eyescan(int on) { trig_ctl = (trig_ctl & ~(1u << 6)) | (on ? 1u << 6 : 0); }
+
+/* The monitor: the record of the gateware's processing in floating point, with a boxcar of 10 words instead of the
+ * CIC (linear, so a delay and a gain of the input come out exactly in the line ratio).  The monitor sampler's
+ * stream is lane `lane`'s pattern, delayed by 1200 bits (240 ns: three baseband samples) at half the amplitude. */
+static int mon_rom_v[40][16];
+static unsigned mon_src, mon_lane, mon_done_f;
+static uint32_t mon_P, mon_M, mon_dth;
+static double mon_acc[1024][2];
+#include <math.h>
+int hw_mon_built(void) { return 1; }
+void hw_mon_rom(unsigned g, unsigned e, int v) { if (g < 40 && e < 16) mon_rom_v[g][e] = v; }
+void hw_mon_config(unsigned source, unsigned invert, unsigned lane, unsigned shift, unsigned mon_sel,
+                   uint32_t period_words, uint32_t periods, uint32_t dtheta, int csum_i, int csum_q)
+{
+	(void)invert; (void)shift; (void)mon_sel; (void)csum_i; (void)csum_q;
+	mon_src = source; mon_lane = lane; mon_P = period_words; mon_M = periods; mon_dth = dtheta;
+	mon_done_f = 0;
+}
+static int pat_bit(int lane, uint32_t n) { return (int)((ram[lane][n / 40] >> (n % 40)) & 1); }
+void hw_mon_start(void)
+{
+	uint32_t P = mon_P, N = 40 * P, L = P / 10;
+	int lane = mon_src == 4 ? 1 : mon_src == 3 ? 0 : (int)mon_lane;
+	uint32_t delay = mon_src == 0 ? 1200 : 0;
+	double gain = mon_src == 0 ? 0.5 : 1.0;
+	if (40 * len_k[lane] + len_r[lane] != N || L > 1024) { mon_done_f = 1; memset(mon_acc, 0, sizeof(mon_acc)); return; }
+	memset(mon_acc, 0, sizeof(mon_acc));
+	for (uint32_t c = 0; c < P; c++) {
+		double pi = 0, pq = 0;
+		for (int i = 0; i < 80; i++) {
+			uint32_t n = (40 * (c + P - 1) + i + N - delay) % N;
+			int x = 2 * pat_bit(lane, n) - 1;
+			pi += x * mon_rom_v[i / 4][1 << (i % 4)];
+			pq += x * mon_rom_v[20 + i / 4][1 << (i % 4)];
+		}
+		double th = 2 * M_PI * (double)(uint32_t)(c * mon_dth) / 4294967296.0;
+		mon_acc[c / 10][0] += gain * mon_M * (pi * cos(th) + pq * sin(th));
+		mon_acc[c / 10][1] += gain * mon_M * (pq * cos(th) - pi * sin(th));
+	}
+	mon_done_f = 1;
+}
+void hw_mon_stop(void) {}
+uint32_t hw_mon_status(void) { return mon_done_f ? 2u | (mon_M + 2) << 16 : 0; }
+int hw_mon_read(unsigned k, int64_t *i, int64_t *q)
+{
+	if (k >= 1024) return -1;
+	*i = llround(mon_acc[k][0]);
+	*q = llround(mon_acc[k][1]);
+	return 0;
+}
+uint32_t hw_dcu1_status(void) { return 0x3; }
+int hw_dcu1_built(void) { return 1; }
+static unsigned sim_mon_sel;
+void hw_mon_sel(unsigned sel) { sim_mon_sel = sel & 1; }
+unsigned hw_mon_sel_get(void) { return sim_mon_sel; }
+uint32_t hw_board_levels(void) { return 1u | 1u << 8 | 1u << 9; }      /* BUCK5_PG high; both inputs built */
+int hw_imu_events(int n, uint32_t *count, uint64_t *stamp)
+{
+	*count = (uint32_t)(vt_us / 1000 * (n ? 1 : 2)) & 0xffff;               /* 2 kHz and 1 kHz data ready */
+	*stamp = vt_us * 125;
+	return 0;
+}
+static int pmcu_in_reset;
+void hw_pmcu_reset(int on)
+{
+	if (pmcu_in_reset && !on) {                    /* released: CONTROL back to its default */
+		podreg[0x08] = 0x06; podreg[0x09] = 0x07;
+	}
+	pmcu_in_reset = on;
+}
+void hw_dcu1_tx(unsigned source, int idle) { (void)source; (void)idle; }
+
+static uint8_t stage_buf[2 * 65536];
+uint8_t *hw_stage(void) { return stage_buf; }
+uint32_t hw_stage_size(void) { return sizeof(stage_buf); }
+void hw_reboot(void) { }

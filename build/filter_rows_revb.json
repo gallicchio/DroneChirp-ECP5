@@ -1,0 +1,1070 @@
+{
+ "note": "Rev B's four filter rows from the integrated-filter study (sim/integrated_filters/results.json and chains.py):\neach row's chain in order, every LC part with its fitted value and stocked code, and each integrated part by name.\n\n    python3 tools/make_rows_revb.py        -> build/filter_rows_revb.json\n\nRows (CLAUDE_CODE_CHAT.md Prompt 13; sim/integrated_filters/README.md section 9; L2/L5 from docs/gnss_timing/FRONTEND.md\nsection 3.5):\n    A  10-350 MHz            A-1        lpA (LC) -> LFCG-360+\n    B  200-1100 MHz          B-1        hp200 (LC) -> lp1300 (LC) -> LFCG-1200+\n    C  650-1875 MHz + GNSS   C-7        hp650 (LC) -> B8666 -> B8666 -> B8666 -> LFCG-1800+\n    D  200-1500 MHz + GNSS   D-7        hp200 (LC) -> LFCV-1450+ -> LFCV-1450+ -> LFCG-1800+   (since 2026-11-25, Prompt 40:\n                                         D-6's LC GNSS arms, lpg4, detuned ~150 MHz as laid; sim/as_laid_rows.py)\n\nRows C and D changed again on 2026-11-25 (CLAUDE_CODE_CHAT.md Prompt 32): D became CHORD's row (an LFCV-1450+ stops\n1.7-2.9 GHz, which CHORD's 3.2 GS/s folds onto its band; D-5's LC values unchanged), and C's high-pass moved from 900\nto 650 MHz so that one row still covers DSA-2000 (sim/integrated_filters/chains.py bands C650 and D1500).\n\nRows C and D changed on 2026-11-24 (CLAUDE_CODE_CHAT.md Prompts 20-21; docs/REVB.md): the Knowles N016MD9S notches\n($170.48 each, six a board) went. C takes a third RF360 B8666; D takes rev A's LC GNSS arms, refitted over an ensemble\nof boards around the LFCG-1800+.\n\nThe L2/L5 ceramic notches (the study's \"+L2L5\" chains) are not fitted in rev B (docs/REVB.md): no catalogue L5 part\nexists, and the L2 one (Knowles DLI N012ME9S) is 8.9 x 7.6 mm, $100-170, 16 weeks, 20 dB only over 1222-1233 MHz and\n3-6 dB of loss at 1300-1350 MHz, inside C and D (docs/research/REVB_PARTS.md).  C's and D's patterns notch the L2\ngroup instead (docs/gnss_timing/FRONTEND.md 3.5, fix 1); the isolation measurement (ISOLATION_MEASUREMENT.md) decides\nwhether a custom notch is ever needed.\n",
+ "rows": {
+  "A": {
+   "title": "10-350 MHz",
+   "users": "cosmic dawn, EoR and low-frequency arrays (EDGES, MIST, PRIZM, REACH, SARAS, LEDA, HERA, MWA, LOFAR, SKA-Low, OVRO-LWA, ALBATROS)",
+   "chain_id": "A-1",
+   "chain": [
+    {
+     "kind": "lc",
+     "section": "lpA",
+     "ladder": [
+      [
+       "S",
+       "C1"
+      ],
+      [
+       "P",
+       "L2"
+      ],
+      [
+       "S",
+       "C3"
+      ],
+      [
+       "P",
+       "L4"
+      ],
+      [
+       "S",
+       "C5"
+      ],
+      [
+       "S",
+       "L6"
+      ],
+      [
+       "PS",
+       "L7",
+       "C7"
+      ],
+      [
+       "S",
+       "L8"
+      ],
+      [
+       "PS",
+       "L9",
+       "C9"
+      ],
+      [
+       "S",
+       "L10"
+      ],
+      [
+       "PS",
+       "L11",
+       "C11"
+      ],
+      [
+       "S",
+       "L12"
+      ]
+     ],
+     "fitted": [
+      {
+       "name": "C1",
+       "value": 8.2e-10,
+       "tol": "G",
+       "mpn": "GRM1555C1H821GA01D",
+       "lcsc": "C237511",
+       "stock": 2819,
+       "package": "0402"
+      },
+      {
+       "name": "L2",
+       "value": 5.6e-07,
+       "tol": "J",
+       "mpn": "LQW18CNR56J00D",
+       "lcsc": "C91630",
+       "stock": 10317,
+       "package": "0603"
+      },
+      {
+       "name": "C3",
+       "value": 3e-10,
+       "tol": "J",
+       "mpn": "GRM1555C1H301JA01D",
+       "lcsc": "C162095",
+       "stock": 27730,
+       "package": "0402"
+      },
+      {
+       "name": "L4",
+       "value": 6.5e-07,
+       "tol": "J",
+       "mpn": "LQW18CNR65J0HD",
+       "lcsc": "C6584860",
+       "stock": 5066,
+       "package": "0603"
+      },
+      {
+       "name": "C5",
+       "value": 1.8e-09,
+       "tol": "G",
+       "mpn": "GRM1555C1H182GA01D",
+       "lcsc": "C22075527",
+       "stock": 3974,
+       "package": "0402"
+      },
+      {
+       "name": "L6",
+       "value": 8.199999999999999e-09,
+       "tol": "G",
+       "mpn": "LQW18AN8N2G80D",
+       "lcsc": "C5788432",
+       "stock": 9907,
+       "package": "0603"
+      },
+      {
+       "name": "L7",
+       "value": 3.9000000000000005e-08,
+       "tol": "G",
+       "mpn": "LQW18AN39NG00D",
+       "lcsc": "C86134",
+       "stock": 12560,
+       "package": "0603"
+      },
+      {
+       "name": "C7",
+       "value": 3.2999999999999997e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H3R3WB01D",
+       "lcsc": "C88892",
+       "stock": 8321,
+       "package": "0402"
+      },
+      {
+       "name": "L8",
+       "value": 2.7e-08,
+       "tol": "G",
+       "mpn": "LQW18AN27NG10D",
+       "lcsc": "C701182",
+       "stock": 3875,
+       "package": "0603"
+      },
+      {
+       "name": "L9",
+       "value": 1.7e-08,
+       "tol": "G",
+       "mpn": "LQW18AN17NG80D",
+       "lcsc": "C2048899",
+       "stock": 3884,
+       "package": "0603"
+      },
+      {
+       "name": "C9",
+       "value": 6.799999999999999e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H6R8WB01D",
+       "lcsc": "C2169817",
+       "stock": 4839,
+       "package": "0402"
+      },
+      {
+       "name": "L10",
+       "value": 2.7e-08,
+       "tol": "G",
+       "mpn": "LQW18AN27NG10D",
+       "lcsc": "C701182",
+       "stock": 3875,
+       "package": "0603"
+      },
+      {
+       "name": "L11",
+       "value": 1.7e-08,
+       "tol": "G",
+       "mpn": "LQW18AN17NG80D",
+       "lcsc": "C2048899",
+       "stock": 3884,
+       "package": "0603"
+      },
+      {
+       "name": "C11",
+       "value": 4.9000000000000005e-12,
+       "tol": "B",
+       "mpn": "GJM1555C1H4R9BB01D",
+       "lcsc": "C2203129",
+       "stock": 7888,
+       "package": "0402"
+      },
+      {
+       "name": "L12",
+       "value": 3.9e-09,
+       "tol": "G",
+       "mpn": "LQW18AN3N9G80D",
+       "lcsc": "C7521726",
+       "stock": 7067,
+       "package": "0603"
+      }
+     ],
+     "source": "build/as_laid_fit.json (as laid)"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCG-360+"
+    }
+   ],
+   "figures": {
+    "mean_loss_db": 1.98,
+    "hi_1400_1427": null,
+    "masks": [
+     {
+      "band_mhz": [
+       10.0,
+       350.0
+      ],
+      "kind": "pass",
+      "asked": null,
+      "value": -2.27,
+      "margin": null,
+      "abs_min": -3.51
+     },
+     {
+      "band_mhz": [
+       420.0,
+       3700.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 46.78,
+      "margin": 6.78
+     },
+     {
+      "band_mhz": [
+       0.5,
+       1.7
+      ],
+      "kind": "stop",
+      "asked": 30.0,
+      "value": 70.33,
+      "margin": 40.33
+     }
+    ],
+    "skirts": {
+     "lo-10%": {
+      "f_mhz": 9.0,
+      "rej_db": 2.1
+     },
+     "hi+10%": {
+      "f_mhz": 385.0,
+      "rej_db": 14.5
+     },
+     "lo-20%": {
+      "f_mhz": 8.0,
+      "rej_db": 3.5
+     },
+     "hi+20%": {
+      "f_mhz": 420.0,
+      "rej_db": 49.2
+     },
+     "lo-50%": {
+      "f_mhz": 5.0,
+      "rej_db": 22.9
+     },
+     "hi+50%": {
+      "f_mhz": 525.0,
+      "rej_db": 50.7
+     }
+    }
+   }
+  },
+  "B": {
+   "title": "200-1100 MHz",
+   "users": "intensity mapping (CHIME, HIRAX, PUMA, MeerKAT UHF, Tianlai, SKA-Mid B1)",
+   "chain_id": "B-1",
+   "chain": [
+    {
+     "kind": "lc",
+     "section": "hp200",
+     "ladder": [
+      [
+       "S",
+       "C1"
+      ],
+      [
+       "PS",
+       "L2",
+       "C2"
+      ],
+      [
+       "S",
+       "C3"
+      ],
+      [
+       "PS",
+       "L4",
+       "C4"
+      ],
+      [
+       "S",
+       "C5"
+      ],
+      [
+       "PS",
+       "L6",
+       "C6"
+      ],
+      [
+       "S",
+       "C7"
+      ]
+     ],
+     "fitted": [
+      {
+       "name": "C1",
+       "value": 6.8e-11,
+       "tol": "F",
+       "mpn": "GRM1555C1H680FA01D",
+       "lcsc": "C162117",
+       "stock": 36315,
+       "package": "0402"
+      },
+      {
+       "name": "L2",
+       "value": 1.0000000000000001e-07,
+       "tol": "G",
+       "mpn": "LQW18ANR10G00D",
+       "lcsc": "C98088",
+       "stock": 35379,
+       "package": "0603"
+      },
+      {
+       "name": "C2",
+       "value": 8.6e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H8R6WB01D",
+       "lcsc": "C2220884",
+       "stock": 1216,
+       "package": "0402"
+      },
+      {
+       "name": "C3",
+       "value": 1.3e-11,
+       "tol": "F",
+       "mpn": "GJM1555C1H130FB01D",
+       "lcsc": "C161306",
+       "stock": 1928,
+       "package": "0402"
+      },
+      {
+       "name": "L4",
+       "value": 4.3e-08,
+       "tol": "G",
+       "mpn": "LQW18AN43NG00D",
+       "lcsc": "C113126",
+       "stock": 24886,
+       "package": "0603"
+      },
+      {
+       "name": "C4",
+       "value": 2.7e-11,
+       "tol": "F",
+       "mpn": "GRM1555C1H270FA01D",
+       "lcsc": "C161544",
+       "stock": 6284,
+       "package": "0402"
+      },
+      {
+       "name": "C5",
+       "value": 9.4e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H9R4WB01D",
+       "lcsc": "C3843196",
+       "stock": 7852,
+       "package": "0402"
+      },
+      {
+       "name": "L6",
+       "value": 3.9000000000000005e-08,
+       "tol": "G",
+       "mpn": "LQW18AN39NG00D",
+       "lcsc": "C86134",
+       "stock": 12560,
+       "package": "0603"
+      },
+      {
+       "name": "C6",
+       "value": 6.8e-11,
+       "tol": "F",
+       "mpn": "GRM1555C1H680FA01D",
+       "lcsc": "C162117",
+       "stock": 36315,
+       "package": "0402"
+      },
+      {
+       "name": "C7",
+       "value": 1.0999999999999999e-11,
+       "tol": "G",
+       "mpn": "GJM1555C1H110GB01D",
+       "lcsc": "C2169708",
+       "stock": 30858,
+       "package": "0402"
+      }
+     ],
+     "source": "build/as_laid_fit.json (as laid)"
+    },
+    {
+     "kind": "lc",
+     "section": "lp1300",
+     "ladder": [
+      [
+       "S",
+       "L1"
+      ],
+      [
+       "PS",
+       "L2",
+       "C2"
+      ],
+      [
+       "S",
+       "L3"
+      ],
+      [
+       "PS",
+       "L4",
+       "C4"
+      ],
+      [
+       "S",
+       "L5"
+      ]
+     ],
+     "fitted": [
+      {
+       "name": "L1",
+       "value": 1.1000000000000001e-08,
+       "tol": "G",
+       "mpn": "LQW15AN11NG00D",
+       "lcsc": "C113109",
+       "stock": 29825,
+       "package": "0402"
+      },
+      {
+       "name": "L2",
+       "value": 8e-09,
+       "tol": "G",
+       "mpn": "LQW15AN8N0G8ZD",
+       "lcsc": "C1330566",
+       "stock": 7499,
+       "package": "0402"
+      },
+      {
+       "name": "C2",
+       "value": 1.3000000000000001e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H1R3WB01D",
+       "lcsc": "C88880",
+       "stock": 18495,
+       "package": "0402"
+      },
+      {
+       "name": "L3",
+       "value": 9.2e-09,
+       "tol": "G",
+       "mpn": "LQW15AN9N2G8ZD",
+       "lcsc": "C6287432",
+       "stock": 9597,
+       "package": "0402"
+      },
+      {
+       "name": "L4",
+       "value": 5.6e-09,
+       "tol": "B",
+       "mpn": "LQW15AN5N6B80D",
+       "lcsc": "C464439",
+       "stock": 16074,
+       "package": "0402"
+      },
+      {
+       "name": "C4",
+       "value": 1.6e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H1R6WB01D",
+       "lcsc": "C88881",
+       "stock": 7366,
+       "package": "0402"
+      },
+      {
+       "name": "L5",
+       "value": 6.200000000000001e-09,
+       "tol": "B",
+       "mpn": "LQW15AN6N2B00D",
+       "lcsc": "C91627",
+       "stock": 21398,
+       "package": "0402"
+      }
+     ],
+     "source": "build/as_laid_fit.json (as laid)"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCG-1200+"
+    }
+   ],
+   "figures": {
+    "mean_loss_db": 2.41,
+    "hi_1400_1427": null,
+    "masks": [
+     {
+      "band_mhz": [
+       200.0,
+       1100.0
+      ],
+      "kind": "pass",
+      "asked": null,
+      "value": -2.49,
+      "margin": null,
+      "abs_min": -4.25
+     },
+     {
+      "band_mhz": [
+       0.5,
+       150.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 46.63,
+      "margin": 6.63
+     },
+     {
+      "band_mhz": [
+       1300.0,
+       3700.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 40.64,
+      "margin": 0.64
+     },
+     {
+      "band_mhz": [
+       2500.0,
+       3700.0
+      ],
+      "kind": "stop",
+      "asked": 50.0,
+      "value": 74.01,
+      "margin": 24.01
+     },
+     {
+      "band_mhz": [
+       1559.0,
+       1610.0
+      ],
+      "kind": "stop",
+      "asked": null,
+      "value": 46.14,
+      "margin": null
+     }
+    ],
+    "skirts": {
+     "lo-10%": {
+      "f_mhz": 180.0,
+      "rej_db": 13.5
+     },
+     "hi+10%": {
+      "f_mhz": 1210.0,
+      "rej_db": 18.5
+     },
+     "lo-20%": {
+      "f_mhz": 160.0,
+      "rej_db": 48.9
+     },
+     "hi+20%": {
+      "f_mhz": 1320.0,
+      "rej_db": 49.4
+     },
+     "lo-50%": {
+      "f_mhz": 100.0,
+      "rej_db": 49.8
+     },
+     "hi+50%": {
+      "f_mhz": 1650.0,
+      "rej_db": 52.0
+     }
+    }
+   }
+  },
+  "C": {
+   "title": "650-1875 MHz, GNSS L1 stopped",
+   "users": "DSA-2000 and the L-band arrays (MeerKAT L, ASKAP, FAST, GBT L, DSA-110, uGMRT B5, VLA L, Parkes UWL's lower part)",
+   "chain_id": "C-7",
+   "chain": [
+    {
+     "kind": "lc",
+     "section": "hp650",
+     "ladder": [
+      [
+       "S",
+       "C1"
+      ],
+      [
+       "PS",
+       "L2",
+       "C2"
+      ],
+      [
+       "S",
+       "C3"
+      ],
+      [
+       "PS",
+       "L4",
+       "C4"
+      ],
+      [
+       "S",
+       "C5"
+      ],
+      [
+       "PS",
+       "L6",
+       "C6"
+      ],
+      [
+       "S",
+       "C7"
+      ]
+     ],
+     "fitted": [
+      {
+       "name": "C1",
+       "value": 7.5e-11,
+       "tol": "G",
+       "mpn": "GRM1555C1H750GA01D",
+       "lcsc": "C710851",
+       "stock": 6557,
+       "package": "0402"
+      },
+      {
+       "name": "L2",
+       "value": 4.3e-08,
+       "tol": "G",
+       "mpn": "LQW15AN43NG00D",
+       "lcsc": "C167478",
+       "stock": 9419,
+       "package": "0402"
+      },
+      {
+       "name": "C2",
+       "value": 1.6999999999999998e-12,
+       "tol": "B",
+       "mpn": "GJM1555C1H1R7BB01D",
+       "lcsc": "C161313",
+       "stock": 11681,
+       "package": "0402"
+      },
+      {
+       "name": "C3",
+       "value": 5.5999999999999996e-12,
+       "tol": "B",
+       "mpn": "GJM1555C1H5R6BB01D",
+       "lcsc": "C161329",
+       "stock": 54105,
+       "package": "0402"
+      },
+      {
+       "name": "L4",
+       "value": 1.6e-08,
+       "tol": "G",
+       "mpn": "LQW15AN16NG00D",
+       "lcsc": "C113110",
+       "stock": 12365,
+       "package": "0402"
+      },
+      {
+       "name": "C4",
+       "value": 5.5999999999999996e-12,
+       "tol": "B",
+       "mpn": "GJM1555C1H5R6BB01D",
+       "lcsc": "C161329",
+       "stock": 54105,
+       "package": "0402"
+      },
+      {
+       "name": "C5",
+       "value": 4.6e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H4R6WB01D",
+       "lcsc": "C2220908",
+       "stock": 1156,
+       "package": "0402"
+      },
+      {
+       "name": "L6",
+       "value": 1e-08,
+       "tol": "G",
+       "mpn": "LQW15AN10NG00D",
+       "lcsc": "C90642",
+       "stock": 66549,
+       "package": "0402"
+      },
+      {
+       "name": "C6",
+       "value": 1.5e-10,
+       "tol": "J",
+       "mpn": "GRM1555C1H151JA01D",
+       "lcsc": "C76951",
+       "stock": 133035,
+       "package": "0402"
+      },
+      {
+       "name": "C7",
+       "value": 4.3e-11,
+       "tol": "F",
+       "mpn": "GJM1555C1H430FB01D",
+       "lcsc": "C415393",
+       "stock": 6005,
+       "package": "0402"
+      }
+     ],
+     "source": "results.json (lumped)"
+    },
+    {
+     "kind": "notch",
+     "part": "B8666",
+     "modelled_as": "B8666"
+    },
+    {
+     "kind": "notch",
+     "part": "B8666",
+     "modelled_as": "B8666"
+    },
+    {
+     "kind": "notch",
+     "part": "B8666",
+     "modelled_as": "B8666"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCG-1800+"
+    }
+   ],
+   "figures": {
+    "mean_loss_db": 4.25,
+    "hi_1400_1427": {
+     "min": -3.49,
+     "ptp": 0.056
+    },
+    "masks": [
+     {
+      "band_mhz": [
+       650.0,
+       1450.0
+      ],
+      "kind": "pass",
+      "asked": null,
+      "value": -4.43,
+      "margin": null,
+      "abs_min": -5.82
+     },
+     {
+      "band_mhz": [
+       1750.0,
+       1875.0
+      ],
+      "kind": "pass",
+      "asked": null,
+      "value": -4.17,
+      "margin": null,
+      "abs_min": -6.13
+     },
+     {
+      "band_mhz": [
+       1559.0,
+       1610.0
+      ],
+      "kind": "stop",
+      "asked": 25.0,
+      "value": 22.73,
+      "margin": -2.27
+     },
+     {
+      "band_mhz": [
+       2500.0,
+       3700.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 47.9,
+      "margin": 7.9
+     },
+     {
+      "band_mhz": [
+       0.5,
+       500.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 46.97,
+      "margin": 6.97
+     }
+    ],
+    "skirts": {
+     "lo-10%": {
+      "f_mhz": 585.0,
+      "rej_db": 13.5
+     },
+     "hi+10%": {
+      "f_mhz": 2062.5,
+      "rej_db": 7.9
+     },
+     "lo-20%": {
+      "f_mhz": 520.0,
+      "rej_db": 48.4
+     },
+     "hi+20%": {
+      "f_mhz": 2250.0,
+      "rej_db": 28.8
+     },
+     "lo-50%": {
+      "f_mhz": 325.0,
+      "rej_db": 111.8
+     },
+     "hi+50%": {
+      "f_mhz": 2812.5,
+      "rej_db": 59.4
+     }
+    }
+   }
+  },
+  "D": {
+   "title": "200-1500 MHz, GNSS L1 reduced",
+   "users": "CHORD, and arrays to 1.5 GHz (BINGO, FAST, uGMRT, GBT UWBR's lower part)",
+   "chain_id": "D-7",
+   "chain": [
+    {
+     "kind": "lc",
+     "section": "hp200",
+     "ladder": [
+      [
+       "S",
+       "C1"
+      ],
+      [
+       "PS",
+       "L2",
+       "C2"
+      ],
+      [
+       "S",
+       "C3"
+      ],
+      [
+       "PS",
+       "L4",
+       "C4"
+      ],
+      [
+       "S",
+       "C5"
+      ],
+      [
+       "PS",
+       "L6",
+       "C6"
+      ],
+      [
+       "S",
+       "C7"
+      ]
+     ],
+     "fitted": [
+      {
+       "name": "C1",
+       "value": 5.6e-11,
+       "tol": "G",
+       "mpn": "GRM1555C1H560GA01D",
+       "lcsc": "C162114",
+       "stock": 14428,
+       "package": "0402"
+      },
+      {
+       "name": "L2",
+       "value": 1.0000000000000001e-07,
+       "tol": "G",
+       "mpn": "LQW18ANR10G00D",
+       "lcsc": "C98088",
+       "stock": 35379,
+       "package": "0603"
+      },
+      {
+       "name": "C2",
+       "value": 8.7e-12,
+       "tol": "B",
+       "mpn": "GJM1555C1H8R7BB01D",
+       "lcsc": "C415397",
+       "stock": 2795,
+       "package": "0402"
+      },
+      {
+       "name": "C3",
+       "value": 1.3e-11,
+       "tol": "F",
+       "mpn": "GJM1555C1H130FB01D",
+       "lcsc": "C161306",
+       "stock": 1928,
+       "package": "0402"
+      },
+      {
+       "name": "L4",
+       "value": 5.1e-08,
+       "tol": "G",
+       "mpn": "LQW18AN51NG80D",
+       "lcsc": "C5788430",
+       "stock": 2572,
+       "package": "0603"
+      },
+      {
+       "name": "C4",
+       "value": 2.1999999999999998e-11,
+       "tol": "F",
+       "mpn": "GJM1555C1H220FB01D",
+       "lcsc": "C882567",
+       "stock": 40580,
+       "package": "0402"
+      },
+      {
+       "name": "C5",
+       "value": 9.9e-12,
+       "tol": "W",
+       "mpn": "GJM1555C1H9R9WB01D",
+       "lcsc": "C3832943",
+       "stock": 6720,
+       "package": "0402"
+      },
+      {
+       "name": "L6",
+       "value": 4.3e-08,
+       "tol": "G",
+       "mpn": "LQW18AN43NG00D",
+       "lcsc": "C113126",
+       "stock": 24886,
+       "package": "0603"
+      },
+      {
+       "name": "C6",
+       "value": 5.6e-11,
+       "tol": "G",
+       "mpn": "GRM1555C1H560GA01D",
+       "lcsc": "C162114",
+       "stock": 14428,
+       "package": "0402"
+      },
+      {
+       "name": "C7",
+       "value": 1.6e-11,
+       "tol": "F",
+       "mpn": "GJM1555C1H160FB01J",
+       "lcsc": "C3853959",
+       "stock": 49221,
+       "package": "0402"
+      }
+     ],
+     "source": "results.json (lumped)"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCV-1450+"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCV-1450+"
+    },
+    {
+     "kind": "ltcc",
+     "part": "LFCG-1800+"
+    }
+   ],
+   "figures": {
+    "mean_loss_db": 3.1,
+    "hi_1400_1427": {
+     "min": -5.72,
+     "ptp": 0.274
+    },
+    "masks": [
+     {
+      "band_mhz": [
+       200.0,
+       1450.0
+      ],
+      "kind": "pass",
+      "asked": null,
+      "value": -4.24,
+      "margin": null,
+      "abs_min": -6.15
+     },
+     {
+      "band_mhz": [
+       1559.0,
+       1610.0
+      ],
+      "kind": "stop",
+      "asked": 25.0,
+      "value": 21.9,
+      "margin": -3.1
+     },
+     {
+      "band_mhz": [
+       1700.0,
+       2900.0
+      ],
+      "kind": "stop",
+      "asked": 40.0,
+      "value": 68.87,
+      "margin": 28.87
+     },
+     {
+      "band_mhz": [
+       2500.0,
+       3700.0
+      ],
+      "kind": "stop",
+      "asked": 30.0,
+      "value": 74.25,
+      "margin": 44.25
+     },
+     {
+      "band_mhz": [
+       0.5,
+       150.0
+      ],
+      "kind": "stop",
+      "asked": 30.0,
+      "value": 40.86,
+      "margin": 10.86
+     }
+    ],
+    "skirts": {
+     "lo-10%": {
+      "f_mhz": 180.0,
+      "rej_db": 13.6
+     },
+     "hi+10%": {
+      "f_mhz": 1650.0,
+      "rej_db": 69.6
+     },
+     "lo-20%": {
+      "f_mhz": 160.0,
+      "rej_db": 40.0
+     },
+     "hi+20%": {
+      "f_mhz": 1800.0,
+      "rej_db": 73.7
+     },
+     "lo-50%": {
+      "f_mhz": 100.0,
+      "rej_db": 63.1
+     },
+     "hi+50%": {
+      "f_mhz": 2250.0,
+      "rej_db": 93.6
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,269 @@
+"""The DroneChirp-ECP5 UDP command protocol: the one definition the firmware (firmware/proto.h, generated from this
+file by `python3 tools/proto.py`) and the host tool (tools/dctx_ecp5.py) share.
+
+Transport: UDP to the firmware's IP, port 7000 (the flash config's udp_port).  Every request gets exactly one reply,
+except CAP_READ and EYESCAN results, which come back as several packets.  All fields little-endian.
+
+    request   u8 magic 0xDC | u8 version | u8 cmd | u8 flags | u32 seq | payload
+    reply     u8 magic 0xDC | u8 version | u8 cmd | 0x80 | u8 flags | u32 seq | u8 status | 3 x u8 0 | payload
+
+`seq` is echoed.  status 0 = OK; the others are in STATUS below.  A request that is not understood is answered with
+BAD_CMD; a reply that never comes means the packet was lost: the host repeats it with the same seq, and the
+firmware answers a repeated seq from its reply cache without acting again (so a lost reply never doubles a write).
+"""
+import struct
+
+MAGIC = 0xDC
+VERSION = 1
+PORT = 7000
+HDR = "<BBBBI"             # magic, version, cmd, flags, seq
+RHDR = "<BBBBIB3x"         # magic, version, cmd|0x80, flags, seq, status
+MAX_PAYLOAD = 1400
+
+STATUS = {0: "OK", 1: "BAD_CMD", 2: "BAD_ARG", 3: "BUSY", 4: "TIMEOUT", 5: "I2C_NAK", 6: "FLASH_ERROR",
+          7: "VERIFY_ERROR", 8: "NOT_READY", 9: "TOO_LONG", 10: "CRC_ERROR"}
+
+# The clock meters, in the firmware's order (firmware/hw.h CLK_*): STATUS has two fields for each, CLOCKS a row.
+CLOCK_NAMES = ["clk25", "dp", "p2c", "ref_mon", "rx0", "rx1", "mon_rx", "eth_rx"]
+CLOCK_ROW = "<BBHIIIIIIi"      # built, present, scale, nominal Hz, gate, pps, pps_total, Hz (CLK25), Hz (PPS), ppb (PPS)
+CLOCK_ROW_FIELDS = ["built", "present", "scale", "nominal_hz", "gate", "pps", "pps_total", "hz", "hz_pps", "ppb_pps"]
+TRIG_SOURCES = {"level": 0, "start": 1, "pps": 2, "eyescan": 3, "wrap0": 4, "wrap1": 5, "monitor": 6, "pps_f9p": 7}
+MON_SOURCES = {"mon": 0, "rx0": 1, "rx1": 2, "tx0": 3, "tx1": 4}
+MON_SAMPLE = "<qq"             # MON_READ: acc_i, acc_q a sample
+
+# The pMCU's power block (docs/INTERFACES.md 3.1, 0x4100): eight 16-bit words, then RAILX_MV[7] and RAILX_MA[7]
+POWER_U16 = ["power_source", "usb_cc", "heater_cap_mw", "source_cap_mw", "cc1_mv", "cc2_mv", "rail_bad", "faults2"]
+POWER_RAILS = ["vin", "vbus", "v1v2", "v1v2_vcca", "v2v5", "v5_buck", "v3v3_dly"]
+POWER_SOURCES = {0: "not known yet", 1: "USB-C only", 2: "the drone"}
+
+# name: (code, request fields, reply fields).  Fields are (name, struct code); "x" pads; a trailing "*" field is a
+# variable-length byte string to the end of the packet.
+COMMANDS = {
+    "INFO":        (0x01, [], [("id", "I"), ("fw_version", "H"), ("proto_version", "H"), ("linerate_mbps", "I"),
+                                ("refclk_khz", "I"), ("pattern_depth", "I"), ("capture_fifo", "I"),
+                                ("sys_clk_hz", "I"), ("uptime_s", "I"), ("ip", "I"), ("eb_ip", "I"),
+                                ("mac", "6s"), ("eb_mac", "6s"), ("udp_port", "H"), ("pmcu_addr", "B"),
+                                ("device_25f", "B"), ("net_dhcp", "B"), ("ident", "*")]),   # ip: the one in use
+    "STATUS":      (0x02, [], [("dcu_status", "I"), ("dcu_resets", "I"), ("pod_status", "I"), ("pod_control", "I"),
+                                ("delay_value", "H"), ("delay_applied", "H"), ("delay_busy", "B"), ("pad", "3x"),
+                                ("freq_dp", "I"), ("freq_refclk", "I"), ("freq_eth_rx", "I"),
+                                ("count", "Q"), ("start_state", "I"), ("start_count", "Q"), ("n_starts", "I"),
+                                ("lane0_pos", "I"), ("lane0_lag", "I"), ("lane0_bits", "Q"), ("lane0_errors", "Q"),
+                                ("lane0_errwords", "I"), ("lane0_events", "I"),
+                                ("lane1_pos", "I"), ("lane1_lag", "I"), ("lane1_bits", "Q"), ("lane1_errors", "Q"),
+                                ("lane1_errwords", "I"), ("lane1_events", "I"),
+                                ("lane0_k", "I"), ("lane0_r", "I"), ("lane0_p0", "I"), ("lane0_source", "I"),
+                                ("lane1_k", "I"), ("lane1_r", "I"), ("lane1_p0", "I"), ("lane1_source", "I"),
+                                ("cap_status", "I"), ("cap_start_count", "Q"), ("cap_dma0", "I"), ("cap_dma1", "I"),
+                                # the clocks: [7:0] present, [15:8] built (CLOCK_NAMES order), [17:16] PPS present;
+                                # each clock in Hz against CLK25 (the 1 s gate) and against the selected PPS
+                                ("clk_present", "I"), ("ref_mon_ppb", "i"), ("clk25_ppb", "i"),
+                                *[(f"{c}_{k}", "I") for c in CLOCK_NAMES for k in ("hz", "hz_pps")],
+                                ("mon_status", "I"), ("dcu1_status", "I"),
+                                # the board's inputs: [0] BUCK5_PG [1] IMU_INT1 [2] IMU_INT2, [8]/[9] built; the IMU
+                                # interrupts' edge counts and the dp count at the last of each
+                                ("board_levels", "I"), ("imu0_count", "I"), ("imu0_stamp", "Q"),
+                                ("imu1_count", "I"), ("imu1_stamp", "Q"),
+                                # the pMCU's power block (0x4100, polled once a second), its age and STATUS
+                                ("power_age_ms", "I"), ("pmcu_status", "H"), *[(n, "H") for n in POWER_U16],
+                                *[(f"{r}_mv", "h") for r in POWER_RAILS], *[(f"{r}_ma", "h") for r in POWER_RAILS]]),
+    "REG_READ":    (0x03, [("addr", "I"), ("n", "I")], [("words", "*")]),
+    "REG_WRITE":   (0x04, [("addr", "I"), ("value", "I")], []),
+    # Patterns: BEGIN, DATA chunks (bit i of the pattern at byte i // 8, bit i % 8), COMMIT loads the lane's RAM and
+    # reads it back.  flags bit 0 of BEGIN: also save to flash slot `slot`.  p0: the start phase for the next START.
+    "PAT_BEGIN":   (0x10, [("lane", "B"), ("save", "B"), ("slot", "H"), ("nbits", "I"), ("p0", "I")], []),
+    "PAT_DATA":    (0x11, [("lane", "B"), ("pad", "3x"), ("offset", "I"), ("data", "*")], []),
+    "PAT_COMMIT":  (0x12, [("lane", "B"), ("pad", "3x"), ("crc32", "I")],
+                          [("k", "I"), ("r", "I"), ("words", "I"), ("verify_errors", "I"), ("nbits", "I")]),
+    "PAT_FLASH":   (0x13, [("lane", "B"), ("pad", "B"), ("slot", "H"), ("p0", "I")],
+                          [("k", "I"), ("r", "I"), ("words", "I"), ("verify_errors", "I"), ("nbits", "I")]),
+    "PAT_SLOTS":   (0x14, [], [("slots", "*")]),          # n x (u16 slot, u16 pad, u32 nbits, u32 crc32)
+    "LANE":        (0x15, [("lane", "B"), ("source", "B"), ("prbs", "B"), ("txpol", "B"), ("rxpol", "B"),
+                           ("pad", "3x"), ("fixed", "Q")], []),
+    "PHASE":       (0x16, [("lane", "B"), ("pad", "3x"), ("p0", "I")], []),
+    "START":       (0x20, [("mode", "B"), ("pad", "7x"), ("target", "Q")], [("count", "Q")]),
+    "STOP":        (0x21, [], []),
+    "TXEN":        (0x22, [("on", "B"), ("force", "B"), ("pod", "B"), ("pad", "B")], [("pod_status", "I")]),
+    "POD_READ":    (0x30, [("sub", "H"), ("n", "B"), ("pad", "B")], [("data", "*")]),
+    "POD_WRITE":   (0x31, [("sub", "H"), ("n", "B"), ("pad", "B"), ("data", "*")], []),
+    # PMCU_NRST: a pulse; the firmware holds the delay chip off until the pMCU's PLL relocks (REFCLK stops ~0.3 s).
+    "PMCU_RESET":  (0x33, [], [("relock_ms", "I")]),
+    # CONTROL[10]: ALERT_N on STATUS[13] (heaters limited by the USB-C source); save=1 also stores it in the config.
+    "ALERT_USB":   (0x34, [("on", "B"), ("save", "B"), ("pad", "2x")], [("control", "H"), ("pad", "2x")]),
+    "BAND":        (0x32, [("mask", "B"), ("code", "B"), ("pad", "2x")], [("band", "H"), ("driven", "H")]),
+    # enable: 0 the chip not driven (its TCA6416A U107's ports all inputs, pulled low); 1 drive them if the pMCU
+    # reports its PLL locked (the board's rule); 2 drive them regardless (the bench); 3 leave as is.  The firmware
+    # enables them itself at power-up once the PLL locks.  applied: the word on the expander's pins (0 while not
+    # driven; 0xFFFF if it did not answer).
+    "DELAY":       (0x40, [("value", "H"), ("setmin", "B"), ("setmax", "B"), ("enable", "B"), ("pad", "3x")],
+                          [("applied", "H"), ("enabled", "B"), ("pad", "B")]),
+    # The eye scan: steps of the MC100EP196B word from start to stop; per step: settle, re-search both lag
+    # checkers, count for dwell_us.  apply: set the centre of the widest window clean on every selected lane.
+    "EYESCAN":     (0x41, [("start", "H"), ("stop", "H"), ("step", "H"), ("lanes", "B"), ("apply", "B"),
+                           ("settle_us", "I"), ("dwell_us", "I"), ("prbs", "B"), ("pad", "3x")],
+                          [("best", "H"), ("lo", "H"), ("hi", "H"), ("n", "H"), ("found", "B"), ("pad", "3x"),
+                           ("steps", "*")]),        # n x (u16 value, u8 locked mask, u8 inv mask, u32 err0, u32 err1,
+                                                     #      u16 lag0, u16 lag1, u32 bits)
+    "LOOPBACK":    (0x42, [("lanes", "B"), ("action", "B"), ("pad", "2x")],
+                          [("lane0_lag", "I"), ("lane0_bits", "Q"), ("lane0_errors", "Q"), ("lane0_events", "I"),
+                           ("lane1_lag", "I"), ("lane1_bits", "Q"), ("lane1_errors", "Q"), ("lane1_events", "I")]),
+    "PPS":         (0x43, [("clear", "B"), ("falling", "B"), ("pad", "2x")],
+                          [("count", "Q"),
+                           ("g_edge", "Q"), ("g_interval", "Q"), ("g_n", "I"), ("g_level", "I"), ("g_det", "Q"),
+                           ("g_pos0", "I"), ("g_pos1", "I"),
+                           ("f_edge", "Q"), ("f_interval", "Q"), ("f_n", "I"), ("f_level", "I"), ("f_det", "Q"),
+                           ("f_pos0", "I"), ("f_pos1", "I")]),
+    # The clock meters (cores/clkmon.py): pps_sel 0 GPSDO / 1 F9P gates the "pps" counts (action 1 sets it).
+    "CLOCKS":      (0x44, [("action", "B"), ("pps_sel", "B"), ("pad", "2x")],
+                          [("pps_present", "I"), ("pps_sys0", "I"), ("pps_sys1", "I"), ("seq", "I"), ("pps_sel", "I"),
+                           ("rows", "*")]),       # len(CLOCK_NAMES) x CLOCK_ROW
+    # TRIG OUT (cores/trigout.py): source (TRIG_SOURCES), invert, level (source 0), width in 8 ns cycles.
+    "TRIG":        (0x45, [("source", "B"), ("invert", "B"), ("level", "B"), ("pad", "B"), ("width", "H"),
+                           ("pad2", "2x")], [("control", "I"), ("built", "B"), ("pad", "3x")]),
+    "RXSEL":       (0x50, [("rx_sel", "B"), ("gnss_en", "B"), ("pad", "2x")], []),
+    # source: [0] 1 = the DDC's 4-bit I/Q (else raw samples); [1] 1 = lane 1 takes the monitor sampler (DCU1 ch0 RX):
+    # the in-flight monitor's snapshots (trigger 3 with a target on a pattern period start aligns them)
+    "CAP_START":   (0x51, [("lanes", "B"), ("decim", "B"), ("trigger", "B"), ("source", "B"), ("words", "I"),
+                           ("target", "Q")], [("bytes_per_lane", "I")]),
+    "CAP_STATUS":  (0x52, [], [("state", "I"), ("start_count", "Q"), ("dma0", "I"), ("dma1", "I"),
+                               ("words", "I"), ("decim", "I")]),
+    "CAP_READ":    (0x53, [("lane", "B"), ("pad", "3x"), ("offset", "I"), ("length", "I")],
+                          [("lane", "B"), ("last", "B"), ("pad", "2x"), ("offset", "I"), ("data", "*")]),
+    # The GNSS DDCs (cores/ddc.py): enable mask, output shift, each lane's NCO step 2^32 frac(40 f_c / fs).
+    "DDC":         (0x54, [("enable", "B"), ("shift", "B"), ("pad", "2x"), ("dtheta0", "I"), ("dtheta1", "I")],
+                          [("present", "B"), ("pad", "3x")]),
+    # The in-flight monitor (cores/monitor.py, tools/monlib.py): the 80 I then 80 Q window coefficients (int8) for
+    # f_c, the NCO step, P words a period (P a multiple of 10), M periods; starts at the next period of `lane`.
+    "MON_START":   (0x55, [("source", "B"), ("invert", "B"), ("lane", "B"), ("shift", "B"), ("mon_sel", "B"),
+                           ("pad", "3x"), ("period_words", "I"), ("periods", "I"), ("dtheta", "I"), ("coeffs", "*")],
+                          [("samples", "I")]),
+    "MON_STATUS":  (0x56, [], [("state", "I"), ("dcu1_status", "I"), ("built", "B"), ("pad", "3x"),
+                               ("period_words", "I"), ("periods", "I"), ("dtheta", "I")]),
+    "MON_READ":    (0x57, [("offset", "H"), ("count", "H")],
+                          [("offset", "H"), ("count", "H"), ("data", "*")]),     # count x MON_SAMPLE
+    "CFG_GET":     (0x60, [], [("cfg", "*")]),
+    "CFG_SET":     (0x61, [("cfg", "*")], []),
+    "CFG_SAVE":    (0x62, [], []),
+    "DCU":         (0x70, [("action", "B"), ("sel", "B"), ("adr", "B"), ("data", "B")], [("value", "I")]),
+    # DCU1 ch0 TX, the test port: 0 zeros, 1 lane 0's words, 2 lane 1's; idle 1 = electrical idle.
+    "MON_SEL":     (0x58, [("sel", "B"), ("pad", "3x")], [("sel", "B"), ("dcu1", "B"), ("pad", "2x")]),   # 0 A, 1 B
+    "DCU1_TX":     (0x71, [("source", "B"), ("idle", "B"), ("pad", "2x")], [("dcu1_status", "I")]),
+    "REBOOT":      (0x7F, [], []),
+}
+DCU_ACTIONS = {"restart": 0, "rx_restart": 1, "sci_read": 2, "sci_write": 3}
+START_MODES = {"now": 0, "pps": 1, "f9p": 2, "count": 3}
+SOURCES = {"pattern": 0, "prbs": 1, "fixed": 2, "zeros": 3}
+PRBS = {7: 1, 15: 2, 31: 3}
+DECIMS = [1, 2, 4, 5, 8, 10, 20, 40]
+LOOPBACK_ACTIONS = {"read": 0, "clear": 1, "relock": 2}
+EYESCAN_STEP = "<HBBIIHHI"
+
+# The flash config record (firmware/config.c): magic, version, then the fields, then a CRC32 of all before it.
+CONFIG = [("magic", "I"), ("version", "H"), ("udp_port", "H"),
+          ("ip", "I"), ("netmask", "I"), ("gateway", "I"), ("eb_ip", "I"),
+          ("mac", "6s"), ("eb_mac", "6s"),
+          # P23: boot_eyescan and boot_txen must be 0 and boot_start_mode 0xFF (CFG_SET refuses anything else):
+          # nothing transmits at power-up
+          ("pmcu_addr", "B"), ("boot_eyescan", "B"), ("boot_start_mode", "B"), ("boot_txen", "B"),
+          ("boot_slot0", "H"), ("boot_slot1", "H"), ("boot_p0_0", "I"), ("boot_p0_1", "I"),
+          ("delay_default", "H"), ("es_start", "H"), ("es_stop", "H"), ("es_step", "H"),
+          ("es_settle_us", "I"), ("es_dwell_us", "I"),
+          ("alert_usb_limit", "B"),                        # 1: keep the pMCU's CONTROL[10] (ALERT_N on a USB limit)
+          ("dhcp", "B"), ("pad1", "2x"),                   # P24: 1 = DHCP first, then `ip` (192.168.10.50) after ~10 s
+          ("crc32", "I")]
+CONFIG_MAGIC = 0x4643_4344        # "DCCF"
+NO_SLOT = 0xFFFF
+
+
+def fmt(fields):
+    s = "<"
+    for _, c in fields:
+        if c != "*":
+            s += c
+    return s
+
+
+def pack(name, seq, **kw):
+    code, req, _ = COMMANDS[name]
+    head = struct.pack(HDR, MAGIC, VERSION, code, 0, seq)
+    vals = [kw.get(n, 0) for n, c in req if c not in ("*",) and not c.endswith("x")]
+    body = struct.pack(fmt(req), *vals) if req else b""
+    tail = [kw.get(n, b"") for n, c in req if c == "*"]
+    return head + body + (tail[0] if tail else b"")
+
+
+def unpack_reply(name, data):
+    """The reply as a dict; "status" is the protocol's (no command's reply may have a field of that name)."""
+    code, _, rep = COMMANDS[name]
+    magic, ver, cmd, flags, seq, status = struct.unpack_from(RHDR, data)
+    if magic != MAGIC or cmd != (code | 0x80):
+        raise ValueError(f"not a {name} reply: magic {magic:#x} cmd {cmd:#x}")
+    off = struct.calcsize(RHDR)
+    out = {"seq": seq, "status": status, "status_name": STATUS.get(status, str(status))}
+    if status != 0:
+        return out
+    f = fmt(rep)
+    vals = list(struct.unpack_from(f, data, off)) if rep else []
+    names = [n for n, c in rep if c != "*" and not c.endswith("x")]
+    out.update(zip(names, vals))
+    star = [n for n, c in rep if c == "*"]
+    if star:
+        out[star[0]] = data[off + struct.calcsize(f):]
+    return out
+
+
+def c_header():
+    """firmware/proto.h: command codes, status codes, packed reply/request structs."""
+    ctype = {"B": "uint8_t", "H": "uint16_t", "I": "uint32_t", "Q": "uint64_t",
+             "b": "int8_t", "h": "int16_t", "i": "int32_t", "q": "int64_t"}
+    L = ["/* GENERATED by gateware/tools/proto.py: do not edit. */", "#ifndef PROTO_H", "#define PROTO_H",
+         "#include <stdint.h>", "", f"#define PROTO_MAGIC 0x{MAGIC:02X}", f"#define PROTO_VERSION {VERSION}",
+         f"#define PROTO_PORT {PORT}", f"#define PROTO_MAX_PAYLOAD {MAX_PAYLOAD}",
+         f"#define CONFIG_MAGIC 0x{CONFIG_MAGIC:08X}u", f"#define NO_SLOT 0x{NO_SLOT:04X}", ""]
+    for k, v in STATUS.items():
+        L.append(f"#define ST_{v} {k}")
+    L.append("")
+    for name, (code, _, _) in COMMANDS.items():
+        L.append(f"#define CMD_{name} 0x{code:02X}")
+    L.append("")
+
+    def struct_c(sname, fields):
+        out = [f"struct __attribute__((packed)) {sname} {{"]
+        for n, c in fields:
+            if c == "*":
+                out.append(f"\tuint8_t {n}[0];")       # GNU zero-length: some structs have nothing else
+            elif c.endswith("x"):
+                out.append(f"\tuint8_t {n}[{int(c[:-1]) if c[:-1] else 1}];")
+            elif c.endswith("s"):
+                out.append(f"\tuint8_t {n}[{int(c[:-1])}];")
+            else:
+                out.append(f"\t{ctype[c]} {n};")
+        out.append("};")
+        return out
+    L += struct_c("proto_hdr", [("magic", "B"), ("version", "B"), ("cmd", "B"), ("flags", "B"), ("seq", "I")])
+    L += struct_c("proto_rhdr", [("magic", "B"), ("version", "B"), ("cmd", "B"), ("flags", "B"), ("seq", "I"),
+                                  ("status", "B"), ("pad", "3x")])
+    for name, (code, req, rep) in COMMANDS.items():
+        if req:
+            L += struct_c(f"req_{name.lower()}", req)
+        if rep:
+            L += struct_c(f"rep_{name.lower()}", rep)
+    L += struct_c("dc_config", CONFIG)
+    L += struct_c("clock_row", list(zip(CLOCK_ROW_FIELDS, ["B", "B", "H", "I", "I", "I", "I", "I", "I", "i"])))
+    L += struct_c("mon_sample", [("i", "q"), ("q", "q")])
+    L.append(f"#define CLOCK_ROWS {len(CLOCK_NAMES)}")
+    L += struct_c("es_step", [("value", "H"), ("locked", "B"), ("inverted", "B"), ("err0", "I"), ("err1", "I"),
+                              ("lag0", "H"), ("lag1", "H"), ("bits", "I")])
+    L += ["", "#endif", ""]
+    return "\n".join(L)
+
+
+for _n, (_c, _q, _r) in COMMANDS.items():
+    assert all(f != "status" for f, _ in _r), f"{_n}: a reply field may not be called 'status'"
+
+if __name__ == "__main__":
+    import os
+    here = os.path.dirname(os.path.abspath(__file__))
+    fn = os.path.join(here, "..", "firmware", "proto.h")
+    open(fn, "w").write(c_header())
+    print("wrote", os.path.normpath(fn))

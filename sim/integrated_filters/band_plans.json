@@ -1,0 +1,853 @@
+{
+ "readme": "sim/integrated_filters/band_plans.py - today's four rows against the chosen four-throw plan, instrument by instrument.",
+ "plans": {
+  "today": {
+   "low 10-250": [
+    [
+     10,
+     250
+    ]
+   ],
+   "high 320-1500": [
+    [
+     320,
+     1500
+    ]
+   ],
+   "L 650-1950": [
+    [
+     650,
+     1450
+    ],
+    [
+     1750,
+     1950
+    ]
+   ],
+   "broad 10-1875": [
+    [
+     10,
+     1450
+    ],
+    [
+     1750,
+     1875
+    ]
+   ]
+  },
+  "chosen": {
+   "A 10-350": [
+    [
+     10,
+     350
+    ]
+   ],
+   "B 200-1100": [
+    [
+     200,
+     1100
+    ]
+   ],
+   "C 900-1875": [
+    [
+     900,
+     1450
+    ],
+    [
+     1750,
+     1875
+    ]
+   ],
+   "D 200-1875": [
+    [
+     200,
+     1450
+    ],
+    [
+     1750,
+     1875
+    ]
+   ]
+  }
+ },
+ "instruments": [
+  {
+   "instrument": "ALBATROS",
+   "band_mhz": [
+    [
+     1.2,
+     125
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 0.929,
+    "excess_mhz": 125
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 0.929,
+    "excess_mhz": 225
+   }
+  },
+  {
+   "instrument": "OVRO-LWA",
+   "band_mhz": [
+    [
+     13.4,
+     86.9
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 166.5
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 266.5
+   }
+  },
+  {
+   "instrument": "MIST",
+   "band_mhz": [
+    [
+     25,
+     105
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 160
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 260
+   }
+  },
+  {
+   "instrument": "LEDA",
+   "band_mhz": [
+    [
+     30,
+     88
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 182
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 282
+   }
+  },
+  {
+   "instrument": "SARAS 3",
+   "band_mhz": [
+    [
+     43.75,
+     87.5
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 196.2
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 296.2
+   }
+  },
+  {
+   "instrument": "EDGES low",
+   "band_mhz": [
+    [
+     50,
+     100
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 190
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 290
+   }
+  },
+  {
+   "instrument": "EDGES high",
+   "band_mhz": [
+    [
+     90,
+     190
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 140
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 240
+   }
+  },
+  {
+   "instrument": "PRIZM",
+   "band_mhz": [
+    [
+     30,
+     200
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 70
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 170
+   }
+  },
+  {
+   "instrument": "REACH",
+   "band_mhz": [
+    [
+     50,
+     170
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 120
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 220
+   }
+  },
+  {
+   "instrument": "HERA",
+   "band_mhz": [
+    [
+     50,
+     250
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 40
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 140
+   }
+  },
+  {
+   "instrument": "LOFAR",
+   "band_mhz": [
+    [
+     10,
+     240
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 10
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 110
+   }
+  },
+  {
+   "instrument": "MWA",
+   "band_mhz": [
+    [
+     70,
+     300
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 1335
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 110
+   }
+  },
+  {
+   "instrument": "SKA-Low",
+   "band_mhz": [
+    [
+     50,
+     350
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 1265
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 40
+   }
+  },
+  {
+   "instrument": "uGMRT B2",
+   "band_mhz": [
+    [
+     120,
+     250
+    ]
+   ],
+   "today": {
+    "row": "low 10-250",
+    "coverage": 1.0,
+    "excess_mhz": 110
+   },
+   "chosen": {
+    "row": "A 10-350",
+    "coverage": 1.0,
+    "excess_mhz": 210
+   }
+  },
+  {
+   "instrument": "uGMRT B3",
+   "band_mhz": [
+    [
+     250,
+     500
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 1315
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 650
+   }
+  },
+  {
+   "instrument": "VLA P",
+   "band_mhz": [
+    [
+     200,
+     500
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 1265
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 600
+   }
+  },
+  {
+   "instrument": "GBT PF1",
+   "band_mhz": [
+    [
+     290,
+     395
+    ],
+    [
+     680,
+     920
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 1220
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 555
+   }
+  },
+  {
+   "instrument": "PUMA",
+   "band_mhz": [
+    [
+     200,
+     1100
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 665
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 0
+   }
+  },
+  {
+   "instrument": "SKA-Mid B1",
+   "band_mhz": [
+    [
+     350,
+     1050
+    ]
+   ],
+   "today": {
+    "row": "high 320-1500",
+    "coverage": 1.0,
+    "excess_mhz": 480
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 200
+   }
+  },
+  {
+   "instrument": "CHIME",
+   "band_mhz": [
+    [
+     400,
+     800
+    ]
+   ],
+   "today": {
+    "row": "high 320-1500",
+    "coverage": 1.0,
+    "excess_mhz": 780
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 500
+   }
+  },
+  {
+   "instrument": "HIRAX",
+   "band_mhz": [
+    [
+     400,
+     800
+    ]
+   ],
+   "today": {
+    "row": "high 320-1500",
+    "coverage": 1.0,
+    "excess_mhz": 780
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 500
+   }
+  },
+  {
+   "instrument": "Tianlai (now)",
+   "band_mhz": [
+    [
+     700,
+     800
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 825.0
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 800
+   }
+  },
+  {
+   "instrument": "uGMRT B4",
+   "band_mhz": [
+    [
+     550,
+     850
+    ]
+   ],
+   "today": {
+    "row": "high 320-1500",
+    "coverage": 1.0,
+    "excess_mhz": 880
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 600
+   }
+  },
+  {
+   "instrument": "MeerKAT UHF",
+   "band_mhz": [
+    [
+     580,
+     1015
+    ]
+   ],
+   "today": {
+    "row": "high 320-1500",
+    "coverage": 1.0,
+    "excess_mhz": 745
+   },
+   "chosen": {
+    "row": "B 200-1100",
+    "coverage": 1.0,
+    "excess_mhz": 465
+   }
+  },
+  {
+   "instrument": "CHORD",
+   "band_mhz": [
+    [
+     300,
+     1500
+    ]
+   ],
+   "today": {
+    "row": "broad 10-1875",
+    "coverage": 1.0,
+    "excess_mhz": 415.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 225.0
+   }
+  },
+  {
+   "instrument": "BINGO",
+   "band_mhz": [
+    [
+     980,
+     1260
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 645.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 395
+   }
+  },
+  {
+   "instrument": "FAST",
+   "band_mhz": [
+    [
+     1050,
+     1450
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 525.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 275
+   }
+  },
+  {
+   "instrument": "uGMRT B5",
+   "band_mhz": [
+    [
+     1000,
+     1460
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 475.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 225.0
+   }
+  },
+  {
+   "instrument": "Tianlai (planned low-z)",
+   "band_mhz": [
+    [
+     1320,
+     1420
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 825.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 575
+   }
+  },
+  {
+   "instrument": "DSA-110",
+   "band_mhz": [
+    [
+     1280,
+     1530
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 755.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 505.0
+   }
+  },
+  {
+   "instrument": "MeerKAT L",
+   "band_mhz": [
+    [
+     900,
+     1670
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 375.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 125.0
+   }
+  },
+  {
+   "instrument": "SKA-Mid B2",
+   "band_mhz": [
+    [
+     950,
+     1760
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 415.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 165.0
+   }
+  },
+  {
+   "instrument": "GBT L",
+   "band_mhz": [
+    [
+     1150,
+     1730
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 625.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 375.0
+   }
+  },
+  {
+   "instrument": "Apertif",
+   "band_mhz": [
+    [
+     1130,
+     1750
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 605.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 355.0
+   }
+  },
+  {
+   "instrument": "VLA L",
+   "band_mhz": [
+    [
+     1000,
+     2000
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 350.0
+   },
+   "chosen": {
+    "row": "C 900-1875",
+    "coverage": 1.0,
+    "excess_mhz": 100.0
+   }
+  },
+  {
+   "instrument": "ASKAP",
+   "band_mhz": [
+    [
+     700,
+     1800
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 125.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 575.0
+   }
+  },
+  {
+   "instrument": "DSA-2000",
+   "band_mhz": [
+    [
+     700,
+     2000
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 50.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 500.0
+   }
+  },
+  {
+   "instrument": "Parkes cryoPAF",
+   "band_mhz": [
+    [
+     700,
+     1950
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 50.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 500.0
+   }
+  },
+  {
+   "instrument": "GBT UWBR",
+   "band_mhz": [
+    [
+     700,
+     4000
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 50.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 500.0
+   }
+  },
+  {
+   "instrument": "Parkes UWL",
+   "band_mhz": [
+    [
+     704,
+     4032
+    ]
+   ],
+   "today": {
+    "row": "L 650-1950",
+    "coverage": 1.0,
+    "excess_mhz": 54.0
+   },
+   "chosen": {
+    "row": "D 200-1875",
+    "coverage": 1.0,
+    "excess_mhz": 504.0
+   }
+  }
+ ],
+ "totals": {
+  "today": {
+   "mean_coverage": 0.998,
+   "full_coverage": 39,
+   "median_excess_mhz": 415.0,
+   "excess_over_1000_mhz": 5
+  },
+  "chosen": {
+   "mean_coverage": 0.998,
+   "full_coverage": 39,
+   "median_excess_mhz": 290,
+   "excess_over_1000_mhz": 0
+  }
+ }
+}

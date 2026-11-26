@@ -1,0 +1,283 @@
+(footprint "Harwin_S03-15100300_Ring0.6mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Harwin S03-15100300 shield can on six S0911-46R clips: 0.6 mm ground ring on the 15.0 x 10.0 mm wall line; inner clear 13.2 x 8.2 mm (0.3 mm from the land); can 3.15 mm tall")
+	(tags "shield can Harwin S03 clip")
+	(property "Reference" "REF**"
+		(at 0 -6.3 0)
+		(layer "F.SilkS")
+		(uuid "168a1fed-9558-5eaf-96d5-fc0efdccf51a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Harwin_S03-15100300_Ring0.6mm"
+		(at 0 6.3 0)
+		(layer "F.Fab")
+		(uuid "c7dd07c0-a7f7-5bd6-968f-128a73fe60f0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "49dc379b-db2a-5ff0-bf4e-7512a0ae0eac")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a974bc6d-c111-5998-b1a9-4f626193a014")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -7.95 -5.45)
+		(end -7.95 -1.4)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "9ae914d2-ba3f-564b-a803-3b2ad8c5369b")
+	)
+	(fp_line
+		(start -7.95 -5.45)
+		(end -5.9 -5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "144e336a-08df-525e-87b3-89ff6dac98ad")
+	)
+	(fp_line
+		(start -7.95 1.4)
+		(end -7.95 5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "cf753bca-c821-5b0e-9533-06668f55040a")
+	)
+	(fp_line
+		(start -7.95 5.45)
+		(end -5.9 5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "f47d40c1-06d2-547c-aaf8-35f8a9aca960")
+	)
+	(fp_line
+		(start -3.1 -5.45)
+		(end 3.1 -5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "2cf0472a-f171-5f5b-92a1-782d16fff43d")
+	)
+	(fp_line
+		(start -3.1 5.45)
+		(end 3.1 5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "4d658326-9059-53aa-bea8-7f64797d7509")
+	)
+	(fp_line
+		(start 5.9 -5.45)
+		(end 7.95 -5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "e58559ac-ec9f-5be7-8329-64ffdec66bbf")
+	)
+	(fp_line
+		(start 5.9 5.45)
+		(end 7.95 5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "7c0f9646-c85b-591e-91fb-b70743489a1e")
+	)
+	(fp_line
+		(start 7.95 -5.45)
+		(end 7.95 -1.4)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "8490bdd7-0c93-55f1-b9d2-ef10d0a9b16a")
+	)
+	(fp_line
+		(start 7.95 1.4)
+		(end 7.95 5.45)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "7f2468fa-e86f-551f-994c-4c44702e9c87")
+	)
+	(fp_rect
+		(start -8.1 -1.15)
+		(end -6.9 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "356a833b-80dd-5b1f-9090-92bf6bf0e959")
+	)
+	(fp_rect
+		(start -7.5 -5)
+		(end 7.5 5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "48da9919-b05f-56fe-bb95-eec840f1e4f6")
+	)
+	(fp_rect
+		(start -5.65 -5.6)
+		(end -3.35 -4.4)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "4599666c-faaf-5aa6-a17d-200b8aa78379")
+	)
+	(fp_rect
+		(start -5.65 4.4)
+		(end -3.35 5.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "790781ab-9516-554f-9ff2-c9a7fcbcd08d")
+	)
+	(fp_rect
+		(start 3.35 -5.6)
+		(end 5.65 -4.4)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "081bc3c2-64c2-5e28-84e4-21104f862add")
+	)
+	(fp_rect
+		(start 3.35 4.4)
+		(end 5.65 5.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0a168718-4f61-5548-9691-ce3494737e02")
+	)
+	(fp_rect
+		(start 6.9 -1.15)
+		(end 8.1 1.15)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "3d4183e2-12ea-552f-aa5e-8b4e961706d2")
+	)
+	(pad "1" smd custom
+		(at -7.5 0)
+		(size 0.1 0.1)
+		(layers "F.Cu" "F.Mask")
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy -0.3 -5.3) (xy 15.3 -5.3) (xy 15.3 -4.7) (xy -0.3 -4.7)
+				)
+				(width 0)
+				(fill yes)
+			)
+			(gr_poly
+				(pts
+					(xy -0.3 4.7) (xy 15.3 4.7) (xy 15.3 5.3) (xy -0.3 5.3)
+				)
+				(width 0)
+				(fill yes)
+			)
+			(gr_poly
+				(pts
+					(xy -0.3 -5.3) (xy 0.3 -5.3) (xy 0.3 5.3) (xy -0.3 5.3)
+				)
+				(width 0)
+				(fill yes)
+			)
+			(gr_poly
+				(pts
+					(xy 14.7 -5.3) (xy 15.3 -5.3) (xy 15.3 5.3) (xy 14.7 5.3)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "37f4e4ec-f46e-5f9e-8703-3ef8d4f65e13")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/DroneChirp.3dshapes/Harwin_S03_box.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

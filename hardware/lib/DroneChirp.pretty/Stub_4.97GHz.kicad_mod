@@ -1,0 +1,85 @@
+(footprint "Stub_4.97GHz"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "open stub, 8.30 mm long, 0.29 mm wide: a quarter wave on the board, not a part")
+	(tags "stub printed")
+	(property "Reference" "REF**"
+		(at 0 1.5 0)
+		(layer "F.SilkS")
+		(uuid "c2734978-2f7f-5c53-909e-532c68de14c9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Stub_4.97GHz"
+		(at 0 2.5 0)
+		(layer "F.Fab")
+		(uuid "68a2c399-f8b9-599b-81f8-74521bd1651a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b0f97998-afca-5d8e-926d-87e520898cb2")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "3485af3d-9594-56d5-8685-374cc1be8127")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -0.445 -8.6)
+		(end 0.445 -0.4)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "e90fe376-4883-539b-9821-85583ff29329")
+	)
+	(pad "1" smd custom
+		(at 0 0)
+		(size 0.29 0.29)
+		(layers "F.Cu")
+		(options
+			(clearance outline)
+			(anchor rect)
+		)
+		(primitives
+			(gr_poly
+				(pts
+					(xy -0.145 0) (xy 0.145 0) (xy 0.145 -8.3) (xy -0.145 -8.3)
+				)
+				(width 0)
+				(fill yes)
+			)
+		)
+		(uuid "2b6963ab-2da1-5308-a104-dc826031dba8")
+	)
+	(embedded_fonts no)
+)

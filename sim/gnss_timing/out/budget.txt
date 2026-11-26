@@ -1,0 +1,63 @@
+## Losses used
+ {"onebit": 0.638, "ddc_fixed": 0.002, "req2": 0.475, "req3": 0.143, "req4": 0.041, "req8": 0.0} 
+
+## Data rates
+| Plan | Channels per lane (MS/s complex) | MS/s per lane | 2-bit, both lanes | 4-bit, both lanes | 8-bit (ibyte), both lanes | 30 min, 2-bit |
+|---|---|---|---|---|---|---|
+| L1 only (GPS, Galileo, QZSS) | L1 6.25 | 6.25 | 6.2 MB/s | 12.5 MB/s | 25.0 MB/s | 11 GB |
+| L1 + B1I | L1 6.25, B1I 6.25 | 12.5 | 12.5 MB/s | 25.0 MB/s | 50.0 MB/s | 22 GB |
+| L1 group (recommended) | L1 6.25, B1I 6.25, G1 12.5 | 25 | 25.0 MB/s | 50.0 MB/s | 100.0 MB/s | 45 GB |
+| rev-B tri-band (appendix) | L1 6.25, B1I 6.25, G1 12.5, L2C 6.25, L5 12.5 | 43.75 | 43.8 MB/s | 87.5 MB/s | 175.0 MB/s | 79 GB |
+| raw one-bit (tier a) | 3.75 GS/s real | - | 938 MB/s | | | 1688 GB |
+
+## Storage paths
+| Path | Sustained write (assumed) | L1 only, 2 lanes | L1 + B1I, 2 lanes | L1 group, 1 lane | L1 group, 2 lanes |
+|---|---|---|---|---|---|
+| microSD (SD 2.0 high speed, 25 MB/s bus) | 10-18 MB/s | marginal (6.2) | marginal (12.5) | marginal (12.5) | no (25.0) |
+| USB 2.0 host to an SSD (480 Mb/s) | 20-30 MB/s | yes (6.2) | marginal (12.5) | marginal (12.5) | no (25.0) |
+| Gigabit Ethernet to a companion computer | 35-60 MB/s | yes (6.2) | yes (12.5) | yes (12.5) | marginal (25.0) |
+
+## C/N0 chain
+| Signal | After the front end and one-bit (FRONTEND.md 2.5), zenith / 15 deg | DDC pass band | 2-bit output | Recorded, zenith / 15 deg | with 4-bit output |
+|---|---|---|---|---|---|
+| GPS L1 C/A | 48.4 / 42.4 | -0.18 | -0.48 | **47.7 / 41.7** | 48.2 / 42.2 |
+| Galileo E1 B+C | 49.9 / 43.9 | -0.71 | -0.48 | **48.7 / 42.7** | 49.1 / 43.1 |
+| BeiDou B1I (MEO) | 43.8 / 37.8 | -0.41 | -0.48 | **42.9 / 36.9** | 43.4 / 37.4 |
+| GLONASS G1 | 45.8 / 39.8 | -0.28 | -0.48 | **45.0 / 39.0** | 45.5 / 39.5 |
+
+## Clock precision (drone minus ground, single difference)
+| Case | Thermal per sat, drone / ground | N_eff | Clock term per epoch (1 s) | after 10 s smoothing |
+|---|---|---|---|---|
+| L1 group, one lane: 25 satellites, 7 mm | 0.98 / 0.30 mm | 25.0 | 5.1 ps | 5.1 ps |
+| L1 group, two lanes averaged: 25 satellites, 7 mm, antennas independent | 0.98 / 0.30 mm | 25.0 | 3.9 ps | 3.9 ps |
+| L1 C/A + E1 only, one lane: 15 satellites, 7 mm | 0.98 / 0.30 mm | 15.0 | 6.6 ps | 6.6 ps |
+| poor: 10 satellites, 10 mm (airframe) | 0.98 / 0.30 mm | 10.0 | 11.1 ps | 11.0 ps |
+
+## RTK position error into timing (e_bar = [ 0.03 -0.02  0.72])
+| Drone position, seen from the telescope | Clock term, e_bar . dr (ps rms) | Arrival-time term, (e_bar + u) . dr (ps rms) | Position alone, u . dr (ps rms) |
+|---|---|---|---|
+| 0 deg from zenith | 43 | 17 | 60 |
+| 30 deg from zenith | 43 | 15 | 53 |
+| 60 deg from zenith | 43 | 25 | 36 |
+
+## Resources
+| Tier | adds LUT | FF | BRAM36 | DSP48 | today's gateware + this, of the XC7Z012S |
+|---|---|---|---|---|---|
+| (a) snapshot + fold | 4,334 | 6,148 | 17.0 | 0 | LUT 24 %, FF 20 %, BRAM36 31 %, DSP 0 % |
+| (b) recording, 2 lanes x 3 channels | 12,034 | 16,898 | 23.0 | 52 | LUT 46 %, FF 35 %, BRAM36 39 %, DSP 43 % |
+| (c) = (b) + 6 correlator engines (about 120 tracking channels) | 24,034 | 31,898 | 35.0 | 58 | LUT 81 %, FF 57 %, BRAM36 56 %, DSP 48 % |
+
+| injection fold: 6000 x 20-bit counters, bit balance (measured) | 617 | 924 | 6 | 0 | per lane | a, b, c |
+| DDC, three channels L1 + B1I + G1 (measured: 1028 + 908 + 964 LUT, 7 + 7 + 9 DSP) | 2,900 | 4,025 | 2 | 23 | per lane | b, c |
+| lane front: alignment shift, G1 group-delay line (180 words), lag tracker, counters | 350 | 500 | 0.5 | 0 | per lane | a, b, c |
+| TX-synchronous canceller, 3 channels (one DSP48 each, time-shared) | 750 | 1,050 | 0 | 3 | per lane | b, c |
+| packer and async FIFO to the DMA clock | 200 | 300 | 1 | 0 | per lane | b, c |
+| AXI DMA writer (S2MM, HP0), descriptors from software | 1,500 | 2,000 | 2 | 0 | per design | a, b, c |
+| snapshot path: raw RX words of both lanes to the DMA writer | 300 | 400 | 2 | 0 | per design | a, b, c |
+| register file additions, F9P PPS tagger on S11, PPS-latched counters | 600 | 900 | 0 | 0 | per design | a, b, c |
+| tier c: correlator engines, 3 per lane (L1 30 slots, B1I 30, G1 15), estimate | 2,000 | 2,500 | 2 | 1 | per engine | c |
+
+## A one-bit slip as a carrier-phase step
+L1: 0.42011 cycles per bit (151.2 deg); 12 bits = 5.0413 cycles
+L2: 0.32736 cycles per bit (117.8 deg); 12 bits = 3.9283 cycles
+L5: 0.31372 cycles per bit (112.9 deg); 12 bits = 3.7646 cycles

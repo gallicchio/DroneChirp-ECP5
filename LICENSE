@@ -1,0 +1,49 @@
+This project is open hardware and open source.
+
+  * The hardware design -- everything under hardware/, the manufacturing files under mfg/ (gerbers,
+    drill, BOM and placement files), the cover and its foam under mech/ (.scad, .stl, .dxf, .svg),
+    and the drawings and renders under docs/images/ -- is licensed under the CERN Open Hardware
+    Licence Version 2 - Permissive (CERN-OHL-P-2.0). The full text is in LICENSE-HARDWARE.txt.
+
+  * The software that generates, simulates and checks it (gen/, tools/, sim/, mfg/*.py, mech/*.py),
+    the firmware and gateware (firmware/, gateware/), and the documentation text are licensed under
+    the MIT License below.
+
+DroneChirp-ECP5 is a one-board, Lattice ECP5-5G drone-borne, GNSS-timed chirp calibration
+transmitter for radio telescopes, the sister of DroneChirp-TXR.
+Designed by Jason Gallicchio and Claude (Anthropic's Claude Code), November 2026; every prompt and
+response is in CLAUDE_CODE_CHAT.md.
+
+---------------------------------------------------------------------------
+
+MIT License below.
+
+AMOD and RF-MOD are boards of analog and radio-frequency building blocks
+for the FPGA tutorial at github.com/gallicchio/icepi-zero-dac-adc: each
+20 x 20 mm tile is one circuit with its own SMA jacks, its schematic and
+its expected response printed beside it.  Designed by Jason Gallicchio
+and Claude (Anthropic's Claude Code), October 2026.
+
+---------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2026 Jason Gallicchio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

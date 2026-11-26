@@ -1,0 +1,164 @@
+{
+ "fitted": [
+  {
+   "name": "C1",
+   "value": 4.7e-11,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "GJM1555C1H470GB01D",
+   "lcsc": "C3843411",
+   "stock": 5742
+  },
+  {
+   "name": "L2",
+   "value": 1.6e-08,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "LQW15AN16NG00D",
+   "lcsc": "C113110",
+   "stock": 12365
+  },
+  {
+   "name": "C3",
+   "value": 7.5e-12,
+   "tol": "B",
+   "tol_rel": 0.013333333333333334,
+   "mpn": "GJM1555C1H7R5BB01D",
+   "lcsc": "C497526",
+   "stock": 9848
+  },
+  {
+   "name": "L4",
+   "value": 1.1000000000000001e-08,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "LQW15AN11NG00D",
+   "lcsc": "C113109",
+   "stock": 29825
+  },
+  {
+   "name": "C5",
+   "value": 1.8e-11,
+   "tol": "F",
+   "tol_rel": 0.01,
+   "mpn": "GJM1555C1H180FB01D",
+   "lcsc": "C237497",
+   "stock": 18665
+  },
+  {
+   "name": "C6",
+   "value": 2.1e-12,
+   "tol": "W",
+   "tol_rel": 0.02380952380952381,
+   "mpn": "GJM1555C1H2R1WB01D",
+   "lcsc": "C2220990",
+   "stock": 6212
+  },
+  {
+   "name": "L7",
+   "value": 3.7000000000000005e-09,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "LQW15AN3N7G80D",
+   "lcsc": "C412277",
+   "stock": 21215
+  },
+  {
+   "name": "C7",
+   "value": 1.3999999999999999e-12,
+   "tol": "W",
+   "tol_rel": 0.03571428571428572,
+   "mpn": "GJM1555C1H1R4WB01D",
+   "lcsc": "C2181496",
+   "stock": 10310
+  },
+  {
+   "name": "C8",
+   "value": 2.8999999999999998e-12,
+   "tol": "W",
+   "tol_rel": 0.01724137931034483,
+   "mpn": "GJM1555C1H2R9WB01D",
+   "lcsc": "C2220838",
+   "stock": 3309
+  },
+  {
+   "name": "L9",
+   "value": 2.2000000000000003e-09,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "LQW15AN2N2G8ZD",
+   "lcsc": "C2041629",
+   "stock": 6923
+  },
+  {
+   "name": "C9",
+   "value": 3.6e-12,
+   "tol": "W",
+   "tol_rel": 0.01388888888888889,
+   "mpn": "GJM1555C1H3R6WB01D",
+   "lcsc": "C161321",
+   "stock": 3255
+  },
+  {
+   "name": "C10",
+   "value": 3.5e-12,
+   "tol": "W",
+   "tol_rel": 0.014285714285714285,
+   "mpn": "GJM1555C1H3R5WB01D",
+   "lcsc": "C2220904",
+   "stock": 2021
+  },
+  {
+   "name": "L11",
+   "value": 2.8e-09,
+   "tol": "G",
+   "tol_rel": 0.02,
+   "mpn": "LQW15AN2N8G80D",
+   "lcsc": "C412270",
+   "stock": 7731
+  },
+  {
+   "name": "C11",
+   "value": 1e-12,
+   "tol": "W",
+   "tol_rel": 0.05,
+   "mpn": "GJM1555C1H1R0WB01D",
+   "lcsc": "C72134",
+   "stock": 23222
+  },
+  {
+   "name": "C12",
+   "value": 1e-12,
+   "tol": "W",
+   "tol_rel": 0.05,
+   "mpn": "GJM1555C1H1R0WB01D",
+   "lcsc": "C72134",
+   "stock": 23222
+  }
+ ],
+ "masks": {
+  "pass 320-1450": -3.2327965362327635,
+  "pass 1450-1500": -4.563468244386771,
+  "stop 1563-1587": -14.872849610569697,
+  "stop 2500-3700": -50.652364028523905,
+  "stop 4300-5700": -64.67622644856039,
+  "stop 6500-8000": -54.229090647496236,
+  "stop 50-200": -19.92574009181086,
+  "return loss": 10.07466249787895
+ },
+ "monte_carlo": {
+  "pass 320-1450": -3.673334387297035,
+  "pass 1450-1500": -6.437265843605364,
+  "stop 1563-1587": -10.632721589684856,
+  "stop 2500-3700": -46.55948946647666,
+  "stop 4300-5700": -36.10316157637078,
+  "stop 6500-8000": -19.018312891962154,
+  "stop 50-200": -19.249055967694957,
+  "return loss": 9.324219368291756
+ },
+ "per_degree": {
+  "dphi_deg_max": 0.10812287784650179,
+  "damp_db_max": 0.005000100717159839
+ },
+ "note": "filters.py's ladder refitted by sim/filters_lb.py with two PE4259s around it and the 4 stubs moved behind SW2; compare build/filter_design.json"
+}

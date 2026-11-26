@@ -1,0 +1,79 @@
+mech/thermal_cover.py: sim/thermal_layout.py's forward solve on build/thermal_layout_ecp5.json (layout 1), set point 65 C, split current, groups 0.00-2.45 W, 9.0 W in all; acceptance |flight - lab| <= 1.6 C
+
+the model as it is (h 4 on the zone; 9 / 35 elsewhere; holes 0.04 W/K)
+  lab to prop wash: 1.43 C (GNSS SAWs 0 -1.43)   lab to hot day: 1.91 C (switch B1 +1.91)   prop wash within it, hot day over
+  hottest critical part: 84.8 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.08 0.54 0.80 0.17 = 1.59 W of 9.0
+  flight, prop wash, cover   heaters 2.32 1.71 1.50 1.19 = 6.71 W of 9.0
+  flight, hot day, cover     heaters 0.01 0.00 0.06 0.00 = 0.07 W of 9.0
+
+the cover's h on the zone (lab 3.20, flight 4.35)
+  lab to prop wash: 2.29 C (row B.A -2.29)   lab to hot day: 2.35 C (detector B -2.35)   OVER the acceptance
+  hottest critical part: 84.5 C (LMX2572 PLL, lab, still air, cover)
+  lab, still air, cover      heaters 0.00 0.41 0.52 0.01 = 0.94 W of 9.0   loops held at a limit: [1]
+  flight, prop wash, cover   heaters 2.50 1.84 1.62 1.18 = 7.14 W of 9.0   loops held at a limit: [1]
+  flight, hot day, cover     heaters 0.05 0.02 0.14 0.04 = 0.25 W of 9.0
+
+the guards: h outside the zone lab 5, flight 15
+  lab to prop wash: 4.23 C (GNSS SAWs 1 -4.23)   lab to hot day: 4.82 C (switch A1 +4.82)   OVER the acceptance
+  hottest critical part: 89.1 C (clock fanout, flight, hot day, cover)
+  lab, still air, cover      heaters 0.00 0.49 0.72 0.00 = 1.21 W of 9.0   loops held at a limit: [1, 4]
+  flight, prop wash, cover   heaters 1.33 1.56 1.49 1.09 = 5.47 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.00 0.00 = 0.00 W of 9.0   loops held at a limit: [1, 2, 3, 4]
+
+the holes at 0.005 W/K
+  lab to prop wash: 4.23 C (GNSS SAWs 1 -4.23)   lab to hot day: 1.99 C (attenuator A -1.99)   OVER the acceptance
+  hottest critical part: 85.1 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.00 0.35 0.66 0.00 = 1.02 W of 9.0   loops held at a limit: [1, 4]
+  flight, prop wash, cover   heaters 2.12 1.57 1.49 1.23 = 6.42 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.00 0.00 = 0.00 W of 9.0   loops held at a limit: [1, 2, 3, 4]
+
+all three together
+  lab to prop wash: 17.67 C (GNSS SAWs 1 -17.67)   lab to hot day: 7.80 C (GNSS SAWs 1 -7.80)   OVER the acceptance
+  hottest critical part: 93.8 C (clock fanout, lab, still air, cover)
+  lab, still air, cover      heaters 0.00 0.12 0.00 0.00 = 0.12 W of 9.0   loops held at a limit: [1, 3, 4]
+  flight, prop wash, cover   heaters 1.11 1.45 1.61 1.05 = 5.22 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.00 0.00 = 0.00 W of 9.0   loops held at a limit: [1, 2, 3, 4]
+
+h outside the zone lab 8, flight 30 (open guards)
+  lab to prop wash: 1.76 C (GNSS SAWs 0 -1.76)   lab to hot day: 2.44 C (switch B1 +2.44)   OVER the acceptance
+  hottest critical part: 85.3 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.02 0.53 0.80 0.11 = 1.47 W of 9.0
+  flight, prop wash, cover   heaters 2.09 1.68 1.50 1.21 = 6.47 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.02 0.00 = 0.02 W of 9.0   loops held at a limit: [1, 2, 4]
+
+h outside the zone lab 7, flight 25
+  lab to prop wash: 2.07 C (GNSS SAWs 0 -2.07)   lab to hot day: 3.13 C (switch A1 +3.13)   OVER the acceptance
+  hottest critical part: 86.1 C (clock fanout, flight, hot day, cover)
+  lab, still air, cover      heaters 0.00 0.52 0.79 0.04 = 1.36 W of 9.0   loops held at a limit: [1]
+  flight, prop wash, cover   heaters 1.85 1.64 1.50 1.21 = 6.20 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.00 0.00 = 0.00 W of 9.0   loops held at a limit: [1, 2, 3, 4]
+
+the holes at 0.02 W/K
+  lab to prop wash: 1.72 C (GNSS SAWs 0 -1.72)   lab to hot day: 2.09 C (switch A1 +2.09)   OVER the acceptance
+  hottest critical part: 84.9 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.00 0.47 0.78 0.05 = 1.30 W of 9.0   loops held at a limit: [1]
+  flight, prop wash, cover   heaters 2.22 1.65 1.50 1.21 = 6.58 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.00 0.04 0.00 = 0.04 W of 9.0   loops held at a limit: [1, 2, 4]
+
+the holes at 0.08 W/K (brass standoffs)
+  lab to prop wash: 1.37 C (attenuator A -1.37)   lab to hot day: 2.15 C (detector B -2.15)   prop wash within it, hot day over
+  hottest critical part: 84.9 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.20 0.60 0.82 0.26 = 1.87 W of 9.0
+  flight, prop wash, cover   heaters 2.42 1.77 1.50 1.16 = 6.85 W of 9.0
+  flight, hot day, cover     heaters 0.03 0.02 0.07 0.02 = 0.13 W of 9.0
+
+the cover's h on the zone, open guards (8 / 30), brass standoffs (0.08)
+  lab to prop wash: 2.36 C (row B.A -2.36)   lab to hot day: 2.63 C (detector B -2.63)   OVER the acceptance
+  hottest critical part: 84.6 C (LMX2572 PLL, lab, still air, cover)
+  lab, still air, cover      heaters 0.03 0.46 0.54 0.07 = 1.10 W of 9.0
+  flight, prop wash, cover   heaters 2.37 1.87 1.62 1.20 = 7.05 W of 9.0
+  flight, hot day, cover     heaters 0.02 0.03 0.15 0.01 = 0.20 W of 9.0
+
+h 4 on the zone, open guards (8 / 30), brass standoffs (0.08)
+  lab to prop wash: 1.53 C (GNSS SAWs 0 -1.53)   lab to hot day: 2.10 C (detector B -2.10)   prop wash within it, hot day over
+  hottest critical part: 85.1 C (LMX2572 PLL, flight, hot day, cover)
+  lab, still air, cover      heaters 0.15 0.59 0.81 0.22 = 1.77 W of 9.0
+  flight, prop wash, cover   heaters 2.20 1.74 1.50 1.20 = 6.63 W of 9.0
+  flight, hot day, cover     heaters 0.00 0.01 0.04 0.00 = 0.05 W of 9.0   loops held at a limit: [1, 4]
+

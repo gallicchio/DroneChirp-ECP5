@@ -1,0 +1,84 @@
+mech/check_cover.py: ../../../../tmp/claude-1000/-home-jason-mnt-local4TB-2TBext4-frank-stuff-mudd-Quantum-FPGA-Brain-1-Jason/e3c52126-802b-4a09-82aa-866607a7aded/scratchpad/mech/pod_mech/cover_top.stl, ../../../../tmp/claude-1000/-home-jason-mnt-local4TB-2TBext4-frank-stuff-mudd-Quantum-FPGA-Brain-1-Jason/e3c52126-802b-4a09-82aa-866607a7aded/scratchpad/mech/pod_mech/cover_bottom.stl against build/placement.json (820 parts)
+
+THE SHELLS
+  top       1028 triangles, closed;   23.1 cm3 =  29.4 g PETG; x -1.85..81.85 y 24.30..144.00 z -0.80..13.40
+  bottom    1116 triangles, closed;   21.2 cm3 =  27.0 g PETG; x -1.85..81.85 y 24.30..144.00 z -11.20..-0.80
+  caps      2872 triangles;   3.28 cm3 =   4.2 g
+  total     47.6 cm3 =  60.5 g PETG printed solid (ASA: 51.0 g); the caps included: 4.2 g
+
+CONNECTORS: the part, and its mating plug / lid / tool (clearance: the L-inf gap to the cover; above: to the roof or floor over it)
+  ref     value                    side  exit       part   above   mating envelope                      clear
+  J101    REF IN                   F     bottom     1.50    open   SMA plug, 8 mm hex nut                9.50
+  J102    REF SQ                   B     floor      4.55    open   straight MMCX plug                    0.76
+  J103    CLK 3G75                 B     floor      4.55    open   straight MMCX plug                    0.76
+  J104    REFCLK                   B     floor      4.55    open   straight MMCX plug                    0.76
+  J201    OUT A                    F     bottom     1.50    open   SMA plug, 8 mm hex nut                9.50
+  J202    FF A                     F     roof       2.50    open   straight MMCX plug                    0.76
+  J203    POST A                   F     roof       2.01    open   straight MMCX plug                    0.76
+  J301    OUT B                    F     bottom     1.50    open   SMA plug, 8 mm hex nut                9.50
+  J302    FF B                     F     roof       1.00    open   straight MMCX plug                    0.76
+  J303    POST B                   F     roof       1.00    open   straight MMCX plug                    0.76
+  J402    PPS IN                   F     bottom     1.50    open   SMA plug, 8 mm hex nut                9.50
+  J404    TRIG OUT                 F     roof       5.70    open   straight MMCX plug                    5.40
+  J406    TELEM                    F     left       4.37    open   GHR-06V-S plug                        9.30
+  J701    GNSS 1                   F     left       1.21    2.15   SMA plug, 8 mm hex nut                0.53
+  J702    SAMP 0                   B     floor      4.55    open   straight MMCX plug                    0.76
+  J801    GNSS 2                   F     right      1.21    2.15   SMA plug, 8 mm hex nut                0.53
+  J802    SAMP 1                   B     floor      4.55    open   straight MMCX plug                    0.76
+  J901    F9P A                    F     right      0.78    open   GHR-06V-S plug                        1.40
+  J902    F9P B                    F     top        5.62    open   GHR-06V-S plug                       10.55
+
+TALL PARTS (1.5 mm or more), not connectors
+  ref     value                    side       h   clear   above  where from
+  J1      SYZYGY TXR-2 (Brain-1 Po B       3.56   16.33    open  QTH-020-01-F-D-DP-A.stp
+  SH701   GNSS 1 can in            F       3.15    4.30    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
+  SH702   GNSS 1 can out           F       3.15    8.65    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
+  SH801   GNSS 2 can in            F       3.15    4.30    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
+  SH802   GNSS 2 can out           F       3.15    8.65    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
+  T201    ETC1-1-13                F       2.95    8.85    8.85  MACOM ETC1-1-13 outline: 2.75 +-0.2
+  T301    ETC1-1-13                F       2.95    8.85    8.85  MACOM ETC1-1-13 outline: 2.75 +-0.2
+  Q501    BCP56-16                 B       1.70    6.30    6.30  SOT-223.step
+  Q502    BCP56-16                 B       1.70    3.65    6.30  SOT-223.step
+  Q503    BCP56-16                 B       1.70    5.65    6.30  SOT-223.step
+  Q504    BCP56-16                 B       1.70    0.56    6.30  SOT-223.step
+  C122    100nF                    F       1.60    9.60   10.20  C_1206_3216Metric.step
+  U105    SN65LVDS2                B       1.55    6.45    6.45  SOT-23-5.step
+  U108    TLV9061                  B       1.55    6.45    6.45  SOT-23-5.step
+  U901    LP5907-2.8               F       1.55    9.60   10.25  SOT-23-5.step
+  U205    PGA-103+ (DNP)           F       1.52    6.84   10.28  SOT-89-3.step
+  U305    PGA-103+ (DNP)           F       1.52    7.34   10.28  SOT-89-3.step
+
+THE OTHER 755 PARTS: 38 within 2 mm of the cover; the closest:
+  U413    BME688                   F h 0.78 at (13.2, 23.0): 0.22
+  R495    0.05                     F h 0.45 at (64.1, 24.0): 0.55
+  R407    49.9                     F h 0.35 at (45.0, 143.9): 0.65
+  R408    100k                     F h 0.35 at (46.2, 141.7): 0.65
+  R452    10k                      F h 0.35 at (16.2, 24.2): 0.65
+  R455    10k                      F h 0.35 at (67.0, 143.5): 0.65
+  R916    100k                     B h 0.35 at (44.8, 23.7): 0.65
+  R920    4.7k                     F h 0.35 at (66.5, 25.8): 0.65
+
+THE REGULATED ZONE (x 0-80, y 27-141.3, both faces), as sim/thermal.py's cover cases assume it
+  roof over the board:   97.5 % of a 1 mm grid covered; openings at 220 points (the capped ports)
+  floor under it:        98.0 % covered; openings at 175 points
+  end walls over the slots: 100.0 % of rays stopped; side walls:  94.3 % (the rest: the GNSS SMA notches)
+  the left  side wall: 118.8 mm2 open (its GNSS jack's notch; a plug's 8 mm hex nut fills 55.4 mm2 of it)
+  the right side wall: 118.8 mm2 open (its GNSS jack's notch; a plug's 8 mm hex nut fills 55.4 mm2 of it)
+  under the cold-end wall, top    face: 43.0 mm of its width open at 0.5 mm from the board (1.0-2.5, 10.0-19.0, 29.0-51.0, 61.0-70.0, 77.5-79.0): the gasket's length
+  under the cold-end wall, bottom face: 43.0 mm of its width open at 0.5 mm from the board (1.0-2.5, 10.0-19.0, 29.0-51.0, 61.0-70.0, 77.5-79.0): the gasket's length
+  under the jack-end wall, top    face: 27.0 mm of its width open at 0.5 mm from the board (1.0-2.5, 11.0-17.0, 31.0-37.0, 43.0-49.0, 63.0-69.0, 77.5-79.0): the gasket's length
+  under the jack-end wall, bottom face: 27.0 mm of its width open at 0.5 mm from the board (1.0-2.5, 11.0-17.0, 31.0-37.0, 43.0-49.0, 63.0-69.0, 77.5-79.0): the gasket's length
+  roof underside 11.80 above the board, 3.0 mm foam: an air gap of 8.80 mm; floor 8.00 below, 6.0 mm foam: 2.00 mm
+  effective h, flight, prop wash (outside h 35): top 4.58, bottom 4.11, mean 4.35 W/m2 K (sim/thermal.py: 4.0 on each face)
+  effective h, lab, still air (outside h 9):     top 3.33, bottom 3.07, mean 3.20 W/m2 K (sim/thermal.py: 4.0 on each face)
+  the foam is cut round (anything within 0.5 mm of its face): bottom J102, bottom J103, bottom J104, top J202, top J203, top J302, top J303, top J403, bottom J701, bottom J702, bottom J801, bottom J802, bottom Q501, bottom Q502, bottom Q503, bottom Q504, bottom U105, bottom U108
+  the cold-end wall, y 24.30-25.90, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: R452(F 0.35), R495(F 0.45), R920(F 0.35), U413(F 0.78); tallest 0.78 mm
+  the jack-end wall, y 142.40-144.00, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: R407(F 0.35), R455(F 0.35); tallest 0.35 mm
+
+MOUNTING (the board's holes: a boss on each pad under the cover; holes outside it are left alone)
+  ( 21.1,    7.0): outside the cover
+  ( 58.9,    7.0): outside the cover
+  ( 24.0,  150.5): outside the cover
+  ( 56.0,  150.5): outside the cover
+
+PASS: nothing touches the cover. Smallest part clearance 0.22 mm, smallest mating clearance 0.53 mm; mass 60.5 g
