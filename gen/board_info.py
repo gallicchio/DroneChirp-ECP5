@@ -25,7 +25,8 @@ IMAGE_PREFIX = ""
 SCRATCH = os.path.join(ROOT, "build", NAME)
 LIB = "DroneChirp"                      # the project library's nickname (hardware/lib/DroneChirp.*)
 # the bare board, for mfg/cost_estimate.py (shared; the pod's 4-layer model where a field is missing)
-PCB_LAYERS = 6                          # JLC06161H-7628
+# (Layout agent 10, 2026-11-27, P31) JLC08161H-7628 by default; DRONECHIRP_LAYERS=6 the JLC06161H-7628 (gen/stack.py)
+PCB_LAYERS = 8 if os.environ.get("DRONECHIRP_LAYERS", "8") == "8" else 6
 VIA_IN_PAD = True                       # the FPGA's and eMMC's balls: filled, capped vias in pads
 OUTLINE_DESC = "an 80 x 236 mm rectangle"
 # JLCPCB 6-layer, 1.6 mm, ENIG, 5 boards: about $2 a board for the first 100 cm2 at their 6-layer base, rising to about

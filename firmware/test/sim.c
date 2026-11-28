@@ -7,6 +7,7 @@
 #include "config.h"
 #include "gen/band_table.h"
 #include "monitor.h"
+#include "regs.h"
 #include "sim_sensors.h"
 
 uint64_t sim_us;
@@ -439,8 +440,8 @@ int hw_adc_poll(uint16_t c[ADC_NCH])
         return 0;
     next_scan_us = sim_us + 5000;
     double fs_ma = HEATER_FS_MA_AT_3V3 * env.vdda_mv / 3300.0;
-    c[ADC_CC1] = code_of(env.cc_mv[0]);                     /* CC1 and CC2 through 10 k: no current, no drop */
-    c[ADC_CC2] = code_of(env.cc_mv[1]);
+    c[ADC_FTUNE] = code_of(env.ftune_mv);                   /* PA6 through R1435's 10 k: no current, no drop.  (CC1
+                                                             * and CC2 are U1204's since 2026-11-27: sim_sensors.c) */
     c[ADC_DET_A] = code_of(env.det_mv[0]);
     c[ADC_DET_B] = code_of(env.det_mv[1]);
     c[ADC_MON_5V] = code_of(env.v5_mv / 3);
@@ -458,6 +459,7 @@ void hw_heater_pwm(int k, uint16_t duty) { pwm[k] = duty; }
 
 /* I2C2 master: the four TMP117 models and the general-call address */
 static int m2_state = I2CM_IDLE, m2_polls, m2_inflight;
+static uint64_t m2_start_us, m2_dur_us;
 static uint8_t tmp_ptr[4];
 uint32_t sim_i2c2_overlaps, sim_i2c2_transactions;
 
@@ -623,6 +625,9 @@ static int mon_access(int dev, const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t
 int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
 {
     m2_polls = 0;
+    m2_start_us = sim_us;
+    /* its time on the bus at 100 kHz: 9 bits a byte, the address byte of each phase included, and a START and a STOP */
+    m2_dur_us = (uint64_t)((wn ? 1u + wn : 0u) + (rn ? 1u + rn : 0u)) * 90u + 20u;
     if (m2_inflight)
         sim_i2c2_overlaps++;
     m2_inflight = 1;
@@ -678,9 +683,22 @@ int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8
     return 0;
 }
 
+/* a transaction is busy for its time on the bus (m2_dur_us), as the peripheral is: with a main-loop pass a millisecond,
+ * one of up to 11 bytes (0.5-1 ms: every register read here) ends at the first poll, and none lasts past its second
+ * (the old model's length; it also ends a test's tight loop that polls with no time passing).  env.i2c2_busy_polls (0
+ * by default) makes it last at least that many polls more, for the slow-bus stress cases; that minimum lapses, as the
+ * peripheral would end on its own, once more than (i2c2_busy_polls + 1) ms have passed without a poll (a test reading
+ * many registers over the host's I2C advances the time without app_poll(), and sensbus.c's 20 ms timeout used to
+ * release the bus under a transaction still in flight).
+ * (2026-11-27: every transaction was busy at its first poll and ended at its second, 2 ms; with a pass's gap 3 ms an
+ * operation, against 0.5-1 ms on the bus.  Time-based schedules such as the CC lines' ADC every 10 ms then took about
+ * six times their real share of the bus) */
 int hw_i2c2_poll(void)
 {
-    if (m2_polls++ < env.i2c2_busy_polls)
+    uint64_t el = sim_us - m2_start_us;
+    m2_polls++;
+    if ((el < m2_dur_us && m2_polls < env.i2c2_busy_polls + 2) ||
+        (m2_polls <= env.i2c2_busy_polls && el <= (uint64_t)(env.i2c2_busy_polls + 1) * 1000u))
         return I2CM_BUSY;
     m2_inflight = 0;
     return m2_state;
@@ -761,6 +779,7 @@ void sim_reset(void)
     /* on the drone (a 4S pack, 12 V), no USB-C: the healthy board in flight */
     env.vin_mv = 12000; env.v5buck_mv = 5020;
     env.vbus_mv = 0; env.cc_mv[0] = env.cc_mv[1] = 0;
+    env.ftune_mv = 1650;                                    /* 10 k / 10 k from +3V3_DLY */
     env.v1v2_mv = 1200; env.i1v2_ma = 600; env.vcca_mv = 1209; env.ivcca_ma = 230;
     env.v2v5aux_mv = 2535; env.i2v5aux_ma = 60; env.vdly_mv = 3300; env.idly_ma = 166;
     env.ina226_die = 0x2260;
@@ -774,7 +793,6 @@ void sim_reset(void)
     env.reset_cause = RESET_CAUSE_POWER;
     memset(&lmx, 0, sizeof lmx);
     memset(pins, 0, sizeof pins);
-    pins[PIN_ALERT_N] = 1;
     pins[PIN_REF_FILTA] = 1;                        /* 10 k pull-up (FILTB is strapped high, not a pMCU pin) */
     pins[PIN_BAND_A_V1] = pins[PIN_BAND_A_V2] = bank_pull[0];  /* 100 k pulls (gen/bank.py PULL): A up (row C), */
     pins[PIN_BAND_B_V1] = pins[PIN_BAND_B_V2] = bank_pull[1];  /* B down (row D) */
@@ -821,7 +839,7 @@ void sim_reset(void)
     sim_sensors_reset();
     m2_inflight = 0;
     sim_i2c2_overlaps = sim_i2c2_transactions = 0;
-    env.i2c2_busy_polls = 1;
+    env.i2c2_busy_polls = 0;                                /* a transaction's own time on the bus (hw_i2c2_poll) */
     memset(tmp117m, 0, sizeof tmp117m);
     for (int k = 0; k < 4; k++)
         sim_tmp117_eeprom(k, TMP117_CONFIG, 0x2A80, 0x2800);
@@ -920,6 +938,8 @@ int pod_write(uint16_t sub, const uint8_t *buf, int n)
     memcpy(t + 2, buf, (size_t)n);
     return (addr && bus_write((uint8_t)addr, t, n + 2) == n + 2) ? n : -1;
 }
+
+int sim_alert_n(void) { return pod_reg16(REG_ALERT_LATCH) ? 0 : 1; }
 
 uint16_t pod_reg16(uint16_t off)
 {

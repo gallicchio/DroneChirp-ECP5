@@ -128,7 +128,7 @@ TMP117s), and the GNSS front end (LNAs, samplers U710/U810, splitters, shield ca
   connector (e.g. XT30 or Molex Micro-Fit). USB-C 5 V also powers the board on the bench, but not the heaters at full
   power: ideal-diode OR.
 - **Buck to 5 V:** the pod's +5V (RF regulators) and the digital side; the heaters have their own buck (phase 2: up to
-  9 W, four groups of 2.5 W at most, docs/LAYOUT.md "Thermal").
+  9 W, four groups of 2.5 W at most; 3.0 W with the opt-in 1.2 ohm strings, DRONECHIRP_HEATER=1r2, docs/LAYOUT.md "Thermal").
 - **3.3 V buck,** then the FPGA rails as in §3.1.
 - **Monitoring:** every rail's current and voltage, as the pod's INA3221s do. The pMCU reports them.
 

@@ -1,4 +1,4 @@
-# The two boards compared (snapshot 2026-11-25, Prompt 47; masses updated 2026-11-26; both mid-layout)
+# The two boards compared (snapshot 2026-11-25, Prompt 47; masses updated 2026-11-26; the pod's column refreshed 2026-11-27 for its release candidate 2)
 
 Jason: "what is the cost to produce 5 boards with 2 assembled for each of these designs? (Put the price of the Brain-1
 separately in parenthesis.) Then estimate weight and all other relevant parameters in a nice comparison table about
@@ -16,15 +16,15 @@ parts at Digi-Key or Mouser, 35 % duty and shipping included.
 
 | | the pod | the ECP5 board |
 |---|---:|---:|
-| bare boards | $43-139 (6 layers since 2026-11-25, 120 cm2; the ECP5 board's 6-layer model) | $68-210 (6 layers, 189 cm2, via-in-pad; its own model since the fix) |
-| assembly fees | $403 (108 Extended codes, 2,510 pads a board) | $506 (143 Extended codes, 4,584 pads a board) |
-| parts at JLCPCB | $463 (136 lines) | $622 (193 lines) |
+| bare boards | $43-139 (6 layers since 2026-11-25, 121 cm2; the ECP5 board's 6-layer model) | $68-210 (6 layers, 189 cm2, via-in-pad; its own model since the fix) |
+| assembly fees | $408 (110 Extended codes, 2,596 pads a board; RC2, 2026-11-27) | $506 (143 Extended codes, 4,584 pads a board) |
+| parts at JLCPCB | $464 (139 lines; R418's 17.2 k 0.1 % not yet priced: its LCSC number is unconfirmed) | $622 (193 lines) |
 | consigned parts + fee | $421 (5 lines) | $1,031 (7 lines: the FPGA 3 x $92.50, the eMMC 3 x $88.13, 5 NB7V52M and 5 PE42540 a board) |
-| GNSS shield cans | $8 | $8 |
-| duty (35 %) and shipping | $494-542 | $811-863 |
-| **total, 5 PCBs with 2 assembled** | **$1,833-1,977** (+ 2 Brain-1s: **$880**) | **$3,031-3,237** |
-| per assembled board | $916-989 (+ Brain-1 $439.95) | $1,516-1,618 |
-| **a working unit, per board** | **about $1,360-1,430 with its Brain-1** | **about $1,520-1,620** |
+| GNSS shield cans | $10 | $8 |
+| duty (35 %) and shipping | $497-545 | $811-863 |
+| **total, 5 PCBs with 2 assembled** | **$1,844-1,989** (+ 2 Brain-1s: **$880**) | **$3,031-3,237** |
+| per assembled board | $922-994 (+ Brain-1 $439.95) | $1,516-1,618 |
+| **a working unit, per board** | **about $1,360-1,435 with its Brain-1** | **about $1,520-1,620** |
 
 - **The ECP5 board costs more at this quantity** because:
   - it has 65 % more parts and 84 % more pads;
@@ -33,7 +33,11 @@ parts at Digi-Key or Mouser, 35 % duty and shipping included.
 - **Leaving the eMMC unfitted saves about $120 a board** with duty. At 50+ boards the setup fees spread out and the gap
   narrows.
 - The Brain-1 is $439.95 (Digi-Key Marketplace, 18 in stock, 5 a month) or $449.95 from Opal Kelly.
-- **Order notes:** nothing is short at JLCPCB for either board. The ECP5 board's LQW18AN20NG00D now uses the pod's
+- **Order notes:** on 2026-11-27 the pod's U412 became an ADS7128IRTER (C2867992; 615 at JLCPCB that day, to be
+  confirmed in a cart) in place of the TLA2528IRTER, which had 1 in stock against 4. The two share a package and
+  footprint. The pod's R418 (17.2 k 0.1 %) has no confirmed LCSC number (docs/TO_FETCH.md S1b). Both head the pod's
+  release notes.
+  Otherwise nothing was short for either board on 2026-11-25. The ECP5 board's LQW18AN20NG00D now uses the pod's
   no-minimum listing C521747; C77124 has a 232-piece minimum.
 
 ## Mass (estimates: FR4 1.85 g/cm3, copper by layer fill, parts by footprint class from each netlist)
@@ -73,14 +77,14 @@ parts at Digi-Key or Mouser, 35 % duty and shipping included.
 | power drawn | pod at most 11.6 W (5 V 1.84 A with 7.5 W of heaters, 3.3 V 0.72 A) + Brain-1 about 3-4 W: about 17 W maximum | 14.6 W typical, 24.8 W maximum (every load at maximum) |
 | Ethernet | gigabit (the Brain-1's, Linux) | gigabit (RTL8211, LiteEth; 858 Mbit/s on ECP5-2ADC-2DAC rev A) |
 | telemetry | the full TELEMETRY.md set | the same, plus the 0x4100 power block |
-| heated zone | 65 C; worst lab-to-flight swing **1.40 C** on six layers (target ±1.6; four layers 1.52); hottest part 80.5 C | 65 C; the pod's heater layout gives 3.62 C; **layout search running**; hottest part 84.3 C |
+| heated zone | 65 C; worst lab-to-flight swing **1.40 C** on six layers (target ±1.6; four layers 1.52); hottest part 80.5 C; the timing gate P2f 3.42 ps worst against 4.6 on RC2's copper as laid (its slot bridges' measured copper) | 65 C; the pod's heater layout gives 3.62 C; **layout search running**; hottest part 84.3 C |
 | temperature range | the Brain-1 is commercial, 0-70 C | the FPGA is commercial; the rest is mostly industrial |
-| size | 80 x 155.5 mm T, 6 layers (JLC06161H-7628, the ECP5 board's stack), 803 parts, on a 115 x 75 mm Brain-1 | 80 x 236 mm, 6 layers (via-in-pad), 1,331 parts |
+| size | 80 x 155.5 mm T, 6 layers (JLC06161H-7628, the ECP5 board's stack), 824 parts (RC2), on a 115 x 75 mm Brain-1 | 80 x 236 mm, 6 layers (via-in-pad), 1,331 parts |
 | **status: schematic** | done; ERC 0, pin audit PASS, net_check 0 | done; ERC 0, pin audit PASS (167 signals) |
-| **status: placement** | done: 803 parts, 0 overlaps | done: 1,331 parts, 0 overlaps; BGA escape 163 balls, 0 failures |
-| **status: routing** | routed on six layers (JLC06161H-7628), DRC 0 items (2026-11-25, 23:10, the sixth six-layer campaign); the as-laid table on the routed board matches the refit's; the release waits on the coordinator | starting (router helper, first seed) |
-| **status: release** | after routing: DRC, the as-laid gate, the release gates | after routing, thermal search, cover redraw, refit |
-| pMCU firmware | 16,219 host checks pass; heater gains current | its port passes (10,561+ checks); heater gains wait for its thermal layout |
+| **status: placement** | done: 824 parts (RC2), 0 overlaps | done: 1,331 parts, 0 overlaps; BGA escape 163 balls, 0 failures |
+| **status: routing** | RC2.1 routed and frozen (2026-11-27: RC2 plus collector pours under the heater transistors; six layers, JLC06161H-7628; rebuildable from gen/ by docs/LAYOUT.md's recipe): DRC 0 violations / 0 unconnected / 0 parity, pair skew 27 of 27, 0 GNSS keep-out violations; P29, P30 and both banks' leak pass in openEMS on its copper (lane 1's rerun on RC2.1); the heater transistors' Tj within 125 C but Q501's 5.5 V hot-day bound (137 C, accepted until RC3) | starting (router helper, first seed) |
+| **status: release** | RC2.1 awaits Jason's review; its JLCPCB files wait on the release's parity gate (the files shared with this board); before an order, R418's LCSC number and U412's stock in a JLC cart (mfg/release_blockers.md) | after routing, thermal search, cover redraw, refit |
+| pMCU firmware | 16,241 host checks pass; heater gains current | its port passes (10,561+ checks); heater gains wait for its thermal layout |
 | FPGA design | v2 (REF_MON, TRIG OUT) applied, 4 testbenches pass; Vivado timing met (4,110 LUTs) | 45F meets timing on 8/8 seeds at 76 % of LUTs; 36/36 host tests; the recorder will take it to about 86 % |
 | recorder | designed (shared format), not built | designed (RECORDER_PLAN.md, 3.5-5.5 days), not built |
 | main risks | Brain-1 supply (5 a month); commercial temperature; two boards and a connector in vibration; 18 V input limit | 5 Gb/s at x16 is unproven in the open toolchain (fallbacks: Diamond's values over SCI, a fabric PLL, 3.75 Gb/s); a denser first-of-kind board; more firmware to write; rev A's unexplained microSD failure (eMMC as backup) |

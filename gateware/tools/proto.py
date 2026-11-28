@@ -88,8 +88,17 @@ COMMANDS = {
     "POD_WRITE":   (0x31, [("sub", "H"), ("n", "B"), ("pad", "B"), ("data", "*")], []),
     # PMCU_NRST: a pulse; the firmware holds the delay chip off until the pMCU's PLL relocks (REFCLK stops ~0.3 s).
     "PMCU_RESET":  (0x33, [], [("relock_ms", "I")]),
-    # CONTROL[10]: ALERT_N on STATUS[13] (heaters limited by the USB-C source); save=1 also stores it in the config.
+    # CONTROL[10]: ALERT_LATCH takes STATUS[13] (heaters limited by the USB-C source; it was "ALERT_N on STATUS[13]"
+    # until the pin went, 2026-11-27); save=1 also stores it in the config.
     "ALERT_USB":   (0x34, [("on", "B"), ("save", "B"), ("pad", "2x")], [("control", "H"), ("pad", "2x")]),
+    # The pMCU's alerts, polled at 10 Hz over I2C (ALERT_N's place since 2026-11-27, firmware/pmcu.c): its STATUS and
+    # ALERT_LATCH at the last poll, the latch bits collected since the last clear (STATUS positions; the firmware
+    # clears each one it reads, the latch's write-1-to-clear), and how many alerts began (an empty latch, then not).
+    # flags: [0] the last poll found the latch non-empty (ALERT_N would be low), [1] an alert since the last clear,
+    # [2] the last poll was answered.  clear=1: the collected bits and [1] cleared (after the reply's values).
+    "ALERT":       (0x35, [("clear", "B"), ("pad", "3x")],
+                          [("pmcu_status", "H"), ("latch", "H"), ("bits", "H"), ("count", "H"), ("flags", "B"),
+                           ("pad", "3x"), ("age_ms", "I")]),
     "BAND":        (0x32, [("mask", "B"), ("code", "B"), ("pad", "2x")], [("band", "H"), ("driven", "H")]),
     # enable: 0 the chip not driven (its TCA6416A U107's ports all inputs, pulled low); 1 drive them if the pMCU
     # reports its PLL locked (the board's rule); 2 drive them regardless (the bench); 3 leave as is.  The firmware
@@ -146,7 +155,9 @@ COMMANDS = {
     "CFG_SAVE":    (0x62, [], []),
     "DCU":         (0x70, [("action", "B"), ("sel", "B"), ("adr", "B"), ("data", "B")], [("value", "I")]),
     # DCU1 ch0 TX, the test port: 0 zeros, 1 lane 0's words, 2 lane 1's; idle 1 = electrical idle.
-    "MON_SEL":     (0x58, [("sel", "B"), ("pad", "3x")], [("sel", "B"), ("dcu1", "B"), ("pad", "2x")]),   # 0 A, 1 B
+    # The monitor's RF switch: 0 channel A's post-filter tap, 1 channel B's.  U107's P16 since 2026-11-27 (the PE42540's
+    # V1: low A, high B); applied: P16 as the expander reads it back (0xFF if it did not answer).
+    "MON_SEL":     (0x58, [("sel", "B"), ("pad", "3x")], [("sel", "B"), ("dcu1", "B"), ("applied", "B"), ("pad", "x")]),
     "DCU1_TX":     (0x71, [("source", "B"), ("idle", "B"), ("pad", "2x")], [("dcu1_status", "I")]),
     "REBOOT":      (0x7F, [], []),
 }

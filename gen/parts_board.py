@@ -59,6 +59,11 @@ PARTS = {
     "USBLC6": P("USBLC6-2SC6", "SOT-23-6", SOT, "C7519", "USBLC6-2SC6", "USBLC6-2SC6", ["USBLC6-2SC6"],
                 "ESD array on D+/D-: I/O1 pins 1/6, I/O2 pins 3/4.  ST's own (C7519, 38,493): ECP5-2ADC-2DAC's C2827654 is "
                 "a TECH PUBLIC copy"),
+    # (2026-11-27, the coordinator's item 4 addendum) ESD on the USB-C's CC1/CC2 at the connector: 5.5 V working (CC may
+    # sit at up to 5.5 V; the USBLC6's 5.25 V and the PESD0402V05's 5.0 V are both under it), 1.5 pF, IEC 61000-4-2
+    # level 4.  TI's own (C1972959, 13,312 at 2026-11-27); SOT-553: pins 3 and 5 the channels, 4 ground, 1 and 2 NC
+    "TPD2E2U06": P("TPD2E2U06DRL", "SOT-553", SOT, "C1972959", "TPD2E2U06DRLR", "TPD2E2U06", ["TPD2E2U06DRLR"],
+                   "2-channel ESD on the USB-C's CC lines (5.5 V working)"),
     # --- monitors, logic, odds ---------------------------------------------------------------------------------------
     "INA226": P("INA226", "MSOP-10_3x3mm_P0.5mm", SO, "C49851", "INA226AIDGSR", "INA226", ["INA226AIDGSR"],
                 "the drone input's voltage and current, 0-36 V (the INA3221 stops at 26 V)"),

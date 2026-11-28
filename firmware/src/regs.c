@@ -84,6 +84,8 @@ void regs_init(void)
     wr16(img + REG_REF_FILT, 3);                     /* automatic; FILTA high (its pull-up), FILTB strapped high */
     wr16(img + REG_BAND, BAND_DEFAULT);              /* A on row C, B on row D, where their pulls hold them */
     wr16(img + REG_BAND_DRIVEN, BAND_DEFAULT);
+    wr16(img + REG_CC_MV, MON_NA);                   /* U1204 (the CC lines' ADC) not read yet */
+    wr16(img + REG_CC_MV + 2, MON_NA);
     cal_defaults(img + REG_CAL);
 }
 

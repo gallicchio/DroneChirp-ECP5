@@ -26,12 +26,37 @@ via beside each of its signal vias.
 """
 W = 0.25          # the chain's line in the cans (the LNA's pads are 0.25, the SAW's 0.2 wide)
 W_RF = 0.29       # 50 ohm (sim/rf_lines.RF_W) on F.Cu: the GNSS jack's line
-W_RF_IN2 = 0.22   # DroneChirp-ECP5 (JLC06161H-7628, 2026-11-25): 50 ohm on In2, 0.4 mm below In1 and 0.2028 mm above In3's
+import stack as _ST   # (Layout agent 10, 2026-11-27, P31: 8 layers, In2 between In1 and In3 planes: 0.17 mm, the 2D solve)
+W_RF_IN2 = _ST.W_IN2_50   # 6 layers 0.22 mm: DroneChirp-ECP5 (JLC06161H-7628, 2026-11-25): 50 ohm on In2, 0.4 mm below In1 and 0.2028 mm above In3's
 #                   ground fill (IPC-2141 asymmetric stripline, er 4.4; the board agent).  The pod's 0.29 used B.Cu at 0.21 mm
 #                   as the lower reference and comes out at 41-45 ohm in this stack.  Every RF segment laid on In2 here
 W_SUP = 0.2       # an LNA's supply
 W_GND = 0.25      # a ground pad to its via
 W_CLK = 0.2       # the sampler clocks' legs (the ADCLK944's and NB7V52M's pins are 0.25 wide at 0.5 mm pitch)
+
+
+def _p30_on():
+    import os
+    return os.environ.get("DRONECHIRP_P30", "1") == "1"
+
+
+# P30 (Layout agent 7, P30 helper, 2026-11-26; docs/SIMULATION_PLAN.md 5, docs/PARITY.md P30: S2g's walled EM, variant
+# b, 101.5 dB against 95 needed): each chain's input (G?_N1) and output (G?_D) run on F.Cu inside their cans and cross a
+# can wall only through a short In2 tunnel (via, ~1.6 mm of In2 under the ring, via) with a GND via either side of it on
+# the ring, out of the clip pads; beyond the walls both stay on F.Cu, so no In2 leg longer than a tunnel is left to fence.
+# (S2g's a+b run, 100.7 dB, the same as b alone: with the ends on F.Cu, fences on leftover In2 buy nothing and are
+# optional, so none are planned; the tunnels' flanking GND vias stay required.  SIMULATION_PLAN.md 5.)
+# DRONECHIRP_P30=0 lays the old crossings (the In2 legs routes.p30_reserve keeps room round).
+P30 = _p30_on()
+P30_TUNNEL = 1.6                         # mm, via to via (S2g's model)
+P30_FLANK = 0.65                         # mm, each flanking GND via off the tunnel's centre line (on the wall line)
+P30_RET = 0.85                           # mm, a tunnel via's own return via off it (the flanks stand ~1.03 mm off)
+# the input tunnels (lane 0's frame, the outer entry): under the west wall (x 20.5, its ring 20.2-20.8) between vias at
+# x 19.7 and 21.3 (each 0.275 mm off the ring), 2.15 mm north of the chain's axis: the wall clip SH715 (SH816) is centred
+# on the axis, 2.3 mm long, so a tunnel there would put both flanks in its pad.  North in lane 0 (its jack is higher),
+# and so south in lane 1 (pr: the input can's chips are lane 0's turned 180 degrees): 33.65 and 37.95.
+P30_IN_X = (19.7, 21.3)
+P30_IN_DY = -2.15
 
 # each lane's stages: (SAW, inductor, LNA, the LNA's supply suffix); can 0 holds stages 0 and 1, can 1 stages 2 and 3
 STAGES = [("FL%d01", "L%d01", "U%d02", 0), ("FL%d02", "L%d02", "U%d03", 1),
@@ -105,10 +130,22 @@ def stage(lane, k, saw_xy, lna_xy, next_saw_xy):
     t(A, [P(a_m, 0.48), P(-0.75, 0.0), P(-0.2, 0.0)], W)
     # the LNA's grounds, a via each
     t("GND", [P(-0.2, -0.4), P(-0.4, -1.05)], W_GND); v("GND", P(-0.4, -1.05))
-    t("GND", [P(0.2, 0.4), P(0.35, 1.1)], W_GND); v("GND", P(0.35, 1.1))
-    # the supply: VCC out along +a and up, PON straight up, the rail back over the stage to the ferrite
-    t(V, [P(0.2, 0.0), P(0.95, 0.0), P(0.95, 1.75), P(-3.2, 1.75)], W_SUP)
-    t(V, [P(-0.2, 0.4), P(-0.2, 1.75)], W_SUP)
+    if P30 and (lane, k) == (0, 3):
+        # (Layout agent 7, P30 helper, 2026-11-26; the pod's fix, Pod fix agent 4) G0_D runs on F.Cu down the output
+        # can's east side at x 34.6, 1.0 mm east of LNA4's (U705's) pins (front_end), where VCC's supply had gone out to
+        # +a 0.95 (x 34.55) and the clip SH726 (x from 34.9) left no room east of it.  VCC (pin 2) now turns down at
+        # +a 0.625, 0.15 mm wide; PON (pin 6) steps 0.15 mm toward -a before it drops; the ground pin's (pin 1's) via
+        # stands between them, 0.175 mm from each and from the rail.  Both supply pins stay on G0_V3 (S2g's model fed
+        # the rail from PON alone and left VCC open).  Lane 1's output leaves its LNA4 on the other side: unchanged.
+        t("GND", [P(0.2, 0.4), P(0.15, 1.25)], 0.2); v("GND", P(0.15, 1.25))
+        t(V, [P(0.2, 0.0), P(0.625, 0.0), P(0.625, 1.75)], 0.15)
+        t(V, [P(0.625, 1.75), P(-3.2, 1.75)], W_SUP)
+        t(V, [P(-0.2, 0.4), P(-0.35, 0.55), P(-0.35, 1.75)], W_SUP)
+    else:
+        t("GND", [P(0.2, 0.4), P(0.35, 1.1)], W_GND); v("GND", P(0.35, 1.1))
+        # the supply: VCC out along +a and up, PON straight up, the rail back over the stage to the ferrite
+        t(V, [P(0.2, 0.0), P(0.95, 0.0), P(0.95, 1.75), P(-3.2, 1.75)], W_SUP)
+        t(V, [P(-0.2, 0.4), P(-0.2, 1.75)], W_SUP)
     for a in (-0.9, -1.9):
         t("GND", [P(a, 2.71), P(a, 3.35)], W_GND); v("GND", P(a, 3.35))
     t("+2V8_GNSS", [P(-3.2, 3.0875), P(-3.2, 3.85)], W_SUP); v("+2V8_GNSS", P(-3.2, 3.85))
@@ -157,7 +194,32 @@ def front_end(lane, chips):
     t(J, [jack, mx((jx + 5.78, jy), lane)], W_RF)
     t("GND", [mx((jx + 4.6, jy + 0.96), lane), mx((jx + 4.6, jy + 1.6), lane)], W_GND); v("GND", mx((jx + 4.6, jy + 1.6), lane))
     saw0 = chips["FL%d01" % h]
-    if ENTRY[lane] == "outer":
+    if P30 and ENTRY[lane] == "outer":
+        # (Layout agent 7, P30 helper, 2026-11-26) F.Cu from the 33 pF (50 ohm, W_RF) to a via 0.8 mm outside the outer
+        # wall, the 1.6 mm In2 tunnel under it (P30_IN_X) 2.15 mm off the chain's axis, clear of the wall's clip (lane 0
+        # north of it, lane 1 south: P30_IN_DY), a GND via either side of the tunnel on the ring (P30_FLANK) and each
+        # tunnel via's own return via on the side away from the clip; inside, F.Cu (W) round to the first SAW's IN along
+        # its axis, 0.2 mm clear of the SAW's ground vias.  The old crossing (below) ran 2.55 mm of In2 through the clip.
+        xo, xi = P30_IN_X
+        yt = yc0 + P30_IN_DY if lane == 0 else yc0 - P30_IN_DY          # the tunnel's board y
+        sr = -1.0 if lane == 0 else 1.0                                 # away from the clip
+        x0 = jx + 7.3
+        if abs(jy - yt) <= xo - 0.3 - x0:
+            way = [(x0, jy), (x0 + abs(jy - yt), yt)]
+        else:                                          # lane 1: up beside the can, then in
+            sg = 1.0 if yt > jy else -1.0
+            way = [(x0, jy), (x0 + 3.1, jy + sg * 3.1), (x0 + 3.1, yt - sg * 1.8), (x0 + 4.9, yt)]
+        t(N1, [mx(p, lane) for p in [(jx + 6.74, jy)] + way + [(xo, yt)]], W_RF)
+        ov, iv = mx((xo, yt), lane), mx((xi, yt), lane)
+        v(N1, ov); v("GND", mx((xo, yt + sr * P30_RET), lane))
+        t(N1, [ov, iv], W_RF_IN2, layer=1)
+        v(N1, iv); v("GND", mx((xi, yt + sr * P30_RET), lane))
+        xw = (xo + xi) / 2                                              # the wall line
+        v("GND", mx((xw, yt - P30_FLANK), lane)); v("GND", mx((xw, yt + P30_FLANK), lane))
+        yd = yc0 + P30_IN_DY                                            # lane 0's frame inside the can (pr for lane 1)
+        t(N1, [pr(p, lane, yc0) for p in [(xi, yd), (xi + 0.45, yd + 0.45), (xi + 0.45, yc0 - 0.55), (xi + 1.0, yc0)]] +
+          [(saw0[0] + (-0.4 if lane == 0 else 0.4), saw0[1])], W)
+    elif ENTRY[lane] == "outer":
         # F.Cu from the 33 pF to a via outside the can's outer wall (WALL_Y: lane 1's jack is lower), In2 under the wall
         # to a via inside, left of the first SAW's IN, and its IN pad (each via with a ground via beside it)
         yw = WALL_Y[lane]
@@ -227,6 +289,36 @@ def front_end(lane, chips):
     ao4 = (lna4[0] + 0.2, lna4[1] - 0.4) if lane == 0 else (lna4[0] - 0.2, lna4[1] + 0.4)
     parts["C_OUT"] = {O3: pr((33.8, 45.48), lane, yc1), D: pr((33.8, 44.52), lane, yc1)}
     t(O3, [ao4, pr((33.8, 45.48), lane, yc1)], W)
+    if P30:
+        # (Layout agent 7, P30 helper, 2026-11-26) on F.Cu (W) inside the can to a via 0.7 mm inside its bottom wall
+        # (ring 52.1-52.7), the In2 tunnel under the wall to a via outside it, a GND via either side of the tunnel on the
+        # ring, and the outer via's own return via; sampler_d goes on from the outer via on F.Cu.  Lane 0 down the can's
+        # east side 1.0 mm east of LNA4's pins (stage(): VCC turned in), 1.6 mm straight, its west flank at x 33.95
+        # clear of the clip SH724 (to x 33.65).  Lane 1 straight down from the 33 pF, then to a via at x 45.4 and the
+        # same straight 1.6 mm tunnel under the bottom wall (the pod's lane 1).  x 45.4 is the one place a straight crossing
+        # fits: the inner via clears the west ring (to x 44.8) from x 45.19, and the east flank clears the clip SH823
+        # (from x 46.35) up to x 45.475.  (p30a's 1.89 mm diagonal under the SW corner, to keep G0_MUX_P's branch to
+        # R717.1 on F.Cu, gave S2g 98.5 dB against lane 0's 117.7; R717 now stands on its line by U711, mux_bias.)
+        # The outer via's return via goes east of it, 0.155 mm clear of SH823; and (S2h on p30b: 96.3 dB, 2.2 below
+        # p30a, from the copper round the exit) two GND vias west of the exit as p30a had, 0.73 and 0.79 mm off G1_D's
+        # corner, with every foreign via kept about 1.5 mm or more off G1_D's run (p30_escapes).
+        dpad = pr((33.8, 44.52), lane, yc1)
+        if lane == 0:
+            vi, vo = (34.6, 51.7), (34.6, 51.7 + P30_TUNNEL)
+            t(D, [dpad, (vi[0], dpad[1]), vi], W)
+            flanks, rets = [(vi[0] - P30_FLANK, 52.4), (vi[0] + P30_FLANK, 52.4)], [(vo[0] + P30_RET, vo[1])]
+        else:
+            vi, vo = (45.4, 51.7), (45.4, 51.7 + P30_TUNNEL)
+            t(D, [dpad, (dpad[0], 50.8), vi], W)
+            flanks, rets = [(vi[0] - P30_FLANK, 52.4), (vi[0] + P30_FLANK, 52.4)], [(46.2, 53.35), (43.95, 53.0),
+                                                                                    (43.85, 53.75)]
+        v(D, vi)
+        t(D, [vi, vo], W_RF_IN2, layer=1)
+        v(D, vo)
+        for f in flanks + rets:
+            v("GND", f)
+        v("GND", (34.6, 43.25) if lane == 0 else (47.0, 51.4))
+        return parts, cu, vo
     exit_ = pr((33.8, 43.6), lane, yc1)
     t(D, [pr((33.8, 44.52), lane, yc1), exit_], W)
     v(D, exit_); v("GND", (34.6, 43.25) if lane == 0 else (47.0, 51.4))
@@ -312,7 +404,10 @@ def clocks(pin):
     vq, vn = vv0["Q2"], vv0["Q2_N"]
     t("Net-(U103-Q2)", [p_q, (p_q[0], vq[1]), vq], W_CLK); v("Net-(U103-Q2)", vq)
     t("Net-(U103-Q2_N)", [n_q, (n_q[0], vn[1]), vn], W_CLK); v("Net-(U103-Q2_N)", vn)
-    v("GND", vv0["Q2_GND"])
+    if _ST.L8:                                   # (Layout agent 10: a 0.3/0.15 via, the only size that fits there)
+        cu.append(("via", "GND", vv0["Q2_GND"], (0.3, 0.15)))
+    else:
+        v("GND", vv0["Q2_GND"])
     # (2026-11-25) and its first stretch of In2: north from the vias past U1401's right side, then east over the monitor
     # clock's two vias (CLK_SM, below), so Q2 (routed first, IN2_FIRST) does not take the short way east under them and
     # shut the monitor clock's run south off; the router goes on from x 45 to flip-flop B
@@ -470,6 +565,7 @@ FO2_C5_DOWN, FO2_C6_UP = 0.43, 0.20      # (the clock-skew helper, pl_tap5) C140
 # R814 and C823 (g1_clock_legs): their courtyards had left 0.87 mm, an 0402's is 0.94
 D_ROW_NORTH = {0: (0.0, 0.0), 1: (0.05, 0.09)}
 R0402_PITCH = 1.02                       # an 0402 resistor's pad centres (this library's R_0402_1005Metric)
+SMALL_VIA = (0.3, 0.15)                  # gen/routing.SMALL_VIA: a planned via's optional size
 
 
 def fo2_lanes(pin):
@@ -523,6 +619,13 @@ def clock_vias(pin):
     out["Q2_N"] = (p9[0] + 2.08, p9[1] - 0.404)              # (42.83, 64.84): N's lane on the tips' line, 0.17 mm
     #                                                          clear of R117's ground pad (top)
     out["Q2_GND"] = (out["Q2"][0] - 0.18, out["Q2_N"][1] + 0.49)  # (42.20, 65.33): 0.996 mm from P's via, 0.80 from N's
+    if _ST.L8:
+        # (Layout agent 10, 2026-11-27) on 8 layers an F-In2 fast via (Q2/Q2_N: F+In2+B) is holed on In1 and every layer
+        # it does not join (gen/antipads.rule8: 0.8 mm, In6 0.9; floors 0.7, In6 0.8), so its ground via stands 0.85 mm or
+        # more from both vias and within 1.0 mm of each.  At 0.80 from N's (the 6-layer spot) N's In6 hole fell to 0.75;
+        # on the bisector (41.97, 65.18) it met C126.1 and N's F escape (la10_p8).  An exact search of la10_p8's copper
+        # (build/la10/tools/via_spots.py) finds room only for a 0.3/0.15 via: here, 0.886 mm from N's, 0.968 from P's
+        out["Q2_GND"] = (round(out["Q2"][0] - 0.33, 3), round(out["Q2_N"][1] + 0.42, 3))
     # (layout agent 6, 2026-11-26, the coordinator's ground-via rule) 0.1 mm west of 42.30: KiCad joins a ground via to a
     # fill only with its centre outside the fast vias' antipads (gen/antipads.py), and at 0.72 mm it sat inside N's (0.8 on
     # In3, 0.9 on In4), joined on neither.  Here P's stay whole (0.996 >= 0.9 + 0.05) and N's shrink to 0.75 for it;
@@ -542,6 +645,16 @@ def clock_vias(pin):
     out["QB_BLK"] = (qb[0] - 0.25, qb[1] - PIN_TIP - 1.25)   # each 49.9 ohm pull-up beside its block, outward
     out["Q_PU"] = (q[0] + 1.6, out["Q_BLK"][1])               # (FL3403's courtyard 0.08 mm east)
     out["QB_PU"] = (qb[0] - 1.45, out["QB_BLK"][1])
+    # (Layout agent 7, clock-column helper, 2026-11-27) keyed on the placement: where it stands the pull-up 1.0 mm from
+    # its block, centre to centre (build/pl_tap8.json, build/la7/clock/make_pl_tap8.py), the plan's branch goes there
+    # (1.15 / 1.20 mm had been routes.branch_rule's "BRANCH OVER 1.0 MM" on R1417.2 / R1418.2, P27 / S2h); any other
+    # placement keeps the old spots
+    for k, ref, x1 in (("Q_PU", "R1417", q[0] + 1.45), ("QB_PU", "R1418", qb[0] - 1.25)):
+        try:
+            if abs(pin(ref, "2")[0] - x1) < 0.02:
+                out[k] = (x1, out[k][1])
+        except KeyError:
+            pass
     # the bottom-side parts at the vias: ref -> (net, via, its pad on that net, the axis and the way to its other pad)
     out["AT"] = {}
     # (RF corner helper, 2026-11-26) and U103's Q2 pull-downs at their moved vias: R114 west of P's, in the strip between
@@ -581,6 +694,37 @@ def sampler_d(lane, exit_, d_pin):
     db = [(x, y + 0.5), (x - 0.594, y + 0.5), (x - 0.844, y + 1.2), (x - 1.8, y + 1.2)]
     if D_ROW_NORTH[lane][1]:                                 # (the clock-skew helper, pl_tap5) on into R?14's moved pad
         db.append((x - 1.94, y + 1.0 - D_ROW_NORTH[lane][1]))
+    if P30:
+        # (Layout agent 7, P30 helper, 2026-11-26) exit_ is the tunnel's outer via (front_end): on F.Cu (50 ohm, W_RF)
+        # to a corner on D's axis west of the pin, then into D along it (W); no In2 here, so no In2 band (routes.
+        # p30_reserve) round the sampler's west pins.  Lane 0: west along y 53.3, 0.155 mm under the clip SH724 and
+        # 0.39 above R712, then down 1.19 mm west of D (0.26 mm more than the old via's line, so U710.1's VT and
+        # R712.1 keep room for a 0.3 mm via beside their pads); lane 1: west along y 53.3, then down the lane between
+        # R810 and R812 (R717 stood there in pl_tap6; pl_tap6b stands it by U711, mux_bias), 0.93 mm west of D.
+        # R?13's and R?19's G?_D pads (west of the line)
+        # join it as they joined the via's line.  The ground via g stays (the D-bar line's).
+        xc = x - (1.194 if lane == 0 else 0.924)
+        pts = [exit_, (xc + 0.3, exit_[1]), (xc, exit_[1] + 0.3), (xc, y)]
+        if lane == 1 and vt_plan(1):
+            # (Layout agent 8's P30 VT helper, 2026-11-27; SIMULATION_PLAN.md 5, the P30 addition: VT on F.Cu) lane 1's
+            # run goes on past R810's old spot: down 0.7 mm, 45 degrees west onto R819's and R813's G1_D pads (line
+            # pads, x - 1.94: their 0.9 mm branches gone), down them and back east into D along its axis, so the VT
+            # island beside pin 1 (R810, C829, the VT via p30_vt lays) stands east of it; vt_plan keys it
+            xr, y13 = x - 1.94, y - D_ROW_NORTH[lane][0]
+            pts = [exit_, (xc + 0.3, exit_[1]), (xc, exit_[1] + 0.3), (xc, exit_[1] + 1.0),
+                   (xr, exit_[1] + 1.0 + (xc - xr)), (xr, y - 1.0), (xr, y13 - 0.25), (xr + 0.3, y), (xc, y)]
+        if lane == 0 and vt_plan0b():
+            # (Layout agent 8's P30 VT helper, round 3, option (a)) lane 0's run on west along y 53.3 past its old corner,
+            # down R719's and R713's G0_D pads (line pads; pl_tap11 stands both 0.1 mm west, x - 2.04, clear of C729's
+            # courtyard; R713's on D's row) and east into D, so pin 1's pocket holds C729 and the VT via p30_vt lays (1.5 mm
+            # off the line); vt_plan0b keys it
+            xr = x - 2.04
+            pts = [exit_, (xr + 0.3, exit_[1]), (xr, exit_[1] + 0.3), (xr, y - 1.0), (xr, y), (xc, y)]
+        cu.append(("track", "G%d_D" % lane, 0, pts, W_RF))
+        cu.append(("track", "G%d_D" % lane, 0, [(xc, y), d_pin], W))
+        cu.append(("via", "GND", g))
+        cu.append(("track", "G%d_DB" % lane, 0, db, W_CLK))
+        return cu
     cu.append(("track", "G%d_D" % lane, 1, pts, W_RF_IN2))
     cu.append(("via", "G%d_D" % lane, vd))
     cu.append(("via", "GND", g))
@@ -712,6 +856,318 @@ def mux_lines(pin):
         for gx, gy, ref in gnd:
             q = q18 if ref == "18" else q19
             cu.append(("via", "GND", (q[0] + gx, q[1] + gy)))
+    if P30:
+        cu += p30_escapes(pin)
+    if MUX_BIAS:
+        cu += mux_bias(pin)
+    return cu
+
+
+# (Layout agent 7, P30 helper, 2026-11-26; the coordinator, from S2h's land model of p30b) each RX mux's A0 pair (G?_MUX_P
+# / N, DCU0 RX0 / RX1 at 5 Gb/s) and its two 1 k bias resistors R?17 / R?18 (the HD3SS3212's RBIAS to ground): a bias
+# pad off the line on a branch resonates (p30b's 3.6 mm branch to R717.1 with two vias: -1.9 dB at 6 GHz against the
+# land spec's -20, a stub near 6.5 GHz, channel A's loopback eye 137.5 -> 75 ps; the old 2.4 mm F.Cu branch -11.4 dB; a
+# plain branch of 1.0 mm -20.2 dB, of 0.6 mm -24.8 dB).  So each leg leaves its pin straight north on F.Cu (planned, the
+# pins' 0.5 mm pitch) past its resistor, whose line pad's edge is on the line (P27's tap rule), P's resistor outside P
+# and N's outside N at the same height (the legs stay alike), and the pair router goes on from the legs' ends.  The
+# resistors stand there in build/pl_tap6b.json (build/la7/p30/make_pl_tap6b.py from pl_tap6); a lane whose resistors
+# are elsewhere gets no legs (pl_tap6: its R718 stood on P's way north).  DRONECHIRP_MUX_BIAS=0 lays none.
+MUX_BIAS = (lambda: __import__("os").environ.get("DRONECHIRP_MUX_BIAS", "1") == "1")()
+MUX_LEG_W = 0.2                          # routes.BB_W, the pair's width
+MUX_LEG_END = {0: 49.6, 1: 55.3}         # board y where each lane's planned legs end (the router takes them on)
+
+
+def mux_bias(pin):
+    """The planned starts of the RX muxes' A0 pairs with their bias pads on them (MUX_BIAS above).  Returns the copper."""
+    cu = []
+    for lane in (0, 1):
+        u = "U%d11" % (7 + lane)
+        try:
+            legs = [(pin(u, n), pin_net(u, n)) for n in ("4", "3")]          # west, east
+        except KeyError:
+            continue
+        rs = {}
+        for r in ("R%d17" % (7 + lane), "R%d18" % (7 + lane)):
+            try:
+                rs[pin_net(r, "1")] = pin(r, "1")
+            except KeyError:
+                pass
+        good = True
+        for k, (p, net) in enumerate(legs):
+            q = rs.get(net)
+            want = p[0] + (-0.27 if k == 0 else 0.27)                       # the pad's inner edge on the line's centre
+            if q is None or abs(q[0] - want) > 0.03 or not (MUX_LEG_END[lane] + 0.35 < q[1] < p[1] - 0.6):
+                good = False
+        if not good:
+            continue
+        for p, net in legs:
+            cu.append(("track", net, 0, [p, (p[0], MUX_LEG_END[lane])], MUX_LEG_W))
+            # a tie from the line into its resistor's pad centre, inside the pad's own copper (no stub): the router's
+            # model joins a pad only where a track ends inside it, and p30c's local nets re-joined each pad to its leg
+            q = rs[net]
+            cu.append(("track", net, 0, [(p[0], q[1]), q], MUX_LEG_W))
+    return cu
+
+
+def p30_escapes(pin):
+    """(Layout agent 7, P30 helper, 2026-11-26) the pads that G?_D's F.Cu run beyond the can (front_end, sampler_d) closes
+    in on F.Cu, each given a planned way out (the walled-nets helper found G1_VT walled at R810.2 in every build since
+    the P30 plan).  The router joins each end; a pad whose net is not the expected one in the netlist is skipped.
+      lane 1: (p30b's B.Cu hop for G0_MUX_P's branch to R717.1 is gone: R717 now stands on its line by U711, mux_bias,
+        and S2h found the 3.6 mm branch failing the land spec); R810.2 (G1_VT) west of G1_D, north past U711's pin 20 to
+        a 0.3 mm via 1.52 mm west of G1_D's line, In3 under it at y 54.85 (1.55 mm south of the tunnel's outer via) to
+        a 0.3 mm via beside R811.1 (G1_VT), 2.3 mm east of the line, and into that pad: S2h on p30b (96.3 dB, 2.2 below
+        p30a) found p30b's two vias here (0.7 and 1.2 mm off the line) and R717's hop costing lane 1's isolation, so
+        every foreign via stays about 1.5 mm or more off G1_D's run; U810.1 (G1_VT) is left to the router (its only via
+        spot is in the pocket by the pin, as p30a's (45.7, 57.0)), and R812.1 (+2V5_SMP; p30b's planned via stood 1.23
+        mm off the line) too, its north side open now that R717 stands by U711;
+      lane 0: U710.1 (G0_VT) between G0_D's line and the chip, north to a 0.3 mm via in that pocket (its F.Cu way east
+        to pins 13/14 is cut by G0_RB's stub from pin 15 to R712.2); R712.1 (+2V5_SMP), under G0_D's run along y 53.3
+        and east of its drop, west to a via in the same pocket (the router's had stood at (32.3, 53.5), now G0_D's).
+    pin(ref, num) -> (x, y).  Returns the copper."""
+    cu = []
+
+    def ok(ref, num, net):
+        try:
+            p = pin(ref, num)
+        except KeyError:
+            return None
+        return p if pin_net(ref, num) in (net, None) else None
+    r, k = ok("R810", "2", "G1_VT"), ok("R811", "1", "G1_VT")
+    if r and k and not vt_plan(1):            # (P30 VT helper: under vt_plan, p30_vt lays G1_VT instead)
+        w = (r[0] - 0.9, r[1] - 2.56)           # (43.10, 53.85): 0.23 mm north of U711.1's pad, 1.54 from G1_D's line
+        e = (k[0] - 0.44, k[1] - 0.15)          # (46.95, 54.35): beside R811.1, 2.33 east of the line
+        cu.append(("track", "G1_VT", 0, [r, (r[0] - 0.6, r[1]), (r[0] - 0.6, r[1] - 2.31), w], W_CLK))
+        cu.append(("via", "G1_VT", w, SMALL_VIA))
+        cu.append(("track", "G1_VT", 3, [w, (w[0] + 0.5, w[1] + 0.5), (w[0] + 1.0, e[1] + 0.5), (e[0] - 0.5, e[1] + 0.5),
+                                         e], W_CLK))
+        cu.append(("via", "G1_VT", e, SMALL_VIA))
+        cu.append(("track", "G1_VT", 0, [e, k], W_CLK))
+    u = ok("U710", "1", "G0_VT")
+    if u and not vt_plan0b():                 # (P30 VT helper, round 3: under vt_plan0b, p30_vt lays lane 0's VT)
+        q = (u[0] - 0.644, u[1] - 1.0)                                # (32.50, 55.25)
+        cu.append(("track", "G0_VT", 0, [u, (q[0], u[1]), q], 0.15))
+        cu.append(("via", "G0_VT", q, SMALL_VIA))
+    r = ok("R712", "1", "+2V5_SMP")
+    if r and not vt_plan0b():
+        q = (r[0] - 0.59, r[1])                                       # (32.50, 54.15)
+        cu.append(("track", "+2V5_SMP", 0, [r, q], W_CLK))
+        cu.append(("via", "+2V5_SMP", q))
+    return cu + p30_vt(pin)
+
+
+# (Layout agent 8's P30 VT helper, 2026-11-27; docs/SIMULATION_PLAN.md 5, the P30 addition, from S2h's lane-1 field maps
+# on p30c: G1_VT's In2/In3 escapes, 9.6 mm and 5 vias, were the strongest inner-layer source, 96.7 dB against lane 0's
+# 117.5) the sampler's VT is part of the chain's output (the NB7V52M terminates D, D-bar and CLK in 50 ohm to it): on
+# F.Cu, a 100 pF within 1 mm of the VT pins, and any hop with a 100 pF at its device-side via.  The six VT pins stand on
+# three sides of the chip, and three F.Cu islands are all the top layer allows: D and D-bar (pins 2, 3, their lines west
+# to the injection and the TP) wall pin 4 off from pin 1, the CLK pair (pins 6, 7, their blocks south) walls pins 4/5
+# off from pin 8, and Q / Q-bar (pins 10, 11, east) wall pin 8 off from pins 13/14.  So, keyed on rp9's capacitors and
+# pl_tap9's spots (vt_plan; any other netlist or placement lays as before):
+#   A (pins 1, 13, 14, R810, R811, C822, C829): top layer only.  G1_D's run steps west onto R819/R813's pads
+#     (sampler_d), R810 stands east of it with R812 upright over pin 15, and VT runs from pin 1 up to R810's VT pad, east
+#     between R812's pads (RB inside the loop, R812's +2V5_SMP pad outside it on one rail via with R810's, 1.6 mm off
+#     G1_D's tunnel via) into C822, which pins 13 and 14 join, and on to R811.  C829 (100 pF) stands 0.97 mm from pin 1
+#     with the island's one via beside its VT pad (1.4 mm from G1_D's stub into pin 2, 1.6 from its run).
+#   B (pins 4, 5) and C (pin 8, its 100 pF C839 0.47 mm off it): a via each (B's is the dense-areas helper's spot
+#     under pin 5), joined to each other and to A's via on B.Cu, under In4's solid ground: no inner leg, nothing to fence.
+#   G1_VT: 3 vias (was 5), 0 mm of In2/In3 (was 9.6), about 7.7 mm of B.Cu.
+# Lane 0: C729 (100 pF) on pins 13/14 (0.47 mm), its ground via east; the rest of G0_VT stays the router's.
+# DRONECHIRP_P30_VT=0 turns it off.
+VT_PLACE = {1: {"R810": (45.65, 55.5), "R812": (46.65, 55.5), "C822": (48.05, 55.75), "R811": (48.1, 54.5),
+                "C829": (44.7, 56.0), "C839": (48.65, 61.3)},
+            0: {"C729": (35.6, 54.35)}}
+VT_CAPS = {1: ("C829", "C839"), 0: ("C729",)}
+_VT_ON = {}
+
+
+def vt_plan(lane):
+    """True where the P30 VT plan applies to `lane`: its 100 pF capacitors in the netlist the build reads (rp9 on), on
+    G?_VT and ground, and every part of the plan at its VT_PLACE spot in the placement's JSON (pl_tap9 on)."""
+    if lane not in _VT_ON:
+        import json, os
+        path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
+            __file__))), "build", "placement.json")
+        try:
+            place = json.load(open(path))["place"]
+        except (OSError, ValueError, KeyError):
+            place = {}
+        _VT_ON[lane] = (os.environ.get("DRONECHIRP_P30_VT", "1") == "1" and
+                        all(pin_net(c, "1") == "G%d_VT" % lane and pin_net(c, "2") == "GND" for c in VT_CAPS[lane]) and
+                        all(r in place and abs(place[r][0] - x) < 0.02 and abs(place[r][1] - y) < 0.02
+                            for r, (x, y) in VT_PLACE[lane].items()))
+    return _VT_ON[lane]
+
+
+# (Layout agent 8's P30 VT helper, round 3; the coordinator's option (a) for lane 0) lane 0's VT, as lane 1's where its
+# geometry allows.  G0_D's tunnel leaves straight north of U710, so the strip over the pins is 1.27 mm deep and R712
+# cannot stand over pin 15 as R812 does: R712 goes to B.Cu, RB (pin 15) hops on a 0.3 mm via 0.28 mm past the pin's tip
+# (R-bar sees only R712's 1 k to +2V5_SMP: pin 16, VTR-bar, is not connected), and its +2V5_SMP pad joins C720.1.  Then:
+#   A (pins 1, 13, 14, C729, R711, C722, R710): top layer.  G0_D steps west onto R719/R713's pads (sampler_d), C729
+#     (100 pF) stands 0.42 mm from pin 1, VT rises from pin 1 past the island's via (1.4 mm from G0_D) into R711 (west
+#     pocket), runs east along y 54.15 (0.85 mm from G0_D's run along y 53.3) to pins 14 and 13, and on along y 54.55
+#     through C722 into R710 (both upright between U710's and U711's courtyards; R710's +2V5_SMP pad on its own via).
+#   B (pins 4, 5): a via west of pin 4; C (pin 8): clocks()' planned via past the pins' corner.  The +3V3_DLY power hop
+#     runs on B.Cu under U710's west pins, so A's and B's vias stand west of it and link on B.Cu there; B's link to C
+#     passes south of the hop's via, between it and C1440 (0.25 mm south in pl_tap11), and east between C1442 and C1444.
+# (round 4, layout agent 8's call (i), pl_tap12) R712 stood on the +3V3_DLY power hop's B.Cu diagonal under U710 in p30g
+# (the hop re-routed and Net-(U104-OUT2_N) fell into pieces); pl_tap12 stands it west of the hop, RB still on its pin-15
+# hop, and its +2V5_SMP pad goes down a via 1.7 mm from G0_D into In3 and across to R710's rail via (a DC rail beyond the
+# 1 k); C722's ground shares the tunnel's return via.  Either R712 spot keys the plan (VT_R712)
+# (each item of the round-4 layout keeps 0.3 mm or more off the hop's 0.6 mm line: RB's via 0.15 mm west, C1440 0.05 mm
+# further south so B's link passes the hop's via 0.3 mm clear)
+VT_PLACE0B = {"C729": (32.0, 55.6), "R711": (32.6, 54.15), "C722": (36.21, 54.05), "R710": (37.15, 54.05),
+              "R719": (30.594, 55.75), "R713": (30.594, 56.75)}
+VT_R712 = {"east": {"R712": (35.3, 54.7), "C1440": (32.95, 60.99)},
+           "west": {"R712": (33.6, 54.55), "C1440": (32.95, 61.04), "C1444": (34.4, 60.74)}}
+_VT_ON0B = []
+
+
+def vt_plan0b():
+    """True where lane 0's round-3 VT plan applies: C729 in the netlist (rp9 on) and every part at its VT_PLACE0B spot
+    in the placement's JSON (pl_tap11 on)."""
+    if not _VT_ON0B:
+        import json, os
+        path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
+            __file__))), "build", "placement.json")
+        try:
+            place = json.load(open(path))["place"]
+        except (OSError, ValueError, KeyError):
+            place = {}
+        at = lambda r, x, y: r in place and abs(place[r][0] - x) < 0.02 and abs(place[r][1] - y) < 0.02  # noqa: E731
+        r712 = [k for k, spots in VT_R712.items() if all(at(r, x, y) for r, (x, y) in spots.items())]
+        _VT_ON0B.append(r712[0] if (os.environ.get("DRONECHIRP_P30_VT", "1") == "1" and r712 and
+                                    pin_net("C729", "1") == "G0_VT" and pin_net("C729", "2") == "GND" and
+                                    all(at(r, x, y) for r, (x, y) in VT_PLACE0B.items())) else "")
+    return _VT_ON0B[0]
+
+
+def _vt_opts():
+    """The placement JSON's "p30_vt" record (options of the P30 VT plan a later placement adds), or {}."""
+    import json, os
+    path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
+        __file__))), "build", "placement.json")
+    try:
+        return json.load(open(path)).get("p30_vt") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def p30_vt(pin):
+    """The P30 VT plan's copper (above), where vt_plan keys it.  pin(ref, num) -> (x, y).  Returns the copper."""
+    cu = []
+
+    def t(net, layer, pts, w):
+        cu.append(("track", net, layer, pts, w))
+
+    def v(net, p, size=None):
+        cu.append(("via", net, p) + ((size,) if size else ()))
+    if vt_plan(1):
+        p1, p4, p5, p8, p13, p14, p15 = (pin("U810", n) for n in ("1", "4", "5", "8", "13", "14", "15"))
+        r10v, r10p, r12b, r12p = pin("R810", "2"), pin("R810", "1"), pin("R812", "2"), pin("R812", "1")
+        c22v, c22g, r11v, r11g = pin("C822", "1"), pin("C822", "2"), pin("R811", "1"), pin("R811", "2")
+        c29v, c29g, c39v, c39g = pin("C829", "1"), pin("C829", "2"), pin("C839", "1"), pin("C839", "2")
+        va = (p1[0] - 0.344, p1[1] - 0.9)          # (45.20, 56.95): A's via, beside C829's VT pad
+        vb = (p5[0] - 0.05, p5[1] + 0.904)         # (46.20, 60.96): B's, routes.DENSE_ESC's spot under pin 5
+        vc = (p8[0] + 0.25, p8[1] + 1.194)         # (48.00, 61.25): C's, beside C839's VT pad
+        # A: pin 1 -> its via -> C829; the via -> R810; R810 -> between R812's pads -> C822 <- pins 13, 14; C822 -> R811
+        t("G1_VT", 0, [(p1[0] - 0.194, p1[1]), va, (c29v[0] + 0.15, c29v[1] + 0.12)], W_CLK)
+        t("G1_VT", 0, [va, (r10v[0] - 0.15, r10v[1] + 0.19)], W_CLK)
+        t("G1_VT", 0, [(r10v[0] + 0.2, r10v[1] - 0.16), (r12b[0] - 0.45, r12b[1] - 0.51),
+                       (c22v[0] - 0.17, r12b[1] - 0.51)], 0.15)
+        t("G1_VT", 0, [(p13[0], p13[1] - 0.35), (p13[0], c22v[1] + 0.15)], 0.15)
+        t("G1_VT", 0, [(p14[0], p14[1] - 0.35), (p14[0], p14[1] - 0.644), (p14[0] + 0.2, p14[1] - 0.844),
+                       (p14[0] + 0.2, c22v[1] + 0.15)], 0.15)
+        t("G1_VT", 0, [(c22v[0] + 0.01, c22v[1] - 0.25), (r11v[0] - 0.01, r11v[1] + 0.2)], W_CLK)
+        t("G1_RB", 0, [(p15[0], p15[1] - 0.35), (r12b[0] + 0.05, r12b[1] + 0.09)], 0.15)
+        t("+2V5_SMP", 0, [r10p, r12p, (r12p[0], r12p[1] - 0.64)], W_GND)
+        v("+2V5_SMP", (r12p[0], r12p[1] - 0.64))
+        # the capacitors' and R811's ground vias
+        t("GND", 0, [c29g, (c29g[0] + 0.15, c29g[1] - 0.57)], W_GND)
+        v("GND", (c29g[0] + 0.15, c29g[1] - 0.57))
+        t("GND", 0, [c22g, r11g, (r11g[0], r11g[1] - 0.65)], W_GND)
+        v("GND", (r11g[0], r11g[1] - 0.65))
+        # C839's ground via south of its pad (pl_tap9), or east of it where the placement's "p30_vt" record says so
+        # (pl_tap10): the south one stood by U1405's DCLK fan-out on the bottom and moved it (p30e: C134.1's +3V3_RF join)
+        g39 = (c39g[0] + 0.6, c39g[1]) if _vt_opts().get("c839_gnd") == "east" else (c39g[0], c39g[1] + 0.57)
+        t("GND", 0, [c39g, g39], W_GND)
+        v("GND", g39)
+        # B: pin 4 -> pin 5 -> its via; C: pin 8 -> C839 <- its via
+        t("G1_VT", 0, [(p4[0] + 0.256, p4[1]), (p4[0] + 0.256, p4[1] + 0.25), (p5[0] - 0.05, p5[1] - 0.056)], 0.15)
+        t("G1_VT", 0, [(p5[0], p5[1] + 0.344), vb], 0.15)
+        t("G1_VT", 0, [(p8[0], p8[1] + 0.344), (p8[0], c39v[1]), (c39v[0] - 0.25, c39v[1])], W_CLK)
+        t("G1_VT", 0, [vc, (c39v[0] - 0.25, c39v[1] + 0.08)], W_CLK)
+        for p in (va, vb, vc):
+            v("G1_VT", p, SMALL_VIA)
+        # the links on B.Cu (clear of U1405's +3V3_RF pins south of them): B's via north between R1431 and C1435, west
+        # under C1437's pads and up west of C1437 to A's; C's north between C1435 and C1475 into it
+        t("G1_VT", 2, [vb, (vb[0], p4[1] - 0.1), (va[0] - 0.25, p4[1] - 0.1), (va[0] - 0.25, va[1] + 0.25), va], 0.15)
+        t("G1_VT", 2, [vc, (vc[0] - 0.1, vc[1] - 0.1), (vc[0] - 0.1, p4[1] - 0.1), (vb[0], p4[1] - 0.1)], 0.15)
+    if vt_plan0b():
+        p1, p4, p5, p13, p14, p15 = (pin("U710", n) for n in ("1", "4", "5", "13", "14", "15"))
+        c29v, c29g, r11v, r11g = pin("C729", "1"), pin("C729", "2"), pin("R711", "1"), pin("R711", "2")
+        c22v, c22g, r10p, r10v = pin("C722", "1"), pin("C722", "2"), pin("R710", "1"), pin("R710", "2")
+        r12b, r12p, c20p = pin("R712", "2"), pin("R712", "1"), pin("C720", "1")
+        va = (p1[0] - 0.494, p1[1] - 0.95)         # (32.65, 55.30): A's via, 1.4 mm from G0_D, beside C729's VT pad
+        vb = (p4[0] - 0.544, p4[1] + 0.85)         # (32.60, 58.60): B's, west of pin 4 and of the +3V3_DLY hop
+        vc = pin("U710", "8")                      # C's via is clocks()' (G0_VT, past the pins' corner)
+        vc = (vc[0] + 1.1, vc[1] + 0.284)          # (36.45, 58.74), as clock_vias' "G0_VT"
+        vr = (p15[0], p15[1] - 0.694)              # (34.35, 54.85): RB's hop, 0.28 mm past pin 15's tip
+        if vt_plan0b() == "west":
+            vr = (p15[0] - 0.15, p15[1] - 0.744)   # (34.20, 54.80): 0.33 mm clear of the +3V3_DLY hop's diagonal
+        yt = r11v[1]                               # 54.15: the trunk
+        t("G0_VT", 0, [(p1[0] - 0.244, p1[1]), (va[0], p1[1] - 0.15), (c29v[0] + 0.2, p1[1] - 0.15)], W_CLK)
+        t("G0_VT", 0, [(va[0], p1[1] - 0.15), va, (va[0], yt + 0.3), (r11v[0] - 0.16, yt)], W_CLK)
+        t("G0_VT", 0, [(r11v[0] + 0.19, yt), (p13[0], yt), (p13[0] + 0.4, c22v[1] + 0.02), (c22v[0], c22v[1] + 0.02),
+                       (r10v[0] - 0.15, c22v[1] + 0.02)],
+          W_CLK)
+        t("G0_VT", 0, [(p14[0], p14[1] - 0.35), (p14[0], yt)], 0.15)
+        t("G0_VT", 0, [(p13[0], p13[1] - 0.35), (p13[0], yt)], 0.15)
+        v("G0_VT", va, SMALL_VIA)
+        t("G0_RB", 0, [(p15[0], p15[1] - 0.35), vr], 0.15)
+        v("G0_RB", vr, SMALL_VIA)
+        vr10 = (r10p[0], r10p[1] - 0.59)          # (37.15, 52.95): R710's +2V5_SMP via
+        if vt_plan0b() == "west":
+            vr10 = (r10p[0] + 0.15, r10p[1] - 0.59)   # (37.30, 52.95): 0.375 mm off the hop's B.Cu line at x 36.4
+        t("+2V5_SMP", 0, [r10p, vr10], W_GND)
+        v("+2V5_SMP", vr10)
+        if vt_plan0b() == "west":
+            vp = (r12p[0] + 0.26, r12p[1] + 0.5)   # (33.35, 55.05): R712's +2V5_SMP via, 1.7 mm from G0_D
+            t("G0_RB", 2, [vr, (r12b[0] + 0.04, r12b[1] + 0.05)], 0.15)
+            t("+2V5_SMP", 2, [(r12p[0] + 0.06, r12p[1] + 0.2), vp], W_GND)
+            v("+2V5_SMP", vp, SMALL_VIA)
+            t("+2V5_SMP", 3, [vp, (vp[0] + 0.6, yt + 0.15), (c22v[0] - 0.26, yt + 0.15), (vr10[0], vr10[1] + 0.3), vr10],
+              W_CLK)
+            t("+2V5_SMP", 2, [vr10, (vr10[0] + 0.65, vr10[1])], W_GND)      # onto the +2V5_SMP trunk's line (x 38.4)
+        else:
+            t("G0_RB", 2, [vr, (r12b[0] - 0.15, r12b[1])], 0.15)
+            t("+2V5_SMP", 2, [(r12p[0] + 0.15, r12p[1]), (c20p[0], r12p[1]), (c20p[0], c20p[1] - 0.2)], W_GND)
+        # ground: R711 and C729 share a via west of them (G0_D's side), C722 its own north
+        g = (c29g[0] - 0.25, r11g[1] + 0.51)       # (31.75, 54.66)
+        t("GND", 0, [(r11g[0] - 0.09, r11g[1] + 0.2), g], W_GND)
+        t("GND", 0, [(c29g[0] - 0.1, c29g[1] - 0.12), g], W_GND)
+        v("GND", g, SMALL_VIA)
+        if vt_plan0b() == "west":                 # C722's ground on the tunnel's return via (G0_D's, front_end)
+            t("GND", 0, [(c22g[0] - 0.2, c22g[1] - 0.1), (p13[0] + 0.1, c22g[1] - 0.27)], W_GND)
+        else:
+            t("GND", 0, [c22g, (c22g[0], c22g[1] - 0.59)], W_GND)
+            v("GND", (c22g[0], c22g[1] - 0.59))
+        # B: pin 4 -> pin 5, pin 4 -> its via; the links on B.Cu
+        t("G0_VT", 0, [(p4[0] + 0.256, p4[1]), (p4[0] + 0.256, p4[1] + 0.3), (p5[0] - 0.05, p5[1] - 0.006)], 0.15)
+        t("G0_VT", 0, [(p4[0] - 0.244, p4[1] + 0.05), (p4[0] - 0.394, p4[1] + 0.45), vb], 0.15)
+        v("G0_VT", vb, SMALL_VIA)
+        t("G0_VT", 2, [va, (vb[0], va[1] + 0.2), vb], 0.15)
+        yl = vb[1] + (1.4 if vt_plan0b() == "west" else 1.32)           # under the hop's via: 60.00 (pl_tap12) / 59.92
+        xj = vb[0] + (1.15 if vt_plan0b() == "west" else 0.95)          # (pl_tap12: C1444 0.2 mm east, the turn 0.42 mm
+        t("G0_VT", 2, [vb, (vb[0], yl), (xj, yl), (xj + 0.3, vb[1] + 1.0),  # clear of the +3V3_DLY hop's via)
+                       (vc[0] - 0.55, vb[1] + 1.0), vc], 0.15)
+    if vt_plan(0):
+        q13, q14 = pin("U710", "13"), pin("U710", "14")
+        c7v, c7g = pin("C729", "1"), pin("C729", "2")
+        t("G0_VT", 0, [(q13[0], q13[1] - 0.35), (c7v[0] + 0.08, c7v[1] + 0.15)], 0.15)
+        t("G0_VT", 0, [(q14[0], q14[1] - 0.35), (c7v[0] - 0.12, c7v[1] + 0.15)], 0.15)
+        t("GND", 0, [c7g, (c7g[0] + 0.57, c7g[1])], W_GND)
+        v("GND", (c7g[0] + 0.57, c7g[1]))
     return cu
 
 
@@ -736,14 +1192,21 @@ def g1_clock_legs(pin):
     c1, d1 = pin("C823", "1"), pin("C824", "1")
     s1p = [q12, (c1[0] - abs(c1[1] - q12[1]), q12[1]), c1]
     s1n = [q11, (d1[0] - abs(d1[1] - q11[1]), q11[1]), d1]
-    ck, ckb = [a, (p6[0], a[1]), p6], [b, (p7[0], b[1]), p7]
+    # (layout agent 7's dense-areas helper, 2026-11-26) G1_CK's run keeps 0.70 mm above C824.2 (0.29 mm clear of its pad,
+    # as on pl_tap6, where the run is C823.2's row): pl_tap7 stands C824 0.30 mm lower, so the run drops as much past the
+    # bump's east leg, and G1_VT gets a via spot under U810's pin 5 (routes.WALL_ESC; the run at 61.15 and pin 5's via
+    # ring had met).  On pl_tap6 yr == a[1] and the legs are as before
+    yr = max(a[1], b[1] - 0.70)
+    xd = a[0] + 1.46                                          # the bump's east leg (x0 + 0.35)
+    ck = [a, (p6[0], a[1]), p6] if yr - a[1] < 0.02 else [a, (xd, a[1]), (xd, yr), (p6[0], yr), p6]
+    ckb = [b, (p7[0], b[1]), p7]
 
     def plen(pts):
         return sum(((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) ** 0.5 for p, q in zip(pts, pts[1:]))
     h = (plen(s1n) + plen(ckb) - plen(s1p) - plen(ck)) / 2
     if h > 0.05:
         x0 = a[0] + 1.11
-        ck = [a, (x0, a[1]), (x0, a[1] - h), (x0 + 0.35, a[1] - h), (x0 + 0.35, a[1]), (p6[0], a[1]), p6]
+        ck = [a, (x0, a[1]), (x0, a[1] - h), (x0 + 0.35, a[1] - h), (x0 + 0.35, yr), (p6[0], yr), p6]
     return [("track", "CLK_S1_P", 0, s1p, W_CLK), ("track", "CLK_S1_N", 0, s1n, W_CLK),
             ("track", "G1_CK", 0, ck, W_CLK),
             ("track", "G1_CKB", 0, ckb, W_CLK)] + s1_pulldowns(pin)[1]
@@ -764,12 +1227,15 @@ def s1_pulldowns(pin):
         return {}, []
     r7p = (c1[0], c1[1] - 0.94)                              # 0.31 mm of track between the pads; courtyards 0.01 clear
     r7g = (r7p[0] + R0402_PITCH, r7p[1])
-    v7 = (r7g[0] + 0.484, r7g[1])
+    # its ground via a 0.3 / 0.15 one (SMALL_VIA: a via's optional 4th field, routes.revb_copper) in the 0.64 mm between
+    # G1_DB's planned line (sampler_d, y + 1.2) and Q2's planned In2 run (clocks, U1401.12 - 0.85), 0.17 mm from each:
+    # a 0.45 via there was refused on Q2's line (clk5)
+    v7 = (r7g[0] + 0.384, c1[1] - 1.18)
     r8n = (d1[0] + 0.384, d1[1] + 0.9)
     r8g = (r8n[0], r8n[1] + R0402_PITCH)
     v8 = (r8g[0] - 0.9, r8g[1] + 0.33)
     parts = {"R1407": {"CLK_S1_P": r7p, "GND": r7g}, "R1408": {"CLK_S1_N": r8n, "GND": r8g}}
-    cu = [("track", "CLK_S1_P", 0, [c1, r7p], W_CLK), ("track", "GND", 0, [r7g, v7], W_GND), ("via", "GND", v7),
+    cu = [("track", "CLK_S1_P", 0, [c1, r7p], W_CLK), ("track", "GND", 0, [r7g, v7], 0.2), ("via", "GND", v7, SMALL_VIA),
           ("track", "CLK_S1_N", 0, [d1, r8n], W_CLK), ("track", "GND", 0, [r8g, v8], W_GND), ("via", "GND", v8)]
     return parts, cu
 

@@ -1,7 +1,7 @@
 /* test_heater.c - the whole heater chain on the thermal model: TMP117 driver -> four PI loops -> PWM -> the heater
  * groups' power (the current loop's model: duty x full scale x 5 V) -> the lumped 4-node model of the zone made by
  * tools/heater_design.py from sim/thermal_layout.py's model of the chosen layout (test/gen/thermal_model.h).  Each
- * group's heat divides by current between its five resistors (KR P^2) and its BCP56 (the rest); the heater current
+ * group's heat divides by current between its five resistors (KR P^2) and its pass transistor (the rest); the heater current
  * follows its set point through the schematic's 2-pole filter (16.9 k / 1 uF / 16.9 k / 1 uF || 4.7 k) and reaches
  * its sensor after the diffusion lag.  From cold to the set point, then a 10 C ambient drop. */
 #include <math.h>
@@ -395,7 +395,12 @@ static void t_fuse_in(void)
     }
     CHECK(t_under >= 0 && t_under <= 2 * 1000 + MON_PERIOD_MS + 50);
     CHECK(sim_vin_ma() <= lim);
-    /* the board's own load steps up 0.3 A: the heaters give it back on the next telemetry cycle */
+    /* the board's own load steps up 0.3 A: the heaters give it back on the next telemetry cycle.  The step comes at a
+     * cycle's end (a step at an arbitrary phase met a simulated cycle of about 175 ms, so its bound held only for some
+     * phases; U1204's reads since 2026-11-27 moved the phase) */
+    uint32_t mc0 = monitor_cycles();
+    for (int t = 0; t < 1000 && monitor_cycles() == mc0; t++)
+        sim_run_ms(1);
     env.i5_base_ma += 300;
     t_under = -1;
     for (int t = 0; t < 2000; t++) {
@@ -403,6 +408,7 @@ static void t_fuse_in(void)
         if (t_under < 0 && sim_vin_ma() <= lim)
             t_under = t;
     }
+    printf("    +0.3 A of board load: the drone current back under the limit after %d ms\n", t_under);
     CHECK(t_under >= 0 && t_under <= MON_PERIOD_MS + 50);
     sim_run_ms(5000);
     CHECK(sim_vin_ma() <= lim);

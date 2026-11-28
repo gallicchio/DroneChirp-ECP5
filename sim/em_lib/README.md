@@ -558,3 +558,22 @@ As of 13:35, 2026-11-26 (S1c's hand-off):
   out). Touchstone files are at 50 ohm; cascade them with the library's lines.
 - **The Murata files** (datasheets/em_models/Murata_*) are not used by any em_lib result. The owner's decision on
   the "Precautions" notice is still open.
+
+## 6. JLC08161H-7628: the ECP5 board on eight layers (P31; simulation agent S4, 2026-11-27)
+
+The ECP5 board moved to JLCPCB's 8-layer template (F | GND | In2 | GND | In4 supplies | In5 | GND | B; stacks.py). The
+pod stays on six layers. Everything above is the six-layer library and stands for the pod; the eight-layer results are
+the ECP5's own, in their own files (sim/PATH_MODEL.md 11.15 has the tables and the verdicts):
+
+| what | file | made by |
+|---|---|---|
+| the line library (In2, In5, the inner pairs, the slot-bridge line, F over an In1 relief, full curves to 12 GHz) | `data/lines_lib_JLC08161H-7628.json`; `lines.Library()` on an eight-layer repository merges it with lines.json's F, B and pair entries | `lines.py run --stack JLC08161H-7628` |
+| the via transitions (F-In2, F-In5, F-B, In2-In5, B-In5, B-In2; as built, the antipad rule's floor and target as gen lays them, and a 0.6/0.8 sweep) | `data/em3d/JLC08161H-7628/`, `data/touchstone/JLC08161H-7628/via_e8_*.s2p`, `data/compact_JLC08161H-7628.json` "vias" | `via_models.py run e8_...`, `analyse.py vias8` |
+| the SMA launches (OUT A/B, GNSS) and the BWMMCX-KE test jacks | `data/launch_sma/JLC08161H-7628/`, `data/compact_JLC08161H-7628.json` "launch_sma" | `launch_sma.py run NAME --preset e8_...`, `analyse.py launch8` |
+
+- **How a model picks its stack:** stacks.name_for() (BOARD_STACK by repository, DRONECHIRP_LAYERS=6/8 on the ECP5);
+  a board file's own copper count wherever one is read (`stacks.for_board`, board_geom.cu_of, em3d.Model). The
+  six-layer code paths are unchanged: the pod's model XML is byte-identical (PATH_MODEL 11.15.1).
+- **In the eight-layer via models** In4 is the supplies' plane: its own net, the GND via passing it in a 0.325 mm
+  clearance, so the via's stub couples into the In3-In4 and In4-In5/In6 cavities that no ground via shorts. The
+  `i4g` cases put a GND fill there instead (In4 carries GND fills where there's no pour).

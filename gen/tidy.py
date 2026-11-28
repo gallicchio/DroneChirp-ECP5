@@ -8,6 +8,7 @@ them again after it.
 """
 import math
 import pcbnew
+import holes as HL                   # (layout agent 8) the hole rule in _collides
 
 _KEEP = []          # every item taken off the board, kept referenced: once a removed item's Python proxy is collected,
                     # KiCad 10's SWIG wrappers break (the next GetTracks() fails, "'SwigPyObject' object is not iterable")
@@ -183,7 +184,8 @@ def _collides(seg, near, layer, clear=0.155):
     sh = seg.GetEffectiveShape(layer)
     for o in near:
         osh = o.GetEffectiveShape(layer)
-        if sh.Collide(osh.get() if hasattr(osh, "get") else osh, pcbnew.FromMM(clear)):
+        # (layout agent 8, 2026-11-27) the 0.2 mm hole rule where the layer shows only a via's hole (gen/holes.py)
+        if sh.Collide(osh.get() if hasattr(osh, "get") else osh, HL.clear_to(o, layer, pcbnew.FromMM(clear))):
             return True
     return False
 
@@ -248,6 +250,36 @@ def join_isolated_pads(board, log=print):
     return joined
 
 
+def _covered(board, t, step=0.05):
+    """(layout agent 8, 2026-11-27) Does other copper of t's net on t's layer (tracks, pads) hold the whole of t: its centre
+    line and both edges, every `step` mm?  Then t adds nothing and can go (la7_c4: a 0.44 mm, 0.15 mm wide +3V3 stub inside
+    a 0.25 mm track at U508.5, which KiCad calls dangling and tidy's reach test calls joined)."""
+    L, net = t.GetLayer(), t.GetNetCode()
+    a, b = _mm(t.GetStart()), _mm(t.GetEnd())
+    ln = math.hypot(b[0] - a[0], b[1] - a[1])
+    if ln > 2.0:
+        return False
+    hw = pcbnew.ToMM(t.GetWidth()) / 2.0 - 0.005
+    ux, uy = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln) if ln > 1e-9 else (1.0, 0.0)
+    bb = t.GetBoundingBox()
+    m = pcbnew.FromMM(0.5)
+    others = [o for o in board.GetTracks() if o is not t and o.GetNetCode() == net and o.IsOnLayer(L)
+              and o.GetBoundingBox().Intersects(bb)]
+    others += [p for fp in board.GetFootprints() for p in fp.Pads() if p.GetNetCode() == net and p.IsOnLayer(L)
+               and p.GetBoundingBox().Intersects(bb)]
+    if not others:
+        return False
+    shapes = [o.GetEffectiveShape(L) for o in others]
+    n = max(1, int(math.ceil(ln / step)))
+    for k in range(n + 1):
+        cx, cy = a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n
+        for off in (0.0, hw, -hw):
+            q = pcbnew.VECTOR2I(pcbnew.FromMM(cx - uy * off), pcbnew.FromMM(cy + ux * off))
+            if not any(sh.Collide(q, 0) for sh in shapes):
+                return False
+    return True
+
+
 def drop_covered_stubs(board, log=print):
     """A dangling track no longer than it is wide is removed: it lies inside its neighbours' copper, so tidy's own reach
     test calls its end joined, but KiCad calls it dangling (the widening's leftovers, 0.1-0.2 mm, 2026-11-24).  Its
@@ -261,7 +293,7 @@ def drop_covered_stubs(board, log=print):
             if t.GetClass() == "PCB_VIA" or not conn.TestTrackEndpointDangling(t, False):
                 continue
             a, b = _mm(t.GetStart()), _mm(t.GetEnd())
-            if math.hypot(b[0] - a[0], b[1] - a[1]) <= pcbnew.ToMM(t.GetWidth()) + 1e-6:
+            if math.hypot(b[0] - a[0], b[1] - a[1]) <= pcbnew.ToMM(t.GetWidth()) + 1e-6 or _covered(board, t):
                 out.append(t)
         for t in out:
             log("   tidy: removed a %.2f mm stub of %s inside its neighbours' copper" % (

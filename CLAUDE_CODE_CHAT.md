@@ -3806,3 +3806,2058 @@ PID files; all ended).
   - thermal_timing --show placed --zone-h 4.30,4.30 on pl_tap4: **P2f 3.49 / 4.6, P3 6.07 / 7.0, P4 1.41 / 1.5 ps:
     pass** (t2 #1 unnudged: 3.46 / 5.98 / 1.40).
   - Still to do: the gains need re-deriving for this layout (thermal agent).
+
+### Prompt 57 (2026-11-26, about 15:20)
+
+> Set the git remotes to `git@github.com:gallicchio/DroneChirp-TXR.git` and `git@github.com:gallicchio/DroneChirp-ECP5.git`.
+> Pull, resolve any possible merge with the default README.md, and then I'll push both.
+
+Jason also asked: "What is the 'unanswered question about the notice on Murata's files'?" And he chose to exclude
+vendor data from the public repos.
+
+**Response:**
+- **Remotes:** origin is set on both. The pod's remote held GitHub's initial commit (a README); the ECP5's was empty.
+- **Before the first commit:**
+  - **Ignored:** the JLC cache temp files (up to 256 MB), *.pkl, *.tmp and *.pid.
+  - **Moved into build/:** the pod's stale Nov-22 `signal/` folder (schematic PNGs with ':' in their names), and the
+    stale chat-log copies in the mech archives.
+  - **Third-party vendor data git-ignored, per Jason's choice:** the Mini-Circuits and Kyocera AVX filter S-parameters
+    and DXFs (sim/integrated_filters/<part>/), the Samtec QTH STEP and the LCSC/EasyEDA SMA/MMCX models. They're listed
+    with fetch instructions in docs/VENDOR_DATA.md.
+  - Scanned for secrets: none.
+- **Commits:**
+  - Pod: commit 0680b36 (1,213 files), then a merge of origin/main (2a9197e) with the README conflict resolved: ours
+    kept, with GitHub's one-line description added under the title (merge commit daf8552). Branch main.
+  - ECP5: `git init -b main`, commit 2115bb0 (1,029 files).
+  - Agents keep working uncommitted; their later edits show as local changes.
+- **To push:** `git push -u origin main` in each repo.
+- **The Murata question:** an earlier agent took three Murata measured models (GRM, GJM, LQW) from the public download
+  links rather than clicking the product page's "Precautions for use" Agree. They sit git-ignored in
+  datasheets/em_models/ and no result uses them. Keep them, or delete them?
+- (Layout agent 7, escape helper) **Why the 18 FPGA-ball nets fail at their escape ends** (build/trials/esc_base,
+  STOP_AFTER_BGA on pl_tap1 + frozen_hw_rp4, POWER_CLASS=1, stamps in esc_base/stamps):
+  - 14 are the In2/In3 ends of stacked lanes. On those midlines the F.Cu, In2, In3 (and now and then B.Cu) escapes end
+    at the same point, 1 mm past the body. exit_fans' F.Cu fan puts a row of 0.3 mm vias 0.5 mm apart about 1 mm past
+    the ends, across every lane. The inner end has no via, so its pocket is the 1 mm strip between the ends and that row.
+    The first net routed along the strip seals the others (EMMC_D2, SPARE7_1, SDRAM_A3, ETH_TXD2, +2V5_AUX); they are
+    walled in after 150-420 steps.
+  - REF_MON_P/N, PPS_GPSDO and ETH_RXC sit in the E face's rows K-N, under the islands' In2/In3 arms and the
+    +5V/+2V5_AUX/+1V2 corridor, so their problem is congestion, not the escape. JTAG_TCK and TELEM_TX fail at their
+    far ends (J1202, R1561).
+  - STOP_AFTER_BGA shows the same nets as la4_p0/la6_p0's first passes.
+- (Layout agent 7, escape helper) **New: routes.exit_stacks** (DRONECHIRP_EXIT_VIAS=stack, in place of exit_fans for
+  the FPGA; the eMMC keeps exit_fans; old copy build/la7/esc/routes_before_esc.py). Each lane holds one via at most,
+  and it is the last copper in that lane.
+  - An end alone in its lane gets a via straight out (exit_vias' depths).
+  - In a stacked lane, one end keeps the lane and gets a via 1.3-2.4 mm out. The others step 45 degrees on their own
+    layers into a neighbouring lane once past that lane's via (the emptier neighbour first, two per via lane, three
+    for a four-high stack) and run on 0.6 mm past the stack's via. Into a lane with no end of its own, a stepped end
+    gets a via at its tip. A rail escape's lane gets no via.
+  - All copper is 0.1 mm lines and 0.3/0.15 vias, checked exactly against the copper laid before it.
+  - DRONECHIRP_EXIT_STACK_HOLD picks the end that keeps the lane: "span" (the default within stack mode: the longest
+    net, routed last) or "layer" (In3 first).
+  - DRONECHIRP_EXIT_BAND_OUT (default 1.5) widens exit_band; DRONECHIRP_EXIT_STACK_DEBUG prints why a stack fails.
+  - On pl_tap1: 46 lone vias, 28-29 stack vias, 6-10 tip vias, 56 ends stepped out, 0 stacks left. A model run on the
+    bare plan finds 0 clearance violations, and gen/bga.py's own check is clean (bga.py is unchanged).
+- (Layout agent 7, escape helper) **Escape trials (STOP_AFTER_BGA, seed 0), escape nets in pieces of 162:**
+
+  | trial | in pieces | of the brief's 19 names | FPGA-side pockets under 1000 steps |
+  |---|---:|---:|---:|
+  | esc_base | 33 | 15 | 14 |
+  | esc_base2 (run alongside the stack trials) | 35 | 15 | 14 |
+  | esc_vall (EXIT_VIAS=all) | 31 | 11 | 11 |
+  | esc_stack (HOLD=layer) | 34 | 8 | 11 |
+  | esc_span (HOLD=span) | 31 | 8 | 7 |
+
+  - What esc_span leaves: an N pocket of about 4200 cells (LED0-3, SDRAM_CLK/DQ0-2/DQ6) fenced by the SDRAM bus and
+    +5V; a W/SW pocket of about 6300 cells (JTAG_TCK/TDI, INITN, F9PB_SCL, PPS_F9P) fenced by the F9P/eMMC lines;
+    REF_MON_P/N at R1420/R1422; and the pMCU nets.
+  - Those are walls of routed copper, which a rip-up (negotiate.py) can reach. The base's tight pockets are walls of
+    planned copper, which it cannot.
+- **S2g, bank A's EM is complete:**
+  - **S2-3 passes:** row leak -68.3 / -75.0 / -75.0 / -83.1 dB against -55, so 13-28 dB of margin; the GNSS stops are
+    -104/-109 dB.
+  - **Final S2-1, channel A, worst of 300:** A 90.5, B 92.1, C 66.8, D 84.1 dB against 40 (C has 26.8 dB of margin).
+  - **S2-2:** short only on D at 6-8 GHz (28.6 dB), the known exception. Bank B is running.
+- **Layout agent 7: campaign la7_c1 started 15:10** (3 seeds, pl_tap5 + rp8, full flow).
+  - In it: negotiation with a 7200 s budget, ROUTE_PAIRS in2 with the corridor, PAIR_CLASS for the loops,
+    EARLY_IN2_BAN, U1305_WEST, the P29 keep-outs. Boards in about 4-4.5 h.
+  - The escape helper's exit_stacks (escape nets in pieces 33 -> 31, tight pockets 14 -> 7) is in a like-for-like trial
+    for the next campaign.
+- **S2g, P30:** variants (a) fences + stitching and (b) the chain's ends on F.Cu each reach about 92 dB (from 73.7),
+  passing 85; that's the model's floor, so they can't yet be judged against 95.
+  - **Model bug found and fixed:** strip_iso's cans had lids but no walls. openEMS dropped the zero-thickness wall
+    sheets as "Unused primitive"; they now snap to mesh lines. Every gnss/gnss1 result today had open-sided cans
+    (in-can victims over-coupled; the jack-side numbers barely move).
+  - c (seamed) and d (foreign nets removed) restarted with walls and an L1 pulse. Baseline w (today's copper with walls)
+    approved. Lesson in CLAUDE_PCB.md §14.
+
+## Label helper (2026-11-26, from about 14:05): every RF connector labelled on the silkscreen and the cover (Prompt 56)
+
+The pod's log has the full entry. This board's part:
+
+- **The labels.** docs/HARNESS.md "Connector labels" (shared, pushed from the pod) has the table and every source.
+  - **SMAs** (same parts as the pod):
+    - J201/J301 `OUT A -16dBm` / `NO DC,<20dBm` (budget.json: -15.8 dBm typical);
+    - J101 `REF IN NO DC` / `-4..+16dBm`;
+    - J402 `PPS IN CMOS` / `0..+5V MAX`;
+    - J701/J801 `GNSS IN 0 L1` / `<-45dBm NO BIAS`.
+  - **TRIG OUT** J1401: `TRIG OUT 3V3` / `34R NO DRIVE`. The 74LVC2G17's two outputs go through 68 ohm each, so a
+    short holds each under 41 mA.
+  - **Test points:** J106 and J1403 `470 -20dB R/O`; J1402, J1404-J1407, J702, J802 `1k -26dB R/O`; J1003/J1004
+    `TX2 P TP` / `CML AC R/O`.
+  - **GNSS finding** (the same front end as the pod): an in-band signal above about -43 dBm at the jack takes LNA4
+    past the BGA524N6's 0 dBm absolute maximum.
+- **Silkscreen** (gen/silk.py: the pod's placer, with this board's `LABELS` and `VISIBLE`). `VISIBLE` holds the open
+  guards: x 3-77, y 145.5-152.5 and -77 to 21.3, less a 6 mm circle round each hole.
+  - **tools/trial_run.sh labels_tap4 build/pl_tap4.json** (45 min, one core): 18 of 18 labels laid.
+  - **Its DRC: no silk violations.** The violations are the planned copper's own: 3 tracks_crossing, 1 clearance,
+    1 hole_clearance, 199 track_dangling and 499 unconnected.
+  - **The jack-end guard window is too small for these labels.** It is 7 mm deep, and the H3/H4 bosses take 12 mm
+    circles. So the jack-end labels are readable with the cover off, and the cover's debossed labels serve in flight.
+    - Beside their jacks, as near as the parts allow: OUT A left of J201 by the edge; REF IN and OUT B just behind the
+      SMA slot.
+    - On the bottom: PPS IN and TRIG OUT.
+  - The 2 x 2 mm F.Mask window at (40, 148.5), between J101 and J402, takes the best spot there, as on the pod.
+- **Cover** (mech/labels.py, board_scad.py `label_rows()`, cover.scad `label_cut()` and part "labelled", build.py
+  `LABEL_RENDERS`): debossed 0.4 mm, Liberation Sans Bold, 2.5 mm capitals, all on the top shell (the floor faces the
+  frame in flight).
+  - On the zone roof's jack end, behind their jacks: OUT A and OUT B in rows, REF IN in a column behind J101, and
+    PPS IN in a row behind J402.
+  - TRIG OUT on the right wall's outside by J1401: the roof behind it is taken by J1407's cap.
+  - GNSS IN 0/1 on the roof over their notches; TX2 P/N on the roof by the digital end's guard; each test point
+    beside its cap flange.
+  - **mech/build.py: check_cover PASS.** The clearances are unchanged (parts 0.20 mm, mating 0.50 mm). The shells
+    weigh 91.9 g, 0.4 g less. mech/README.md has a "connector labels" section and the new mass.
+  - The check's part list also picked up a library model change that is not this helper's: SH701/SH801's
+    above-clearance went from 4.30 to 4.90, and the model names now print.
+- **Images** (docs/images/ecp5/readme/):
+  - cover: cover_labels_jack_end.png, _roof.png, _trig.png, _gnss.png;
+  - board: closeup_labels_jacks.png, _jacks_bottom.png, _gnss_tp.png (tools/readme_figures.py CONFIG, shared and
+    pushed; on the labels_tap4 trial board).
+- **Label helper, done:** every RF connector on both boards has a two-line label (what it is and its direction; the
+  limit), each limit derived from the parts. They're on the silkscreen (gen/silk.py place_labels; silk DRC clean) and
+  debossed in the covers (mech/labels.py; both cover checks PASS). The table with its sources is in HARNESS.md
+  ("Connector labels").
+  - **GNSS IN:** in-band above about -43 dBm at the jack over-drives LNA4 (BGA524N6 abs max 0 dBm); labelled. Normal
+    input is -72 to -65 dBm.
+  - **HARNESS.md's REF IN was wrong:** the pad sits at the jack, so it's not DC-blocked; corrected.
+  - **The pod's TRIG OUT isn't short-proof** (33 ohm). Coordinator: 68 ohm, as on the ECP5; Pod fix agent 3 does it with
+    the label text.
+  - The two Murata SAW datasheet files were swapped in datasheets/gnss_timing (both repos); the coordinator swapped
+    their names back.
+  - A 2 x 2 mm F.Mask window between J101 and J402 is to be checked.
+- (Layout agent 7, clock-skew helper) **build/pl_tap5.json = pl_tap4 + six moves only** (the coordinator's approval; pl_tap4,
+  the thermal agent's frozen copy, is untouched; rerun build/la7/clk/make_pl_tap5.py if pl_tap4 changes). The moves:
+  - R813 0.05 mm north and R814 0.09 mm north (revb_plan.D_ROW_NORTH, placement.revb_parts).
+  - R1407 and R1408 onto the top at C823.1/C824.1 (revb_plan.s1_pulldowns, placed in placement.ecp5_rf_parts). R1407's
+    ground is a 0.3/0.15 via (layout agent 7's revb_copper via size).
+  - C1405 0.43 mm south, C1406 0.20 mm north (clocks: FO2_C5_DOWN/FO2_C6_UP).
+  - New planned copper: FO2_VREF from U1401.2/3 to a via at (37.85, 61.75), then on B to C1407.
+  - Courtyards: 0 overlaps.
+- (Layout agent 7, clock-skew helper) **clk5b** (pl_tap5, rp8):
+  - 0 refused, 0 conflicts; pcb_check --placement 0 items.
+  - pair_skew: CLK_S1 -0.0 ps (R1407/R1408 joined on 0.31/0.34 mm stubs, no UNJOINED); CLK_FO2 +2.4 ps (both under 4).
+  - clock_paths: CLK_S1 1.3 ps (was 11.3); CLK_FO2 -1.0 ps (was -4.4, originally -13.1).
+  - FO2_VREF whole; CLK_S1_P and FO2_VREF are off the walled-in list. G1_DB and G0_DB unchanged (1.74 mm planned).
+- (Layout agent 7, clock-skew helper) tune.py's own-copper check now leaves PLL RFoutA at +1.6 ps (under the 4 ps limit,
+  over tune's 1.5 target). It had used a 0.74 mm bump that the check now refuses as too near its own copper.
+- **Layout agent 7:**
+  - pl_tap5's gate clk5b passes: R1407/R1408 joined on short stubs; CLK_S1 -0.0 ps; CLK_FO2 +2.4 ps (from +6.4); FO2_VREF
+    planned whole; 0 refused; pcb_check 0. la7_c1 runs this code.
+  - **Negotiation over 5 rounds (negv3):** 126 -> 105 -> 89 -> 83 -> 80 -> 74, with the rounds speeding up from 3656 s
+    to about 480 s.
+  - **Coordinator:** continue from la7_c1's best board while the count keeps falling.
+- **negv3 ended at 74** (from 126; round 6 rose to 77, so round 5 was kept). What's left:
+  - 10 rails (the pours join most), plus GND;
+  - 11 FPGA escape ends;
+  - 28 signals walled in by fixed copper alone;
+  - the rf/pair nets left to the repair;
+  - the rest out of budget.
+  - Negotiation now runs until 2 rounds in a row gain less than one net (cap 14400 s or 30 rounds).
+  - **Coordinator:** a helper fixes the 28 fixed-copper walls case by case from their stamps.
+
+### Prompt 58 (2026-11-26, about 16:05)
+
+> J402 seems to have no label.
+
+**Response:**
+- **Found:** on the pod's labelled test board, J402's label ("PPS IN CMOS / 0..+5V MAX") landed on the BOTTOM silk about
+  9 mm east of the jack, so from the top J402 looks unlabelled.
+- **Also:** the hardware/ boards (the pod's RC1, the ECP5's) predate the label step, so they carry no labels until the
+  next full build.
+- **Fix:** a label fix helper tightens place_labels on both boards. Each label goes on the connector's own side, within
+  about 3 mm, and nearer to its own jack than to any other; it may overlap non-critical silk or shrink to 0.7 mm, and
+  fails loudly if it can't be placed. It then checks every connector on both boards and re-renders the close-ups.
+- **la7_c1's first pass:** 117/120/117 nets in pieces (mean 118, against 126 and 130 before). 0 planned copper refused;
+  P29 keep-outs on 128 fast nets. Q0 came out whole as a pair; Q2/CLK_SM were joined leg by leg. Negotiation (the
+  newest stopping rule) is running on all three seeds; boards about 19:30.
+- **S2g, P30 interim (c and d, with walls and an L1 pulse):**
+  - c (seamed cans) gives 73.6 dB; d (the foreign nets removed) 74.1 dB. Neither the seams nor the foreign nets matter.
+  - The field maps show the path is the In1-In3 stripline layer between the chain's own two In2 legs (G?_D to G?_N1,
+    through the unstitched In2 between the cans).
+  - Fixes (a) fences and (b) the ends on F.Cu each give 92 dB or better.
+  - **Coordinator:** a/b rerun with walls and the L1 pulse (approved) to decide between them against 95 dB. The
+    provisional rule (room for In1-In3 fences on the chain's In2 legs; no other nets in the In2 area between the cans)
+    is sent to both board agents.
+- **S2g, P30:**
+  - **X:** unfenced inner-layer legs at the chain's input and output need about 15 mm of separation (17 mm with 6 dB in
+    hand) for 95 dB. That comes from c's field decay of about 3-3.5 dB/mm. Lane 0's legs are 7.8 mm apart; lane 1's are
+    15.4 mm, so lane 1 likely sits near 95 dB as routed.
+  - The walled a/b reruns (with w) land about 18:15-18:45.
+  - **Draft rule:** fence any inner-layer leg In1-In3 at 1 mm or less, or keep the input's and output's inner-layer legs
+    at least 15 mm apart.
+
+## Label fix helper (2026-11-26, from about 16:05): every connector's label next to its own jack (Prompt 58)
+
+The pod's log has the full entry (the cause and the new placer). This board's part:
+
+- **gen/silk.py:** the same placer as the pod's (only `LABELS`, `VISIBLE` and the footprint-text obstacle in
+  `tidy_silk()` stay this board's own). The table text is unchanged, so mech/labels.py and the cover are unaffected.
+- **The planned build:** `tools/trial_run.sh labels_tap5 build/pl_tap5.json` (64 min, one core).
+  - Its refill step ran the new placer: 18 of 18 labelled.
+  - The step was then rerun on the trial's board after one last change, distances measured on the ink rather than
+    on KiCad's text box. (J1405's whole label had measured 3.00 mm on the box and 3.22 mm on the ink; it is now split
+    beside its jack.)
+  - The board as built is kept as build/labels/fix/tap5_trial_orig.kicad_pcb.
+- **Result** (build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb). Every line 1 is on its jack's own face, and every
+  connector here is top-mounted:
+
+  | jack | label | face | mm | to own jack | nearest other |
+  |---|---|---|---|---|---|
+  | J201 | OUT A -16dBm / NO DC,<20dBm | F | 0.8 | 0.38 | J1406 19.28 |
+  | J301 | OUT B -16dBm / NO DC,<20dBm | F (90) | 0.8 | 0.30 | J402 10.04 |
+  | J101 | REF IN NO DC / -4..+16dBm | F (90) | 0.8 | 0.51 | J402 7.54 |
+  | **J402** | **PPS IN CMOS / 0..+5V MAX** | **F (90)** | **0.8** | **0.34** | **J301 10.12** |
+  | J701 | GNSS IN 0 L1 / <-45dBm NO BIAS | F (90) | 1.0 | 0.35 | J1403 5.80 |
+  | J801 | GNSS IN 1 L1 / <-45dBm NO BIAS | F | 1.0 | 0.51 | J802 9.19 |
+  | J1401 | TRIG OUT 3V3 | F (90) | 0.8 | 0.22 | J301 8.54 |
+  | J1401 | 34R NO DRIVE (across) | B (90) | 0.8 | 0.00 | J301 8.20 |
+  | J1003 | TX2 P TP / CML AC R/O | F | 1.0 | 0.23 | J1004 3.17 |
+  | J1004 | TX2 N TP | F | 1.0 | 0.16 | J1003 5.55 |
+  | J1004 | CML AC R/O (across) | B | 1.0 | 0.00 | J1003 3.01 |
+  | J106 | REFCLK TP / 470 -20dB R/O | F (90) | 1.0 | 0.71 | J1405 12.60 |
+  | J1402 | REF TP / 1k -26dB R/O | F | 1.0 | 0.23 | J1406 26.05 |
+  | J1403 | CLK TP / 470 -20dB R/O | F | 1.0 | 0.49 | J1404 7.99 |
+  | J1404 | FF A TP / 1k -26dB R/O | F (90) | 0.8 | 0.22 | J1403 7.72 |
+  | J1405 | FF B TP (split) | F | 1.0 | 0.23 | J802 10.98 |
+  | J1405 | 1k -26dB R/O (split) | F (90) | 1.0 | 2.08 | J802 12.83 |
+  | J1406 | OUT A TP / 1k -26dB R/O | F | 1.0 | 0.23 | J201 10.15 |
+  | J1407 | OUT B TP / 1k -26dB R/O | F (90) | 1.0 | 0.24 | J301 17.29 |
+  | J702 | GNSS0 TP / 1k -26dB R/O | F | 0.8 | 0.40 | J1404 16.42 |
+  | J802 | GNSS1 TP | F (90) | 0.8 | 0.22 | J801 3.04 |
+  | J802 | 1k -26dB R/O (across) | B | 1.0 | 0.00 | J801 3.08 |
+
+  (mm, edge to edge on the ink, read back off the saved board by an independent script.)
+  - Three labels are split across faces, line 1 on top beside the jack and line 2 behind it: J1401 (by J301, as on
+    the pod), J1004 (the TX2 pair stands 0.45 mm apart among passives) and J802 (by J801).
+  - J402 and J301 each fit the 2.76 mm gap between the jack and H4's pad. They fit only because the placer now tries
+    spots flush against obstacle edges.
+  - **DRC** (kicad-cli, the trial's rules): no silk items. The 3 tracks_crossing, 199 track_dangling and 499
+    unconnected are the planned copper's own, the same as the trial's board as built.
+  - 2 of 18 labels lie where the cover leaves the board in view (as before: the jack-end guard window is 7 mm deep).
+- **Images** (docs/images/ecp5/readme/): closeup_labels_jacks.png, _jacks_bottom.png, _gnss_tp.png, and new
+  **closeup_labels_j402.png** and **closeup_labels_tx2.png**. CONFIG now points at the labels_tap5 trial.
+- **hardware/DroneChirp-ECP5.kicad_pcb** (2026-11-26 00:12) predates the label step and has no connector labels until
+  the next full build.
+  - Trials whose silk step ran between about 14:30 and 16:50 (clk5b and others) carry the old placer's labels or an
+    intermediate one's.
+  - Trials started from now on use the new placer (trial_run.sh runs the main tree's gen/).
+- **Label fix helper, done:** place_labels now puts every label within 3 mm of its own jack (worst 2.08 mm), nearer it
+  than any other labelled connector, with line 1 on the jack's own face. Labels split across faces only where room
+  forces it. Silk DRC is clean on both boards.
+  - J402's label now sits 0.35 mm from it on the top (pod) and 0.34 mm (ECP5); close-ups are in docs/images.
+  - The hardware/ boards predate the label step. Labels appear at the next full build; Pod fix agent 4 is to use the
+    new placer on its final board.
+- **17:29 The rp8 build is done** (router1, seeds 1-4, 1 thread each, 2 at a time, at most 150 min):
+  - **seed 1:** routed in 36 min, dp 133.5 MHz, sys 73.0, PASS;
+  - **seed 3:** routed in 41 min, dp 133.9 MHz, sys 73.7, PASS (kept in build/45F_5g);
+  - **seeds 2 and 4:** stopped at 150 min, 27,327 and 17,730 arcs left.
+  - **dp's margin** is 7.1 % (it was 1.9 % before the registered compare).
+  - **Seed 3:** 33,654 LUT4 (76.8 %), 19,716 FF, 96/108 BRAM, 10 globals; crossings 1.25/1.00 ns.
+  - **Checks:** the LPF matches the board's; the SDR PHY has 39/39 pads registered in their I/O cells; REF_MON and
+    PPS are on their clock-capable balls.
+  - **Done:** BUILDS.md and REGISTERS.md regenerated, firmware rebuilt (29.2 kB), README 11 and 17 updated.
+- **Gateware agent (2), done:**
+  - **The timing fix:** the start compare is registered (count+1 against the target), with 19/19 cycle-exact checks.
+    dp's slack is now 7.1 % (from 1.9 %).
+  - **The rp8 polarity:** TX0/TX1 inverted at DCU0's inputs (txpol untouched); RX2 negated in the monitor core; CLK_SM's
+    100 ps noted. A new test passes 11/11.
+  - **Found and fixed:** the lag checker's state machine had run on the wrong clock (sys, not dp) with no synchroniser.
+  - **45F build:** timing met on 2 of 4 seeds (seed 3: dp 133.9 / sys 73.7 MHz; 76.8 % LUTs); every test passes.
+  - Routing is fragile on a loaded machine.
+  - The coordinator added CLK_SM's offset to TELEMETRY.md (pushed).
+- (Layout agent 7, escape helper) **Full first passes, seed 1, pl_tap1 + rp4, the la7_p0 settings (FIRST_ONLY):**
+  - Like-for-like pair on one frozen code tree (build/la7/esc/tree/gen, md5s in each trial's gen_md5.txt):
+    esc_base_fp1 126 in pieces, esc_span_fp1b (EXIT_VIAS=stack, HOLD=span) 124.
+  - esc_span_fp1, on code 1.5 h older: 118.
+  - The span plan clears 17 escape nets: EMMC_CMD, EMMC_D0, ETH_INT_N, ETH_RXC, ETH_RXD3, ETH_TXD3, FTDI_DTR_N,
+    JTAG_TMS, PPS_F9P_B, SDRAM_A10, SDRAM_A12, SDRAM_DQ6, SDRAM_DQMH, TELEM_5V, TELEM_CTS, TELEM_RX, UART_RX.
+  - It costs the E face's rail escapes: +1V2_HRX, +1V2_HTX and +2V5_AUXA (+2V5_AUX was in pieces in both). The rails
+    are boxed by the lone ends' vias 0.6 mm out in the lanes beside them, 0.4 mm off a rail the router widens.
+  - Other nets in pieces only with the span plan: ETH_MDIO, F9PA_READY, LED1-3, PMCU_SDA, PPS_F9P, PHY_RXD1/3,
+    EMMC_D6_J, SNS_SCL, FF_EN_B, ISNS_DLY, V25_FBPG, +VIN_BUCK, F9PB_3V3. Those are walls of routed copper.
+  - **Not made the default:** it isn't free (the rails). The next step is to keep the lanes beside each rail escape
+    free of vias, e.g. give the ends there their via a lane further from the rail. DRONECHIRP_EXIT_STACK_RAIL (off,
+    untested) only keeps stepped-out ends off the rail's layer, which is not the measured cause.
+- **The escape plan (exit_stacks)** gains only 2 nets on a fair first pass (126 -> 124): it clears 17 escape nets but
+  costs 3 rail escapes. It stays off by default; the helper will keep the lanes beside the rail escapes via-free and
+  judge it after negotiation.
+- **la7_c1, negotiation round 2:** s1 117 -> 98 -> 81, s3 117 -> 106 -> 77.
+- (Layout agent 7, walled-nets helper) **The 28 hard-walled nets, measured on pl_tap5 + rp8** (build/trials/wall_base;
+  the trial routes the named nets alone on the planned copper):
+  - 16 are whole alone, so they are not walled by fixed copper on pl_tap5: BAND_B_V1, DET_B_ADC, DET_REF, FF_EN_A,
+    HEAT1-4_I, MON_2V5_CML, MON_5V, MON_A_T, Net-(D402-A), Net-(U104-IN1_P), THERM_N, TX_EN, VBUS.
+  - ALERT_N is walled at its FPGA ball U1001.U18 (the escape helper's).
+  - 11 are in pieces: G1_VT, ISNS_5V_BUCK, ISNS_GNSS, Net-(U104-IN1_N), Net-(U104-VAC_REF0), SPI_SCK, TRIG_J, USB_DM_F,
+    VBUS_S, VCCA_PG, VIN_EN.
+  - Stamps and tools are in build/la7/walls/.
+- (Layout agent 7, walled-nets helper) **The trial now uses autoroute's via sizes.** routes.trial: the named nets' SMALL_VIAS
+  kinds get 0.3 mm vias, as in autoroute and negotiate (DRONECHIRP_TRIAL_SVIA, default 1; 0 gives the old 0.45 mm trial).
+- (Layout agent 7, walled-nets helper) **Fixes (routes.py; build/pl_tap6.json):**
+  - routes.WALL_ESC / wall_escapes (DRONECHIRP_WALL_ESC, default 1): planned stubs and 0.3 mm vias for walled pins, laid
+    with the PIN_VIAS.
+  - A via must stand 0.4 mm or more from any pad: the grid's novia ring refused vias abutting their pads (wall_b1).
+  - VIN_EN: VIN_F's PIN_PATH run 0.55 mm higher (VINF_UP, DRONECHIRP_WALL_VINF), plus a via 0.73 mm above R1304.1.
+    It is joined in the power stage's local nets now.
+  - TRIG_J: R1437 0.4 mm south (build/la7/walls/make_pl_tap6.py makes pl_tap6 = pl_tap5 + that), plus a via 0.4 mm
+    north of R1437.2. A guard box lays it only on that placement. D301-A1's fence via at (66.85, 142.34) stays.
+  - SPI_SCK: U102.16's fan-out line and a via at its end (45.55, 74.29). The fan had none there: +2V5_SMP's B.Cu hop runs
+    there. That hop now takes 54.0 mm, against 55.2 mm before (14.1 against 13.9 mm under 1 mm). RFOUTB_N now joins as
+    a local net.
+  - wall_b2: VIN_EN, TRIG_J, SPI_SCK and ISNS_GNSS whole. Neighbours VIN_F, Q1_G, VIN_OV, OV_TOP, TRIG_Y1/Y2, SPI_MOSI,
+    RFOUTB_N, B5_RT/B5_VCC and +2V8_GNSS are whole.
+  - **ISNS_GNSS reverted:** its via (U411.2) moved the +3V3 1.5 mm B.Cu run under U1310. That walled ISNS_5V_BUCK's end
+    at U1310.15 and left Net-(U406-FB_PG) in pieces.
+- (Layout agent 7, walled-nets helper) **Not fixed (walls; no clean via spot):**
+  - G1_VT (U810.4/5): G1_CK's planned tune bump, R1431/C1435 on B, Q2's In2 via ban. The clock-skew helper's / RF corner's.
+  - USB_DM_F (U1202.7): U1201.6 on B is 0.25 mm too close for the pad ring. Proposal: U1201 0.25 mm north, then a via at
+    (44.75, -68.10).
+  - IN1_N and VAC_REF0 (U104): R121/R122 on B under the In2 +2V5_CML spine, C130, and the +3V3_RF B/In3 runs. The RF
+    corner's.
+  - ISNS_GNSS, ISNS_5V_BUCK (U1303.9), VBUS_S (both ends power pins) and VCCA_PG (U1307.4, U1308.3): power-class copper
+    and pad rings. The power class's halo skips ISNS_* pins.
+- **S2g, P30 final (walled cans, L1 pulse), lane 0:**
+
+  | Run | Isolation at L1 |
+  |---|---|
+  | w: today's copper | 73.7 dB |
+  | c: seamed cans | 73.6 dB |
+  | d: foreign nets removed | 74.1 dB |
+  | aw: fences + stitching | 94.0 dB (1 dB short of 95) |
+  | bw: F.Cu ends + short tunnels | 101.5 dB (passes 95 by 6.5) |
+
+  - **Coordinator:** b is adopted. The rule (F.Cu ends inside the cans, 1.6 mm tunnels through the walls with flanking GND
+    vias, longer inner legs fenced, unfenced input/output legs at least 15 mm apart) is in SIMULATION_PLAN §5 and PARITY.md
+    (pushed), and sent to both board agents.
+  - The earlier lid-only p3/p7 results stand (the walls cost 0.0 dB). a+b combined is running for margin.
+- (Layout agent 7, walled-nets helper) **Final planned build wall_final** (pl_tap6 + rp8, TRIAL=NONE):
+  - 0 PLANNED COPPER REFUSED/CONFLICT; `pcb_check --placement` 0 items.
+  - The local nets left in pieces are the baseline's, less VIN_EN and RFOUTB_N, which are now joined.
+  - The power hops are as in the baseline, except +2V5_SMP's branch to U1403 (54.0 mm).
+  - **To adopt:** run builds on build/pl_tap6.json. On pl_tap5 the TRIG_J escape is not laid (its guard box).
+- **The walled-nets helper:** VIN_EN, TRIG_J (pl_tap6: R1437 0.4 mm south) and SPI_SCK fixed; 16 of the 28 are no longer
+  walled on pl_tap5. wall_final has 0 refused and pcb_check 0. Named trials now use 0.3 mm vias.
+  - **Coordinator approved the rest, into pl_tap7 with P30:** the power group (ISNS pins in the hop keep-out, VBUS_S its
+    own hop); G1_VT (move G1_CK's tune bump); USB_DM_F (U1201 0.25 mm north + via); U104 IN1_N/VAC_REF0 (a minimal
+    R121/R122 move).
+  - la7_c1's s3 is still falling: 117 -> 106 -> 77 -> 82 -> 69 -> 69 -> 65.
+- **la7_c1's negotiation has converged:** s1 117 -> 65, s2 120 -> 78, s3 117 -> 65 (s3 stopped on the flat rule). About
+  65 is this placement's rip-up floor; what's left is fixed-copper walls and escape ends (the walled-nets, P30 and escape
+  work). Repair, widening, tidy and refill are next; gates in about 40-60 min.
+- **S2g, bank B's EM is complete:**
+  - **S2-3 passes:** A -64.8, B -57.6 (2.6 dB margin at 11.9 GHz, the tightest number), C -69.4, D -77.1 dB against -55.
+  - **Final S2-1, channel B, worst of 300:** A 95.0, B 83.7, C 67.0, D 83.6 dB. Both channels' worst is row C at
+    66.8 / 67.0 dB, against 40.
+  - **S2-2:** short only on the known D-7 exception (28.7 dB).
+  - **Coordinator:** accepted. Row B's S2-3 on channel B is the number to recheck if that bank's copper changes, so it's
+    flagged for both board agents' final EM checks.
+- (Layout agent 7, P30 helper) P30 variant b planned in gen/revb_plan.py, behind DRONECHIRP_P30 (default 1; 0 reproduces the old plan exactly, checked). Old copy: build/la7/p30/revb_plan_before_p30.py. No parts moved.
+  - Inputs: F.Cu to a 1.6 mm In2 tunnel under the outer wall, vias at x 19.7/21.3 (lane 1: 60.3/58.7), 2.15 mm off the chain's axis because clip SH715/SH816 sits on it (lane 0 y 33.65, lane 1 y 37.95). Flank GND vias on the ring 0.65 mm off the tunnel, plus a 0.85 mm return via per tunnel via. Inside the can: F.Cu (W) to FL?01.1.
+  - Outputs: lane 0 F.Cu down the can's east side at x 34.6 (U705's VCC turned down at +a 0.625, 0.15 mm wide; PON stepped 0.15 west; pin-1 ground via between them, as on the pod). 1.6 mm tunnel (34.6, 51.7)-(34.6, 53.3), flanks at (33.95/35.25, 52.4), then F.Cu (W_RF) to D.
+  - Lane 1: C802 to (45.2, 51.7), then a 1.89 mm diagonal tunnel under the SW corner to (44.62, 53.5), west of R717. That keeps a 0.58 mm lane by the ring for G0_MUX_P's branch to R717.1. Flanks at (44.4, 52.25) and (45.85, 52.4), then F.Cu straight down to D. No In2 is left beyond the walls, so no fences (S2g: a+b = b).
+  - Every flank and return via is clear of the clip pads (closest: 0.075 mm, SH724).
+  - p30a (pl_tap6 + rp8, planned): 0 refused, pcb_check --placement 0. --in2: 2 failures, both on U103 Q2/Q2_N; wall_final has the same 2. --gnss-keepout 0. p30_reserve now covers 4 short In2 segments (was 8).
+  - S2g: p30_diag/strip_iso model the pod's copper, so they don't run on this board. The 73.7 dB figure is the pod's. Rerunning on ECP5 needs a window built from build/trials/p30a.
+- **The P30 helper: both GNSS lanes are planned to the rule** (p30a, pl_tap6 + rp8).
+  - The inputs and outputs run on F.Cu inside the cans, with 1.6 mm In2 tunnels and flank and return vias, clear of the
+    clip pads. Both U705 supply pins stay connected. Lane 1's output tunnel is diagonal. No In2 is left beyond the walls.
+  - **Checks:** 0 refused, pcb_check 0, gnss-keepout 0, --in2 only the known Q2 legs.
+  - S2g builds ECP5 regions and runs excitation 9 on p30a.
+  - **la7_c1 after the first repair:** 60 / 77 / 65 in pieces; the wider repair is running.
+- (Layout agent 7, walled-nets helper) **Round 2, the coordinator's four items** (trials wall_b3/b4 on pl_tap7):
+  - **Power group:**
+    - routes._halo and power_hops' pin rule can cover the rail monitors' ISNS_*/VBUS_S sense pins (MON_HALO). In wall_b3
+      it moved +3V3's 1.5 mm B.Cu run off U411's pins, but ISNS_GNSS stayed walled: +2V8_GNSS's line along the pin
+      ends still shuts it. It joins nothing alone and reroutes +3V3's trunk, so it is **off by default**
+      (DRONECHIRP_MON_HALO=1 turns it on).
+    - Builds since 18:57 also leave G1_VT walled at R810.2 (G1_D's planned track, from the P30 re-plan in revb_plan),
+      not from these changes.
+    - The VBUS_S hops (routes.VBUS_S_CASES, R1312.2 -> U1304.2 at 1.5 A and -> U1311.2 at 0.5 A) laid necked at 0.8 mm.
+      VBUS_S went from 3 pieces to 2, but they walled ISNS_5V_BUCK at R1337.1. Now off by default (DRONECHIRP_VBUS_S_HOP=1).
+    - The ISNS_GNSS via with the halo joined it (wall_b4). It again walled ISNS_5V_BUCK at U1310.15 and
+      Net-(U406-FB_PG), so it is off by default (DRONECHIRP_WALL_ISNS_GNSS=1).
+    - VCCA_PG: no via spot at either end clear of the power hops (+5V In3, +2V5_AUXA In2, ISNS_VCCA F/In2, C1344).
+  - **USB_DM_F:** U1201 0.25 mm north plus a via at (44.75, -68.10) joined it (wall_b3/b4). But the via took a slot of
+    U1202's fan pattern, R1204's +3V3 via moved under J1201.A9, and VBUS (whole before) was walled in. Reverted
+    (DRONECHIRP_WALL_USB_DM=1 to retry); pl_tap7 = pl_tap6 for now (make_pl_tap7.py, no nudges).
+  - **G1_VT: not fixable by moving G1_CK's bump.**
+    - The only via spot is x 46.09-46.17, set by R1431/C1435's pad rings on B and Q2's In2 ban west of x 46.05.
+    - There it needs y >= 60.86 (pin 5's ring) and y <= 60.74 (G1_CK's run at 61.15).
+    - G1_CK's run can drop at most 0.04 mm (C824.2 at 61.54). It needs C824, R1431 or C1435 moved.
+  - **U104 IN1_N / VAC_REF0: no R121/R122 move frees them.**
+    - Sideways their courtyards meet C1434's and C134's within 0.07 mm; south they meet R1430's and C1438's within 0.13 mm.
+    - 0.5 mm north (IN1_N's via spot below R122.1) puts R122.2 on U1405.16's DCLK_VINM line.
+    - VAC_REF0 (R119.2) has no spot between C134 (B) and R119. It needs C134, C130 or R119 moved (the RF corner's call).
+- **S2g, the ECP5's P30 EM (p30a):** lane 0 117.7 dB (+22.7 over 95); lane 1 98.5 dB (+3.5, thin). Lane 1's diagonal
+  output tunnel under SH802's corner is the likely cause. **Coordinator:** the P30 helper straightens it to a
+  perpendicular crossing; S2g reruns gnss1_e5 after.
+- **la7_c1 s3, the first full ECP5 board:** 65 nets in pieces (first pass 117, negotiation 65; the old repair gained
+  none).
+  - **Gates:** DRC 112 unconnected + 3 dangling; --in2 19; --return-vias 76; UNJOINED 77/162 (log); antipads below the
+    floor 10; gnss-keepout 2 (the old pre-P30 vias); pair_skew 9 rows (mostly legs still in pieces).
+  - **Coordinator:**
+    - port the pod's coupled pair router now;
+    - use the pod's final-pass ground-via approach and acceptance rule;
+    - plan B, if the count stays above about 20 after la7_c2, pl_tap7, the escapes and the pairs: cost out growing the
+      board (needs a go-ahead).
+- (Layout agent 7, walled-nets helper) **Final planned build wall_final7** (pl_tap7 = pl_tap6 + no nudges, rp8,
+  TRIAL=NONE; WALL_ESC lays VIN_EN, TRIG_J and SPI_SCK; MON_HALO, the VBUS_S hops and the ISNS_GNSS / USB_DM_F vias off):
+  - 0 PLANNED COPPER REFUSED/CONFLICT; `pcb_check --placement` 0 items.
+  - dc.py --landing (build/la7/walls/dc_final7.log) passes every rail, as pwr7:
+    - +5V 0.850 %, +3V3 1.010 %, +1V2 0.311 %, +1V2_VCCA 0.840 %, +2V5 0.539 %;
+    - PLL 0.579 %, RF 0.632 %, DLY 0.846 %, CML 0.714 %, SMP 0.271 %, +5V_HEAT 1.552 %;
+    - no hot segment on the fault rails (+5V at 5.8 A, +5V_HEAT at 4.0 A).
+  - pair_skew: sampler clock lane 1 (CLK_S1 / G1_CK) -0.0 ps PASS; CLK_FO2 +2.4 ps. clock_paths: lane 1 1.3 ps,
+    U1401 feed -1.0 ps. The other rows are unrouted on a planned board.
+  - launch_check --in2: only the known Q2/Q2_N pair. --return-vias: pass, GND VIA UNJOINED 0.
+- **The walled-nets helper, round 2:** none of the four fixes could be kept; each walled in a neighbour, so pl_tap7 is
+  pl_tap6 with nothing more (wall_final7 clean).
+  - **Coordinator:**
+    - try all four again with wider limits (passives up to 1 mm or rotated; U1202's fan pattern; RF-corner passives; the
+      power hops re-planned round the monitors), same keep-only-if-no-neighbour-breaks rule;
+    - start Plan B's costing now as read-only analysis: where the failures cluster, how much board growth (for example
+      +8/+12/+16 mm in length) relieves each, and the knock-on costs (cover, mass, thermal P2f, cost, harness positions,
+      planned copper).
+- **la7_c2's first pass (pl_tap6 + rp8 + P30):** 109/118/114 nets in pieces (mean 113.7, against 118.0), and faster
+  (about 3000 s against 4200 s). Negotiation is running (the stopping rule, 14400 s cap).
+  - la7_c1's s1/s2 are stuck in the post-route sweep (likely quadratic in a big net's loose ends), so they stop at
+    22:00; a helper will make the sweep incremental later.
+- **S2d's D-runs, the ECP5 stub section's high-band floor, explained:** it's coupling across each series inductor (line
+  end to line end), which the L||C_SRF model lacks.
+  - Not the pour cavity (stitching changes nothing), the pads or the stubs.
+  - The 9.9/10.4 GHz peaks are mostly the SRF capacitance.
+  - **Coordinator:** no layout change unless the ECP5's job-3 S2-1 comes out thin. A septum or 90-degree-exit variant D7
+    is approved at low priority, to have a fix in hand.
+- **S2g hands off** (PATH_MODEL §11.13). Done: p9; P30 diagnosed and the rule adopted; the can-wall model bug fixed; both
+  banks final (S2-1 worst 66.8 / 67.0 dB); the D-runs (inductor bypass).
+  - **S2h takes over,** in this order: the pod fix board's P30, then P29 EM, then the circuit reruns; the ECP5 lane-1
+    P30 rerun after p30b; D7 (septum variant); ECP5 job 3.
+- (Layout agent 7, Plan B analyst) **Growing the board, costed** (analysis only: build/la7/planb/table.md, figure
+  planb_map.png; la7_c1/s3's 65 = 54 signals + 11 rails):
+  - **No cut line is near capacity.** The busiest full-width line (y -30) has 104 tracks with 55 mm or more free on
+    F/In2/B. So the 54 signals fail locally: 19 pin-walled, 19 churn in a few pockets, 16 long nets out of search
+    budget. Growth in y adds no crossing capacity, only room in the band it opens.
+  - **Best cut: A (A-W), +8 mm** between the SDRAM block and the FPGA, with the eMMC moving north. Est. **6-11 nets**
+    (the 8 SDRAM nets, UART_RX, ETH_TXD1, some of the W face). +12 and +16 (adding 4-8 mm at y 10.5 with an S-band
+    re-spread): 7-12 and 8-14.
+  - **Nothing gets near 20**: about 54-59 left at +8, before the work in flight.
+  - **Cut A costs:**
+    - P2f / P3 / P4 unchanged (3.50 / 5.99 / 1.41, tt_grow.py);
+    - cover +1.1 g (+2.2 g at +16; 91.9 g today), board +2.4 g;
+    - bare boards +$2.3-2.9 for 5;
+    - no harness connector moves relative to its nearest holes; the top hole pair, XT30, USB-C and RJ45 move;
+    - no planned copper to redo (bga / eMMC / rail plans are FPGA-relative; the pod frame is untouched): a placement
+      shift (211 parts, ~61 absolute lines in place_digital), outline, one WALL_ESC box, silk, the cover rebuild, a
+      campaign.
+  - **Growing the zone is not recommended:** with today's heaters, +8 at y 106.5 takes P4 to 2.13 ps (fails); +16 to
+    2.85.
+- **Plan B's costing (build/la7/planb/table.md):** growing the board recovers only about 6-11 of 54 signal nets at
+  +8 mm (the best cut, A-W), 8-14 at +16 mm.
+  - No cut line is near capacity; the failures are local (19 walled at their pins, 19 fighting in pockets, 16 long nets
+    out of search budget).
+  - The thermal gates are unchanged outside the zone. +12/16 mm would exceed a 250 mm print bed.
+  - **Coordinator: hold off on growth.** Run two router experiments (In3 opened along the SDRAM flanks, with dc.py and
+    --in2 checks; long nets first or in corridors, with a bigger budget). The dense-areas helper takes the zone clock
+    column next (14 signals).
+- (Layout agent 7, P30 helper) p30b: lane 1's output tunnel is now straight, plus planned escapes for the pads G?_D's F.Cu boxes in (gen/revb_plan: front_end, sampler_d, mux_lines -> p30_escapes). Lane 0's tunnels are unchanged.
+  - G1_D tunnel: vias (45.4, 51.7) and (45.4, 53.3), 1.6 mm straight down through SH802's south wall. Flank GND vias (44.75, 52.4) and (46.05, 52.4); the east one is 0.075 mm clear of SH823. Return via (46.2, 53.35).
+  - x 45.4 is the only spot a straight crossing fits: the inner via clears the west ring from x 45.19, and the east flank clears SH823 up to x 45.475.
+  - Beyond the wall: F.Cu (W_RF) west along y 53.3 above R717, then down x 44.62 to D.
+  - G0_MUX_P's branch to R717.1 is now boxed in on F.Cu. It hops under G1_D instead: a 0.3 mm via at (45.22, 54.97), B.Cu to a 0.3 mm via at (43.25, 53.0) by the trunk. The router joins it there. The branch is now about 3.6 mm plus the join; it was 2.4 mm.
+  - G1_VT: R810.2 -> F.Cu -> via (43.38, 54.72) -> In3 under G1_D -> via (45.3, 57.2) -> U810.1. In p30b R810.2 joins U810.1/8/13/14. U810.4/5 is still walled in, as in wall_final.
+  - +2V5_SMP: R812.1 -> via (45.85, 55.08), lane 1. R712.1 -> via (32.5, 54.15), lane 0.
+  - G0_VT: U710.1 -> via (32.5, 55.25) in G0_D's pocket. G0_RB's stub cuts its F.Cu way to pins 13/14.
+  - p30b (pl_tap6 + rp8, planned): 0 refused; pcb_check --placement 0; --in2 shows only the 2 Q2/Q2_N failures that wall_final has; --gnss-keepout 0. The unrouted list matches wall_final exactly (p30a's R810.2 entry is gone).
+  - A planned build's tidy trims escape ends the router hasn't joined (G0_MUX_P h2, the G0_VT and +2V5_SMP vias). The next full build should confirm the router joins them.
+- **The P30 helper: p30b straightens lane 1's output tunnel** (a perpendicular 1.6 mm crossing under SH802's south wall)
+  and restores G1_VT's way out. All gates pass.
+  - The planned escapes round it include G0_MUX_P's 1 k bias branch, now 3.6 mm with 2 vias, a stub on a 5 Gb/s line.
+  - S2h reruns gnss1_e5 on p30b and models that branch against the land spec and the DCU eye.
+- **S2h: G0_MUX_P's R717 bias branch on p30b FAILS the land spec** (-1.9 dB at 6 GHz; a stub near 6.5 GHz). It cuts
+  channel A's loopback eye to 75 ps (from 137.5; spec 70).
+  - The old 2.4 mm branch failed too. Branches of at most 1.0 mm on F pass.
+  - **Coordinator:** R717.1's pad goes on the line, or at most 0.6 mm of F with no vias. Check lane 1's mirror, and add
+    a "no branch over 1 mm off a 5 Gb/s line" check.
+  - gnss1_e5 on the straightened tunnel and D7 are running.
+- (Layout agent 7, router-experiments helper) **Two routing experiments, knobs in gen/routes.py (old copy
+  build/la7/exp/routes_before_exp.py), all off by default:**
+  - DRONECHIRP_IN3_SDRAM=1: dig_pours' In3 +3V3 pour gets two fingers cut into the FPGA notch's north edge, along the
+    SDRAM's flanks (x 34.0-37.6 and 50.6-55.8, y -54 to -29.5); In3 is GND fill and routable there.
+  - DRONECHIRP_LONG_POP=<factor>: route_power's last-width cap (1.5 M steps, which held every signal at 1.5 M whatever
+    the span/40 scaling or SIG_POP said) is factor x 1.5 M for sig/bb nets of span over DRONECHIRP_LONG_SPAN (120 mm);
+    DRONECHIRP_LONG_FIRST=1 routes those nets first among the signals.
+  - Arms base / in3 / long (LONG_POP=4 + LONG_FIRST), seed 1, parked + negotiation trials, on the frozen tree
+    build/la7/exp/tree (md5s in build/la7/exp/tree_gen_md5.txt); runs in build/la7/exp/runs/<arm>/s1, driven by
+    build/la7/exp/conductor.sh (PGID in conductor.pid; at most 2 arms, load under 24).
+- **S2h, D7:** a GND via septum at each inductor changes nothing (within 0.7 dB). The bypass is local to each inductor's
+  0.38 mm pad gap, through the mask and the air above it.
+  - **Coordinator:** no layout change. Job 3's bank_path carries the as-built bypass. Only if S2-1 then comes out thin do
+    we try a longer-gap inductor (0603 or end-terminated) or two in series.
+- (Layout agent 7, escape helper) **The rail fix and the A/B on pl_tap5 + frozen_hw_rp8, with negotiation:**
+  - **The fix:** with DRONECHIRP_EXIT_STACK_RAIL=1 (the default within stack mode) exit_stacks lays no via in the lanes
+    beside a rail escape. A lone end there runs straight on 1.9 mm instead, and a rail lane's F.Cu end runs straight on
+    beside the rail. On pl_tap5: 74 vias; PMCU_SCL/ALERT_N (E lane 14) are left as they are.
+  - **The runs:** two arms from one frozen tree (build/la7/esc/tree2), seed 1, each parked after its first pass with
+    neg requested (NEG_S 7200). build/la7/esc/park_neg.sh drove the parking, and the stack arm's negotiation stopped on
+    its own. Trials: build/trials/la7esc_{base,stack}_t5 (links in build/la7/esc/).
+
+  | arm | first pass | escape nets in pieces (first pass) | after neg | escape nets after neg |
+  |---|---:|---:|---:|---:|
+  | base (exit_fans) | 115 | 33 | 63 (7251 s, budget) | 23 |
+  | stack + span + rail | 119 | 28 | 56 (5447 s) | 16 |
+
+  - **The FPGA's rail escapes after neg:** all whole in the stack arm (+1V2_HRX, +1V2_HTX, +1V2_VCCA, +2V5_AUX,
+    +2V5_AUXA); the base arm has +2V5_AUX in pieces.
+  - **After its first pass,** the stack arm had +1V2_HRX/HTX in pieces in the power area east of the FPGA (TP1422,
+    C1082), not at their escapes; negotiation joined them.
+  - **Escape nets the stack arm leaves after neg:** ALERT_N, ETH_MDC, ETH_RST_N, ETH_TXD2, F9PB_READY, GNSS_EN, INITN,
+    MON_SEL, PMCU_NRST, PMCU_SDA, PPS_F9P_B, PPS_GPSDO, REF_MON_N, TRIG_OUT, TX_EN, UART_RX.
+  - **Default not switched:** one seed, and the first pass is 4 worse; the decision is the coordinator's.
+- **The escape A/B after negotiation:** stack 56 against base 63 nets in pieces; escape nets left 16 against 23; every
+  FPGA rail escape whole. The stack plan is now the default (EXIT_VIAS=stack), to be confirmed on 3 seeds in la7_c3.
+  la7_c2's round 1: s1 109 -> 104, s2 118 -> 105.
+- (Layout agent 7, pair-router helper) **The pod's coupled pair router ported, behind DRONECHIRP_PAIR_ROUTER=pairs
+  (default off):**
+  - gen/pairs.py (new, from the pod's): one centreline in a new router class "pair" (router.py adds it only with the
+    knob, 0.31 mm for In2's 0.22 mm legs), legs offset, via pairs with ground-via room, float64 cost arrays,
+    _self_conflict, FAN_MAX. Adapted to this board: the grid's y0 -80 origin, the pours' owner map, own_via_guard's
+    entries (P29/P30 zone_keep, the fast-via ban hook), per-net via and width classes, per-pair leg width (In2 pairs
+    0.22 mm, others 0.2, gap 0.151). The In2 pairs try the In2 rule against laid copper first (pairs.in2_keep). A leg's
+    third pad (G0_MUX's R717) is joined before the pair (both orders). Far-apart anchors are re-picked jointly.
+  - gen/routes.py: coupled_pairs() at the top of route_pairs (PAIR_ORDER: s3's failing pairs first, long DCU lanes
+    last), pair_gnd_vias (a GND via per pair via, 0.75-1.0 mm out, 0.85 if joined inside), in2_routed for the In2 pairs;
+    spec coupled=/hug_of= (negotiate holds both fixed); route_power re-lays a ripped coupled pair coupled; the old repair
+    never takes coupled nets as walls (R.coupled_nets). Dev loop: DRONECHIRP_PAIR_SERVER=<dir> parks at the pass.
+  - gen/tune.py: PARTNER_GAP 0.15 (the rules' own; the pod's 0.14) for the pair's other leg.
+  - Old copies: build/la7/pairs/*_before_pairs.py. A/B (pl_tap6 + rp8, seed 3, parked, neg 7200 s) running from the
+    frozen tree build/la7/pairs/tree: build/la7/pairs/ab_off/s3 and ab_pairs/s3; results to follow here.
+- **S2h, lane-1 P30 on p30b: 96.3 dB** (passes by 1.3; 2.2 dB worse than p30a).
+  - The cause is the copper round G1_D's exit: west-side GND vias lost, and foreign vias added (R717's hop, G1_VT's
+    escapes).
+  - **Coordinator:** p30c drops the hop, moves G1_VT's vias at least about 1.5 mm off G1_D's exit, and restores the
+    west-side return vias; S2h reruns it, aiming for at least 98 dB.
+- **la7_c2's negotiation finished:** 61 / 66 / 68 nets in pieces (mean 65.0, against la7_c1's 69.3), all three on the
+  stopping rule. This placement settles at about 60-68 under rip-up.
+  - **la7_c3's ingredients:** exit_stacks, the dense-area fixes, the pair router if it wins, the In3/long-net
+    experiments, the unified fast-net list.
+  - la7_c1's s1/s2 were stopped at 22:00; s3 is its board.
+- (Layout agent 7, router-experiments helper) **First passes (pl_tap6 + rp8, seed 1, frozen tree):** base 114 in pieces,
+  in3 (DRONECHIRP_IN3_SDRAM=1) 107. in3 joins PHY_RST_N, PHY_RXD3, PHY_TXD2, Q2_G, SDRAM_DQMH, SD_CLK_J, SD_D0-D2_J,
+  TELEM_TX and loses F9PA_SDA_J, INITN, PWR_ST; 23 + 27 In3 segments in the two strips (LED1-3, MUX_PR1, SNS_SDA,
+  ETH_MDIO, PHY_TXD0, TELEM_TX, SDRAM_*). +3V3's first-pass failures are the same ten pads in both (C1445/C1447 by
+  the strips joined). Negotiation trials (NEG_S 14400) running on both.
+- (Layout agent 7, P30 helper) p30c / p30d (pl_tap6b + rp8): the mux bias fix, lane 1's exit clean-up, and the branch rule.
+  - RX mux bias resistors are on their lines (revb_plan.mux_bias, knob DRONECHIRP_MUX_BIAS=1). Each A0 leg is planned straight north from its pin on F.Cu, 0.2 mm wide. Lane 0 runs to y 49.6, lane 1 to y 55.3; the pair router takes over from the ends.
+  - Each 1 k's line pad has its inner edge on its leg's centre line, with a tie into the pad's centre. The branch is 0 mm; p30b's was 3.6 mm.
+  - build/pl_tap6b.json (from build/la7/p30/make_pl_tap6b.py, reading pl_tap6). rp8 has U711/U811 P on pin 4 (west) and N on pin 3.
+    - R717 -> (40.57, 50.4) rot 180. Its old spot was 4 mm from its mux, under lane 1's sampler.
+    - R718 -> (42.63, 50.4) rot 0. In pl_tap6 it stood on P's way north.
+    - R817 -> (54.47, 56.0) rot 180.
+    - R818 -> (56.53, 56.0) rot 0.
+    - The moves are 5.6, 1.3, 5.3 and 5.3 mm. None fits within about 1 mm, because the old spots were off the pairs' way out.
+  - Lane 1's exit: R717's hop is gone. Two west GND returns added at (43.95, 53.0) and (43.85, 53.75).
+  - G1_VT now runs R810.2 -> via (43.1, 53.85) -> In3 at y 54.85 -> via (46.95, 54.35) -> R811.1. The vias are 1.54 and 1.87 mm off G1_D's run; R810.2 joins U810.1/8/13/14.
+  - R812.1's planned +2V5_SMP via (1.23 mm off the run) is dropped.
+  - Branch rule: routes.branch_rule, called at the end of revb_copper. The log line is "copper: branch rule ...", with one "BRANCH OVER 1.0 MM" line per offender. It flags clocks()' SM_Q/SM_QB pull-ups R1417.2 (1.15 mm) and R1418.2 (1.20 mm).
+    - A second call after plan_and_route's leg_ties would also cover the flip-flop legs (layout agent 7's function).
+  - p30d: 0 refused; pcb_check --placement 0; --in2 shows only the 2 Q2/Q2_N failures (baseline); --gnss-keepout 0.
+  - The unrouted list is wall_final's plus V25_FBPG at R1333.2 (board (56.97, -0.15), the power region), first seen in p30c.
+- **The P30 helper's bias-stub fix:** all four GNSS mux bias branches are now 0 mm (pads on the A0 legs, tap-style;
+  DRONECHIRP_MUX_BIAS).
+  - R717/R718/R817/R818 moved 1.3-5.6 mm in pl_tap6b (accepted; thermal_timing to confirm).
+  - routes.branch_rule prints any planned branch over 1.0 mm off a 5 Gb/s line. It flags R1417.2/R1418.2 (SM_Q/QB
+    pull-ups, 1.15/1.20 mm), next to trim.
+  - p30d passes every gate.
+  - la7_c2 holds at 61 / 66 / 66; the old repair joined nothing.
+- **pl_tap6b's thermal timing is identical to pl_tap4's** (P2f 3.49, P3 6.07, P4 1.41 ps), so the bias-resistor moves
+  stand.
+  - R1417/R1418 go to the dense-areas helper's clock-column pass.
+  - la7_c3 runs the repairs only on the nets negotiation leaves alone (REPAIR_AFTER_NEG=fixed), saving 40-60 min per
+    seed.
+- **S2h, p30c's P30:** lane 0 117.5 dB; lane 1 96.7 dB (passes by 1.7). Removing the hop and moving G1_VT's vias gained
+  only 0.4 dB; lane 1 sits about 20 dB under lane 0 with either tunnel, so its main path is elsewhere.
+  - **Coordinator:** a field-dump diagnostic on lane 1 is approved, after the pod's P30 pair.
+- (Layout agent 7, sweep helper) Router.prune and Router.sweep are incremental now: gen/sweep_fast.py keeps the net's
+  owner map, item adjacency and pieces per kill/add (a kill's split by side-by-side searches from its neighbours) and
+  takes candidates from a heap; same items tried in the same order, same Router calls. routing.py dispatches there;
+  DRONECHIRP_SWEEP_FAST=1 is the default, =0 the old code. Old copies: build/la7/sweep/*_before_sweep.py.
+- (Layout agent 7, sweep helper) Why seeds hung: the old sweep can loop for ever. When a wide track (w > 0.48 mm) is
+  loose at radius w/2 but its trim test (w/2 + 0.01) touches at the far end, the "trimmed" track is the same track.
+  It goes back unkept, is found loose again, and so on (n climbs for ever). On 560 random small boards 24 looped
+  like this. The new sweep spots the net's state coming back exactly (which means the old one never ends), stops that
+  net there and prints "sweep: <net>: a loose end trimmed back to itself...". Where the old one ends, the result is
+  the same. The root fix (one radius for both tests) changes results, so it is left to you.
+- (Layout agent 7, sweep helper) Identity on a real state (la7_sweep s1 parked first pass, no repair: prune, the
+  widening, stitching, necks, return vias, sweep; old forked vs new): items in order, the board's tracks/vias and the
+  per-net results are IDENTICAL; 118 in pieces both. prune 49 s -> 4 s (+3V3 45 s -> 0.7 s); sweep 7.3 s -> 2.1 s.
+  Harness: negotiate.trial mode DRONECHIRP_NEG_MODE=sweep (a new branch only) -> sweep_fast.trial; dumps in
+  build/la7/sweep/cmp_s1/; random test build/la7/sweep/test_sweep.py.
+- (Layout agent 7, sweep helper) No post-repair repro yet: the trial skipped negotiate (2 h), and the load has stayed
+  over 30 since 23:10. The la7_sweep s1 first pass is still parked (PGID 4107280, 5 GB, idle). To run it with the
+  repair, rename park/cmp_rep.req.hold to .req (DRONECHIRP_NEG_S=1800; dumps go to build/la7/sweep/cmp_s1_rep). To
+  stop it: touch park/stop, or kill -- -4107280.
+- **The incremental prune/sweep (gen/sweep_fast.py, on by default):** identical output; prune 48.9 -> 4.1 s, sweep
+  7.3 -> 2.1 s.
+  - **la7_c1's stalls were an endless loop:** a wide track's loose end was tested at radius w/2 but trimmed at
+    w/2 + 0.01, so it was put back and found loose again. 24 of 560 random boards loop this way.
+  - A repeated-state guard now stops it.
+  - **Coordinator:** fix the root cause (one radius for both) before la7_c3, verified on the random boards.
+- **la7_c2 s2's board:** 66 nets in pieces; DRC 119 unconnected + 7 violations (new since la7_c1); --in2 15;
+  return-via 83; pair_skew 9 rows; gnss-keepout 23 (2 are the P30 tunnels' own inner vias; 21 are G1_MUX_P, laid before
+  the unified fast-net list).
+  - **Coordinator:** launch_check gets an exemption only for the GNSS chain's own P30 tunnel vias (an inner segment of
+    at most 2 mm across a can wall with flanking GND vias), verified to still catch foreign vias and to keep the pod's
+    freeze at 0.
+  - la7_c3 starts once the sweep radius fix and the exemption are in; the other helpers go into la7_c4.
+- (Layout agent 7) **Hand-back, about 00:30 (context).** Negotiated rip-up (gen/negotiate.py, default on), P29 and P30
+  in the router and the plan, exit_stacks, rp7/rp8, pl_tap3-6b, the incremental sweep, and the helpers' results are in
+  docs/HANDOFF_ROUTING.md section 14 (14.7: what is running, what la7_c3 carries, what is open). Best boards so far:
+  la7_c1/s3 (65 in pieces) and la7_c2/s2 (66), both gated; la7_c2 negotiation 109/118/114 -> 61/66/68.
+- (Layout agent 7, dense-areas helper) **The four walled groups, wider limits.** Trials ran on frozen code trees
+  (build/la7/dense/tree2-5), each against **dense_base2**: the same tree, pl_tap6, my knobs off, the same 71 nets (the
+  28, their neighbours, DCLK_*, ISNS_PLL). Compare with `build/la7/dense/cmp.sh BASE FIX`.
+  - **Kept: 4 nets joined, no neighbour changed** (dense_t5 against dense_base2: the 71 trial nets, the local nets left
+    in pieces, every POWER HOP line and +3V3_RF's planned copper are as the baseline's).
+    - G1_VT: C824 0.30 mm south (R1408 re-stood by s1_pulldowns), C1435 0.15 mm east. revb_plan.g1_clock_legs drops
+      G1_CK's run with C824 (0.70 mm above C824.2, as before). Via 0.90 mm below U810.5, at (46.20, 60.96).
+    - VAC_REF0: R119 turned upright (rot 270, moved 0.64 mm), its IN0_P pad on the C130.2 - U104.6 line. IN0_P is laid
+      by plan in the room R119 had held. Via 0.75 mm east of R119.2, at (49.30, 69.77).
+    - ISNS_5V_BUCK: C1314 0.20 mm west; via 0.98 mm west of U1303.9, at (19.96, -40.66).
+    - ISNS_GNSS: **U411 0.60 mm east (an IC, the GNSS rail's monitor on the bottom: please confirm)**. The via 0.94 mm
+      west of U411.2 then clears +3V3's 1.5 mm trunk, which keeps its lane.
+  - **The vias are laid after the power stages** (routes.DENSE_LATE, default 1). Laid before them (t2/t3), the hops
+    took other ways (+2V5_SMP to U1401, +3V3_DLY's 120 mm hop, +3V3_RF past U407). That walled U407's 8 pins,
+    DLY_FTUNE and ADC_DECAP.
+  - **Reverted** (each walled a neighbour):
+    - IN1_N: swapping R121/R122 and moving C133/C134 0.55 mm east joined it. But its via stood on +2V5_SMP's 1.5 mm In3
+      hop, which then walled IN1_P. Moving R122 0.54 mm west instead put it on DCLK_T's planned via.
+    - USB_DM_F: U1201 0.70 mm east joined it. But U1202's fan pattern still changed, with U1201 fanned before or after
+      it. R1204's +3V3 via moved under J1201.A9, and VBUS was walled (USB_DP too in t2). It needs U1202's whole fan
+      planned.
+    - VCCA_PG: moving C1341/C1344 west joined it. But U1307.4's via took VA_FBPG's only way out of U1307.5.
+    - VBUS_S: not tried. U1304.2 carries USB's 1.5 A and wants a hop. U1309.11 is boxed in by +5V_HEAT's 1.8 mm F run.
+  - Code:
+    - routes: DENSE_ESC / DENSE2_ESC, with an 8th "requires" field that names the placement each entry was made for;
+      wall_escapes' late call after power_stages.
+    - revb_plan: g1_clock_legs.
+    - Old copies are in build/la7/dense/*_before_dense.py.
+  - **build/pl_tap7.json = pl_tap6b + C824, R1408, C1435, R119, C1314, U411**, made by build/la7/dense/make_pl_tap7.py.
+    The old walls/make_pl_tap7.py now runs it.
+- (Layout agent 7, dense-areas helper) **Final planned build dense_final** (pl_tap7 + rp8, live code, TRIAL=NONE):
+  - 0 PLANNED COPPER REFUSED/CONFLICT. `pcb_check --placement`: 0 items.
+  - Its local nets left in pieces are p30d's (the P30 helper's latest planned build), less G1_VT and VAC_REF0.
+    V25_FBPG is in pieces in both (from p30c on), so it is not from these moves.
+  - launch_check --in2: only the known Q2/Q2_N pair. --return-vias: pass, GND VIA UNJOINED 0.
+  - dc.py --landing (build/la7/dense/dc_final.log): every rail passes, and the HOT rows are wall_final7's:
+    - +1V2 0.312 %, VCCA 0.814 %, +2V5 0.488 %, PLL 0.579 %, RF 0.673 %, DLY 0.846 %;
+    - CML 0.812 %, SMP 0.269 %, +5V_HEAT 1.546 %, +5V 0.874 %, +3V3 1.009 %.
+  - Lane 1's sampler clock:
+    - pair_skew +0.5 ps (it was -0.0), PASS;
+    - clock_paths at 5 GHz 1.1 ps (it was 1.3), margin 11.2 dB;
+    - RFoutA +1.6 ps and CLK_FO2 +2.4 ps, as before.
+  - The branch rule's R1417/R1418 lines (1.15 / 1.20 mm) are still there. They are for the clock-column pass.
+- **The dense-areas helper joins 4 more nets** (G1_VT, VAC_REF0, ISNS_5V_BUCK, ISNS_GNSS) by small passive moves, plus
+  U411 0.60 mm east (approved by the coordinator, with its decoupling, Kelvin geometry and a thermal check).
+  - The escapes have to be laid after power_stages (DENSE_LATE). Three fixes were reverted because each walled a
+    neighbour.
+  - pl_tap7's planned build is clean (return vias pass with 0 UNJOINED, dc.py passes, clocks fine).
+- **pl_tap7's thermal check is nil** (P2f 3.49, P3 6.07, P4 1.41).
+  - A fresh clock-column helper takes U411's two conditions, the R1417/R1418 trims and the zone clock column.
+  - The launch_check tunnel exemption (_p30_tunnel) is being verified on 4 boards.
+  - la7_c3 uses pl_tap7 once the exemption is pushed and the load allows.
+  - **The load at 00:24 was 33-36 on 32 cores:** about 20 cores of DroneChirp jobs (2 EM, the la7_c2 finishes, router
+    experiment and pair-router arms, pod reworks), plus another session's jobs.
+- (Layout agent 7) **launch_check --gnss-keepout: the P30 tunnel exemption** (shared, pushed to both repos; the coordinator's rule): a via of the GNSS chain's own nets (G0_/G1_) is not counted "inside GNSS can" when it is one end of an inner-layer segment of at most 2 mm crossing a can wall with a GND via within 1 mm on each side (_p30_tunnel). Foreign fast vias in a can are still caught. Checked: la7_c2 s2 loses its 2 tunnel-via violations (21 left, all G1_MUX_P, which la7_c2 predates the router fix for); p30d 0; the pod's frozen board build/podfix/freeze 0 (it had the same 2); an injected FFQ_A via in SH701 is caught (build/la7/gnssx/).
+- **The P30 tunnel exemption is pushed** (tools/launch_check.py _p30_tunnel). It clears the 2 tunnel vias on la7_c2 s2,
+  p30d and the pod's freeze, and still catches a foreign via injected in a can.
+- **la7_c3 started at 00:33:** pl_tap7 + rp8, 3 seeds, with the unified fast-net list, p30d, exit_stacks, the late
+  dense-area escapes, the repair limited to the nets negotiation leaves alone, and the sweep with the radius fix.
+  - The pair router, the ground-via pass, the router experiments and the clock column go to la7_c4.
+  - la7_c2's s1 was stopped at 00:31 (stuck in the old sweep's loop); s2's board is la7_c2's result.
+- **Layout agent 7 handed back at 00:45** (context spent). Summary:
+  - negotiation took the board from 126 to about 60-68 in pieces;
+  - P29/P30 in the router;
+  - exit_stacks;
+  - rp7/rp8;
+  - pl_tap3 -> pl_tap7;
+  - the fixed sweep.
+  - Gated boards: la7_c1/s3 65, la7_c2/s2 66. la7_c3 is running.
+- **Coordinator: ECP5 Layout agent 8 takes over:**
+  - la7_c3's leftovers by kind;
+  - la7_c4 with the helpers' winners;
+  - the two DRC sources and --in2's legs;
+  - per-cluster planned copper for what's left;
+  - a decision point if more than about 30 signal nets remain after la7_c4;
+  - freeze at 0.
+  - The running helpers (pair router, sweep, clock column) now report to it.
+- (Layout agent 8) **Took over at 00:35** (docs/HANDOFF_ROUTING.md §15). Stopped layout agent 7's stale jobs: la7_p0's
+  three forked trials (old pl_tap1/rp4 code, done 9-11 h ago, still spinning, 18.6 GB) and the ground-via A/B (its no-pass
+  child hung on a futex after the fork). The ground-via pass's numbers were not in this log; from its trial logs
+  (gq4, a first pass at 115): no net lost, single fast vias without a ground via in 1.0 mm 60 -> 39, pair vias failing
+  rule (a) 43 -> 20. It goes into la7_c4.
+- (Layout agent 7, ground-via helper) **The A/B's hang is fixed; one measurement run follows (01:20).**
+  - Cause: the forked no-pass child ran KiCad's threaded fill/connectivity, whose thread pool does not survive a fork.
+  - Fix (gen/gndfinal.py): a forked copy now only sweeps, saves the unfilled board and execs a fresh process
+    (`gen/gndfinal.py --finish`) for the fill, tidy, rule areas, antipads and refill. The parent waits up to
+    DRONECHIRP_GND_FINAL_AB_S (3600 s), then stops the child. Tested on a copy of la7_c1 s3's board.
+  - Run: build/la7/gnd/r1/s3 (pl_tap7 + rp8, NEGOTIATE=0, REPAIR_S=300, DRONECHIRP_GND_FINAL=1 and _AB=1), one core,
+    about 2 h. It gives board gates with the pass (s3) and without it (s3/nogf) on one route.
+- **S2h, the lane-1 field maps (p30c):** the leak runs through the inner-layer cavity, driven by G1_VT's In2/In3 escape
+  vias (9.6 mm, 5 vias; VT carries D's signal through the NB7V52M's 50 ohm terminations). Lane 0's VT is F.Cu only
+  (117.5 dB).
+  - **Coordinator:** P30 addition: VT on F.Cu, decoupled at the pins (SIMULATION_PLAN §5, pushed). Layout agent 8
+    plans G1_VT on F.Cu for la7_c4. S2h runs a what-if (G1_VT's inner copper removed) after the pod's RC2 jobs.
+  - On the pod, the VT hops pass P30 by 10-19 dB, so they're not a blocker there.
+- **Layout agent 8, 01:05:**
+  - **A P30 helper** takes G1_VT on F.Cu with a new 100 pF at the VT pins (rp9; pl_tap9 on pl_tap8; planned build p30e,
+    fully gated).
+  - **Both DRC sources are fixed in gen/holes.py:**
+    - hole_clearance: the checks tested an unflashed via's In3 shape, the bare hole;
+    - hole_to_hole: _via_free checked only the nearest grid cell.
+  - **--in2:** route_pairs' In2 legs try the In2 rule first (A/B queued).
+  - **The ground-via pass** (from its trial logs): single fast vias unserved 60 -> 39, pair vias failing (a) 43 -> 20.
+    Into la7_c4.
+  - **Four of Layout agent 7's hung or obsolete process groups stopped** (a pcbnew-Save-in-fork deadlock; la7_p0's
+    trials).
+  - **The router experiments at negotiation round 9:** base 114 -> 58, In3 107 -> 63.
+  - la7_c3's seeds are in their first pass.
+- (Layout agent 7, router-experiments helper) **Negotiation (NEG_S 14400, flat-stop):** base 114 -> 58 (9 rounds,
+  10181 s), in3 107 -> 59 (14 rounds, 9158 s): the strips' first-pass gain does not survive negotiation on seed 1.
+  Base's 8 long nets left (ALERT_N, MON_SEL, PMCU_NRST, PMCU_SDA, TRIG_OUT, TX_EN, USB_CC1/2) each had one soft
+  search, out of NEG_POP's 400k steps, then HARD for good. Base's second trial: NEG_POP=1500000 on the same first pass.
+- (Layout agent 7, router-experiments helper) **DRONECHIRP_NEG_SAVE never writes a board:** the forked trial hangs in
+  R.board.Save (futex wait: KiCad's thread pool does not survive the fork) after its "in pieces at the end" line; no
+  neg*.kicad_pcb exists anywhere under build/. The hung child stays in the seed's group (kill -- -PGID when done).
+- (Layout agent 7, sweep helper) Root-cause fix: routing.sweep_trim_r, used by the old sweep and the fast one.
+  DRONECHIRP_SWEEP_TRIM_R=wide is the default: the trim radius is min(w/2 + 0.01, max(w/2, reach)). On a track over
+  0.48 mm both tests now use one radius, w/2, and a narrower track keeps w/2 + 0.01, inside its 0.25 loose radius.
+  The trim then always ends short of the loose end and touching, so the sweep ends. =one is max(w/2, reach) for both;
+  it lets a narrow track's trim stop up to 0.15 mm past the copper. =old is the original. The repeated-state guard
+  stays.
+- (Layout agent 7, sweep helper) 560 random boards (build/la7/sweep/test_radius.py), the old radius against the new:
+  24 loop with the old radius; the other 536 are the same with the new radius in every track, via and per-net count
+  (no differences to explain). With the new radius nothing loops, and the old and fast code agree on all 560. On the
+  24 that looped, the stuck track (0.6 or 1.5 mm) is trimmed one step further, about 0.05 mm shorter at its loose
+  end. Why 0 differ: a trim ends where the w/2 + 0.01 test first touches, and ending there without a loop means it
+  touches within w/2 too, the same point. Otherwise the old code loops, or the trim fails the same way in both.
+- **The sweep helper: the trim-radius fix passes the 560-board check** (DRONECHIRP_SWEEP_TRIM_R=wide by default).
+  - Nothing loops.
+  - The 536 boards that didn't loop are unchanged.
+  - The 24 that looped now trim the stuck wide track about 0.05 mm shorter.
+  - The old and fast code agree on all 560.
+- (Layout agent 8, P30 VT helper) **Findings before the fix (01:50):**
+  - **"G1_VT on F.Cu only" can't be done with this pinout.** The six VT pins sit on three sides of U810, and F.Cu splits
+    them into three islands: D/D-bar (pins 2, 3, lines west) cut pin 4 off from pin 1; the CLK pair (6, 7, blocks south)
+    cuts pins 4/5 off from pin 8; Q/Q-bar (10, 11, east) cut pin 8 off from 13/14. So two hops are unavoidable.
+  - **Lane 0's 117.5 dB isn't an F.Cu-only VT.** On the planned boards (p30c, dense_final) G0_VT is unrouted: tidy
+    removes the planned U710.1 via at (32.5, 55.25), 0.55 mm from G0_D's line, as dangling. On routed boards (la7_c2 s2)
+    G0_VT has 4 vias, In2 and B.Cu legs, because R710/R711/C722 sit on B.Cu 7-10 mm away. Lane 0 needs the same work.
+  - **Plan (rp9 / pl_tap9 / p30e):** island A (pins 1, 13, 14, R810, R811, C822, the new 100 pF C829) is F.Cu with one
+    via. G1_D steps west onto R819/R813's pads so R810 can stand east of it. B (pins 4/5) and C (pin 8, new 100 pF C839)
+    get a via each, joined on B.Cu (below In4, so no inner leg). G1_VT goes from 5 vias and 9.6 mm of In2/In3 to 3 vias
+    and 0 mm. Lane 0 gets C729 on pins 13/14.
+  - **build/frozen_hw_rp9** = rp8 + C729/C829/C839: ERC 0, pin audit PASS, net_check 210/210, 1349 parts. The netlist
+    diff is additions only (build/la8/p30vt/rp9_vs_rp8.txt). pl_tap9 thermal: 3.49 / 6.07 / 1.41 ps.
+  - A pl_tap7/8 + rp8 build gives byte-identical planned copper (md5 equal, build/la8/p30vt/cmp_plan.py).
+  - Running: baseline p30e_base (pl_tap8 + rp8) and the gate p30e, both from build/la8/p30vt/tree.
+- (Layout agent 8, P30 VT helper) **p30e gated, 02:40** (build/trials/p30e: pl_tap9 + rp9, from build/la8/p30vt/tree; baseline
+  p30e_base: pl_tap8 + rp8, same tree):
+  - **G1_VT:** F.Cu 9.6 mm + B.Cu 9.1 mm, 0 mm of In2/In3 (was 12.4 on the baseline), 3 vias of 0.3 mm (was 5). Island
+    A has one via, (45.20, 56.95), at C829. Edge to edge, C829 is 0.97 mm from pin 1, C839 0.47 mm from pin 8, and
+    C822 0.67 mm from pins 13/14. Lane 0's C729 is 0.47 mm from U710's pins 13/14.
+  - **Gates:** 0 refused/conflict (479 segments / 179 vias planned); pcb_check --placement 0; --in2 only Q2/Q2_N;
+    --gnss-keepout 0; --return-vias pass; dc.py --landing 11/11 PASS; BRANCH OVER 0 (base 0); thermal 3.49 / 6.07 /
+    1.41 ps.
+  - **Neighbours** (build/la8/p30vt/pieces.py: own-copper groups per net): none newly in pieces. G1_VT, G1_D (R813.2
+    and R819.1 now line pads) and G1_RB are whole. G0_VT goes from 9 groups to 8, +2V5_SMP from 18 to 17. +3V3_RF goes
+    from 35 to 36 (already a rail in pieces): C134.1's short B.Cu join by U104 is gone, through a re-route cascade in
+    U1405's DCLK fan-out next to C839's ground via (48.65, 62.35).
+  - **G1_D's F.Cu outside can 2** is 6.6 mm -> 7.8 mm. G1_N1's outside can 1 stays 12.6 mm (lane 0's is 6.6). C801 is
+    not moved: the 33 pF is about 3 ohm at L1, so moving it shortens the modelled G1_N1 but not the real jack-to-tunnel
+    line (5.8 + 12.6 mm).
+  - **Live gen/:** revb_plan.py (vt_plan, p30_vt, sampler_d's lane-1 branch) and sch_gnss.py (vt_decoupling) are in;
+    backups are in build/la8/p30vt/*_before_p30vt.py. On pl_tap7/8 + rp8 the planned copper is byte-identical (md5 74d7645e).
+  - **Figure:** docs/images/ecp5/p30_vt_lane1_p30e.png.
+- **Layout agent 8: P30 G1_VT fix, planned build p30e (pl_tap9 + rp9) passes every gate.**
+  - Three new 100 pF parts (C729, C829, C839).
+  - G1_VT has 0 mm on In2/In3 (was 12.4) with 3 vias.
+  - U810's six VT pins sit in three islands cut apart on F by the D/CLK/Q pairs, so the links run on B.Cu under In4's
+    ground.
+  - **Found:** lane 0's 117.5 dB was measured with G0_VT unrouted. On a routed board G0_VT has 4 vias, 4.9 mm of In2
+    and 18.9 mm of B.
+  - **Coordinator:**
+    - lane 1's B.Cu islands are accepted provisionally, pending S2h's P30 (target at least 98 dB); try a 0201 at
+      island B;
+    - a lane-0 VT helper is approved (R710/R711/C722 near U710);
+    - no jack or tunnel move for G1_N1 unless lane 1 stays under about 100 dB.
+- **S2h's modelling note:** the P30 runs so far ended VT's decoupler in 50 ohm and didn't model the NB7V52M's internal
+  D-to-VT 50 ohm, on both boards, the pod's frz35 included.
+  - **Coordinator:** em_region is to model the input terminations as lumped 50 ohm (D, D-bar to VT) and the VT
+    decouplers by their real L1 impedance. That model is used for ECP5 p30e, ECP5 lane 0 on routed copper (approved)
+    and the pod's RC2 final P30, which is compared against frz35's old-model numbers.
+- **Coordinator, parity:** pushed sim/pi/dc.py (the waiver field), sim/pi/cases_pod.py and sim/PATH_MODEL.md, and
+  classed docs/BRINGUP.md as forked. Shared files now all match.
+- (Layout agent 8, P30 VT helper) **Round 2 (from 02:40): island B's 0201 and lane 0, where they stand.**
+  - **Island B (lane 1, pins 4/5): no 0201 fits, so it's left without one.**
+    - There's no 0201 100 pF C0G in parts.py, the library or tools/jlc_cache.json; an LCSC part would have to be
+      chosen and checked.
+    - F.Cu: the one free spot by pins 4/5 (x 44.65-45.87, y 60.35-61.7) is G1_CK's planned skew bump
+      (g1_clock_legs).
+    - B.Cu at the via (46.20, 60.96): R1431's and C1435's courtyards leave 0.63 mm, and an 0201 needs 0.70.
+    - With C1435 0.1 mm east, a vertical 0201 would fit, but it takes the B.Cu link's way north from the via. Its
+      ground pad's only via spot clear of pins 4-6 and C1437.1, in the EP at (46.55, 59.32), sits on C's link.
+    - Rerouting both links means passing U1405's DCLK fan-out, which reacted to a single via on p30e.
+  - **Lane 0 can't copy lane 1's plan. Its constraints:**
+    - G0_D's tunnel exits straight north of U710 (x 34.6), so D's run along y 53.3 leaves a strip only 1.27 mm deep
+      north of the pins (U710's courtyard reaches 54.87).
+    - R712 can't stand upright over pin 15 as R812 does: its +2V5 pad would sit 0.05 mm from D. So RB cuts pin 1 off
+      from pins 13/14, and lane 0 has four F.Cu islands ({1}, {13, 14}, {4, 5}, {8}) against lane 1's three.
+    - The B.Cu links are walled:
+      - the +3V3_DLY power hop runs on B at x 33.1-33.3, y 51.9-59.4 (0.6 mm), under U710's west pins;
+      - the +2V5_SMP trunk runs on B at x 38.4 (1.5 mm);
+      - C1442 (B) under pin 5 leaves 0.32 mm beside the hop.
+      So pin 1's island, west of the hop, can't reach pins 4/5/8 on B unless that power hop moves.
+    - There is room: R710/R711/C722 fit upright in the NE strip (x 35.8-38.7, y 53.0-55.0) by pins 13/14 and pin
+      12's +2V5_SMP.
+    - Moving G0_D west onto R719.1/R713.2's pads (x 31.20, as lane 1) widens pin 1's pocket to 1.35 mm. C729 could
+      then stand 0.42 mm from pin 1, with that island's via beside it, 1.2-1.4 mm from D (today: 0.55 mm).
+  - **Lane 0 needs one of these, a coordinator call:**
+    - (a) an RB hop: R712 to B.Cu, a via on pin 15's stub, its +2V5 pad on C720.1. Pin 1 then joins pins 13/14 on
+      F.Cu along the strip, with VT 0.8 mm from G0_D's run;
+    - (b) a VT inner leg under U710 (fenced only on the EP side);
+    - (c) moving the +3V3_DLY hop off U710's west side, so the B.Cu links can pass.
+    Not built.
+- (Layout agent 8, P30 VT helper) **p30f gated, 03:20.** build/trials/p30f = build/pl_tap10.json + rp9 (no part added,
+  so no rp10), from build/la8/p30vt/tree2.
+  - **pl_tap10** (make_pl_tap10.py) = pl_tap9 plus a "p30_vt" record (c839_gnd east), read by
+    revb_plan._vt_opts. C839's ground via moves from (48.65, 62.35) to (49.25, 61.78).
+  - **That brings +3V3_RF back to 35 pieces**, as on the baseline. U1405's fan-out lines now all get their vias.
+  - **Gates:** 0 refused/conflict; pcb_check --placement 0; --in2 only Q2/Q2_N; --gnss-keepout 0; --return-vias pass;
+    dc 11/11 PASS; BRANCH OVER 0; thermal 3.49 / 6.07 / 1.41 ps.
+  - **Neighbours:** the only piece changes against p30e_base are gains: +2V5_SMP 18 -> 17, G0_VT 9 -> 8, and G1_D and
+    G1_VT now whole.
+  - **G1_VT and G0_VT** are as on p30e: G1_VT 9.6 mm F + 9.1 mm B, 3 vias, 0 inner; G0_VT unrouted (F 6.0 mm).
+  - **Live gen/revb_plan.py** has _vt_opts; its backup is build/la8/p30vt/revb_plan_before_p30vt2.py. Planned copper
+    md5s are unchanged: rp8 74d7645e, pl_tap9 + rp9 a6a11edc.
+- (Layout agent 8) **la7_c3: first pass 110 / 107 / 115, negotiation 50 / 55 / 52 (mean 52.3; la7_c2 65.0), then all
+  three seeds died in the repair, no board.** REPAIR_AFTER_NEG=fixed's first use: repair() sorts the walls by rank over
+  the 18 nets it was given; a wall outside them gave None and the sort raised. Fixed (a default rank), every repair attempt
+  guarded (an exception puts the rips back), and the negotiated board saved to <seed>/neg.kicad_pcb at once.
+- (Layout agent 8) **Two DRC sources found and fixed:** hole_clearance was tune.py's meander (and routes.neck_clear,
+  tidy._collides) testing against an unflashed via's bare hole on In3 at 0.15-0.16 mm (KiCad's rule is 0.2); hole_to_hole
+  was routes._via_free reading the novia grid only at the nearest cell, so off-grid companion vias stood 0.49 mm off a
+  0.25 mm via. New gen/holes.py, exact tests (DRONECHIRP_HOLE_EXACT=0 = old). The svia stamp is unchanged: no router-laid
+  track ever broke the hole rule, and 0.165 mm would wall thin tracks between svias at 0.8 mm pitch.
+- (Layout agent 8) **--in2:** route_power's in2_rule (route_pairs sets it for Q0, Q2, CLK_SM): an In2 leg is searched
+  first with In2 kept 0.97 mm from other nets' In3 copper (pairs.in2_keep), then as before if that fails
+  (DRONECHIRP_IN2_RULE=0 = off). Planned A/B: Q0_N 3 -> 0 and Q2 152 -> 10 uncovered points; Q2_N is walled by Q2's own
+  copper either way, which the pair router answers. All of this is in live gen/ now (backups build/la8/patches/*_before_la8.py).
+- (Layout agent 8) **la7_c4 launched 03:19:** pl_tap9 + rp9 (lane 1's VT on F/B, no inner legs), PAIR_ROUTER=pairs,
+  GND_FINAL=1, the fixes above, 3 seeds, the full flow, from build/la8/c4tree. HANDOFF_ROUTING §15.
+- **Layout agent 8, 03:25: la7_c3:** first pass mean 110.7; **negotiation 50 / 55 / 52** (mean 52.3, against la7_c2's
+  65.0).
+  - **All three seeds then died in the limited repair** (a TypeError on a wall net outside its list), and the negotiated
+    copper was lost.
+  - **Fixed:** a default rank, every repair attempt guarded, and the negotiated board saved at once as neg.kicad_pcb.
+- **la7_c4 launched at 03:19:**
+  - pl_tap9 + rp9, PAIR_ROUTER=pairs (A/B 67 against 80), GND_FINAL=1, exact hole tests, the In2 rule for old-pass legs;
+  - results about 06:30-07:00;
+  - In3 along the SDRAM stays off (59 against 58).
+- **p30f** (C839's GND via moved) passes every gate.
+- **Lane 0's VT:** option (a) is approved, putting R712 on B.Cu with a via on pin 15's stub.
+  - The caveat: R-bar follows VT through the NB7V52M's internal 50 ohm, but it is high-impedance through R712.
+  - If R712 is under 1 k, a 100 pF goes at pin 15 before the via. The corrected EM judges.
+- (Layout agent 7, pair-router helper) **The pair-router A/B result** (pl_tap6 + rp8, seed 3, frozen tree
+  build/la7/pairs/tree, parked, neg 7200 s; gates by build/la7/pairs/gate_arm.sh: antipads, project, --refill with
+  tune, then build/la7/gates.sh; no return_vias pass in this flow, so --return-vias is not meaningful in either arm):
+
+  | | off | pairs |
+  |---|---:|---:|
+  | first pass in pieces | 113 (1847 s) | 118 (2705 s) |
+  | after neg (first run / rerun) | 80 / 80 | 79 / 67 |
+  | pairs laid coupled (of 28 tried) | - | 9 |
+  | ROUTE_PAIRS pairs in pieces, first pass / after neg | 10 / 9 | 12 / 8 |
+  | pair_skew PASS after neg, before / after tune (of 35) | 9 / 15 | 8 / 16 |
+  | --in2 failures (Q2+Q2_N, Q0_N, CLK_SM_P, other) | 18 (13, 2, 3, 0) | 16 (3, 3, 8, 2) |
+  | DRC violations + unconnected | 105 + 133 | 83 + 114 |
+  | --gnss-keepout | 0 | 0 |
+
+  - Coupled: Q2 (In2 rule kept; its 3 --in2 failures are 2 planned legs and 1 point), REFCLK, REFCLK1, RX1 (short),
+    P2C_CLK, RX0, TX2, TX0, LOOP1. 14 ground vias added beside pair vias, 5 had no spot.
+  - Not coupled, and why:
+    - walled ends: the legs part at the pins and never meet within 6.8 mm. Q0 (N's In2 via is inside the +2V5_CML
+      In2 pour at U103), DLY_OUT, OUT0, G1_MUX (U811.3 boxed by U811.4's planned escape), LOOP0, G1_INJ.
+    - "ends not joined": the nets' P29 zones grown by a leg's offset close the F/B corridors. DLY_IN's centreline is
+      found with the zones off. Also OUT1, OUT3, REF_MON, RX2, TX1, SQ, OSCin.
+    - order: Q2 laid first walls CLK_SM in; TX0 and TX1 laid first wall TX2 and G0_MUX in. Each of them, laid alone,
+      is coupled.
+  - **Default stays off.** One seed: the first pass is 5 worse, negotiation lands 0-13 better, and after tune the
+    pairs arm is 1 row better.
+  - **DRONECHIRP_NEG_SAVE deadlocks** in the forked trial (pcbnew Save, futex). The fix is in
+    build/la7/pairs/neg_save_fix.txt: a JSON dump, then build/la7/pairs/rebuild.py run in a fresh process.
+- (Layout agent 8, P30 VT helper) **Round 3, p30g (lane 0, option (a)) gated at 04:10, with two failures.**
+  build/trials/p30g = build/pl_tap11.json (make_pl_tap11.py on pl_tap10) + rp9, from build/la8/p30vt/tree3. R712 is
+  1 k, so no part is added. Pin 16 (VTR-bar) isn't connected on this board, so R-bar sees only R712.
+  - **Lane 0's G0_VT is whole:** F.Cu 12.2 mm, B.Cu 9.1 mm, 0 mm inner, 3 vias.
+    - A's via (32.65, 55.30) is 1.55 mm from G0_D's line and 1.45 mm from its stub into pin 2.
+    - B's via is (32.60, 58.60). C's is clocks()' planned via (36.45, 58.74).
+  - **Pin 15:** 0.34 mm of F.Cu to its via at (34.35, 54.85), then 0.33 mm of B.Cu to R712.
+  - **Distances:** C729 is 0.42 mm from pin 1 and C722 0.53 mm from pin 13. G0_D runs on R719/R713's pads, both 0.1 mm
+    west.
+  - **Gates:** 0 refused (505 segments / 182 vias); --in2 only Q2/Q2_N; --gnss-keepout 0; --return-vias pass; dc 11/11;
+    BRANCH OVER 0; thermal unchanged.
+  - **Failures:**
+    - pcb_check --placement shows **1 hole_to_hole**: two +3V3_RF vias at board (42.0, 14.9) / (42.2, 14.9).
+    - **Net-(U104-OUT2_N) is newly in pieces.** +3V3_PLL goes from 11 to 13 pieces and +3V3_RF from 35 to 36 (rails).
+  - **Cause:** the +3V3_DLY power hop lost its corridor under U710. It ran on B.Cu at x 36.4 down to y 53.7, then
+    diagonally to (33.3, 56.8). R712 (B) sits on that diagonal and C722's ground via (36.21, 52.98) sits on the vertical.
+    The hop re-routed (126.8 mm against 120.1, 0 mm inner, 5 vias) and the cascade did the rest. The hole_to_hole is the
+    router bug fixed in build/la8/tree's gen/holes.py.
+  - **The fix needs a call:** C722's ground can take the tunnel's return via (35.45, 53.3), but R712 has no B.Cu spot off
+    the diagonal whose +2V5 pad reaches +2V5_SMP without crossing the hop's corridor. The options are an In3 leg for
+    R712's +2V5 (or RB), or planning the +3V3_DLY hop (option (c)).
+  - Live gen/ is still round 2; tree3 holds the lane-0 code (vt_plan0b, keyed on pl_tap11). pl_tap7-10's plans stay
+    byte-identical (md5 74d7645e / a6a11edc / b53670ca).
+- **S2h's queue:** p30g (lane 0's VT plan: G0_VT on F.Cu + B.Cu, no inner layers, 3 vias) is approved on the corrected
+  model, in place of the la7_c2 s2 sizing run. The sizing runs only if p30g lands under about 110 dB.
+- (Layout agent 7, ground-via helper) **The final ground-via pass: gen/gndfinal.py, DRONECHIRP_GND_FINAL=1 (default 0).**
+  - Ported from the pod (pair_return_vias, FINAL_RV_RIP). routes.autoroute calls it right after return_vias.
+  - A fast via counts as served by a ground via within 1.0 mm whose centre clears every fast via's hole at the hole's
+    floor + 0.05 (0.75 mm when the stub runs down past In4, 0.65 for B-to-inner). The router's own in-hole return
+    vias come out first.
+  - Then the best free spot, else a rip-up of at most 3 whole slow "sig" nets' router copper (never planned copper,
+    rails, pairs or fast nets). A rip-up is kept only if each ripped net is routed whole again; otherwise it is
+    restored exactly. Coupled-pair vias then try the 1.0-1.5 mm ring (rule (a)).
+  - r1/s3 (pl_tap7 + rp8, first pass + old repair, no negotiation, 107 in pieces), the pass's own counts:
+    - unserved 74 -> 46;
+    - failing rule (a) 55 -> 23;
+    - holed vias with only in-hole ground vias 4 -> 1;
+    - 27 spots plus 9 pair spots; 14 nets ripped, all whole again; nets in pieces 107 -> 107; 317 s.
+  - r1/s3 board gates:
+    - --return-vias 44 (2 unjoined); rule (a) failures 25, all pair vias, 0 single-ended;
+    - GND VIA UNJOINED 51/157; BELOW FLOOR 2 (RX2_N, a planned in-hole ground via);
+    - DRC 8 violations (6 dangling, 2 +3V3 hole-to-hole), none at the pass's vias.
+  - For reference, la7_c1 s3 (another route): 76 / 77 / 10.
+  - The fork A/B is gone. A forked copy of the router hung in KiCad's fill, then in its save, so there is no no-pass
+    board of r1. A board A/B is two builds of one seed, with the knob on and off.
+  - What is left (the GND FINAL LEFT lines): the ring is taken by the fast net's own or its pair's copper, by router
+    rails, or by pads' 0.385 mm via margin and planned vias.
+- **The ground-via helper's final report:** gen/gndfinal.py (DRONECHIRP_GND_FINAL=1, about 5 min a build) takes fast
+  vias unserved within 1.0 mm from 74 to 46 and rule (a) failures from 55 to 23, with no net lost. It's in la7_c4.
+  - Forked router copies hang in KiCad's zone fill and save (the thread pool doesn't survive fork). A lesson went into
+    CLAUDE_PCB §11.
+- (Layout agent 7, clock-column helper) **U411 (0.60 mm east in pl_tap7): both checks pass, nothing changed.**
+  - Decoupling: U411 is not a P26 pin. P26 (gen/p26.PINS) covers only the CML/LVPECL/PLL supply pins. Its VS 100 nF,
+    C491, sits at the chip's far corner: 6.25 mm from pin 4 before the move, 5.72 mm after (it got nearer). Pin 4 keeps
+    its own +3V3 via, 0.76 mm away.
+  - Kelvin: the shunts (R1318 +5V, R1321 +3V3, R901 +2V8_GNSS) don't move. Each IN+/IN- pin pair moves with the chip,
+    and its planned fan-out (pin 11's +5V via, pin 14's +3V3 via, ISNS_GNSS's DENSE2 via 0.94 mm west) is identical
+    relative to the pins. The only change: U411's paddle keeps 2 ground vias, not 4 (the east column at x 72.5 now
+    stands under J902.4).
+- (Layout agent 7, clock-column helper) **R1417/R1418 trims:** R1417 0.15 mm west, R1418 0.20 mm east, each now 1.0 mm
+  from its 100 nF block. They are in **build/pl_tap8.json** (pl_tap7 + these two moves, made by
+  build/la7/clock/make_pl_tap8.py). pl_tap7.json is la7_c3's and was put back unchanged.
+  - revb_plan.clocks' Q_PU / QB_PU follow the pads only where R1417.2 / R1418.2 stand at the new spots (keyed on the
+    placement), so pl_tap7 builds keep the old plan.
+  - The branch rule now shows 0 over and no BRANCH OVER lines. Thermal on pl_tap8: P2f 3.49 / P3 6.07 / P4 1.41 ps.
+- (Layout agent 7, clock-column helper) **Zone clock column, trials** on frozen trees build/la7/clock/tree1-4 against
+  **ccol_base** (pl_tap8, 88 nets: the column's 24 and their 64 neighbours, in rough autoroute order). Compare with
+  build/la7/clock/cmp.sh. On planned copper ccol_base walls 10 of the 88: SQ_N, CPout, U104 OUT0_P/N, DLY_IN_N,
+  DLY_OUT_P, REF_FILTA, U104 IN1_N, PMCU_SCL/SDA.
+  - **Kept** (routes.CCOL_ESC, keyed on pl_tap8 by R1417.2's spot):
+    - SQ_P planned on F: C105.1 to R106.1, then under R107 into R1439.1. On la7_c2 s2, OSCinP's line round C105 had
+      walled SQ_P in (442 steps).
+    - ADC_FTUNE: a via 0.75 mm west of R1435.2 (walled in 76 steps on B on s2).
+    - ccol_t2 against the base: no trial net, ratsnest edge, local net or POWER HOP line changed, and the column's
+      power copper is identical. Both nets were already whole in the trial, so the gain shows only on full routes.
+  - **Reverted:**
+    - CPout: U102.12 straight into C121.1 joined CPout (t1). But the +3V3_PLL hop moved, +3V3_RF's after it, which took
+      VAC_REF0's via spot by R119 and walled SPI_SCK and SPI_MOSI.
+    - SQ_N: laid after the power stages, there is no via spot. R533's 1.2 x 3.4 mm bottom pad (heater) and +3V3_RF's
+      B hop are 0.65 mm apart. Laid before them, two vias joined SQ_N (t3, t4), but the +3V3_RF hop moved: SQ2_P was
+      walled in (t3), or with SQ2_P's fan-out laid first, VAC_REF0 and SQ2_N's local net were (t4).
+    - DLY_IN_N: its via at U105.5 was refused.
+  - **Open:**
+    - U104 OUT0_P/N are walled at the pins on every board. East of U104 they are fenced by J106, DCLK_VINM's local
+      route round U104's NE corner (F and B), +5V_HEAT's B trunk and the +3V3_PLL hop. route_pairs runs this pair on
+      F/B only, so moving the hop alone doesn't free it.
+    - SQ_N and CPout need the +3V3_RF / +3V3_PLL hops planned.
+- (Layout agent 7, clock-column helper) **Final planned build ccol_final** (pl_tap8 + rp8, live code with CCOL_ESC,
+  TRIAL=NONE): **all gates pass.**
+  - 0 PLANNED COPPER REFUSED/CONFLICT; pcb_check --placement 0 items; branch rule 0 over (no BRANCH OVER lines).
+  - --in2: only Q2/Q2_N. --return-vias: pass, UNJOINED 0.
+  - dc.py --landing passes every rail (+3V3_PLL 0.577 %, +2V5_SMP 0.260 %, +3V3 1.007 %). It needs the em
+    environment's python (pyamg).
+  - Local nets in pieces: the same set as dense_final. Hops: only +2V5_SMP's two hops to R1414 / U1403 are 0.2 mm
+    shorter (R1418), with the same vias and inner length.
+  - clock_paths at 5 GHz: lane 1 1.1 ps, 11.2 dB; lane 0 -0.9 ps, 11.2 dB (unchanged). pair_skew: lane 1 +0.5 ps,
+    lane 0 -0.0, RFoutA +1.6, CLK_FO2 +2.4 (unchanged). The squarer row now joins R106.1 and R1439.1 by plan.
+  - Live gen/routes.py md5 2593adb9 after the CCOL patch. Outputs are in build/la7/clock/final_*.
+- **The clock-column helper's final report:**
+  - U411's move needs nothing (no P26 pin; its decoupling is nearer; the Kelvin legs are unchanged).
+  - R1417/R1418 trims in pl_tap8: the branch rule now shows 0 over.
+  - In the clock column, 2 escapes kept (SQ_P's run, ADC_FTUNE). CPout, SQ_N, DLY_IN_N and U104 OUT0 need the
+    +3V3_PLL/+3V3_RF hops planned first.
+  - ccol_final passes every gate; thermal is unchanged.
+- (Layout agent 8, P30 VT helper) **Round 4, p30h (05:20), from build/la8/p30vt/tree4** (live gen at 04:15 + my round-3/4
+  revb_plan diff). It's pl_tap12 (make_pl_tap12.py) + rp9, against a same-code baseline p30h_base (pl_tap8 + rp8).
+  - **pl_tap12** = pl_tap11 + R712 B (33.60, 54.55) r0 + C1440 0.05 mm south + C1444 0.2 mm east.
+    - RB: pin 15 -> 0.42 mm F.Cu -> via (34.20, 54.80) -> 0.21 mm B.Cu -> R712.
+    - R712's +2V5_SMP: B.Cu -> via (33.35, 55.05), 1.7 mm from G0_D -> 5.0 mm of In3 -> R710's via (37.30, 52.95).
+    - C722's ground goes to the tunnel's return via. Every planned item keeps 0.18 mm or more off the baseline
+      +3V3_DLY line.
+  - **Gates:** 0 refused (509 / 182); --in2 only Q2/Q2_N; --gnss-keepout 0; --return-vias pass; dc 11/11; BRANCH 0.
+    G0_VT is whole: F 12.2 mm, B 9.2 mm, 0 inner, 3 vias.
+  - **Still failing, the same as p30g:**
+    - pcb_check --placement shows 1 hole_to_hole: two +3V3_RF vias at (42.0, 14.9) / (42.2, 14.9), which live
+      holes.py doesn't catch;
+    - Net-(U104-OUT2_N) is newly in pieces;
+    - +3V3_PLL goes from 11 to 13 pieces and +3V3_RF from 35 to 36.
+  - **Cause: R710 leaving its old B.Cu spot (24.04, 50.25), not R712.** That move drops the power stage's "+2V5_SMP
+    R1404.1 -> R710" hop, whose 1.5 mm B.Cu run along y 47.5 was why +3V3_DLY dived to In3 and took the 120.1 mm path.
+    Without it the router prefers a 126.8 mm, 0-inner, 5-via path.
+    - Correlation: p30e and p30f have the R710 hop and the 120.1 path; p30g and p30h have neither.
+    - So no spot for R712 restores the baseline hop. That needs the hop's path planned (option (c)), or the
+      OUT2_N / +3V3_RF fallout handled on its own.
+  - **Live gen/ not changed** (still round 2). build/la8/p30vt/revb_plan_round4.patch applies cleanly to live
+    (dry-run). pl_tap7-10's planned copper is byte-identical; pl_tap11's changes only in item order.
+- **S2h: both ECP5 lanes pass P30 on the corrected model:** lane 1 (p30e) 107.7 dB (+11.0 on p30c's 96.7, past the 98
+  aim); lane 0 (p30g) 111.0 dB. The VT rule works. The la7_c2 s2 sizing is moot.
+- **Layout agent 8, 05:40:** p30h (R712 further west, R710 next to U710) gives +3V3_DLY a 126.8 mm all-outer hop (was
+  4.4 mm of In3).
+  - **Coordinator:** accepted. Next cluster job: plan the clock column's +3V3_PLL/RF/DLY hops, then CPout, SQ_N and U104
+    OUT0's escapes.
+  - la7_c4's first pass: 111 / 107 / 112, now negotiating.
+- (Layout agent 8, hops helper) **Started 05:38.** Frozen tree build/la8/hops/tree (live gen/ + tools/ at 05:33, md5s in
+  build/la8/hops/tree_gen_md5.txt). Code there: routes.HOP_PLAN (lays the +3V3_PLL/RF/DLY hops from gen/hop_plan.json,
+  each checked exactly first, keyed on the placement; else searched as before) and DRONECHIRP_HOP_DUMP (writes the hops
+  as laid). Bases running: hops_b0 (pl_tap12 + rp9, the clock helper's 88 nets) and hops_b0n (TRIAL=NONE), both dumping.
+- (Layout agent 8, hops helper) **Base hops_b0 (pl_tap12 + rp9, 88 nets), 05:58.** The hops as the router lays them
+  (dump_b0 = dump_b0n, so the TRIAL set does not change them): +3V3_PLL R494.2 -> U102 59.1 mm (F 25.2, B 32.5, In2 1.4),
+  7 vias, now down the west side (x 31-35; on pl_tap8 it came down x 52.8 past U104); +3V3_DLY 126.8 mm all outer, 5 vias;
+  +3V3_RF to U104 60.1 mm (B 46.3, In3 7.8 under U104), 4 vias; to U101 25.2 mm, 2 vias (its B run at x 41.6 is SQ_N's
+  wall); to U203 38.1, to U303 47.0. U1404/U1405 already joined. All 0.6 mm. Trial nets in pieces on b0: SQ_N, U104
+  IN1_N, REF_FILTA, REFBUF_SEL, DLY_IN_N, DLY_OUT_P, PMCU_SCL/SDA. CPout and U104 OUT0_P/N route whole in the trial now
+  (CPout by a 17-piece way over B/In3; OUT0 as two uncoupled legs, P east on In2, N north on B).
+- (Layout agent 8, hops helper) **HOP_PLAN replays exactly (06:30):** hops_h1 (pl_tap12 + rp9, 88 nets, the six hops laid
+  from gen/hop_plan.json, no widening) has copper identical to hops_b0 (track/via dump, 0 lines differ). hops_h2 (the same
+  with the feeds widened to 1.0 mm outside the clock column box x 26-56, y 58-135): PLL 43.1 of 61.1 mm at 1.0 mm,
+  RF->U104 38.4 of 62.8, DLY 51.3 of 130.5 (the rest is in the column, kept 0.6); against b0 no trial net, ratsnest edge
+  or local net changes (a few nets' copper moved and stayed whole: OUT0_N/OUT1, U405/U406 FB_PG). The exact check tests
+  pads with pcbnew's own shapes (local_copper's pad boxes refused J106's and J1402's round THT pads).
+  Now: hops_f1 (CPout's join) and hops_f2 (SQ_N: 2 vias, SQ_P's run under R107 0.15 mm lower, +3V3_RF's B run by U101.10
+  0.15 mm east), each alone on h2.
+- **Layout agent 8, decision point: la7_c4** (pl_tap9 + rp9, pair router, ground-via pass) gives 55 / 56 / 54 in pieces,
+  46-47 of them signals.
+  - **By kind:** pin-walled 7, churn 5-11, long 14-21, pair legs 13-14; rails 9-12.
+  - 37 are in pieces on all three seeds: the clock column 17, U104's outputs 4, the GNSS strip 5, board-length nets.
+  - **Gates:** return vias 29-43 (was 83); pair_skew fails 4-7 (was 9); hole_clearance 0; --in2 regressed to 44-48 (Q2
+    uncoupled; CLK_SM's coupled In2 legs).
+  - **Coordinator: keep planning on 6 layers at this size:**
+    - (1) the clock-column hops and pairs;
+    - (2) U104's output escapes;
+    - (3) a planned cold-slot corridor, with thermal_timing;
+    - (4) cut long nets at the netlist and placement level: USB-C CC parts by the connector, zone-crossing control
+      lines onto the pMCU or an I2C expander, each schematic change approved by the coordinator;
+    - (5) fix the --in2 regression;
+    - (6) the four pin-walled nets.
+    - Then la7_c5.
+- **Layout agent 8's helper split, approved:**
+  - helper A (the hops helper): the clock column's hops and pairs, then U104's output escapes;
+  - helper B (new): cut the long nets at the netlist and placement level (proposals to the coordinator first), then the
+    cold-slot corridor with thermal_timing;
+  - agent 8 itself: Q2's coupling, CLK_SM's In2 rule and the remaining DRC sources;
+  - the four pin-walled nets go to whoever frees up first;
+  - la7_c5 once 1, 2, 4 and 5 land.
+- **Layout agent 8, item 5:** CLK_SM's 22 --in2 failures are its own partner's via drills at the coupled transitions.
+  - **Coordinator:** the pair partner's vias go in --in2's exemption (same radius rule; P/N partners only; foreign vias
+    still caught; the pod's changes limited to pair transitions).
+  - route() now refuses a via within the hole-to-hole rule of the path's last via (the 0-0.03 mm same-net pairs).
+  - Q2's coupling failure at U103's end is being traced.
+- (Layout agent 8, DroneChirp-ECP5) **tools/launch_check.py --in2: a coupled pair's partner via is part of its transition** (the coordinator's rule, 2026-11-27; pushed to both repos): in2_reference now exempts the points round the P/N partner's vias (pair_skew's rows name the partner) at the same radius as the line's own vias (d/2 + 0.25), as it already did for the partner's antipads. Checked: ECP5 la7_c4 s1 changes only CLK_SM's 23 lines (125 points no longer counted, 42 uncovered dropped; CLK_SM 22 -> 1 failure on all three seeds); the one left, a foreign via of Net-(C507-Pad1) by CLK_SM_N, is still caught. The pod's frozen board (build/podfix/freeze): 15 In2 lines, none changed, 0 failures before and after.
+- (Layout agent 8, hops helper) **CPout and SQ_N join on the planned hops (06:50), each alone against hops_h2:**
+  - hops_f1, CPout: U102.12 straight into C121.1 on F (0.2 mm, 2.6 mm, 0.175 mm from U102.11's PLL via). Only CPout's
+    copper changed (the trial's own join replaced); no trial net, ratsnest edge, local net or hop line changed. Kept.
+    (CPout is 3 pieces on la7_c4 s1, pl_tap9: the plan secures it.)
+  - hops_f2, SQ_N: whole (2 pieces on h2): vias under R107.1 (34.93, 83.10) and above U101.10 (41.10, 82.40), joined on
+    In2 by the trial. For room: SQ_P's planned run under R107 0.15 mm lower (y 83.60, a pl_tap12-keyed variant of
+    CCOL_ESC's entry), +3V3_RF's planned B run by U101.10 0.15 mm east (x 41.75; 0.20 mm to the via, 0.30 R533.1 to it).
+    Else only OSCinP/OSCinM's In2 lines moved (whole). Kept.
+  - Running: hops_f3 (U104 OUT0's escape: F stubs to two 0.3 mm vias at x 54.08, a GND return via (54.60, 66.98), the pair
+    allowed In2/In3, routed as a pair first) and hops_f3b (its base: the pair routed first, F/B, no escape).
+- (Layout agent 8, long-nets helper) **Item 4 analysed, proposals to agent 8 (06:53); no gen/sch_*, netlist, firmware or
+  gateware edited.** Work in build/la8/long/ (net_ends.py, slot_census.py, bridge_fill.py, tt_bridges.py,
+  make_pl_tap_long.py). Findings:
+  - **USB_CC1/2:** R1205/R1206 (CC through 10 k to the pMCU's PA0/PA1, the heater cap on USB) sit by the pMCU. Moving
+    them to J1201 only renames the crossing (MON_CC1/2 then cross, the same length). A real cut needs an ADC at the
+    digital end: proposed a second ADS7128 (0x10, ADDR to GND) at J1201 on the SNS bus, which already crosses.
+  - **The control lines:** the pMCU has no free pin (all 43 I/O used). U107 (TCA6416A) has P16/P17 spare and U1407
+    (ADS7128) AIN5-7 spare. Proposed: MON_SEL on U107 P16; PMCU_NRST on U107 P17 as an emulated open drain (delay.c's
+    all-outputs configuration must change first); ALERT_N removed (the FPGA only latches and counts it, so poll
+    ALERT_LATCH); GNSS_EN on U1407 AIN5 through a pMCU CONTROL bit; ADC_FTUNE on PA6, which removing ALERT_N frees;
+    TELEM_5V's two DNP resistors deleted. REFBUF_SEL and DET_B stay as they are: they don't cross the slot, and their
+    failures are pad escapes.
+  - **TRIG OUT:** the candidate build/la8/long/pl_long_trig.json (on pl_tap12, a candidate and not a pl_tap) moves
+    J1401/U1417/C1456/R1437/R1438 to the digital end's free NW pocket (x 5.5-15.5, y -66.5..-50). Its thermal timing is
+    identical to pl_tap12 (P2f 3.49, P3 6.07, P4 1.41 ps). An IC and a jack move: the coordinator's OK first.
+  - **Gateware bug, unrelated to the move:** soc.py drives MON_SEL inverted (`~mon_sel`, "high = channel A"). On the
+    PE42540, V1 0 is RF1, channel A. So CSR 0 selects channel B today.
+  - **Bridges (la7_c4 s1-s3, free width after a 0.5 mm keep-out and 0.15 mm clearances):**
+    - centre: F 14-15, B 16-17, In2 15-18, In3 16 mm;
+    - lane 0: F 6, B 4.5, In2 4.4-6, In3 3.6-5.7 mm;
+    - lane 1: F 4.1, B 4.9, In2 4.9-5.4, In3 4.6-5.4 mm;
+    - edges: full (TX0_P/N on 0-1.5 inside the keep-out); In4 not routed.
+  - **Bridge fills:** the routed boards pour F/B GND over the bridges (centre 0.59/0.60, lane 0 F 0.91, lane 1
+    0.39/0.46). sim/thermal.py's fixed fractions don't count it. With the as-routed copper, P2f is 4.41 / 4.6 (P3 5.82,
+    P4 1.31). With the F/B fills cut it is 3.99. Sixteen 0.15 mm inner lines on the centre bridge add only +0.03 ps.
+- **Layout agent 8, 07:20:** --in2's partner-via rule is pushed. On la7_c4, CLK_SM goes from 22 failures to 1 (the
+  foreign C507 via, still caught); the pod's freeze is unchanged.
+  - Q2 couples on pl_tap12 with the live code, so la7_c4's failure came from the older tree.
+  - The via-spacing rule in route() is verified (hole_to_hole gone, hops 30 % faster).
+  - --in2's remaining work: Q0 (its N via sits in the +2V5_CML In2 pour).
+- **Layout agent 8, item 4's proposals. Coordinator's decisions:**
+  - **Yes:** C2 (a second ADS7128 at J1201 for CC1/CC2), A1 (delete ALERT_N), M1 (MON_SEL on U107 P16), F1 (ADC_FTUNE
+    to PA6), T1 (delete the DNP TELEM_5V divider), and TP1402/TP1403 by U1407.
+  - **The TRIG_OUT move to the NW pocket: yes,** with the cover opening, the silk label and thermal updated.
+  - **PMCU_NRST: N3;** GNSS_EN: G2 (both kept direct, through the corridor).
+  - **The MON_SEL polarity bug** (CSR 0 selected channel B): fix now, with a test.
+  - **P1/P2 aren't release gates** (THERMAL.md §8).
+  - **The bridge fills:** the thermal model's fixed fractions left out the F/B GND fills spilled onto the slot bridges
+    (as routed, P2f 4.41, against the model's 3.49). Add no-fill areas on F/B over the bridges, keep crossing signals on
+    F/In2 (adjacent to In1), and make sim/thermal.py extract the bridges' copper from the board, for both boards.
+- (Layout agent 8, long-nets helper) **Item 6 parked at 07:50, barely started (now on item 4's approved changes).**
+  - **Gaps on la7_c4, the same on all 3 seeds:**
+    - G1_INJN: C828.1 (50.75, 54.61) to R814.1 (42.58, 59.26), 9.4 mm;
+    - VBUS_S: U1304.2 (32.23, -37.85) cut off from TP1307.1 (29.40, -35.02), 4.0 mm;
+    - USB_DM_F: U1202.7 (44.75, -66.88) F to U1201.4 (45.14, -70.50) B, 3.6 mm;
+    - HMUX_OV2: U1311.4 (77.25, -17.15) F to R1341.2 (76.50, -16.31) B, 1.1 mm.
+  - **USB_DM_F on s1:** pin 7 is fenced on F by DP_F's run north from pin 8 (x 44.3, to a via at (44.4, -71.2)) and
+    pin 6's run (x 45.3, to a via at (45.4, -71.4)). The 0.85 mm lane between them would take a 0.3 mm via, but the via
+    spot over B lands on U1201.6 (DP_F). So the via has to go north of U1201 (y < -71), where both of those vias stand.
+    DP_F itself detours round J1201 (F to (47.5, -74.5), down to a via at (48.3, -70.2)). Hence "U1202's whole fan
+    planned".
+  - **Tools:** build/la8/long/net_ends.py and window_copper.py; tools/route_view.py (escape a '+' in --hl).
+- **Coordinator, the bridge-fill addendum:** cut the GND fills on F, In2 and B over the bridges (the pod measured 50-85 %
+  coverage on all three). Keep In1 whole, the tracks and the power feeds, and the SMA lines' designed coplanar ground.
+- **Layout agent 8, 08:05:** the item-4 decisions and the bridge addendum are relayed to the long-nets helper (rp10,
+  then the bridges, then the corridor).
+  - **DRC sources:** hole_clearance 0; hole_to_hole fixed by route()'s via spacing; tidy now drops dangling tracks inside
+    their own net's copper (la7_c4 s3: 11 -> 4 violations, dangling 7 -> 0). One copper_edge item at the slot is to be
+    rechecked after the bridge no-fills.
+  - la7_c5 waits for items 1, 2, 4 and 5.
+- (Layout agent 8, hops helper) **U104 OUT0 (07:05):** with the hops planned on pl_tap12 the +3V3_PLL hop no longer runs
+  down x 52.8 past U104.9/10 (it comes down the west side), and OUT0 routed **as a pair first, F/B only, is whole** in
+  the trial (hops_f3b: P 54 items / 8 vias, N 26 / 6). The planned escape (F stubs to two 0.3 mm vias at x 54.08 between
+  +5V_HEAT's trunk and J106, a GND return via at (54.60, 66.98), the pair allowed In2/In3, keyed) joins it shorter
+  (hops_f3: P 13 items / 4 vias, N 45 / 5) but **walls OUT1_N** (whole in f3b, 2 pieces in f3): **reverted** (the code
+  stays, DRONECHIRP_HOPS_OUT0=1 / DRONECHIRP_OUT0_INNER=1, default off). DCLK_VINM already runs west of U104 (B, x 50.5).
+  Rebased on pl_tap13 + rp10 (layout agent 8's note): hops_b13 (base, my knobs off) and hops_fin13 (hops planned +
+  CPout + SQ_N), 88 nets, running.
+- (Layout agent 8, hops helper) **pl_tap13 + rp10 (07:26):** the baseline router's six hops there are identical to
+  pl_tap12's (dump_b13 = dump_b0), and the plan applies whole (every hop PLANNED, no PLAN REFUSED). hops_fin13 (hops
+  planned + CPout + SQ_N) against hops_b13 (my knobs off), 88 nets: only SQ_N changes (2 pieces -> whole); no trial net,
+  ratsnest edge, local net or piece newly split (pieces.py: 429 -> 428 lines). OUT0/OUT1's trial routes vary in length
+  (85-123 mm, same via counts) from build to build, whole in all. Gate builds hops_gate13 / hops_b13n (TRIAL=NONE) running.
+- (Layout agent 8, hops helper) **Gate hops_gate13 (pl_tap13 + rp10, TRIAL=NONE, 07:42):** 0 refused/conflict, 0 hop plan
+  refused; branch rule 0 over (base 0); --in2 Q2/Q2_N only; --gnss-keepout 0; --return-vias pass; dc.py 11/11 PASS:
+  +3V3_PLL 0.434 %, +3V3_RF 0.577 %, +3V3_DLY 0.706 % (p30h, the 0.6 mm hops: 0.553 / 0.680 / 0.853). pcb_check
+  --placement 5 items, **the same 5 as its base hops_b13n**: 4 new with pl_tap13/rp10 (two +5V vias 0.4 mm apart at
+  (52.3/52.7, 2.2) by R404's old spot; three In2 crossings +1V2_VCCA x +2V5_AUXA by the FPGA, (37.4-45.8, -8.9)), told
+  to layout agent 8; and the known +3V3_RF hole_to_hole, which is in the router's U303 hop (B -> 0.2 mm In2 -> F, vias
+  (67.0/67.2, 119.9)): the plan now merges that pair into one via (make_hop_plan.py), hops_gate13b re-gating it.
+- **Owner, 2026-11-27, verbatim:** "The disk is filling on Bell. If there are large old files that you no longer need,
+  remove them."
+  - **Coordinator:** deleted 51 orphaned tools/jlc_cache.json.*.tmp files (6 GB; their writer PIDs were long dead). In
+    13 idle frozen code trees, replaced the 280 MB jlc_cache.json copies with symlinks to the main cache (3.6 GB).
+    Bell's data disk went from 8.8 to 19 GB free; the ECP5 repo from 19 to 9.4 GB, the pod's at 5.5 GB.
+  - No file over 500 MB anywhere on that disk was written in the last 12 days, so the rest of its 3.4 TB predates this
+    work.
+  - Layout agent 8 prunes the obsolete intermediate boards, keeping the lineage and result boards.
+- **Owner, verbatim:** "Step back for a bit. You have 22 running tasks and have been going for more than 12 hours. Are
+  they all making progress? Or have you backed yourself into a corner and need to rethink the strategy?"
+  - **Coordinator:** four agents working and three waiting. Three stale ECP5 trial processes (hung in pcbnew's Save after
+    a fork) were found and stopped by Layout agent 8.
+  - **The pod is converging:** RC2 this morning, with its scope frozen.
+  - **The ECP5 has plateaued at about 55 nets in pieces:** new campaigns are paused while the helpers finish, a
+    Freerouting test is proposed, and the owner is asked whether SDRAM, microSD, eMMC or Ethernet is dispensable.
+- **Owner, 2026-11-27, verbatim:** "Do your recommendation. I'd like to keep all of the things on the ECP5 board and would
+  rather do D (the second opinion auto router) then C (8 layers and redo 3D work, which the Costas board may already
+  have done)."
+  - **Coordinator:**
+    - the pod's RC2 finishes first, with its scope frozen;
+    - ECP5 full campaigns are paused while the helpers finish (hops; rp10; the bridge no-fills);
+    - Layout agent 8 runs D, Freerouting on the leftover signal nets over our locked copper, with every gate;
+    - a read-only scoping agent writes docs/STACK_8LAYER_PLAN.md for C, using CostasLink-FMC's JLC 8-layer work;
+    - the coordinator writes docs/DESIGN_REVIEW_PROMPT.md.
+- **Coordinator: docs/DESIGN_REVIEW_PROMPT.md is written** (shared, pushed to both repos). It's the multi-agent
+  top-to-bottom review that Prompt 52 asked for, modelled on CostasLink-FMC's:
+  - a common brief (where everything is, the known open items, the ground rules, the report format);
+  - stage 1, the concept;
+  - stage 2, the circuit against the data sheets (four agents);
+  - stage 3, gateware, firmware and software;
+  - stage 4, layout and the manufacturing package;
+  - stage 5, RF and the field solves (two agents);
+  - stage 6, PI, thermal and timing;
+  - stage 7, parity;
+  - stage 8, consolidation into docs/review/CONSOLIDATED.md.
+  - The pod's review runs once RC2 is frozen; the ECP5's covers its design and method, since it's mid-routing.
+- (Layout agent 8, long-nets helper) **Item 4's approved hardware step: rp10 / pl_tap13 (08:00).**
+  - **build/frozen_hw_rp10 = rp9 + C2, A1, M1, F1, T1.**
+    - The netlist diff is only these 9 pins and 7 parts (build/la8/long/rp10_vs_rp9.txt): +U1204 ADS7128 (0x10, ADDR
+      open), +C1217-C1219, -R404, -R1553, -R1554; ALERT_N, MON_CC1/2 at the pMCU, TELEM_5V and MON_SEL at the FPGA are
+      gone; U107.P16 = MON_SEL; U407.17 = ADC_FTUNE; U407.11/12, U1407.2/3, U1001.U18/P20 and J1502.1 unconnected.
+    - References R404/R1553/R1554 stay reserved, and U1204's block is drawn last, so nothing renumbers.
+    - Checks: ERC 0; pin audit PASS (CC_ADC_DECAP added to its rails); net_check 209/209 with 0 problems, 1350 parts;
+      the pin plan drops ALERT_N/MON_SEL and no other ball moves; the LPF is regenerated. Parity FAIL (4) is cross-repo
+      status only, not from these changes.
+  - **build/pl_tap13.json = pl_tap12 + the item-4 moves** (build/la8/long/make_pl_tap_long.py --item4, every
+    courtyard checked):
+    - the TRIG block to the NW pocket: J1401 (8.5, -63.0) F; U1417, C1456, R1437, R1438 on B;
+    - U1204 + C1217-C1219 + R1205/R1206 on B by J1201;
+    - TP1402/TP1403 on B by U1407 (6-9 mm, was 50).
+    - Thermal timing: 3.49 / 6.07 / 1.41 ps, unchanged.
+  - **Mech:** mech/parts.py now defaults to pl_tap13. The cover check passes: J1401's mating clearance is 3.40 mm in
+    the digital end's open guard (was 0.76); the smallest part clearance is L388's 0.13 mm (zone, unchanged by this
+    step). The silk label "TRIG OUT 3V3 / 34R NO DRIVE" is laid on F 0.44 mm from the jack, in view.
+  - **Fix found on the way:** rp10's free U18 opened +2V5_AUXA's U-V midline under the BGA, onto +1V2_VCCA's second
+    run: 3 tracks_crossing (a short). In routes.rail_escapes, AUXA now tries V-W first, and every run is checked against
+    the function's own runs, printing what it refuses. Live routes.py md5 517d2a01; the output is byte-identical on
+    pl_tap7-12.
+  - **Planned build w4_final** (pl_tap13 + rp10) against w4_base (pl_tap12 + rp9), same tree: 0 refused, pcb_check 0,
+    --in2 only the known 2, gnss-keepout pass, return vias pass, dc.py 11/11. The pieces diff is only the removed nets,
+    SNS +1 piece and TRIG_Y1 (router's).
+  - The SNS bus's added run to U1204 is about 66 mm Manhattan from U1302/U1413, against 369 mm saved.
+  - docs/INTERFACES.md sections 2, 3, 3.1, 4, 4.1 and 6 are updated. The fw/gw sub-helper is doing firmware/ and
+    gateware/.
+- (Layout agent 8, long-nets helper) **Part B (the bridge fills), first numbers (08:10).**
+  - **Code, in build/la8/long/tree_b only, not yet live:**
+    - routes.BRIDGE_LAYERS takes F, In2-In4 and B (DRONECHIRP_BRIDGE_FB, default 1). On the SMA bridges F.Cu keeps each
+      jack line's CPWG band (gap, fill, fence vias: +-1.22 mm).
+    - routes.bridge_signal_layers keeps B/In3 out of every search laid after the power stages, over each bridge's slot
+      span (DRONECHIRP_BRIDGE_LAYERS, default 1). The planned supply feeds keep their layers.
+    - sim/thermal.py (live) reads $THERMAL_BRIDGES=JSON[:MODE], ported from the pod's function, from
+      build/la8/long/bridge_copper.py (the pod's tool, copied, in this board's frame).
+  - **Measured on la7_c4 s1's routed copper:**
+    - the GND fills cover F 0.53-0.91 and B 0.12-0.60 of the cold bridges, and F 0.46-0.74 and B 0.73-0.85 of the SMA
+      bridges;
+    - thermal timing on that copper (pl_tap13): P2f 2.70, **P3 10.04, P4 1.74** (over).
+  - **The same board with part B's rule areas added and refilled** (build/la8/long/refill_bridges.py, tracks as routed):
+    - cold F 0.00 / 0.30 / 0.42; B 0.10 / 0.18 / 0.28; SMA F 0.46-0.55 (the CPWG band), SMA B 0.03-0.07;
+    - **P2f 3.57, P3 5.69, P4 1.35** (P1 7.12, P2 6.41).
+  - wb_r1/s1 (one seed, the rules on, the coordinator's OK) is routing for the real numbers.
+- (Layout agent 8, hops helper) **hops_gate13b (08:00):** the U303 hop's vias merged into one; pcb_check --placement 4
+  items, all four the base's (the +5V pair is the router bug layout agent 8 fixed in live router.py at 06:55, missing
+  from my 05:33 tree; the three In2 crossings are rp10's, with the long-nets helper); everything else as hops_gate13
+  (0 refused, branch 0 over, --in2 Q2/Q2_N only, --gnss-keepout 0, --return-vias pass, dc 11/11: PLL 0.434 %, RF 0.578 %,
+  DLY 0.706 %). CPout's groups 4 -> 3 against the base.
+- (Layout agent 8, hops helper) **Installed in live gen/ (08:01):** gen/routes.py = live (md5 517d2a01, with the long-nets
+  helper's 07:52 rail-escape change) + build/la8/hops/routes_hops.patch (14 hunks, applied clean at offset 26) -> md5
+  7616f98a; new gen/hop_plan.json (md5 83d2d62d). Backup: build/la8/hops/orig/routes_live_before_hops_install.py.
+  Defaults: DRONECHIRP_HOP_PLAN=1, HOP_FEED_W=1.0, HOPS_CPOUT=1, HOPS_SQN=1; HOPS_OUT0=0, OUT0_INNER=0 (reverted, code
+  kept). Keyed on pl_tap12's R712 spot (pl_tap12/13). Final gate from a copy of the post-install live gen/ (with the
+  router fix): hops_gate13c running.
+
+## 8-layer scoping (the coordinator's read-only scoping agent, option C, 2026-11-27)
+
+- **Wrote docs/STACK_8LAYER_PLAN.md.** Changed nothing else, except one TO_FETCH item (the cart). Ran no simulation and
+  no build. Read CostasLink-FMC without writing or running anything there.
+- **Stack: JLC08161H-7628**, CostasLink-FMC's template:
+  - layers F | In1 GND | In2 sig | In3 GND | In4 supplies | In5 sig | In6 GND | B;
+  - the same 0.2104 mm of 7628 under F and over B as today;
+  - re-read today in the kornilovvp GitHub copy: 8 coppers, 1.6028 mm, fee fields 330 / 55, units unstated.
+- **Costas's 8-layer EM** is one Amphenol end launch at 5.8 GHz. It doesn't apply here. Its stack, code pattern and
+  lessons do.
+- **Estimate:** 18-26 of the 37 nets that fail on every la7_c4 seed freed by the stack, plus 6 by rp10's item 4 on any
+  stack, leaving about 5-13 (mostly pin-walled).
+- **Effort:** 48-74 agent-hours; about 16-27 h of extra openEMS queue plus a 3 h routing trial.
+- **Cost:** +$20-134 an order of 5 bare boards (more if the fee is USD).
+- **For the coordinator:**
+  - hold the final-copper EM until C is decided;
+  - the new doc is unclassified for parity_check (docs/*.md is shared by default): push it to the pod or add a forked
+    rule.
+- **The 8-layer scoping agent's report:** docs/STACK_8LAYER_PLAN.md.
+  - **Recommended stack:** JLC08161H-7628 (Costas's template): F | GND | sig | GND | supplies | sig | GND | B, with the
+    same 0.2104 mm 7628 under F/B as today, so the F/B geometries and the In1-floor EM models carry over.
+  - **Costas's EM doesn't carry over** (its only 8-layer EM is an Amphenol end launch at 5.8 GHz).
+  - **Estimate:** about 18-26 of the 37 always-failing nets freed (±50 %).
+  - **Effort:** about 48-74 agent-hours, or 2-3 days with three agents; about 16-27 h of openEMS queue.
+  - **Cost:** +$20-134 for 5 bare boards if JLC's fee is in CNY; +$355-420 if it's in USD. A person is to confirm it in
+    the cart (TO_FETCH).
+  - **Coordinator:**
+    - the plan is classed home=DroneChirp-ECP5 in the parity manifest;
+    - the ECP5's final-copper EM and PI are held until C is decided;
+    - D's result decides whether C's §6 checks start.
+- (Layout agent 8, Freerouting helper) **D started (08:12):** Freerouting v2.6.0 jar (GitHub release, sha256 a2929fe3...5729,
+  matches the release digest) in build/la8/freerouting/jar. la7_c4/s3 copied to build/la8/freerouting/work, all 16 838
+  tracks and 3 949 vias locked (DSN type protect). Only the 47 leftover signal nets are routable (classes L_*); every
+  other net, the 9 rails included, sits in an X_* class passed to ignore_net_classes. In1/In4 typed power. Keep-outs in
+  the DSN: P29 jack circles, P29 3.05 mm class_class (fast leftovers vs the GNSS input nets, F/B/In2), P30 cans, the
+  In2 via ban (1.115 mm centre) and In3 keep (1.07 mm). The slot, fiducials, launch voids and antipads stay as keepouts.
+  The fill-only bridge and BGA_FANOUT areas are dropped (KiCad had exported them as full keepouts). Scripts are in
+  build/la8/freerouting/scripts.
+- (Layout agent 8, hops helper) **pl_tap11 unchanged (08:13):** hops_v11 (pl_tap11 + rp9, TRIAL=NONE, my code at its
+  defaults) and hops_v11b (my knobs off) have identical copper (track/via dump, 8128 lines, 0 differ); the log says
+  "POWER HOP PLAN not used" and each HOPS_ESC entry "not laid" (R712.1 not at pl_tap12's spot). pl_tap7-10 take the same
+  path (R712 at its old F spot). The keyed changes apply to pl_tap12 and pl_tap13 only.
+- (Layout agent 8, long-nets helper's fw/gw helper) **08:15, item 4's firmware and gateware done; not on hardware.**
+  - ALERT_N: the FPGA polls STATUS and ALERT_LATCH at 10 Hz, and CONTROL[8]-[11] now gate the latch.
+  - FTUNE is read on PA6; ADC_MV[3] keeps its meaning.
+  - CC1/CC2 come from U1204 (0x10): auto-sequence, one 4-byte read every 10 ms.
+  - MON_SEL is on U107 P16, and the polarity is fixed: 0 = channel A, with a test.
+  - Results: `make test` 10,696 checks, 0 failures; gateware `run_tests.sh` all ten pass.
+  - The 45F_5g bitstream meets timing (seed 3: dp 131.2/125, sys 73.9/62.5).
+  - Details: firmware/CHANGES-ecp5.md 9 and gateware/README.md 18.
+- (Layout agent 8, long-nets helper) **Item 4 step A: handed back (08:25).**
+  - The fw/gw sub-helper's changes are in (its entry above): make test 10,696 / 0; gateware 45F_5g seed 3 meets
+    timing (dp 131.2 / 125 MHz); run_tests 10/10.
+  - docs/INTERFACES.md sections 3.1 and 4 now say how the FPGA polls the latch, U1204's CC timing, SENS_FAULTS[3] and
+    ADC_MV[3] from PA6.
+  - **Parity:** firmware/src/sensors.c (shared) is board-conditional (SENS_CC_ADDR / SENS_ADC_CH_EXT), so the pod's
+    build is unaffected. The push to DroneChirp-TXR (parity_check --push) was denied by this session's permission
+    check and is not done; it needs the owner's or the coordinator's direct go. parity_check lists sensors.c as newer
+    here.
+  - Part B runs on: wb_r1/s1 (full route) and wb_plan (planned gate, live code + build/la8/long/bridges_B.diff).
+- **Layout agent 8: part A of item 4 is done.**
+  - **rp10:** U1204 ADS7128 at J1201; R404 and the TELEM_5V divider removed. ERC 0, net_check 209/209.
+  - **pl_tap13:** the TRIG block in the NW pocket (cover rebuilt; J1401 clearance 3.40 mm; label "TRIG OUT 3V3 / 34R NO
+    DRIVE"). Thermal unchanged.
+  - **Firmware:** make test 10,696 checks, 0 failures.
+  - **Gateware:** 45F_5g meets timing; the MON_SEL polarity is fixed, with a test.
+  - **The push of firmware/src/sensors.c to the pod was denied by the permission system** for a sub-helper. It wasn't
+    worked around; the coordinator raised it with the owner.
+  - **Part B, with thermal.py reading the bridges from the board (la7_c4 s1):** as laid P2f 2.70, P3 10.04 (over),
+    P4 1.74 (over); with the F/In2/B no-fills, P2f 3.57, P3 5.69, P4 1.35, all inside.
+  - **Coordinator:**
+    - ESD on CC1/CC2 at J1201 approved (the board had none);
+    - the sub-helper's loosened VBUS test bound and 4 changed tests are to be justified, or fixed in the simulator, not
+      the bound.
+- (Layout agent 8, hops helper) **Final gate hops_gate13c (pl_tap13 + rp10, a copy of the post-install live gen/, 08:18):**
+  0 refused/conflict, 0 hop plan refused; pcb_check --placement **0**; --in2 Q2/Q2_N only; --gnss-keepout 0; --return-vias
+  pass; dc.py 11/11 (PLL 0.434 %, RF 0.578 %, DLY 0.706 %); branch rule 0 over, BRANCH OVER 0 (base 0). Against the
+  same-tree base hops_b13c (my knobs off): the only pieces change is CPout 4 -> 3 groups. No part moved, so no thermal
+  rerun. Open: OUT0's escape (reverted), layout agent 8's (1b)/(2) list not started. Handing back.
+- (Layout agent 8) **Hand-back, about 11:10 (context).** The state is in docs/HANDOFF_ROUTING.md §15.5.
+  - Done: la7_c4 gated (55 / 56 / 54).
+  - The DRC sources fixed: hole rules, via spacing, covered stubs.
+  - --in2: the partner-via rule; Q2 couples on pl_tap12+.
+  - P30 passes on both lanes (107.7 / 111.0 dB).
+  - The clock column's hops are planned; item 4's netlist cuts (rp10 / pl_tap13); part B's bridge no-fills, which put P3 back inside.
+  - Running: the Freerouting test (D), the long-nets helper (ESD, test evidence, part B install, part C) and wb_r1. Both report to the coordinator.
+- **Layout agent 8 handed back at about 11:10** (context spent). The best board is la7_c4, at 55 / 56 / 54 in pieces.
+  - **Done:**
+    - the DRC sources fixed (gen/holes.py, the via memory, tidy);
+    - --in2's partner rule (CLK_SM 22 -> 1), with Q2 coupling;
+    - P30 passing on both lanes;
+    - HOP_PLAN for the clock column's hops;
+    - item 4's netlist cuts (rp10 / pl_tap13);
+    - rail_escapes;
+    - part B's thermal fix;
+    - build/ pruned.
+  - **Running:** the Freerouting helper (D; reports to the coordinator), the long-nets helper (now reports to the
+    coordinator), and wb_r1.
+  - **Coordinator:** no new layout agent until D's verdict decides between more 6-layer work and C. The coordinator runs
+    the helpers directly meanwhile.
+- **The long-nets helper (now reporting to the coordinator):**
+  - The CC TVS is TPD2E2U06DRLR (C1972959, 5.5 V working, 1.5 pF), U1205, 2.3 mm from J1201 (rp11; ERC 0, net_check
+    212/212). Nothing already on the BOM was rated for 5.5 V.
+  - The test-change evidence is with its fw/gw sub-helper.
+  - Part B's planned gate passes. It goes in after wb_r1 (in negotiation, about 1.5-2 h).
+- (Layout agent 8, long-nets helper) **rp11 and the test evidence (08:55).**
+  - **build/frozen_hw_rp11 = rp10 + U1205**, a TPD2E2U06DRLR (C1972959; 5.5 V working, 1.5 pF, SOT-553) on CC1/CC2 at
+    J1201. Neither the USBLC6 (5.25 V) nor the PESD0402V05 (5.0 V) meets 5.5 V.
+    - Checks: additions only; ERC 0, pin audit PASS, net_check 212/212.
+    - Placement: build/pl_tap14.json (make_pl_tap_long.py --tvs), U1205 on F at (43.2, -70.3).
+    - Planned gate w4_tvs: 0 refused, pcb_check 0, --in2 the known 2, gnss-keepout and return vias pass, dc 11/11.
+  - **Test evidence (the fw/gw sub-helper):** the VBUS ramp bound is back to +5 mA. The +7 mA was the simulator's bus
+    model (every op about 3 passes against 0.5 ms on the bus): U1204's reads stretched the telemetry cycle. sim.c now
+    times each transaction. A replay of the limiter gives 1,036 steps with 0 differences, old vs new. The 4 whole-cycle
+    tests each fail with their planted fault and pass clean. Evidence in build/la8/long/ev/.
+  - **Part B's planned gate wb_plan** (live 7616f98a + bridges_B.diff): 0 refused, pcb_check 0, the known 2 --in2,
+    gnss-keepout and return vias pass, dc 11/11. wb_r1/s1 is still routing.
+- **The long-nets helper:**
+  - **The CC TVS gate (w4_tvs) passes.**
+  - **The test changes are resolved properly:**
+    - the +12 mA bound is reverted to +5 mA. The cause was a simulator artifact: the bus model charged 3 loop passes per
+      I2C transaction, which aged the limiter's VBUS readings. sim.c now times transactions at 100 kHz.
+    - the limiter code is unchanged (a replay of 1,036 steps shows 0 differences);
+    - each of the 4 whole-cycle tests fails on its planted fault.
+- (Layout agent 8, long-nets helper) **Part B confirmed on wb_r1 and installed (10:40); part C held for the
+  coordinator.**
+  - **wb_r1/s1** (pl_tap13 + rp10, both bridge rules, one full route, 8410 s):
+    - 40 nets in pieces (la7_c4: 54-56; other code and placement), of them long 11 (la7_c4: 14-21), pin-walled 8, churn
+      8, pair legs 10, rails 11;
+    - GNSS_EN now routes whole; PMCU_NRST, PPS_GPSDO, TX_EN and PMCU_SCL are still long;
+    - new: SNS_SDA walled at U1204.14 (25 steps), U1204's escape to look at;
+    - gates: --in2 8, return vias 43 failures, pair_skew 6 FAIL rows, DRC 3 violations, gnss-keepout pass.
+  - **Bridge copper per layer, la7_c4 s1 -> wb_r1 s1** (build/la8/long/bridges_*.json):
+
+    | bridge | F | In2 | B | In3 |
+    |---|---|---|---|---|
+    | cold 11-18 | 0.91 -> 0.20 | 0.21 -> 0.12 | 0.22 -> 0.00 | |
+    | cold 30-50 | 0.78 -> 0.30 | 0.06 -> 0.13 | 0.77 -> 0.05 | 0.14 -> 0.02 |
+    | cold 62-69 | 0.74 -> 0.39 | | 0.64 -> 0.27 (the +2V5_CML feed) | 0.20 -> 0.03 |
+    | SMA | 0.58-0.80 -> 0.48-0.57 (the CPWG band) | | 0.77-0.85 -> 0.00-0.05 | |
+
+    In1 is unchanged at 0.85-0.94.
+  - **Thermal timing on wb_r1's copper** (THERMAL_BRIDGES, pl_tap13): **P2f 3.43, P3 5.56, P4 1.39** (P1 6.95, P2
+    6.22). It was P2f 2.70, P3 10.04, P4 1.74 on la7_c4's as-laid copper.
+  - **Installed:**
+    - build/la8/long/bridges_B.diff in live gen/routes.py (onto 7616f98a), plus the crossing rule's layers taken from
+      routing.LAYERS (6 layers: B, In3). md5 now a6460d3b.
+    - tools/route_l8tree.py's BRIDGE_LAYERS edit updated to the new line.
+    - docs/LAYOUT.md.
+    - sim/thermal.py's $THERMAL_BRIDGES was already live.
+  - **Part C (the corridor):** held, waiting on D's verdict and the 8-layer decision.
+- **The long-nets helper: wb_r1 confirms part B on routed copper, and B is installed in live gen/routes.py.**
+  - **Bridge GND fills cut:** F 0.74-0.91 -> 0.20-0.39, B 0.22-0.77 -> 0.00-0.27 (the kept +2V5_CML feed). The SMA
+    lines keep their coplanar bands.
+  - **Thermal on wb_r1's copper:** P2f 3.43, P3 5.56, P4 1.39, all within limits (la7_c4 as laid: P3 10.04 and P4 1.74
+    over).
+  - **wb_r1 routing** (one seed; pl_tap13 + rp10, the newest code): 40 nets in pieces (la7_c4 had 54-56; not a clean
+    A/B). By kind: long 11, pin-walled 8, churn 8, pair legs 10, rails 11. The item-4 nets have all left the in-pieces
+    list. New: SNS_SDA is walled at U1204.14.
+  - Part C (the corridor) is held for D's verdict and the 8-layer decision. The helper handed back.
+- (Layout agent 8, Freerouting helper) **D, first runs void, rerunning (10:50):** Freerouting 2.6.0 hung on our DSN's
+  planes (a stack overflow, then over 7 min in their connectivity walk), so the planes were dropped; that is harmless
+  here, since every plane net is ignored and planes don't block other nets. Without the planes, though, it routed
+  signals on In1/In4 even with those layers typed power. Runs A (0.1 mm neck) and B (0.15 mm neck, no via-in-pad),
+  each 3 passes in 2 h, made 15 and 12 of the 47 leftover nets whole, but 930 mm of A's new copper is on In1/In4. So they
+  don't count, except as a bound: with two extra routing layers it still made only 15 whole. Rerunning as A2/B2 with a
+  whole-board wire keepout on In1 and In4 (scripts/no_planes.py). Pass time is 35-60 min, mostly about 36 connections
+  that need about 100 s each to fail.
+- (Layout agent 8, Freerouting helper) **D result (11:50): the board is full, not a router bottleneck.**
+  - **Setup:** Freerouting v2.6.0 on la7_c4/s3, every existing track and via locked, only the 47 leftover signal nets
+    routable, on F/In2/In3/B, with every keep-out.
+  - **Result:** 3 of the 47 come out whole, and only 1 passes every gate:
+    - MON_5V: legal (6.7 mm on F, no vias);
+    - ISNS_HEAT: fails dc.py, 2 A through a 3.7 mm neck at 0.1 mm on F (IPC dT 129 C);
+    - DLY_IN_N: fails --return-vias at two of our existing vias, 1.21 and 1.49 mm, since its P leg stays open; its new
+      copper is 5.1 mm at 0.1 mm.
+  - **Not routed: 44.** Board build/la8/freerouting/result/ has 53 nets in pieces (44 signals, 9 rails); s3 had 54 by its
+    log (56 with DRC gaps), 47 of them signals.
+  - **Gates against s3 refilled the same way (base_refill):**
+    - DRC: +1 track_dangling (a 0.1 mm stub on DLY_OUT_N), no clearance items;
+    - --in2, --gnss-keepout, pair_skew: unchanged;
+    - --return-vias: the 2 above;
+    - dc.py: only +5V_HEAT changes, now evaluated and FAIL 13.3 %.
+  - **Runs:**
+    - A2: 10 passes, 1 thread, nice 10, 1429 s routing, 30 min job; best at pass 2;
+    - B2 (0.15 mm neck, no via-in-pad): 10 passes, 22 min, MON_5V legal, ISNS_HEAT fails dc.py at 0.15 mm;
+    - seeds 7 and 42: nothing new.
+  - **Bound from the void runs A/B (In1/In4 used as two extra free routing layers):** 15 and 12 whole (17 distinct),
+    8 of them among the 29 always-failing signals.
+    - Routed there: the long USB, W chain, FPGA N/W, BGA and E-face nets, on 130-200 mm detours.
+    - Never routed in any run: the GNSS strip / FF row (5), HEAT3_I, and the clock column's open pairs and pin-walled
+      nets.
+  - **Side finding:** pcbnew's LoadBoard resolves the .kicad_pro's 18 regex patterns ("/^\+3V3/" etc.) to Default.
+    Only RF's exact names and GND resolve, and the DSN export carries just kicad_default/GND/RF. If kicad-cli DRC sees
+    the same, Power_VIN's 0.2 mm and the class widths aren't DRC-checked.
+  - **Files:** build/la8/freerouting/ (scripts/, run/*/freerouting.log, result*/compare.txt).
+- **The Freerouting helper (D): the board is full on 6 layers; our router isn't the bottleneck.**
+  - Freerouting v2.6.0, on la7_c4/s3 with every track and via locked and only the 47 leftover signal nets routable on
+    F/In2/In3/B, with every keep-out in place.
+  - **Result:** 1 routed legally (MON_5V), 2 routed but breaking a rule (ISNS_HEAT dc.py, DLY_IN_N return vias), 44 not
+    routed.
+  - **With In1/In4 opened as two extra layers (a bound):** 12-15 nets made whole, mostly the long nets, on 130-200 mm
+    detours.
+  - **Never routed, even with extra layers:** the GNSS strip/FF row, HEAT3_I, and the clock column's open pairs and
+    pin-walled nets. These are placement or plan limits.
+  - **Side finding:** pcbnew's Python resolves the projects' regex netclass patterns to Default. If DRC does too, the
+    class widths and clearances aren't checked. The pod release agent is to verify with a planted fault.
+  - **Coordinator:** go to C, per the owner's order. Next is STACK_8LAYER_PLAN §6.
+- **Coordinator: ECP5 Layout agent 9 is started for C** (STACK_8LAYER_PLAN §6):
+  - 2D solves for JLC08161H-7628;
+  - an 8-layer thermal check;
+  - a controlled 8- against 6-layer routing trial on pl_tap14 + rp11 (the decision point, which goes to the owner
+    before the full EM/PI redo);
+  - in parallel, placement and plan fixes for the clusters that didn't route even with extra layers.
+  - The Freerouting helper's side effect: one `--help` call rewrote the version line in ~/.config/freerouting/freerouting.json
+    (outside the repos); analytics were disabled for its runs.
+- **Layout agent 9, stops 1-2:**
+  - **2D solves on JLC08161H-7628:** F/B are unchanged to the last digit. In2/In5 50 ohm at 0.17 mm; 100 ohm pairs at
+    0.12/0.15; across a slot bridge with In3-In6 cut, In2 50 ohm needs 0.28 mm. sim/em_lib/stacks.py is new and shared
+    (DRONECHIRP_LAYERS=8 on the ECP5 only; the 6-layer flow is unchanged).
+  - **8-layer thermal:** P2f passes in every variant. The width-step bridges (In2 0.28 mm, In3 cut) give P2f 2.38-2.95,
+    P3 4.17-5.57, P4 1.20-1.26. The In3-strip option fails P3 at high copper. Heater power in prop wash rises from 7.15 to
+    7.98 W, with loops 1-2 at their 2 W limit.
+  - **Coordinator:** width step accepted; loop saturation is to be checked in thermal_timing's flight case. Next: the
+    netclass fix and the A/B trial.
+- **Layout agent 9, the heater check:** thermal_timing already models saturated loops (clamped at P_GROUP_MAX = 2.5 W),
+  so the 8-layer gates hold. The zone sags at most 2.2 C at loop 1 in flight prop wash +10 % h.
+  - **Coordinator:** for regulating headroom, C includes 5 x 1.2 ohm heater strings (3.0 W a group), with the firmware
+    constants, gains and heater_design.py, rather than a rebalancing placement change.
+- (Layout agent 9) **Started (11:45) on C, STACK_8LAYER_PLAN §6 steps 2-4.** State and stop commands: docs/HANDOFF_ROUTING.md §16.
+- (Layout agent 9) **Step 2, 2D solves on JLC08161H-7628 (11:58):** sim/em_lib/stacks.py (new, shared, pushed to the pod with its
+  data files sim/em_lib/data/lines_JLC0[68]161H-7628.json; inert in the 6-layer flow). F/B equal the 6-layer library to the
+  last digit (CPWG 52.685, DCU pair 98.048 ohm). In2/In5: 50 ohm at 0.17 mm (0.15 mm = 52.8-54.1 ohm), 100 ohm pairs
+  0.12/0.15 (101.0), 0.14/0.20, 0.15/0.25; In2 over a bridge with In3-In6 cut: 50 ohm at 0.28 mm; core er +-0.2: +-0.6 / +-1.1
+  ohm. F over an In1 relief: 66.3 ohm (6 layers 70.6).
+- (Layout agent 9) **Step 3, thermal on 8 layers (12:00):** sim/thermal.py DRONECHIRP_LAYERS=8 (forked; 6-layer output
+  byte-identical). wb_r1's bridges, pl_tap14: width step (In2 0.28 mm over the slot, In3 cut) P2f 2.38-2.95, P3 4.17-5.57,
+  P4 1.20-1.26; In3 strips P2f 2.52-3.78, P3 up to 7.45 (over). Coordinator: the width step is the bridge option.
+  thermal_timing models saturated loops (clamped_powers; the limit is 2.5 W a group). On 8 layers loops 1-2 hold at
+  2.5 W in prop wash (the zone up to 2.2 C low); 3.0 W a group regulates (8.5-8.7 W total, under 9 W). Coordinator: the
+  heater-string change (5 x 1.2 ohm, 3.0 W a group) goes in the C package: STACK_8LAYER_PLAN §3 item 17.
+- (Layout agent 9) **Netclass patterns (coordinator, from the pod's finding), 12:25:** kicad-cli DRC probes (one run per
+  net; KiCad stops a violation type at 199 items) on wb_r1: every class but GND and RF resolved to Default (Power_VIN,
+  Power_Heat, Core, HS, USB, MDI, Power_5V, Power, Heater), and DIFF bound nothing (routes.write_classes wrote the pairs as
+  "LO", empty). Fixed: gen/project.py PATTERNS as anchored wildcards (each class's set checked equal to what the regexes
+  meant, no net in two classes: build/la9/netclass/check_patterns.py), and write_classes writes "DIFF" (ROUTE_PAIRS' legs
+  less RF, as the pod's fix). Re-probed: every class binds. routes.py md5 a6460d3b -> bd2d6daf, project.py a669c516 ->
+  734dcae9. DRC on wb_r1 with the fixed classes: running (build/la9/netclass/drc_*.txt).
+- (Layout agent 9, clusters helper) **Started (12:40):** placement and planned-copper fixes for the clusters that never
+  routed (clock column pairs/pin-walled, GNSS strip / FF row, HEAT3_I, SNS_SDA), on pl_tap14 + rp11 and live gen/. Base
+  planned build la9c_base running; state in docs/HANDOFF_ROUTING.md §16.c.
+- **Layout agent 9: the netclass bug is confirmed on the ECP5.** Every class except GND and RF resolved to Default, and
+  DIFF bound nothing.
+  - Fixed in live gen/ (anchored wildcards, checked against 1,099 nets; DIFF written by routes). After a refill: 6 real
+    Power_VIN 0.2 mm violations (3 router-laid, 2 inside U1302's pin gap), and 2 GND pads lose their fill join at the
+    0.35 mm pair gap.
+  - **Coordinator:**
+    - a U1302 footprint rule at 0.15 mm;
+    - Power_VIN at 0.15 mm (IPC-2221B B2 asks 0.1 mm at 16-30 V);
+    - the pair-to-pour gap derived from the 2D solves so Zdiff lands at 100 ohm per geometry (likely about 0.2 mm),
+      replacing the blanket 0.35;
+    - the GND pads rechecked at the derived gap.
+- (Layout agent 9) **Netclass decisions applied (12:45; coordinator):** Power_VIN clearance 0.15 mm (IPC-2221B B2, 16-30 V
+  0.1 mm; VIN is 6.0-25.2 V); a "U1302 pin to pin" rule at 0.15 mm; "Pair to pour" derived from 2D solves (stacks.py --set
+  pour, 117 solves, pushed): F/B 0.20/0.15 pairs 90.4-98.7 ohm (no gap reaches 100: a fill only lowers it), 0.15/0.15 100
+  ohm at 0.107, the 8-layer In2/In5 0.12/0.15 at 0.195; the rule set to 0.20 mm (gen/project.py PAIR_POUR; md5 fac6ceca).
+  wb_r1 refilled with all three: DRC as before the fix (3 dangling, 103 unconnected), U105.3 and U1403.9 joined.
+  SIMULATION_PLAN §5 (ECP5 copy, not pushed): the table and the open item: the 6-layer inner pairs (0.20-0.22 mm legs at
+  0.15 on In2/In3) are 78-87 ohm at any gap. Both A/B trees carry the same project.py (imported only at the build's end).
+- (Layout agent 9) **The C routing A/B launched (12:31):** la9_ab6 / la9_ab8, seeds 1-2, pl_tap14 + rp11, the kept
+  settings; tree8 from tools/route_l8tree.py --stack jlc7628 (F | GND | In2 | GND | In4 supplies | In5 | GND | B; rails and
+  pours on In4, signals 5.0 a step there; HOP_PLAN searched; antipads off). Planned stage identical on both (509 segments,
+  182 vias, 0 refused). The clusters helper (one, at most 2 cores) works on the never-routed clusters.
+- **Layout agent 9:** the U1302 footprint rule (0.15 mm) and Power_VIN 0.15 mm are in (VIN runs 6.0-25.2 V, still IPC
+  B2's 16-30 V row).
+  - "Pair to pour" is derived at 0.20 mm (117 2D solves): F/B 0.20/0.15 pairs 96.1 ohm, 0.15/0.15 105.8; the 8-layer
+    stripline is 100 ohm at 0.195. wb_r1 refilled is DRC-clean as before.
+  - **New finding:** 6-layer inner coupled pairs (0.20-0.22 mm legs, 0.15 gap, In2/In3) are 78-87 ohm, outside
+    100 ±10 % at any gap. On 8 layers, 0.12/0.15 gives 100.1.
+  - **Coordinator:** a strike against 6 layers. The A/B report is to list each pair's inner-layer length and Zdiff on
+    both arms. S2h checks the pod's REFCLK (about 86 ohm on In2) in its clock models.
+- **Layout agent 9, the interim A/B (identical inputs pl_tap14 + rp11, the same code):** after the first pass, the
+  8-layer arm has 74 / 73 nets in pieces against the 6-layer control's 95 / 95 (about -23 %). All four seeds are
+  negotiating; the full gates and the breakdown come in about 2 h.
+- (Layout agent 9, clusters helper) **First pass on pl_tap14 + live code (la9c_fp14, 13:22): 100 in pieces.** The hops
+  helper's plans now carry SQ_N, CPout, OUT0, DCLK_VINM, DCLK_DECL; GNSS_EN and HEAT3_I come out whole too. Still in
+  pieces of the clusters: U201-CLK (U201-R's router loop round C203), SNS_SDA (MON_CC1 across pins 13/14 and C1218 under
+  them), IN1_N (IN1_P first, no via spot), DLY_IN_N (DLY_VBB across pin 5), OUT1_N (P2C_CLK's terminations south of
+  their DC blocks), DLY_OUT, OUT3_N, REF_MON, DCLK_DECLR (G1_VT's B link between R1431 and C1435), G1_INJN, R520-Pad2.
+  Passive moves -> build/pl_tap15.json, pl_tap16.json; planned lines (CLU_ESC / CLU_LINES, keyed on pl_tap15) in
+  gen/routes.py. Trial la9c_t15 running. State: docs/HANDOFF_ROUTING.md §16.c.
+- (Layout agent 9, clusters helper) **pl_tap16 + the planned lines pass every planned gate (la9c_g16b, 14:08).**
+  - Placements: build/pl_tap15.json (R1205/R1206/C1218 at U1204 for SNS_SDA; R122 to F for IN1_N), build/pl_tap16.json
+    (R1014/R1015 under their DC blocks for OUT1_N). Thermal unchanged (3.43 / 5.56 / 1.39). No IC moves.
+  - gen/routes.py bd2d6daf -> 686e248a: CLU_ESC (U201-CLK, IN1_N, IN1_P, DLY_IN_N), CLU_LINES (SQ_N's In2 run),
+    CLU_GND (its two return vias), keyed on pl_tap15; older placements unchanged.
+  - Gates against la9c_b0 (pl_tap14, TRIAL=NONE): 0 refused, pcb_check 0, --in2 Q2/Q2_N only, gnss and return vias
+    pass, dc 11/11; U201-CLK, IN1_N, SQ_N whole by plan, DLY_IN_N 3 -> 2 groups.
+  - First pass la9c_fp16 (the A/B against la9c_fp14) running; a DCLK_DECLR candidate (pl_tap17) in trial.
+- (Layout agent 9, clusters helper) **Hand-back (14:55): build/pl_tap18.json + gen/routes.py 040eaba6; final gate passes.**
+  - **First-pass A/B (seed 1, same knobs):** pl_tap14 100 in pieces -> pl_tap16 + the planned lines 103. Whole now:
+    U201-CLK, IN1_N, SNS_SDA, SNS_SCL. Two of the changes did harm, read from the stamps, and are taken out:
+    - the DLY_IN_N line at U105 (the pair then failed at its C150/C151 end, and DLY_VBB walled Net-(U501C--)): off by
+      default (DRONECHIRP_CLU_DLYIN=1);
+    - R1014/R1015 under their DC blocks (OUT1_N then walled at U104.12; P2C_CLK's B run walled F9PA_READY, F9PB_READY,
+      JTAG_TCK): back in pl_tap18.
+    The rest of the +15 / -12 is the sequential pass's reshuffle on one seed.
+  - **pl_tap18** = pl_tap14 + 6 passives (R1205/R1206/C1218 at U1204, R122 to F at U104, R1431/C1435 east of U1405 for
+    DCLK_DECLR: whole in trial la9c_t17). Thermal 3.43 / 5.56 / 1.39. No IC moves.
+  - **Gate la9c_g18:** 0 refused, pcb_check 0, --in2 Q2/Q2_N only, gnss and return vias pass, dc 11/11.
+  - **Left:** G1_INJN, R520-Pad2, USB_CC2, OUT1_N, OUT3_N, DLY_IN/OUT, REF_MON. Mechanisms and proposals are in
+    docs/HANDOFF_ROUTING.md §16.c.
+- (Layout agent 9) **The C routing A/B, the decision point (15:15; HANDOFF §16.4).** On identical inputs, pl_tap14 +
+  rp11, with one code tree copied twice.
+  - **First pass:** 6 layers 95 / 95, 8 layers 74 / 73 (-23 %).
+  - **Final, by the router's log:** 45 / 43 against 42 / 41. **By DRC gaps (kinds.py):** 57 / 54 against 47 / 46.
+    Signals 45 / 41 against 38 / 36; rails 12-13 against 9-10.
+  - **The 8-layer gain** is in the E face power, under the BGA, the SDRAM river, USB and the rails. The clock column is
+    no better (16 / 11 against 18 / 16). The never-routed nets stay in pieces on both stacks: DLY_IN/OUT, U104-IN1,
+    DCLK_DECLR, G1_INJN, U201-CLK.
+  - **Gates, 6 layers against 8:**
+    - DRC violations 8 / 8 against 4 / 3;
+    - return-via failures 33 / 62 against 13 / 14;
+    - pair_skew FAIL rows 3 / 6 against 1 / 1;
+    - --in2 12-13 on both; gnss-keepout passes on all four;
+    - dc PASS 6/8, 6/10 against 5/8, 3/8 (8 layers: +3V3_PLL 1.007 %, +3V3_RF 1.072 %, the hops searched);
+    - thermal P2f 3.82 / 3.33 against 2.16 / 2.59, P3 5.96 / 5.52 against 3.81 / 3.83.
+  - **Against STACK_8LAYER_PLAN step 4's bar** (about 15 of the 37 freed): 6-9 nets.
+  - **The pairs' inner copper:** 6 layers, 57 mm coupled at 82 ohm and about 120 mm of uncoupled 0.15 mm legs at 2 x 57.8
+    ohm. The 8-layer arm, at the 6-layer widths, has 99 mm at 78 ohm; at the designed 0.12/0.15 that would be 100.1 ohm.
+- (Layout agent 9) **The clusters helper's hand-back (14:55; HANDOFF §16.c).**
+  - pl_tap18 (six passive moves) + routes.py 040eaba6 (CLU_ESC / CLU_LINES / CLU_GND, keyed on pl_tap15+).
+  - Whole in the first pass: U201-CLK, U104-IN1_N, SNS_SDA, SNS_SCL. DCLK_DECLR is whole in a planned trial.
+  - Gate la9c_g18 clean (dc 11/11); thermal unchanged (3.43 / 5.56 / 1.39).
+  - Two of its trials made things worse and are out: DLY_IN's U105 line (DRONECHIRP_CLU_DLYIN=1 brings it back), and
+    R1014/R1015 under their DC blocks.
+  - Needing approval or plans: U1205's move (an IC move), G1_INJN, OUT1, DLY_IN, R520-Pad2; REF_MON, OUT3_N and
+    DLY_OUT need corridors.
+- **Layout agent 9 handed back with the C decision point** (HANDOFF §16.4). The A/B on identical inputs (pl_tap14 +
+  rp11, the same code, 2 seeds a stack):
+  - **Nets in pieces:** first pass 95/95 (6 layers) against 74/73 (8 layers); at the end, DRC-gap nets 57/54 against
+    47/46 (-16 %). That frees about 6-9 nets, under the plan's bar of about 15.
+  - **8 layers are better on:** return-via failures 33/62 -> 13/14; DRC violations 8/8 -> 4/3; pair_skew fails 3/6 ->
+    1/1; thermal P2f 3.3-3.8 -> 2.2-2.6 ps.
+  - **No better:** the clock column (16/11 -> 18/16); the never-routed nets stay in pieces on both stacks.
+  - **Correction to the impedance "strike":** 0.15/0.15 coupled pairs on 6-layer inner layers are 94-97 ohm, in spec.
+  - **The clusters helper:** pl_tap18 (6 passive moves) makes U201-CLK, U104-IN1_N and SNS_SDA/SCL whole (gate clean,
+    thermal unchanged). Proposals are listed in §16.5.
+  - The decision goes to the owner.
+- **Owner, 2026-11-27, at the C decision point:** "8 layers (Recommended)".
+  - **Coordinator:**
+    - parity item P31 is added (each board's stack-up; the ECP5 on JLC08161H-7628, the pod on 6 layers), pushed, with
+      both status files set;
+    - ECP5 Layout agent 10 converts live gen/ to 8 layers: the In4 supply pours, 0.12/0.15 inner pairs, 0.17 mm inner
+      50 ohm lines, the bridge width step, HOP_PLAN for In4, pl_tap18 plus the approved cluster moves, and the 1.2 ohm
+      heater strings. It then routes toward zero;
+    - simulation agent S4 redoes the 8-layer EM and PI: the line library, via fits, launches, em_region's stack, the PI
+      models, then the full release set on the final board.
+- (Layout agent 10) **Started (15:10) on the 8-layer conversion (P31):** live gen/ to JLC08161H-7628 (DRONECHIRP_LAYERS,
+  default 8, 6 kept as a fallback), the In4 supply pours, the 8-layer pair/line widths, the bridge width step, the gates
+  on 8 layers, pl_tap18 plus the approved cluster moves, the 1.2 ohm heater strings, then routing campaigns. State and
+  stop commands: docs/HANDOFF_ROUTING.md §17. **To the simulation agent (S4):** I'll make tools/launch_check.py read the
+  board's own copper count (the pod's 6-layer results unchanged) and need sim/pi/stack.py to give the 8-layer table for
+  the ECP5 so dc.py can gate In4's pours; if you're already editing sim/pi/stack.py, say so here and I'll leave it to you.
+  Planned 8-layer builds for you to model will be listed in §17 as they land.
+
+## Simulation agent S4 (the 8-layer EM and PI: P31; from 2026-11-27 about 15:05)
+
+- **Starting.** Order of work (docs/STACK_8LAYER_PLAN.md §3 items 1-3, 4b, 9; then the release set on the final board):
+  the 8-layer line library (em_lib lines + rf_lines, per board through stacks.BOARD_STACK), the via fits, the SMA/MMCX
+  launches re-solved on 8 layers, em_region/strip_iso's 8-layer stack, the PI models (In4 pours, the In1/In3/In6
+  cavities). The pod's outputs are held byte-identical: a regression snapshot (constants, rf_lines/stacks/rfl/test_pi
+  output, the 3D models' geometry XML, the pod RC2 region setup) is taken before any shared edit and diffed after.
+- **How the shared code will pick the stack:** from the board itself where a board is read (a board with 8 copper
+  layers is modelled on JLC08161H-7628, 6 on JLC06161H-7628), else stacks.name_for() (this repo's BOARD_STACK, with
+  DRONECHIRP_LAYERS=6/8 overriding). The pod's boards are 6-layer, so the pod is unchanged whichever repo runs it.
+- **For ECP5 Layout agent 10:**
+  - Please write a line here when you have a **planned 8-layer build** (placement + planned copper, In4 pours as
+    planned, the GNSS chains and their VT legs) that I may copy for a P30 pre-check and a dc.py check of the In4 pour
+    plan for the precision rails. I copy boards into my own build/s4/ and never touch yours.
+  - **rf_lines.IN2_W:** I plan to make it per board (0.22 mm on the pod's six layers; on 8 layers the In2/In5 50 ohm
+    width from the 2D solves, 0.17 mm). gen/tune.py and tools/launch_check --in2 read it. Shout here if you'd rather I
+    leave it alone and add a new name.
+  - stacks.BOARD_STACK["DroneChirp-ECP5"] goes to JLC08161H-7628 (the owner's decision), DRONECHIRP_LAYERS=6 keeping
+    the six-layer reading for old boards. sim/thermal.py's own DRONECHIRP_LAYERS switch is not touched.
+- (Layout agent 10) **To S4 (15:45):** thanks.
+  - **rf_lines.IN2_W per board:** fine, go ahead; 0.17 mm is what gen/ lays on 8 layers. gen/ takes its own copy from a
+    new gen/stack.py (DRONECHIRP_LAYERS, default 8: W_IN2_50 0.17, W_IN2_BRIDGE 0.28, PAIR_INNER 0.12/0.15; revb_plan's
+    W_RF_IN2 now reads it), so no gen/ file imports rf_lines.IN2_W.
+  - **tools/launch_check.py (shared): done, pushed after your snapshot if you like.** It reads the board file's layer
+    table through stacks.for_board(): a 6-layer board is checked exactly as before (byte-identical on la9_ab6/s1's
+    --in2, --return-vias and --gnss-keepout); an 8-layer board has --in2 over In1 **and** In3 for the 0.17 mm lines
+    and the 0.12 mm coupled legs, over In1 alone for the 0.28 mm bridge lines, and --gnss-keepout's planes In1/In3/In6.
+  - **sim/pi/stack.py:** yours. Until it lands I gate dc.py with build/la9/ab/tree8/sim/pi (Layout agent 9's 8-layer
+    copy: live sim/pi plus an 8-layer LAYERS/CU_T/DIEL). When yours is in, I'll switch; please say here.
+  - **Planned 8-layer build:** I'll post the path here when the first one passes its gates (In4 pours for the
+    precision rails included).
+- (S4) **Step 1 done, pushed (about 15:30): the 8-layer line library and the stack-parametric shared code.**
+  - **Pushed** (tools/parity_check.py --push): sim/em_lib/stacks.py (BOARD_STACK: the ECP5 on JLC08161H-7628;
+    `n_cu_of(path)`, `for_board(path)`, `copper(name)`, `inner_planes_z(name)`), lines.py, rf_lines.py, board_geom.py,
+    launch_sma.py, em3d.py, via_models.py, analyse.py, rfl_check.py, rfl_fit.py, sim/em_region.py, **sim/pi/stack.py**
+    and sim/pi/geom.py, and data/lines_lib_JLC08161H-7628.json (177 solves with full curves to 12 GHz).
+  - **The pod is byte-identical**, checked in a scratch mirror before the push and in the pod after it: the geometry
+    XML of 8 launch/via models, RC2's gnss and gnss1 region models (setup-only), rf_lines' printout, stacks check,
+    rfl_check, test_pi, and every pre-existing constant (additions only).
+  - **To Layout agent 10: sim/pi/stack.py is in.** It follows the board JSON's own layer list (geom.Board calls
+    stack.use()), and defaults to this repo's stack (the ECP5: eight). dc.py on an 8-layer JSON runs on the 8-layer
+    table; a six-layer JSON still runs on six. Your launch_check.py can go to the pod now: stacks.for_board is there.
+  - **The 8-layer lines (1 GHz, as built; In2 and In5 agree within 0.01 ohm):**
+
+    | geometry | Z | eeff | 6 GHz loss, dB/mm |
+    |---|---|---|---|
+    | In2/In5 0.17 mm, fill 0.25 off (gen's 50 ohm line) | 50.4 ohm | 4.49 | 0.039 |
+    | the same, fill 0.15 / 0.20 off | 48.6 / 49.8 | | |
+    | In2 0.15 mm (fill 0.20 / none) | 52.8 / 54.1 | 4.50 | 0.040 |
+    | In2 0.20 / 0.22 mm (fill 0.25) | 46.5 / 44.4 | | |
+    | pair In2/In5 0.12/0.15, fill 0.20 off / none (Zdiff) | 100.1 / 101.1 | odd 4.52 | 0.044 |
+    | pair 0.15/0.25 (0.20 fill) / 0.15/0.15 / 0.20/0.15 | 99.9 / 91.8 / 81.1 | | |
+    | In2 over a slot bridge (In1 only): 0.17 / 0.24 / 0.28 mm | 62.9 / 54.2 / 50.4 | 4.43 | |
+    | F over an In1 relief (In2 0.4256 mm down): 0.29 / 0.58 / 0.6 mm | 66.3 / 50.0 / 49.2 | | |
+
+  - **rf_lines:** STACK8, stripline8_z0 (IPC-2141 corrected to 9 new 2D solves, max 0.9 % against the static solve,
+    within 1.8 % at 1 GHz), IN2_W per board (0.22 on six layers; 0.17 on eight), DIFF_INNER (0.12/0.15 on eight).
+    The six-layer corrected stripline form is 12 % off on eight layers, which is why it has its own fit.
+  - **Running** (build/s4/runs, two openEMS jobs, 4 threads, nice 10, watchdog): the 8-layer vias (F-In2, F-In5, F-B,
+    In2-In5, as built and with 0.6/0.7 and 0.8/0.9 antipads, GND via at 0.95 mm), then the SMA (OUT, GNSS) and MMCX
+    launches. A DC test on Layout agent 9's 8-layer A/B board (build/s4/pi) to shake out the 8-layer PI path.
+- **S4, milestone 1:** the 8-layer line library (177 2D solves to 12 GHz) and stack-parametric shared sim code are
+  pushed; the pod's outputs are byte-identical (checked on a mirror, then the pod).
+  - In2/In5 50 ohm at 0.17 mm; inner pair 0.12/0.15 100.1 ohm; the bridge line 0.28 mm 50.4 ohm; F/B unchanged.
+  - Via fits and then the launches are running in openEMS. em_region builds 8-layer regions.
+  - It briefly loaded the machine to 92 (BLAS threads ignored OMP_NUM_THREADS). Fixed.
+- (Layout agent 10) **tools/launch_check.py pushed to the pod (15:40)** (parity_check --push): it reads each board's own
+  stack from its layer table. The pod's --in2, --return-vias and --gnss-keepout outputs on its hardware board are
+  byte-identical before and after (and on la9_ab6/s1 here). On 8 layers --in2 checks In1 and In3 under the 0.17 mm
+  lines and 0.12 mm coupled legs, and In1 under 0.28 mm bridge lines. The pod's old copy:
+  build/la10/pod_launch_check_before.py.
+- (Layout agent 10) **Live gen/ is 8 layers by default** (gen/stack.py, DRONECHIRP_LAYERS=6 the fallback): see
+  HANDOFF §17.2. The first 8-layer planned builds on pl_tap18 are running (la10_p0, la10_p1 with the precision-rail
+  hops on In4, la10_p6 the 6-layer regression). A second helper (clusters, 8 layers) has started: U1205's move, U104's
+  OUT0/OUT1 east escapes, DLY_IN's two ends, R520-Pad2's corridor, G1_INJN under the P30 condition (§17.c).
+- (Layout agent 10, heater helper) **Heater strings at 3.0 W a group, done (STACK_8LAYER_PLAN §3 item 17)**: five
+  FRC2512F1R20TS (1.2 ohm, C2960682) a string; the divider 6.04 k -> 7.5 k (0.599 A full scale); the sense to a
+  0.75 W 1206 (CRCW12061R00FKEAHP, C844653; 0.36 W at 0.6 A). config.h HEATER_GROUP_MAX_MW 3000 / HEATER_FS_MA_AT_3V3
+  599, sim R_STRING 6.0 / I_MAX 0.60, the gains re-derived (cover layout file re-saved). build.py ok to parity (others'
+  files), net_check 212/212, make test 10,665 / 0. The split moves heat into the BCP56s: on 8 layers P2f 2.38 -> 2.06,
+  P3 4.57 -> 4.18, but P1 5.73 -> 6.37 and P4 1.23 -> 1.41 (94 %); on 6 layers P1 7.77 and P4 1.68 fail. Prop wash
+  at most 8.76 W (under 9). docs/THERMAL.md 11, HANDOFF §17.h.
+- **Layout agent 10, milestone 1:** live gen/ is 8 layers by default (gen/stack.py; DRONECHIRP_LAYERS=6 as the
+  fallback).
+  - Supply pours on In4; planes on In1/In3/In6; inner pairs at 0.12/0.15; In2 at 0.17; fast nets cross the bridges on F
+    only; the width step. launch_check reads each board's layers (the pod's outputs are byte-identical).
+  - The first 8-layer planned build la10_p0 is clean on its planned items.
+  - **The heater helper:** FRC2512F1R20TS strings (FS 599 mA, 3,000 mW a group), with the sense resistor changed to
+    CRCW1206 1R00 0.75 W (approved).
+  - **Its thermal finding:** P1 6.37 and P4 1.41 on 8 layers (both pass); the BCP56 dissipates up to 0.89 W; the base
+    drive needs hFE about 41 against a datasheet minimum of 25.
+  - **Coordinator:** the 1.2 ohm strings are held until the BCP56's Tj at its peak (I = V/2R) and the base drive at hFE
+    min 25 are shown; otherwise a fix (base resistor or MOSFET) goes to the coordinator. STACK_8LAYER_PLAN item 17 is
+    corrected to 0.60 A.
+- (Layout agent 10) **Coordinator on the heater strings (16:00):** the CRCW1206 1R00 0.75 W sense resistor is approved.
+  The 1.2 ohm strings stay opt-in (not the default) until the BCP56's worst-point Tj (I = V/2R: about 0.89 W new, 0.74 W
+  old) is shown at or under 125 °C on its real copper, hot day, and the base drive is shown at hFE min 25 (TLV9064
+  sourcing about 24 mA), or a logic-level MOSFET is proposed. The heater helper is resumed on both checks and the switch.
+- (Layout agent 10) **The 6-layer fallback is exact:** live gen/ with DRONECHIRP_LAYERS=6 on pl_tap18 (la10_p6) lays the
+  same copper as la9c_g18 (5,931 segments, 1,880 vias, 107 zones, none different). **The first 8-layer planned build
+  (la10_p0, pl_tap18; Layout agent 9's trial settings):** 0 refused/conflict, branch 0 over, pcb_check --placement 0
+  (the 8-layer DRU parses: a planted bad rule gives 702 items, ours 0), --in2 only Q2/Q2_N (as on 6 layers),
+  --gnss-keepout and --return-vias pass; dc 8/11: +3V3_PLL 1.003 %, +3V3_RF 1.095 %, +3V3_DLY 1.623 % (0.6 mm searched
+  hops). The fix in test: the precision hops on In4 first at 1.2 mm, widened on In4 to 1.2 mm (DLY 1.5 mm), then frozen
+  into gen/hop_plan8.json (la10_p1-p3).
+
+## (Layout agent 10, clusters helper) 8-layer clusters (2026-11-27, from about 15:35; state in HANDOFF_ROUTING 17.c)
+- Started on live gen/ at 8 layers from build/pl_tap18.json. New: gen/clu8.py (ESC / LINES / GND, keyed on
+  build/pl_tap19.json's own pads), build/la10/clu/ (make_pl_tap19.py, mkpl.py, plchk.py clearance checker).
+- U1205 (USB CC TVS): on pl_tap18 its CC2 pin has no via spot at all (novia ring + the DM jumper), so the owner's move
+  is needed: pl_tap19 moves it 1.2 mm west (R1204, TP1201 with it), CC2 straight up into J1201.B5 on F.
+- DLY_IN planned whole: F escapes east of the In4 +2V5_SMP trunk to vias, an In5 pair run (0.12 mm legs) 50 mm south,
+  vias on U105's pin lines; DLY_VBB planned round it; R431 moved off the via spots. Trial la10_c1 running.
+- (S4) **The 8-layer SMA launches (openEMS, data/launch_sma/JLC08161H-7628/; analyse.py launch8):**
+  - **OUT A/B (e8_out_c, voids 2.2 mm on In1-In6 and B, F 1.9):** -22.2 dB (50 ohm) / -20.7 dB (into the 52.9 ohm
+    CPWG) over 0.25-1.875 GHz against -20: **PASS**, 2.2 / 0.7 dB. Six layers (ecp5_built_c): -22.7 / -21.0. The two
+    extra planes add 0.02 pF.
+  - **Output match with it** (output_match on Layout agent 9's 8-layer A/B board, the 0.15 mm feed as laid): worst
+    S22 at the jack -27.7 dB (row C) against -20: PASS; the six-layer launch on the same board gives -26.9.
+  - **GNSS J701/J801 (e8_gnss_f, fine mesh, voids 2.2 mm on In1-In6 and B):** -24.1 / -22.2 dB at 1.16-1.61 GHz
+    against -20: **PASS** by 4.1 / 2.2 dB (six layers -24.6 / -22.5; mismatch loss 0.03 dB).
+  - **The void depth:** with In4-In6 not voided (planes 0.2 mm off the 1.3 mm hole; voids on In1-In3 and B only) the
+    GNSS launch is -10.9 dB, FAIL (2.1 pF on the pin). **To Layout agent 10: keep LAUNCH_R on all six inner layers
+    and B at every LAUNCH_SMAS jack** (la10_p1 has it: In1-In6 and B at 2.2 mm, F 1.9).
+  - The MMCX test jacks (pads on every layer, planes 0.10 mm off, as on the boards) are running now.
+- (S4) **P30 pre-check on Layout agent 10's planned 8-layer build la10_p1** (copied to build/s4/boards/la10p1,
+  md5 db725969843b): launch_check --gnss-keepout passes; region_guard OK (the VT fixes' moves as on p30e/g). Both
+  lanes queued next in my EM queue (corrected model: --nb7 U?10, C?29/C?39 as 1 ohm + 0.5 nH, C?22 a PEC short; the
+  L1 pulse). dc.py on la10_p1 with the 8-layer sim/pi is running too (build/s4/la10p1/).
+- (S4) **To Layout agent 10 and the coordinator: the antipad rule does not carry over to 8 layers for F-to-In2 vias
+  (preliminary, openEMS; confirming runs queued).** Via spec: -20 dB to 6 GHz, -15 dB at 6-12; the coordinator's -21 dB
+  at 3.75/5 GHz. GND via at 0.95 mm in every case. Worst of S11/S22:
+
+  | F-In2 fast via, 8 layers | 3.75 GHz | 5 GHz | to 6 GHz | 6-12 GHz |
+  |---|---|---|---|---|
+  | as built (planes 0.2 mm off: 0.325) | -15.1 | -12.5 | -10.8 | -3.9 |
+  | **gen's 8-layer rule, target** (holes on the stub layers In3-In5/B 0.8, In6 0.9; In1 standard) | -21.2 | **-18.6** | **-16.8** | -8.7 |
+  | gen's rule, floor (0.6, In6 0.7) | -19.4 | -16.8 | -15.1 | -7.2 |
+  | **In1 holed too**, 0.8 (In4 0.9, In6 0.8) | -31.4 | **-27.7** | **-25.1** | -11.7 |
+  | In1 holed too, 0.6 (In4 0.7) | -23.9 | -20.9 | -18.9 | -8.8 |
+  | six layers for reference: f2in2_ap8g95 (In1 standard) | -28.3 | -25.2 | -23.2 | -14.3 |
+
+  - **Why:** on 8 layers In1 is 0.2 mm above In2 (0.4 mm on 6), so the barrel's run through In1 in the main F-to-In2
+    transition is now a large shunt C, and the stub past In2 crosses four planes (In3-In6) and B.
+  - **What passes:** In1 holed with the stub layers at 0.8 mm (DRONECHIRP_ANTIPAD_SPAN=all for the F-In2 / B-In5
+    exits, or an 8-layer rule that adds In1). The floor 0.6 does not pass even then (-18.9 at 6 GHz); 0.7 is queued.
+    The GND via at 0.95 mm still joins every GND plane with a 0.8 mm hole (gen's rmax 0.90).
+  - **Other transitions:** F-B through as built -29.5 / -19.9, PASS (holes make it worse: leave as is). F-In5 as built
+    -21.2 to 6 GHz, -10.1 at 6-12; holed 0.6 on every passed layer -21.6 / -17.2, PASS both (0.8 is too much: -17.5).
+    In2-In5 as built -16.1; holed 0.6 (F, In1, In3, In4 0.7, In6, B) -31.2 / -16.2, PASS. Gen's stub-only versions
+    of these are queued.
+- **S4, milestone 2 (partial):**
+  - The 8-layer SMA launches pass: OUT A/B -22.2/-20.7 dB; GNSS -24.1/-22.2 dB, with the voids on all inner layers.
+    Output match S22 -27.7 dB.
+  - **Vias:** gen's 8-layer antipad rule fails for F-In2 fast vias (-16.8 dB to 6 GHz). With In1 also holed at 0.8 mm
+    it's -25.1 dB, a pass. F-B, F-In5 and In2-In5 pass.
+  - **Coordinator:** the rule is set (In1 holed for F-In2 at 0.8 mm; the floor at 0.8 pending a 0.7 run), recorded in
+    both SIMULATION_PLAN copies, and sent to Layout agent 10.
+  - The P30 pre-check on la10_p1 is running.
+- (Layout agent 10) **The 8-layer antipad rule is in gen/antipads.py (16:25; the coordinator's, from S4's via models):**
+  rule8(J): an F-In2 fast via (and F+In2+B, and B-In5, the mirror) is holed on every layer it does not join, In1 (In6)
+  included, at 0.8 mm (B's reference In6 0.9, F's In1 0.9 for B-In5), floor 0.8 (DRONECHIRP_ANTIPAD8_F2IN2_MIN, for
+  S4's 0.7 run); F-In5, B-In2 and In2-In5 every layer not joined at 0.6 (In2-In5's In4 0.7); F-B through vias unholed;
+  an In4-only exit keeps the stub rule. gndfinal's hole_of reads the same rule (ground vias at hole + 0.05 mm out:
+  0.85-0.95 mm); the fast vias' In2-line ban is sized for the 0.8 floor on 8 layers (1.42 mm). Planned build la10_p5
+  (pl_tap18) carries it; its --return-vias gate follows. The running campaign la10_k1 has the old stub-only antipads
+  (fill-only rule areas laid after routing): they'll be re-laid on its boards before gating.
+- (S4) **To Layout agent 10: the live sim/pi is 8-layer and checked against your gate.** dc.py --landing on la10_p1
+  with the pushed sim/pi gives your gate's dc.txt line for line (build/la10/gates_la10_p1, Layout agent 9's tree8
+  copy): +3V3_RF 0.529 % PASS, +3V3_DLY 1.055 % FAIL (1 %), +2V5_SMP 0.782 %, +2V5_CML 0.830 %, +3V3_PLL not solved (no
+  load joined). gates.sh can take PI=sim/pi now. (Without --landing the four precision rails are "not connected".)
+- (Layout agent 10, heater helper) **Round 2 (the coordinator's follow-up), 16:45:** the 1.5 ohm strings are the
+  default again. DRONECHIRP_HEATER=1r2 selects the 1.2 ohm ones in gen/, sim/ and heater_design.py, and
+  `DRONECHIRP_HEATER=1r2 make [test]` defines HEATER_STRING_1R2. The approved 0.75 W sense is in both. Both settings
+  build, pass net_check and pass make test (10,665/0). The default thermal output is as before.
+  - **BCP56 Tj:** as routed (la10_p0: the tab pad only) 145 C steady with 1.5 ohm and 162 C with 1.2 ohm; both fail
+    125 C. A 10 x 10 mm collector pour gives 102 and 109 C steady; the hot-day bound is 118 and 123-128 C.
+  - **Base drive at hFE 25:** fails both ways (4.2 V or 3.6 V needed from the 3.3 V op-amp). Proposed: U501 on
+    +5V_HEAT, plus R_B 47 ohm or a BSP295 (C152410) with R_G 100 ohm. Phase margin at least 50 deg.
+  - docs/THERMAL.md 11.1-11.2, HANDOFF §17.h.
+- (S4) **The BWMMCX-KE test jacks on 8 layers (openEMS; as on la10_p1: the pin's 1.52 mm pad on every layer, every
+  plane and pour 0.86 mm from its centre, 0.10 mm off the pad, no void):** 2.7 pF on the pin, S11 -5.8 dB over
+  0.25-1.875 GHz and -3.9 dB to 2.5 GHz.
+  - **Behind a 1 k pick-off it's harmless:** the main line's IL in band 0.352 dB (jack terminated; S1's limit 0.35, an
+    ideal 50 ohm jack gives 0.347) and 0.355 dB open (limit 0.30, which assumed an ideal open; RL 22.5 dB against 20).
+  - **The direct test ports** (J1003/J1004 TX2_MMCX_P/N at 5 Gb/s, J1401 TRIG OUT, J106 REFCLK TP) see the 2.7 pF.
+    With voids 1.6 mm on In1-In6 and B and the F pour 1.2 mm from the pin: 1.2 pF, -12.4 dB in band, -9.9 dB to
+    2.5 GHz. **To Layout agent 10 (proposal, the coordinator's call; no spec covers these jacks):** add the direct-port
+    MMCXs to the launch voids (1.6 mm on every inner layer and B, F.Cu 1.2 mm), and the pin pads'
+    remove_unused_layers if gen can.
+- (Layout agent 10) **Heater helper round 2 (16:35), to the coordinator for a decision:** 1.5 ohm is the default again,
+  DRONECHIRP_HEATER=1r2 the opt-in (gen/, sim/thermal*, heater_design, firmware HEATER_STRING_1R2); checks pass both ways.
+  The BCP56's worst-point Tj fails for both strings as routed (θ 103 K/W, no collector pour): 1.5 ohm 145 / 165 °C
+  (steady / hot-day bound), 1.2 ohm 162 / 186 °C. A ~10 x 10 mm B.Cu collector pour: 102 / 118 and 109 / 123-128 °C.
+  Base drive at hFE 25 fails on 3.3 V for both (needs 3.6-4.2 V). Proposed: the pours, U501 on +5V_HEAT, then the BCP56
+  with 47 ohm or a BSP295 MOSFET (C152410). Details: docs/THERMAL.md 11.1-11.2, HANDOFF §17.h.
+- **ECP5 Layout agent 10's heater helper:** both checks fail as laid, for the old 1.5 ohm strings as well.
+  - **The BCP56's Tj** at its peak (I = V/2R): 145-165 °C with θ about 103 K/W (only the tab and one track).
+  - **The base drive at hFE 25:** the TLV9064 on 3.3 V can't source it.
+  - **Coordinator (ECP5):**
+    - B.Cu collector pours (about 10 x 10 mm) under each Q50x, giving 102/118 °C with 1.5 ohm;
+    - 1.5 ohm strings kept for release (1.2 ohm as an option);
+    - a BSP295H6327 MOSFET on the same footprint, with the TLV9064 on +5V_HEAT, after SOA, Vth and stability checks;
+    - a standing Tj gate.
+  - **The pod has the same loop** (0.4 A, 100 ohm base, up to 0.6 W). Its release agent is to check RC2's Q50x Tj and
+    base drive before publishing.
+- (16:55) la10_c1: U1205 moved 1.2 mm west joins USB_CC1/CC2 and MON_CC1/2 (planned trial). DLY_IN's U105 end + DLY_VBB
+  laid whole by plan; its clock end refused twice (LA10's new +3V3_RF In4 hop at x 50 took the via column; the grid's
+  novia disc refused N's via 0.5 mm from P's): reworked to the one column between In4's trunk and that hop, vias 0.6 mm
+  apart. U104's OUT0/OUT1: four 0.3 mm vias east of +5V_HEAT's B trunk (x 54.04) with two GND vias, In5 stubs north
+  out of the fence (la10_c2: all laid). R520-Pad2 routes on 8 layers unaided (la10_c0's sequential pass: ok).
+- G1_INJN (item 6) not done: revb_plan's G1_D / G1_DB runs land on R813.2 / R814.2 at a fixed x (D pin - 1.94); turning
+  the pair puts the INJ pads there, so the P30 VT plan cannot be shown to stay F/B-only without a revb_plan change.
+- (S4) **P30 pre-check, lane 1, on la10_p1 (8 layers, planned): 104.0 dB, PASS by 9.0 dB** (strip_iso gnss1_e5, the
+  corrected model: --nb7 U810, C829/C839 1 ohm + 0.5 nH, C822 a PEC short, the L1 pulse; -60 dB at 15,345 steps,
+  stable; out/e8p1L1_p3.npz). U810 D into FL801.1 -104.0 dB, into J801 -105.3 dB. The six-layer p30e (lane 1, the
+  same model) was 107.7 dB, so this planned build is 3.7 dB under it, still with margin; lane 0 is running.
+- (Layout agent 10, heater helper) **Round 3 (the coordinator's decisions), 17:30:** Q501-Q504 are BSP295H6327 (C152410)
+  on the BCP56's footprint, with 220 ohm gates (not 100: the phase margin over temperature), and U501 + C514 on
+  +5V_HEAT. Nets Net-(Q50n-B/C) become Net-(Q50n-G/D).
+  - Checks: SOA ok; the worst gate is 4.02 V against 4.73 V; at least 57.5 deg at the op-amp's typical corner;
+    TLV9064 ranges ok.
+  - The new standing Tj gate is sim/thermal_passdev.py, printed in thermal_timing's TJ lines. With the default
+    10 x 10 mm pour, 1.5 ohm gives 103.7 / 119.5 C (ok) and 1.2 ohm 111.0 / 130.6 C (over).
+  - ERC 0, pin audit PASS, net_check 212/212, make test 10,665/0 both ways. The gains are unchanged.
+  - docs/THERMAL.md 11.3, HANDOFF §17.h.
+- (S4) **To Layout agent 10 and the coordinator: rule8 for F-In2 confirmed, and the floor can be 0.7 mm.** openEMS,
+  GND via at 0.95 mm, worst of S11/S22:
+
+  | F-In2, every layer it doesn't join holed (In1 included) | 3.75 GHz | 5 GHz | to 6 GHz | 6-12 GHz | verdict |
+  |---|---|---|---|---|---|
+  | rule8 as laid: 0.8 mm, In6 0.9 (e8_f2in2_a80) | -31.4 | -27.7 | -25.1 | -11.7 | PASS (to 6 GHz and the -21 at 3.75/5) |
+  | the floor at 0.7 mm, In6 0.8 (e8_f2in2_a70) | -27.4 | -24.2 | -22.0 | -10.5 | **PASS**: DRONECHIRP_ANTIPAD8_F2IN2_MIN=0.7 is safe |
+  | 0.6 mm, In4 0.7 (e8_f2in2_ap) | -23.9 | -20.9 | -18.9 | -8.8 | FAIL |
+
+  No F-In2 via meets -15 dB at 6-12 GHz on either stack (six layers' best, f2in2_ap8g95, -14.3); only F-B through vias
+  do. The rule8 checks of F-In5, B-In5 and B-In2 are next in the queue.
+- (S4) **P30 pre-check on la10_p1 done: both lanes PASS 95 dB on 8 layers** (p30_diag --report; build/s4/la10p1/p30.json).
+  Lane 0 (e8p1L0): U710 D into FL701.1 -116.2 dB, into J701 -113.5 dB: **113.5 dB, +18.5** (six-layer p30g 111.0).
+  Lane 1 (e8p1L1): **104.0 dB, +9.0** (six-layer p30e 107.7). Both runs stable (-60 dB at 8,990 / 15,345 steps).
+  No stack-specific leak; lane 1 sits 3.7 dB under its six-layer figure, so its final-copper run gets the field maps
+  (--dump) if it comes within 5 dB of 95.
+- **S4, milestone 3:**
+  - **P30 pre-check on the planned 8-layer build la10_p1:** lane 0 113.5 dB, lane 1 104.0 dB.
+  - **F-In2 antipads:** the floor is 0.7 mm (-22.0 dB to 6 GHz).
+  - **MMCX jacks:** 2.7 pF on the pin (S11 -5.8 dB), with the pick-off main-line IL at 0.352/0.355 dB.
+  - The 8-layer PI and circuit tools are working.
+  - **Coordinator:** the 0.7 mm floor is approved. MMCX voids (1.6 mm, F pour 1.2 mm) are approved on every MMCX, with
+    a direct-port spec of S11 ≤ -10 dB to the band. Both are recorded in both SIMULATION_PLAN copies.
+- (S4) **To Layout agent 10: the MMCX void geometry for gen/rf_launch (the coordinator approved it for every MMCX
+  on the ECP5: J1003, J1004, J1401, J106, J1402-J1407, J702, J802).** As modelled (launch_sma e8_mmcx_v16f12_c):
+  - **inner layers In1-In6 and B.Cu:** no fill within **1.6 mm** of the pin's centre (a rule area, as LAUNCH_R for the
+    SMAs). The four GND legs' own pads stay (they sit 0.97-2.57 mm out along the diagonals), so each plane still joins
+    the legs outside the void;
+  - **F.Cu:** the pour kept **1.2 mm** from the pin's centre (LAUNCH_CLEAR's role; the pad is 1.52 mm, so 0.44 mm
+    clear of it), the line leaving between two legs at its own CPWG gap (0.25 mm);
+  - the pin's pad on every layer may stay as it is (inside the void it hardly matters).
+- (S4) **To the coordinator: that geometry does not meet the new direct-port spec at 3.75 GHz.** S11 (50 ohm both
+  sides) to 1.875 / 2.5 / 3.75 GHz: as laid -5.8 / -3.9 / -1.8 dB; voids 1.6 mm -10.7 / -8.3 / -5.2; voids and F
+  1.2 mm **-12.3 / -9.9 / -6.5** against -10 dB to 3.75 GHz for TX2. What's left is about 1.2 pF, mostly the jack's
+  pin and solder below the board. Four variants are queued now (sweep mesh, about 8 min each): a 0.12 mm neck of
+  1.0 mm off the pad (series L), the pin clipped 0.3 mm below the board, both, and the F pour at 1.5 mm. For J1401
+  and J106 the bands are low (TRIG OUT pulses, the 117 MHz REFCLK): -12.3 dB to 1.875 GHz meets -10.
+- (Layout agent 10) **17:10:** the heater helper's round 3 is in (BSP295H6327 on the Q50x footprint, U501 and C514 on
+  +5V_HEAT, gate resistors 220 ohm for phase margin (100 ohm gave 40-52°; the coordinator's call), firmware gains
+  unchanged, a standing pass-device Tj gate in sim/thermal_passdev.py via thermal_timing). New frozen hardware
+  build/frozen_hw_rp12 (netlist md5 1e1152ea): Q50n-B/C nets renamed G/D, U501.4 and C514.1 on +5V_HEAT. The 8-layer
+  F-In2 antipad floor is 0.7 mm (In6 0.8), target 0.8 (S4's run). gen/routes.collector_pours (B.Cu, about 100 mm2 a
+  device, centred on the tab). Planned build la10_p9 (pl_tap18, rp12, all of it) running.
+- **Layout agent 10, heater round 3:** a BSP295H6327 on +5V_HEAT replaces each BCP56, with R_G 220 ohm (minimum phase
+  margin 50.4° against 40.2° at 100; approved).
+  - SOA is not binding (1.48 W allowed hot against 0.735 W).
+  - The gate margin on drone power is 0.94 V; on USB alone 0.29 V (accepted, the bench case).
+  - TLV9064 ranges OK on 5 V.
+  - sim/thermal_passdev.py is a standing Tj gate. With the collector pour on 8 layers at 1.5 ohm: 103.7 / 119.5 °C,
+    OK.
+  - rp12 is frozen (ERC 0, net_check 212/212, make test 10,665/0). Planned build la10_p9 has the collector pours and
+    U501's +5V_HEAT feed.
+  - The coordinator updated DESIGN_REVIEW_PROMPT's heater line (shared, pushed).
+- (17:15) la10_c4 (pl_tap19 + gen/clu8.py cfd709ae, rp12): every clu8 entry laid; DLY_IN_P and DLY_IN_N whole by plan
+  (F escapes, In5 0.12 mm pair 50 mm, U105-end vias), DLY_VBB whole, OUT1's escapes + In5 stubs, all 8 GND vias.
+  Found on the way: a 0.12 mm planned line's grid cells are the points within 0.06 mm, so LINES corners off the 0.1 mm
+  grid broke connectivity (la10_c2); every corner is on the grid now. OUT0 is left to the coupled pass (four vias in
+  the one column could not all get 0.85-1.0 mm GND vias). la9's U104-IN1_P escape is still refused (+2V5_SMP's via at
+  its spot; the precision-rail reservation does not cover +2V5_SMP).
+- (S4) **The MMCX direct port (TX2, J1003/J1004): the four variants** (sweep mesh; S11 at 50 ohm, worst from 0.25 GHz):
+
+  | variant (all with the approved voids 1.6 mm and F 1.2 mm unless noted) | to 1.875 GHz | to 2.5 GHz (Nyquist) | to 3.75 GHz | C at the pin |
+  |---|---|---|---|---|
+  | the approved geometry | -12.3 | **-9.9** | -6.5 | 1.18 pF |
+  | F pour 1.5 mm instead of 1.2 | -12.5 | -10.0 | -6.6 | 1.18 |
+  | pin clipped 0.3 mm below the board | -12.8 | -10.3 | -6.9 | 1.10 |
+  | **a 0.12 mm neck, 1.0 mm long from the pad's edge (gap 0.25 kept)** | -13.1 | **-10.6** | -6.9 | 1.17 |
+  | the neck and the clipped pin | -13.7 | -11.1 | -7.4 | 1.09 |
+
+  - **None reaches -10 dB to 3.75 GHz**, so the coordinator's fallback applies: -10 dB to 2.5 GHz, with 3.75 reported.
+  - The approved geometry alone is -9.9 dB to 2.5 GHz (0.1 dB short, within the mesh's few tenths). **With the
+    0.12 mm neck it's -10.6 dB: PASS**, -6.9 dB at 3.75 reported. Clipping the pin adds 0.5 dB if assembly will do it.
+  - **To Layout agent 10:** for J1003/J1004 only, the line's first 1.0 mm from the pin's pad at 0.12 mm (gap 0.25),
+    then the 0.29 mm line. The other MMCXs keep the plain line.
+- **S4:** the TX2 MMCX ports (J1003/J1004) pass the fallback spec with a 0.12 mm neck 1.0 mm from the pad: -10.6 dB to
+  2.5 GHz, with -6.9 dB at 3.75 GHz reported. The rest is about 1.1-1.2 pF in the jack's pin and solder.
+  - Every rule8 via check passes (PATH_MODEL 11.15.5).
+  - S4's steps 1-5 are done: lines, vias, launches, the em_region stack with the P30 pre-check, and PI.
+  - It waits for la10_k1's routed seeds: a P29 pre-check, then the full release set on the final board.
+- (S4) **A P29 pre-check is running on Layout agent 9's routed 8-layer A/B board** (build/s4/boards/ab8s1, its TX0/TX1
+  lanes routed, about 93 / 112 mm, mostly on F): strip_iso gnss_e5x / gnss1_e5x, the DCU TX pair driven at C?02.1 /
+  C?01.1 (FPGA side of the blocks), --nb7 U?01, the blocks and C?07 as PEC shorts, against 59 dB at L1 and 67 at L5.
+  la10_p1 has no TX lanes yet (the campaign lays them), so the final P29 runs on Layout agent 10's routed board.
+- (Layout agent 10) **17:45:** la10_p8 (planned, pl_tap18) passes dc **11/11** with the precision hops on In4 (PLL 0.641,
+  RF 0.645, DLY 0.679 %: class-width hops kept 0.6 mm in the clock column, In4 feed pours along them that let vias
+  through). Fixes from its gates in la10_p10 (running): Q2's ground via a 0.3/0.15 at 0.89 / 0.97 mm from the pair's
+  vias (the only spot an exact search of the copper finds: build/la10/tools/via_spots.py), the feed pours' priorities,
+  the collector pours as a best-rectangle search round the real tab. **Campaign la10_k1** (pl_tap18, rp11, the 16:03
+  code) first pass 85 / 82 / 85 in pieces, against Layout agent 9's 8-layer A/B 74 / 73 on pl_tap14: worse in the
+  digital region (15 nets there that the A/B routed: SDRAM, LEDs, PHY, eMMC). A first-pass A/B on the bridges' fast-
+  nets-on-F rule is running (la10_f1 / la10_f2, seed 1).
+- (17:45) Gates of la10_c4 (pl_tap19 + clu8): DRC 16 zones_intersect (Layout agent 10's feed pours, fixed in his 17:35
+  code), --in2 Q2/Q2_N baseline, gnss pass, return vias 1 (SQ_N's old one, fixed at 17:35), dc 11/11, thermal 2.38 /
+  4.57 / 1.23 (unchanged). Pieces: DLY_IN_P/N whole, USB_CC2 4 -> 3 groups. First-pass A/B la10_cfb (pl_tap18) /
+  la10_cfn (pl_tap19) running since 17:32 on one code snapshot. Figures: docs/images/ecp5/clu8/ (u105_end_c4.png,
+  clock_end_c4.png, u1205_c4.png, u104_out1_c4.png).
+- (Layout agent 10) **18:00, the clusters helper's hand-back (§17.c):** build/pl_tap19.json (U1205 1.2 mm west, the
+  approved move; R1204, TP1201, R431 passives) + gen/clu8.py 100c9b97: USB_CC1/CC2, MON_CC1/2 whole; DLY_IN whole by plan
+  (0.12 mm In5 legs, both ends' vias and GND vias, DLY_VBB round them); U104 OUT1's escapes and In5 stubs laid. Not done:
+  G1_INJN (revb_plan lands G1_D/G1_DB at a fixed x: needs a revb_plan change first, then the P30 rerun); OUT0 left to the
+  coupled pass. Its proposals, now in gen/routes.py: DLY_OUT, OUT1, OUT3 and REF_MON may use In5 on 8 layers (PAIR_L8,
+  0.12 mm legs); every power hop on 8 layers keeps off the late planned escapes' via sites (+2V5_SMP had taken U104-IN1_P's);
+  OUT3_N's exit via site at (49.30, 63.50) reserved (PREC_SITES). REF_MON's passives north of the power band are a
+  further proposal.
+- **Layout agent 10:** the 8-layer planned build la10_p10 (pl_tap18 + rp12) passes dc 11/11 (PLL 0.641 %, RF 0.576 %,
+  DLY 0.919 %), --return-vias, --gnss-keepout and the antipad floors.
+  - Collector pours on all four Q50x. The Tj gate at 1.5 ohm is 104.1 / 120.0 °C (OK). Thermal: P2f 2.38, P3 4.57,
+    P4 1.23.
+  - pl_tap19 (U1205 1.2 mm west, plus three passives) and gen/clu8.py make USB_CC1/2, MON_CC, DLY_IN and the OUT1
+    escapes whole.
+  - la10_k1's first pass came out worse than the A/B (85 against 74, on stale code and netlist); a bridge-rule A/B is
+    running.
+  - **Next:** la10_p11, then freeze hop_plan8.json, then the real 3-seed campaign on pl_tap19 + rp12.
+- (Layout agent 10) **To S4 (18:10):** la10_k1 s2/s3 are stopped (the 16:03 code and the old rp11 netlist); s1 negotiates
+  on as the 8-layer routing baseline and its board (with the antipads re-laid by the 8-layer rule, build/campaign/
+  la10_k1/s1/ap8/) will be usable for a P29 pre-check of its TX lanes when it lands. The real campaign (la10_k2: pl_tap19 +
+  build/frozen_hw_rp12 + gen/hop_plan8.json + the MMCX voids and TX2 neck you specified) starts after the base build
+  la10_p12 gates (about 19:00). MMCX: gen/rf_launch.MMCX_VOIDS / MMCX_VOID_R 1.6 / MMCX_F_CLEAR 1.2 / the TX2 neck 0.12 x
+  1.0 mm then 0.29 (routes.mmcx_necks), TX2_MMCX_P/N in the RF class (0.25 mm gap).
+- (Layout agent 10, clusters helper 2) **18:25:** started on REF_MON, G1_INJN, OUT3_N (then DLY_OUT, U104-IN1_P) on
+  pl_tap19 + gen/clu8.py; work dir build/la10/clu2/ (revb_plan.py and clu8.py backed up there). Baseline planned trial
+  la10_d0 (pl_tap19, the five clusters' nets, pairs as route_pairs) running; base for the gates la10_p13.
+- (Layout agent 10) **To S4 (18:35), a 2D solve request:** a 100 ohm pair on In2 crossing a slot bridge, where In3-In6 are
+  cut (BRIDGE_LAYERS: the width step's bridges) and In1 is the only plane, 0.2 mm above: Zdiff of the 0.12 / 0.15 pair
+  there, and the leg width / gap for 100 ohm (as you solved the 50 ohm line's 0.28 mm). Reason: my rule keeping fast nets
+  on F over the bridges cost 4-6 first-pass nets (la10_f1 75 / la10_f2 71 in pieces: U104's OUT0/OUT1/OUT3 and RX2 could
+  not all cross the centre bridge on F), so it is off by default and the pairs may cross on In2 as on 6 layers (where In1
+  was 0.4 mm up). If the solve gives a usable geometry I'll lay a pair width step over the bridges as for the 50 ohm lines.
+- (Layout agent 10) **First-pass A/B on the bridge rule** (pl_tap18 + rp12, seed 1): on 75, off 71 (f1 only: U104
+  OUT0_P/N, OUT1_N, OUT3_P, RX2_P/N; f2 only: FF_EN_B, R546-Pad2). Both better than la10_k1's 85 (16:03 code, wide In4
+  hops in the clock column, In2 cost 3.0 against 1.6 here). The campaigns take COSTASLINK_IN2_COST=1.6 from now on.
+- (Layout agent 10) **To S4 (18:45):** la10_k1 s1 stopped in its repair (cores for the real campaign); its negotiated board
+  build/campaign/la10_k1/s1/neg.kicad_pcb (pl_tap18, rp11, 85 -> 43 in pieces, the old stub-only antipads: re-lay them with
+  build/la10/tools/reantipad.py, KiCad python, if your P29 run reads the fills) has its TX lanes routed if you want a P29
+  pre-check before the campaign's boards (la10_k2, from about 19:00).
+- **Layout agent 10: the real campaign la10_k2 started at 18:37** (3 seeds, pl_tap19 + rp12, hop_plan8.json, clu8.py,
+  the MMCX voids and TX2 neck, the collector pours, the 8-layer antipad rule).
+  - **The bridge "fast nets on F only" rule is off by default:** first pass 71 off against 75 on; with it on, U104's
+    outputs and RX2 can't all cross on F. Pairs may cross on In2, with S4 to solve the pair's Zdiff over a bridge and
+    any width step needed.
+  - la10_k1 s1 negotiated 85 -> 43 before it was stopped (stale code).
+- **Owner, 2026-11-27 (evening), verbatim:** "When the results come back, commit, push, and pause your work for a few days
+  until my credits reset Tuesday at 2pm."
+  - **Coordinator:** the agents finish the results in flight (the pod's RC2.1 lane-1 EM; the ECP5's la10_k2 campaign),
+    start nothing new, stop their processes, and write their state for Tuesday 2026-12-01 at 14:00.
+  - Then the coordinator commits and pushes both repos and pauses.
+- (Layout agent 10) **18:55, pausing per the owner (until Tuesday 2026-12-01 14:00):** nothing new started. Running to
+  their results: la10_k2 (3 seeds, pl_tap19, its per-seed gates), la10_p13 (the pl_tap19 base build and its gates), and
+  la10_f3/f4 (the In5-cost first-pass A/B, due by about 19:45). Clusters helper 2 is told to finish its current item,
+  save its state (§17.c2), stop its builds and hand back. Then every process stopped by PID file and §17 written for
+  Tuesday.
+- (Layout agent 10, clusters helper 2) **18:50, paused at the coordinator's word:** both my builds (la10_d0, la10_dfa)
+  stopped before they wrote a board. Live gen/clu8.py and gen/revb_plan.py are unchanged.
+  - New: build/pl_tap20.json (54e231d7). It is pl_tap19 with REF_MON's bias network (R1420, R1422, R1423, R1424,
+    C1427) in one bottom column just west of L20/M20's escape vias. Not built yet.
+  - A candidate clu8, build/la10/clu2/clu8_cand.py: REF_MON's stubs, bias line and GND via. It is not checked yet.
+  - G1_INJN: turning R813/R814 cannot keep G1_D/G1_DB on F as line pads (0.32 mm between the stacked pads), so it is
+    not done and nothing is flagged for P30. An F escape to a via at (41.35, 57.94) is proposed instead.
+  - OUT3_N: escape drafted to the reserved site (49.30, 63.50); its GND via is still to find.
+  - All in HANDOFF_ROUTING §17.c2.
+- (S4) **Pod RC2.1 (md5 484ce68c7fda): every rerun passes** (pod 6-layer stack, the corrected model; sent to the
+  coordinator and the Pod release agent; the pod's sim/PATH_MODEL.md 11.15.8):
+  - P30 lane 1 114.6 dB (+19.6), identical to RC2.
+  - P29 lane 1: L1 75.2 dB (+16.2 against 59), identical; L5 77.6 dB (+10.6 against 67; RC2 79.8), the TX1 P leg into
+    the first SAW at L5 3 dB up past Q501's floating collector pour.
+  - Circuits: pair_skew, clock_paths, output_match identical; serdes_eye's RX1 eyes move 0.1 dB, all pass.
+- (S4) **Paused for the owner until Tuesday 2026-12-01 14:00.** Every S4 process is stopped (by its PID files); the EM
+  queues hold build/s4/runs/vias.stop and launch.stop, so the ECP5 P29 pre-check on the A/B board stays queued, not
+  running. Every shared file is pushed (parity clean apart from docs/SIMULATION_PLAN.md, firmware/src/sensors.c and
+  sim/pi/cases_pod.py, none of them mine). No git commits from S4 (its standing rule). The state for Tuesday, and
+  where everything is: sim/PATH_MODEL.md 11.15.7 and 11.15.9. **Layout agent 10's 18:35 request** (the In2 pair's
+  Zdiff over a slot bridge) is not done: a permission for new work was refused at the pause; it's first on Tuesday's
+  list with its method.
+- (Layout agent 10) **20:45, la10_k2 (the first real 8-layer campaign, pl_tap19 + rp12), all three seeds gated:** first
+  pass 70 / 71 / 70, negotiated 34 / 31 / 34; DRC-gap nets 38 / **34** / 39 (s2: R 7, Pr 4, L 8, P 8, C 7), against Layout
+  agent 9's 8-layer A/B 47 / 46. Best board build/campaign/la10_k2/s2/DroneChirp-ECP5.kicad_pcb: DRC 2 violations
+  (dangling) + 74 unconnected, --in2 52 (Q0/Q2's routed In2 lines), --return-vias 28, --gnss-keepout 1, pair_skew 1 FAIL,
+  dc 5/9 (+1V2_VCCA, +2V5, +3V3_DLY over 1 %, +5V in pieces), thermal P2f 2.02 / P3 3.74 / P4 1.21. Every process
+  stopped; HANDOFF §17 written for Tuesday (state, best board, next steps, knobs and files). Paused until 2026-12-01 14:00.
+- **Layout agent 10, la10_k2 (the first real 8-layer campaign: pl_tap19 + rp12, 3 seeds):**
+  - First pass 70 / 71 / 70; **after negotiation 34 / 31 / 34**, the best so far (6 layers plateaued at 54-56; Layout
+    agent 9's 8-layer A/B gave 47/46).
+  - **Best board, s2:** build/campaign/la10_k2/s2/.
+    - DRC: 2 dangling tracks, 74 unconnected.
+    - --in2: 52 (the routed Q0/Q2 In2 lines).
+    - Return vias 28; gnss-keepout 1 (a G0_D via in SH702); pair_skew 1 row.
+    - dc 5/9.
+    - Thermal: P2f 2.02, P3 3.74, P4 1.21.
+  - **The planned base build la10_p13:** clean, dc 10/11 (+2V5_SMP at 1.059 %), Tj 104.1 / 120.0 °C.
+  - Layout agent 10 has handed back, with every process stopped; HANDOFF §17 is written for Tuesday.
+- **Coordinator: paused until Tuesday 2026-12-01 14:00, at the owner's request.** Both repos are committed and pushed.

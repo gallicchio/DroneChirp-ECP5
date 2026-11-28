@@ -39,3 +39,33 @@ Each item: what, where it goes, what it unblocks. Items that block work now are 
    - **Unblocks:** the 8-layer first-pass trial's stack (pre-approved as a trial only) uses an assumed stack (F 35 um,
      7628 0.2104 mm, In1 ground, then cores and prepregs as the 6-layer's) until then; adopting 8 layers needs this
      table to check the RF lines (F over In1) are unchanged. Not blocking the trial.
+
+## 8-layer scoping agent (2026-11-27)
+
+1. **JLCPCB's cart for this board on 8 layers, and the Layer Stackup dialog of JLC08161H-7628** -> a screenshot in
+   `datasheets/jlcpcb/` and the figures in docs/STACK_8LAYER_PLAN.md §1.1 and §3 item 14.
+   - **What:** 8 layers, 1.6 mm, impedance control, JLC08161H-7628, 80 x 235.5 mm, ENIG, 5 pcs: the price, the build
+     time, and the template's surcharge (its record's fee fields read 330 / 55 with no units). Then the same order with 6
+     layers (JLC06161H-7628) for the delta.
+   - **Tried:** jlcpcb.com/multi-layer-pcb (404); jlcpcb.com/impedance and /capabilities/pcb-capabilities have no
+     8-layer price or lead time (fetched 2026-11-27). Layout agent 4's item 1 above (the table itself) is answered
+     except for this dialog check: CostasLink-FMC docs/research/JLC_8LAYER_STACK.md, re-read today.
+   - **Unblocks:** the cost line of the 8-layer decision (STACK_8LAYER_PLAN.md §6 step 1). Not blocking D.
+
+## Layout agent 10's heater helper (2026-11-27)
+
+1. **The power derating curves of two heater resistors** -> `datasheets/` (the PDFs as LCSC serves them).
+   - **What:** FOJAN FRC2512F1R20TS (LCSC C2960682, the 1.2 ohm heater element, 1 W) and Vishay CRCW12061R00FKEAHP
+     (C844653, the 1 ohm heater sense, 0.75 W). For each, the temperature where derating starts and where it reaches
+     zero. Assumed: 70 C and 155 C, the usual thick-film curve.
+   - **Tried:** `tools/jlc_datasheet.py C2960682` (and C5123620) returned a 142-byte non-PDF from wmsc.lcsc.com. The
+     LCSC datasheet page has only its title, and searches found no FOJAN FRC series PDF (all 2026-11-27).
+   - **Unblocks:** the resistors' margin at the zone's 70-80 C, stated in docs/THERMAL.md 11 and gen/parts.py: 0.43 W
+     in 0.88 W, and 0.36 W in 0.66 W at 80 C. Not blocking.
+2. **The fitted BCP56-16's own data sheet** (hongjiacheng, LCSC C41375109) -> `datasheets/`.
+   - **What:** Rth(j-sp), hFE at 0.5-0.6 A (and against temperature and Vce), and Vbe(on). docs/THERMAL.md 11.1-11.2
+     use Nexperia's BCP56 (rev 9, now in datasheets/): Rth(j-sp) 16 K/W, hFE at least 40 at 0.5 A, Vbe at most 1 V.
+     The coordinator's hFE 25 matches the JLC listing's "25".
+   - **Tried:** `tools/jlc_datasheet.py C41375109` got a 9.5 kB HTML page from lcsc.com, not a PDF (2026-11-27).
+   - **Unblocks:** the Tj and base-drive margins for whichever pass device is kept. Not blocking (Nexperia's figures
+     stand in).

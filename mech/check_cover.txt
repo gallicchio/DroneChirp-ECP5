@@ -1,10 +1,10 @@
-mech/check_cover.py: mech/cover_top.stl, mech/cover_bottom.stl against build/la6/pl_la6a.json (1338 parts)
+mech/check_cover.py: mech/cover_top.stl, mech/cover_bottom.stl against build/pl_tap13.json (1350 parts)
 
 THE SHELLS
-  top       4692 triangles, closed;   35.6 cm3 =  45.2 g PETG; x -1.85..81.85 y -81.85..157.35 z -0.80..13.40
+  top      76448 triangles, closed;   35.4 cm3 =  44.9 g PETG; x -1.85..81.85 y -81.85..157.35 z -0.80..13.40
   bottom    1520 triangles, closed;   34.3 cm3 =  43.6 g PETG; x -1.85..81.85 y -81.85..157.35 z -11.60..-0.80
   caps      2872 triangles;   2.74 cm3 =   3.5 g
-  total     72.6 cm3 =  92.3 g PETG printed solid (ASA: 77.7 g); the caps included: 3.5 g
+  total     72.4 cm3 =  92.0 g PETG printed solid (ASA: 77.5 g); the caps included: 3.5 g
 
 CONNECTORS: the part, and its mating plug / lid / tool (clearance: the L-inf gap to the cover; above: to the roof or floor over it)
   ref     value                    side  exit       part   above   mating envelope                      clear
@@ -15,7 +15,7 @@ CONNECTORS: the part, and its mating plug / lid / tool (clearance: the L-inf gap
   J1101   RJ45 GbE                 F     top        0.37    open   8P8C plug and boot                    1.30
   J1201   USB-C PROG / SERIAL / 5V F     top        0.65    8.49   USB-C plug overmold (spec max)        0.50
   J1301   DRONE 7-26V              F     top        0.80    6.60   XT30U-F plug                          0.50
-  J1401   TRIG OUT                 F     roof       1.00    open   straight MMCX plug                    0.76
+  J1401   TRIG OUT                 F     roof       5.51    open   straight MMCX plug                    3.40
   J1402   REF TP                   F     roof       7.00    open   straight MMCX plug                    0.76
   J1403   CLK TP                   F     roof       2.01    open   straight MMCX plug                    0.76
   J1404   FF A TP                  F     roof       2.50    open   straight MMCX plug                    0.76
@@ -42,12 +42,12 @@ TALL PARTS (1.5 mm or more), not connectors
   C1360   220uF 16V                F       7.70    4.10    open  CP_Elec_6.3x7.7.step
   L1301   6.8uH                    F       5.40    4.96    open  L_Vishay_IHLP-4040.step
   L1304   6.8uH                    F       5.40    3.59    open  L_Vishay_IHLP-4040.step
-  SH701   GNSS 1 can in            F       3.15    4.30    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
-  SH702   GNSS 1 can out           F       3.15    8.65    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
-  SH801   GNSS 2 can in            F       3.15    4.30    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
-  SH802   GNSS 2 can out           F       3.15    8.65    8.65  Harwin S03-15100300 can, 3.15 mm (gen/outline.
-  T201    ETC1-1-13                F       2.95    8.85    8.85  MACOM ETC1-1-13 outline: 2.75 +-0.2
-  T301    ETC1-1-13                F       2.95    8.85    8.85  MACOM ETC1-1-13 outline: 2.75 +-0.2
+  SH701   GNSS 1 can in            F       3.15    4.90    8.65  Harwin_S03_box.wrl
+  SH702   GNSS 1 can out           F       3.15    8.65    8.65  Harwin_S03_box.wrl
+  SH801   GNSS 2 can in            F       3.15    4.90    8.65  Harwin_S03_box.wrl
+  SH802   GNSS 2 can out           F       3.15    8.65    8.65  Harwin_S03_box.wrl
+  T201    ETC1-1-13                F       2.95    8.85    8.85  ETC1-1-13_box.wrl
+  T301    ETC1-1-13                F       2.95    8.85    8.85  ETC1-1-13_box.wrl
   C1319   47uF                     F       2.50    1.30    9.30  C_1210_3225Metric.step
   C1320   47uF                     F       2.50    1.30    9.30  C_1210_3225Metric.step
   C1361   47uF                     F       2.50    0.44    9.30  C_1210_3225Metric.step
@@ -59,9 +59,9 @@ TALL PARTS (1.5 mm or more), not connectors
   L1303   2.2uH                    F       1.80   12.86    open  L_Sunlord_SWPA4018S.step
   Q1301   AO4262E                  F       1.75   11.50    open  SOIC-8_3.9x4.9mm_P1.27mm.step
   Q1302   AO4262E                  F       1.75   14.24    open  SOIC-8_3.9x4.9mm_P1.27mm.step
-  Q501    BCP56-16                 B       1.70    2.85    6.70  SOT-223.step
-  Q502    BCP56-16                 B       1.70    2.30    6.70  SOT-223.step
-  Q503    BCP56-16                 B       1.70    6.70    6.70  SOT-223.step
+  Q501    BCP56-16                 B       1.70    6.70    6.70  SOT-223.step
+  Q502    BCP56-16                 B       1.70    3.31    6.70  SOT-223.step
+  Q503    BCP56-16                 B       1.70    5.15    6.70  SOT-223.step
   Q504    BCP56-16                 B       1.70    6.70    6.70  SOT-223.step
   U1001   LFE5UM5G-45F-8BG381C     F       1.70   20.00    open  caBGA381_box.wrl
   C122    100nF                    F       1.60   10.00   10.20  C_1206_3216Metric.step
@@ -82,15 +82,15 @@ TALL PARTS (1.5 mm or more), not connectors
   U305    PGA-103+ (DNP)           F       1.52    7.19   10.28  SOT-89-3.step
   U1202   FT2232HL                 F       1.50   10.00    open  LQFP-64_10x10mm_P0.5mm.step
 
-THE OTHER 1216 PARTS: 62 within 2 mm of the cover; the closest:
+THE OTHER 1228 PARTS: 59 within 2 mm of the cover; the closest:
+  L388    10uH                     B h 0.90 at (77.9, 61.7): 0.13
   C1402   4.7uF                    F h 0.80 at (42.4, 24.0): 0.20
   C1355   22nF                     F h 0.50 at (78.0, -33.1): 0.25
-  C510    100nF                    F h 0.50 at (78.0, 34.6): 0.26
   R101    150                      F h 0.35 at (28.2, 153.4): 0.40
   D101    ESD 0.05pF               F h 0.35 at (29.5, 153.5): 0.45
-  C735    100nF                    F h 0.50 at (39.5, 25.5): 0.50
-  C835    100nF                    F h 0.50 at (47.1, 25.2): 0.50
   D1001   DONE                     F h 1.10 at (30.9, -77.4): 0.59
+  D1002   LED0                     F h 1.10 at (32.6, -77.4): 0.59
+  D1003   LED1                     F h 1.10 at (34.4, -77.4): 0.59
 
 THE REGULATED ZONE (x 0-80, y 27-141.3, both faces), as sim/thermal.py's cover cases assume it
   roof over the board:   95.5 % of a 1 mm grid covered; openings at 397 points (the capped ports)
@@ -106,8 +106,8 @@ THE REGULATED ZONE (x 0-80, y 27-141.3, both faces), as sim/thermal.py's cover c
   effective h, flight, prop wash (outside h 35): top 4.58, bottom 4.01, mean 4.30 W/m2 K (sim/thermal.py: 4.0 on each face)
   effective h, lab, still air (outside h 9):     top 3.33, bottom 3.01, mean 3.17 W/m2 K (sim/thermal.py: 4.0 on each face)
   the foam is cut round (anything within 0.5 mm of its face): top J106, top J1402, top J1403, top J1404, top J1405, top J1406, top J1407, top J403, top J701, top J702, top J801, top J802
-  the cold-end wall, y 24.30-25.90, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: C1402(F 0.80), C735(F 0.50), C835(F 0.50), R1401(F 0.35), R1402(F 0.35), R1549(F 0.35), R409(F 0.35); tallest 0.80 mm
-  the jack-end wall, y 142.40-144.00, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: R1437(F 0.35), R405(F 0.35); tallest 0.35 mm
+  the cold-end wall, y 24.30-25.90, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: C1402(F 0.80), R1401(F 0.35), R1402(F 0.35), R1549(F 0.35), R409(F 0.35); tallest 0.80 mm
+  the jack-end wall, y 142.40-144.00, stands 1.00 (top) / 1.00 (bottom) off the board over its bridges; on them, under it: R405(F 0.35); tallest 0.35 mm
 
 MOUNTING (the six holes: the top shell's boss on the board's top pad; under the board either a brass standoff in a hex socket, or a PETG boss)
   (  4.0,  -76.0): top boss on the board yes; brass standoff M3 x 10.0 (board to the floor's outside: 10.00 mm; its sleeve 1.50 mm short of the board); screw from the roof: M3 x 20 (5.0 mm into the standoff)
@@ -117,4 +117,4 @@ MOUNTING (the six holes: the top shell's boss on the board's top pad; under the 
   (  3.5,    6.5): top boss on the board yes; brass standoff M3 x 10.0 (board to the floor's outside: 10.00 mm; its sleeve 1.50 mm short of the board); screw from the roof: M3 x 20 (5.0 mm into the standoff)
   ( 76.5,    6.5): top boss on the board yes; brass standoff M3 x 10.0 (board to the floor's outside: 10.00 mm; its sleeve 1.50 mm short of the board); screw from the roof: M3 x 20 (5.0 mm into the standoff)
 
-PASS: nothing touches the cover. Smallest part clearance 0.20 mm, smallest mating clearance 0.50 mm; mass 92.3 g
+PASS: nothing touches the cover. Smallest part clearance 0.13 mm, smallest mating clearance 0.50 mm; mass 92.0 g

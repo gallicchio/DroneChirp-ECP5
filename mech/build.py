@@ -28,7 +28,7 @@ RENDERS = {
 README_IMG = os.path.join(ROOT, "docs", "images", "ecp5", "readme")
 LABEL_RENDERS = {
     "cover_labels_jack_end.png": ("40,-136,6,38,0,0,125", "p", (1600, 1100)),
-    "cover_labels_roof.png": ("40,-38,0,0,0,0,420", "o", (900, 2200)),
+    "cover_labels_roof.png": ("40,-38,0,15,0,0,620", "p", (1000, 2400)),
     "cover_labels_trig.png": ("80,-146,6,75,0,65,80", "p", (1400, 1000)),
     "cover_labels_gnss.png": ("12,-34,6,55,0,295,95", "p", (1400, 1000)),
 }

@@ -75,8 +75,9 @@ int hw_snapshot(struct hw_snapshot *s);
 /* the pod's S lines (cores/podio.py) */
 void hw_pod_set(int tx_en, int force, int rx_sel, int gnss_en);
 uint32_t hw_pod_control(void);
-uint32_t hw_pod_status(void);             /* [0] TX_EN pin [1] ALERT_N [2] alert seen [31:16] alert count */
-void hw_pod_alert_clear(void);
+uint32_t hw_pod_status(void);             /* [0] TX_EN pin [3] PWR_ST.  ([1] ALERT_N, [2] alert seen and [31:16] alert
+                                             count went with the ALERT_N ball on 2026-11-27: pmcu.c's pod_alert_word()
+                                             fills them from its poll of ALERT_LATCH) */
 void hw_pmcu_reset(int on);               /* hold PMCU_NRST low (open drain) */
 
 /* the MC100EP196B delay, through its TCA6416A (U107) on the pMCU's I2C: delay.c, the same code on the SoC and in the
@@ -90,6 +91,11 @@ int hw_delay_enabled(void);
 unsigned hw_delay_value(void);                               /* the word held (the last set; kept while off) */
 unsigned hw_delay_applied(void);   /* D9..D0 as the expander's pins read (0 while off); HW_DELAY_UNREADABLE if no ACK */
 int hw_delay_busy(void);                                     /* 0: a set is done when hw_delay_set returns */
+/* MON_SEL on the same expander's P16 (since 2026-11-27): the PE42540 U1402's V1, 0 channel A (RF1), 1 channel B (RF2);
+ * 10 k down (R1413), so channel A while P16 is an input.  Driven independently of the delay word's enable (delay.c) */
+int mon_sel_write(unsigned sel);          /* P16's output bit, then P16 an output; 0 = OK, -1 no ACK */
+unsigned mon_sel_value(void);             /* the channel asked for */
+int mon_sel_applied(void);                /* P16 as U107's input port reads it: 0 or 1; -1 if no ACK */
 
 /* frequency meters (counts in 1 s) */
 uint32_t hw_freq_dp(void);
@@ -138,7 +144,8 @@ uint32_t hw_mon_status(void);             /* [0] running [1] done [2] misaligned
 int hw_mon_read(unsigned k, int64_t *i, int64_t *q);      /* 0, or -1 if the readout did not settle */
 uint32_t hw_dcu1_status(void);            /* DCU1's status word, as hw_dcu_status; 0 if not built */
 int hw_dcu1_built(void);
-void hw_mon_sel(unsigned sel);            /* the monitor's RF switch: 0 channel A's tap, 1 channel B's */
+int hw_mon_sel(unsigned sel);             /* the monitor's RF switch: 0 channel A's tap, 1 channel B's: the CSR (a
+                                             record of the request) and U107's P16 (mon_sel_write); -1 no ACK */
 unsigned hw_mon_sel_get(void);
 void hw_dcu1_tx(unsigned source, int idle);  /* the test port: 0 zeros, 1 lane 0, 2 lane 1; electrical idle */
 

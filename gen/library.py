@@ -119,7 +119,7 @@ def build_symbols(share):
     for name, stock_id in sorted(symbols.STOCK.items()):
         node = kisch.SYMS.stock(stock_id, os.path.join(share, "symbols"))
         node = _rename_symbol(node, stock_id.split(":")[1], name)
-        if name in ("STM32G071CBUx", "TMP117", "TLV9064", "BCP56"):
+        if name in ("STM32G071CBUx", "TMP117", "TLV9064", "BCP56", "BSP295"):
             _set_prop(node, "Value", name)
         entries.append((name, node))
     for name, fn in sorted(symbols.CUSTOM.items()):

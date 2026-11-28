@@ -380,14 +380,16 @@ class TestSimDevice(unittest.TestCase):
 
     def test_delay_expander_order(self):
         """The delay word over I2C (README section 8).
-        - The configuration is 0xFF (every port an input) before DELAY enable=1 and after enable=0.
+        - The configuration is 0xFF (every port an input) before DELAY enable=1 and after enable=0, but P16 (MON_SEL,
+          since 2026-11-27), an output once the expander has been driven (0xBF): the boot's enable drove it at 0,
+          channel A.
         - An enable writes both output registers before the configuration, and only then raises LEN.
         - A set is D7-D0 (held), LEN low with D9-D8, LEN high; it never touches the configuration, and the chip
           never applies a mixed word (511 -> 512 does not pass 767).
         - After the expander's own power-on reset (outputs back to 0xFF), an enable still drives no port high."""
         r = self.d.call("DELAY", value=500, enable=0)
         t = self.tca()
-        self.assertEqual((r["enabled"], t["cfg"], t["pins"], t["word"]), (0, (0xFF, 0xFF), (0, 0), 0))
+        self.assertEqual((r["enabled"], t["cfg"], t["pins"], t["word"]), (0, (0xFF, 0xBF), (0, 0), 0))
         held = self.d.status()["delay_value"]                       # the word kept while off: the enable's
         n0 = t["writes"]
         r = self.d.call("DELAY", value=0x2A5, enable=1)
@@ -410,7 +412,7 @@ class TestSimDevice(unittest.TestCase):
         self.assertEqual([w for *_, w in self.tca_log(n2)], [511, 512, 512])   # straight from 511 to 512
         r = self.d.call("DELAY", value=0x15A, enable=0)
         t = self.tca()
-        self.assertEqual((r["enabled"], t["cfg"], t["word"]), (0, (0xFF, 0xFF), 0))         # undriven: D = 0
+        self.assertEqual((r["enabled"], t["cfg"], t["word"]), (0, (0xFF, 0xBF), 0))         # undriven: D = 0
         self.d.call("REG_WRITE", addr=0x9F000104, value=1)          # the expander's power-on reset (+3V3_DLY cycled)
         t = self.tca()
         self.assertEqual((t["out"], t["cfg"]), ((0xFF, 0xFF), (0xFF, 0xFF)))
@@ -420,6 +422,88 @@ class TestSimDevice(unittest.TestCase):
         # since the model started (its boot enable included): no port driven with the power-up 1, no LEN edge
         # racing a D bit, and nothing sent to the expander with the pMCU's two-byte sub-addresses
         self.assertEqual((t["glitches"], t["races"], t["misuse"]), (0, 0, 0))
+
+    def test_mon_sel_csr_to_channel(self):
+        """MON_SEL on U107's P16 (the coordinator's item 4, 2026-11-27, with the polarity fix): the command's and the
+        CSR's 0 is channel A and 1 channel B.  P16 drives the PE42540 U1402's V1 (V2 grounded; Table 5: V1 0 RF1, V1 1
+        RF2), RF1 being channel A's post-filter tap and RF2 channel B's (gen/sch_telem.py); the model reads the switch
+        from P16's pin.  The ball it replaced was driven inverted (CSR 0 gave channel B).
+        - With the delay word driven and undriven, and back.
+        - Every write of output port 1 (0x03) carries P16, so a delay set never moves the switch.
+        - The delay word off leaves P16 an output (configuration 0xBF), the switch where it was.
+        - After the expander's power-on reset P16 is an input (channel A, R1413); the next MON_SEL drives it again.
+        - MON_START's mon_sel takes the same path.  No port driven with the power-up 1, no LEN race."""
+        A, B = 0, 1
+        chan = lambda: self.counter(0x9F000218)
+        self.d.call("DELAY", value=505, enable=1)
+        for sel in (B, A, B):
+            r = self.d.call("MON_SEL", sel=sel)
+            t = self.tca()
+            self.assertEqual((r["sel"], r["applied"], chan(), t["pins"][1] >> 6 & 1), (sel, sel, sel, sel))
+            self.assertEqual(t["cfg"], (0, 0))
+            self.assertEqual(self.d.call("REG_READ", addr=0x9F000204, n=1)["words"][2:4],
+                             struct.pack("<H", 505))                    # the delay word untouched
+        n0 = self.tca()["writes"]
+        self.d.call("DELAY", value=0x15A, enable=3)                     # a set with channel B selected
+        w = self.tca_writes(n0)
+        self.assertTrue(w and all(v & 0x40 for reg, v in w if reg == 3))
+        self.assertEqual((chan(), self.tca()["word"]), (B, 0x15A))
+        self.d.call("DELAY", value=0x15A, enable=0)                     # the delay word off: P16 stays driven
+        t = self.tca()
+        self.assertEqual((t["cfg"], t["word"], t["pins"][0], t["pins"][1] & 0xBF, chan()), ((0xFF, 0xBF), 0, 0, 0, B))
+        r = self.d.call("MON_SEL", sel=A)
+        self.assertEqual((r["applied"], chan(), self.tca()["cfg"]), (A, A, (0xFF, 0xBF)))
+        r = self.d.call("MON_SEL", sel=B)
+        self.assertEqual((r["applied"], chan()), (B, B))
+        self.d.call("REG_WRITE", addr=0x9F000104, value=1)              # the expander's power-on reset
+        self.assertEqual(chan(), A)                                     # P16 an input: R1413 holds V1 low
+        r = self.d.call("MON_SEL", sel=B)
+        self.assertEqual((r["applied"], chan(), self.tca()["cfg"]), (B, B, (0xFF, 0xBF)))
+        self.assertIn("U107 P16 reads channel A", self.run_cli("monsel", "A"))
+        self.assertEqual(chan(), A)
+        r = self.d.call("MON_SEL", sel=2, check=False)
+        self.assertEqual(r["status_name"], "BAD_ARG")
+        self.d.call("DELAY", value=505, enable=1)
+        self.assertEqual((chan(), self.tca()["cfg"]), (A, (0, 0)))
+        for sel in (B, A):                                              # MON_START's mon_sel: the same switch
+            self.d.call("MON_START", source=0, invert=0, lane=0, shift=12, mon_sel=sel, period_words=640, periods=4,
+                        dtheta=0, coeffs=bytes(160))
+            self.assertEqual(chan(), sel)
+        t = self.tca()
+        self.assertEqual((t["glitches"], t["races"], t["misuse"]), (0, 0, 0))
+
+    def test_alert_poll(self):
+        """ALERT_N's place (the coordinator's item 4, 2026-11-27: the ball is gone).  The firmware polls the pMCU's STATUS
+        and ALERT_LATCH at 10 Hz (pmcu.c), collects the latch's bits and clears each one it read (the register's
+        write-1-to-clear), counts the alerts begun (a poll finding bits after one that found none, as ALERT_N's falling
+        edges), keeps them until ALERT clear=1, and reports them in STATUS's pod_status bits as ALERT_N's were."""
+        self.d.call("ALERT", clear=1)
+        self.d.call("REG_WRITE", addr=0x9F000100, value=300_000)
+        r = self.d.call("ALERT")
+        self.assertEqual((r["flags"] & 3, r["bits"]), (0, 0))
+        self.assertTrue(r["flags"] & 4)                                 # answered
+        c0, w0 = r["count"], self.counter(0x9F000110)
+        self.d.call("REG_WRITE", addr=0x9F000108, value=0x0001)         # a one-off event: a lock loss
+        self.d.call("REG_WRITE", addr=0x9F000100, value=300_000)        # 0.3 s of main loop
+        r = self.d.call("ALERT")
+        self.assertEqual((r["bits"], r["count"] - c0, r["flags"] & 3), (0x0001, 1, 2))   # seen; over (cleared)
+        self.assertEqual((self.counter(0x9F000114), self.counter(0x9F000110) - w0), (0, 1))   # cleared, once
+        s = self.d.status()
+        self.assertEqual((s["pod_status"] >> 1 & 1, s["pod_status"] >> 2 & 1, s["pod_status"] >> 4 & 1,
+                          s["pod_status"] >> 16), (1, 1, 1, r["count"]))
+        self.d.call("REG_WRITE", addr=0x9F00010C, value=0x2000)         # a lasting one: the USB heater limit
+        self.d.call("REG_WRITE", addr=0x9F000100, value=1_000_000)      # ten polls: one alert, active throughout
+        r = self.d.call("ALERT")
+        self.assertEqual((r["count"] - c0, r["flags"] & 1, r["bits"]), (2, 1, 0x2001))
+        self.assertEqual(self.d.status()["pod_status"] >> 1 & 1, 0)    # "ALERT_N low"
+        self.assertIn("ACTIVE", self.run_cli("alert"))
+        self.d.call("REG_WRITE", addr=0x9F00010C, value=0)              # it ends
+        self.d.call("REG_WRITE", addr=0x9F000100, value=300_000)
+        r = self.d.call("ALERT", clear=1)
+        self.assertEqual((r["count"] - c0, r["flags"] & 1, r["bits"]), (2, 0, 0x2001))
+        r = self.d.call("ALERT")
+        self.assertEqual((r["bits"], r["flags"] & 3), (0, 0))
+        self.assertEqual(self.counter(0x9F000114), 0)
 
     def test_eyescan_tx_off_finds_nothing(self):
         self.run_cli("txen", "off")

@@ -99,16 +99,15 @@ def read_netlist(path):
 # DroneChirp-ECP5: JLCPCB's JLC06161H-7628, 1.6 mm (ECP5-2ADC-2DAC's pcb/board.py; their Layer Stackup dialog): F.Cu the
 # RF lines (CPWG over In1 at 0.2104 mm, the pod's geometry unchanged) and signals, In1 a solid ground, In2 and In3
 # signals with the supplies' pours, In4 a solid ground, B.Cu the heaters, signals under a ground fill
-STACKUP = [("F.Cu", "copper", 0.035), ("dielectric 1", "prepreg", 0.2104),
-           ("In1.Cu", "copper", 0.0152), ("dielectric 2", "core", 0.4),
-           ("In2.Cu", "copper", 0.0152), ("dielectric 3", "prepreg", 0.2028),
-           ("In3.Cu", "copper", 0.0152), ("dielectric 4", "core", 0.4),
-           ("In4.Cu", "copper", 0.0152), ("dielectric 5", "prepreg", 0.2104),
-           ("B.Cu", "copper", 0.035)]
+# (Layout agent 10, 2026-11-27, parity P31: the owner chose 8 layers) the stack from gen/stack.py: JLCPCB's
+# JLC08161H-7628 by default, F | In1 GND | In2 signals | In3 GND | In4 supplies | In5 signals | In6 GND | B, the same
+# 0.2104 mm of 7628 under F and over B; DRONECHIRP_LAYERS=6 the JLC06161H-7628 above
+import stack as ST
+STACKUP = list(ST.STACKUP)
 
 
 def setup(board):
-    board.SetCopperLayerCount(6)
+    board.SetCopperLayerCount(ST.N_CU)
     try:                                           # DroneChirp-ECP5: 80 x 236 mm stands up on an A3 page
         pi = pcbnew.PAGE_INFO("A3")
         pi.SetPortrait(True)
@@ -128,7 +127,7 @@ def setup(board):
     ds.m_MinThroughDrill = mm(0.15)
     ds.m_SolderMaskMinWidth = mm(0.0)
     ds.m_SolderMaskExpansion = mm(0.0)
-    for name in ("In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu"):
+    for name in ST.INNER:
         board.SetLayerType(board.GetLayerID(name), pcbnew.LT_SIGNAL)
     ds.SetAuxOrigin(P(0, O.L))
     ds.SetGridOrigin(P(0, O.L))
@@ -333,8 +332,10 @@ def planes(board, netinfo):
     The supplies' pours on In2 come with the routing (gen/routes.py)."""
     full = [(0, O.DIG_Y0), (O.W, O.DIG_Y0), (O.W, O.L), (0, O.L)]
     g = netinfo["GND"]
-    for layer, name in ((pcbnew.In1_Cu, "GND In1"), (pcbnew.In4_Cu, "GND In4"), (pcbnew.F_Cu, "GND top"),
-                        (pcbnew.In2_Cu, "GND In2"), (pcbnew.In3_Cu, "GND In3"), (pcbnew.B_Cu, "GND bottom")):
+    order = (["In1.Cu", "In4.Cu", "F.Cu", "In2.Cu", "In3.Cu", "B.Cu"] if not ST.L8 else
+             ["In1.Cu", "In6.Cu", "F.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "B.Cu"])
+    label = {"F.Cu": "GND top", "B.Cu": "GND bottom"}
+    for layer, name in ((ST.pcb_layer(n), label.get(n, "GND " + n.split(".")[0])) for n in order):
         zone(board, g, layer, full, name, priority=0)
 
 
@@ -362,7 +363,7 @@ def rule_areas(board, fps):
         z.SetIsRuleArea(True)
         z.SetZoneName("BGA_FANOUT")
         ls = pcbnew.LSET()
-        for layer in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu, pcbnew.In4_Cu, pcbnew.B_Cu):
+        for layer in ST.pcb_layers(ST.CU):
             ls.AddLayer(layer)
         z.SetLayerSet(ls)
         for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowTracks", "SetDoNotAllowVias", "SetDoNotAllowPads",

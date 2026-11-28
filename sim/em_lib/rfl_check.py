@@ -12,7 +12,9 @@ sys.path.insert(0, os.path.dirname(HERE))
 import rf_lines  # noqa: E402
 import lines  # noqa: E402
 
-db = json.load(open(lines.OUT))
+db = json.load(open(lines.OUT6))          # the six-layer library's "rfl" cases (P31: lines.OUT is per board)
+P8 = lines.out_path("JLC08161H-7628")                 # the eight-layer rows on a board that uses that stack
+db8 = json.load(open(P8)) if os.path.exists(P8) and lines.stacks.name_for() == "JLC08161H-7628" else {}
 
 
 def em(key, mode=None, f="1"):
@@ -41,6 +43,12 @@ def main():
     for w in (0.15, 0.20, 0.22, 0.25):
         z, e = rf_lines.stripline_asym_z0(w, rf_lines.STACK6["prepreg_mid"], rf_lines.STACK6["core"])
         out.append(row("In2 stripline w %.2f (stripline_asym_z0)" % w, z, e, lines.key_of("In2", w, None, False, tag="rfl")))
+    for w in (0.10, 0.12, 0.15, 0.17, 0.20, 0.22, 0.25, 0.30, 0.40):    # JLC08161H-7628 (P31; S4): In2, In1/In3
+        k = lines.key_of("In2", w, None, False, tag="rfl")
+        if k in db8:
+            db[k + "@8"] = db8[k]
+            z, e = rf_lines.stripline8_z0(w)
+            out.append(row("8-layer In2 stripline w %.2f (stripline8_z0)" % w, z, e, k + "@8"))
     zd = rf_lines.diff_z(0.20, 0.15)
     out.append(row("pair 0.20/0.15, no pour (diff_z)", zd, float("nan"), lines.key_of("pair", 0.20, None, False, 0.15, 9.0, "rfl"),
                    "diff (2 Z_odd)"))

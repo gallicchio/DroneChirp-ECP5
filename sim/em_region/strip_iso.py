@@ -8,6 +8,10 @@ gnss    lane 0's GNSS strip and its neighbours: the input SMA J701 and its 24 mm
         Ports: 1 J701 pin (in-plane on F.Cu across its 0.2 mm ring gap to ground), 2 FL701 in (the SAW's input), 3/4 U201 Q/Qb,
         5/6 the TX0 lane at C201/C202 (its J1 side), 7/8 U103 Q0/Q0b, 9 U710 D (the sampler's input, after 73 dB
         of front end), 10 the balun's output T201.1.
+gnss_e5 / gnss1_e5   the ECP5 board's lanes for P30 (--board required): ports 1 jack, 2 first SAW, 3 sampler D.
+gnss_e5x / gnss1_e5x the same with the lane's DCU TX pair as ports 4 (TX?_P at C?02.1) and 5 (TX?_N at C?01.1), on the
+        FPGA side of the blocks, for P29 (S4, 2026-11-27; the pod's gnss ports 5/6): run with --nb7 U?01 and the blocks
+        C?01/C?02 and VT's C?07 as shorts (--rl ...=0.02,0.4), as S2h's RC2 P29.
 gnss1   lane 1's mirror (S2e, 2026-11-26, parity item P29): J801 and its line to FL801, both lane-1 cans, the TX1 lane,
         flip-flop U301, the 3.75 GHz clock leg Q2 from U103, the sampler U810.  Ports: 1 J801 pin (in-plane, east side,
         away from its track), 2 FL801 in, 3/4 U301 Q/Qb, 5/6 the TX1 lane at C301/C302, 7/8 U103 Q2/Q2b, 9 U810 D,
@@ -24,6 +28,8 @@ import os
 import re
 import sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIM = os.path.dirname(HERE)
 sys.path.insert(0, SIM)
@@ -33,6 +39,21 @@ import extract_rf as X          # noqa: E402
 BOARD = os.path.join(os.path.dirname(SIM), "build", "tx_path_12g_board.kicad_pcb")
 
 
+def jack_port(B, jk, blk):
+    """A GNSS jack's in-plane F.Cu port: from its pin's edge (0.95 mm from the centre) across the void to the GND fill,
+    on the side away from its track (towards its DC block blk).  The void is found on the board (S2h, 2026-11-26): the
+    pod's RC1 has a 0.25 mm ring (ground at 1.25 mm; S2's fixed port ends), the pod's fix board (frz35) and the ECP5
+    a 1.9-1.95 mm void.  Returns the port and the void's radius."""
+    from shapely.geometry import Point, Polygon
+    P = B["pads"]
+    jx, jy = P[(jk, "1")]["x"], P[(jk, "1")]["y"]
+    away = -1.0 if P[(blk, "1")]["x"] > jx else 1.0          # the jack's track runs to its DC block
+    gnd = [Polygon(f["pts"]).buffer(0) for f in B["fills"] if f["layer"] == "F.Cu" and f["net"].split("/")[-1] == "GND"
+           and Polygon(f["pts"]).buffer(0).distance(Point(jx, jy)) < 4]
+    r = next(r for r in np.arange(1.0, 4.0, 0.05) if any(g.contains(Point(jx + away * r, jy)) for g in gnd))
+    return dict(name="%s.1" % jk, a=(jx + away * 0.95, jy, "F.Cu"), b=(jx + away * (r + 0.05), jy, "F.Cu")), r
+
+
 def gnss(dxy=0.13):
     B = X.load(BOARD)
     P = B["pads"]
@@ -40,7 +61,7 @@ def gnss(dxy=0.13):
     # J701 is a through-hole jack: its pin (2 mm pad) sits in a 0.2 mm ring gap to ground on F.Cu and B.Cu, and the
     # inner layers are void round it.  Its port is in-plane on F.Cu across that gap, on the side away from the track
     # (S2's port ran from the pin down to In3 inside the pin's own antipad, so it drove the pin's two halves).
-    jack = dict(name="J701.1", a=(29.45, 56.1, "F.Cu"), b=(29.15, 56.1, "F.Cu"))
+    jack, rv = jack_port(B, "J701", "C701")              # RC1: (29.45, 56.1) -> (29.10, 56.1), S2's ends to 0.05 mm
     ports = [jack, ("FL701", "1"), ("U201", "11"), ("U201", "10"), ("C201", "1"), ("C202", "1"),
              ("U103", "15"), ("U103", "14"), ("U710", "2"), ("T201", "1")]
     pk = {(p[0], p[1]) for p in ports if not isinstance(p, dict)} | {("J701", "1")}
@@ -57,7 +78,7 @@ def gnss(dxy=0.13):
     cans = [(45.5, 55.8, 60.5, 65.8, 3.0), (45.5, 67.4, 60.5, 77.4, 3.0)]
     R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)), shorts=[(("C701", "1"), ("C701", "2"))], cans=cans,
                   dxy=dxy)
-    return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans)
+    return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans, jack_void_mm=round(rv, 2))
 
 
 def gnss1(dxy=0.13):
@@ -65,7 +86,7 @@ def gnss1(dxy=0.13):
     B = X.load(BOARD)
     P = B["pads"]
     win = (62.0, 52.0, 102.0, 93.0)
-    jack = dict(name="J801.1", a=(100.55, 56.1, "F.Cu"), b=(100.85, 56.1, "F.Cu"))
+    jack, rv = jack_port(B, "J801", "C801")
     ports = [jack, ("FL801", "1"), ("U301", "11"), ("U301", "10"), ("C301", "1"), ("C302", "1"),
              ("U103", "10"), ("U103", "9"), ("U810", "2"), ("T301", "1")]
     pk = {(p[0], p[1]) for p in ports if not isinstance(p, dict)} | {("J801", "1")}
@@ -82,7 +103,51 @@ def gnss1(dxy=0.13):
     cans = [(69.5, 55.8, 84.5, 65.8, 3.0), (69.5, 67.4, 84.5, 77.4, 3.0)]
     R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)), shorts=[(("C801", "1"), ("C801", "2"))], cans=cans,
                   dxy=dxy)
-    return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans)
+    return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans, jack_void_mm=round(rv, 2))
+
+
+def gnss_e5x(lane, dxy=0.13):
+    """gnss_e5 plus the DCU TX pair's two pads on the FPGA side of its blocks as ports 4 (P) and 5 (N): P29 (S4)."""
+    t = "23"[lane]
+    R, meta = gnss_e5(lane, dxy, extra_ports=[("C%s02" % t, "1"), ("C%s01" % t, "1")])
+    return R, meta
+
+
+def gnss_e5(lane, dxy=0.13, extra_ports=()):
+    """The ECP5 board's GNSS strip, lane 0 or 1, for P30 (S2g, 2026-11-26): the pod's gnss/gnss1 window, cans and
+    terminations moved to the ECP5's frame (+80 mm in y; the cans from its SH?1x clip pads), ports 1 the jack pin
+    (in-plane on F.Cu from the pin's edge across its void to the GND fill, on the side away from its track), 2 the
+    first SAW's input, 3 the sampler's D (excitation 3 = the pod's 9).  The TX lanes, flip-flops and clock legs are not
+    ports (the ECP5's P29 waits for its routed board)."""
+    from shapely.geometry import Point, Polygon
+    B = X.load(BOARD)
+    P = B["pads"]
+    d = "78"[lane]
+    jk, saw, smp, blk = "J%s01" % d, "FL%s01" % d, "U%s10" % d, "C%s01" % d
+    win = ((28.0, 132.0, 68.0, 173.0), (62.0, 132.0, 102.0, 173.0))[lane]
+    jack, r = jack_port(B, jk, blk)
+    ports = [jack, (saw, "1"), (smp, "2")] + list(extra_ports)
+    pk = {(saw, "1"), (smp, "2"), (jk, "1")} | set(extra_ports)
+    terms = []
+    for (ref, num), p in P.items():
+        if (ref, num) in pk or p["net"] in ("GND", "") or p["net"].startswith("+") or ref == blk:
+            continue
+        if not (win[0] <= p["x"] <= win[2] and win[1] <= p["y"] <= win[3]):
+            continue
+        if re.match(r"^(FL|U|L|C|R|D)%s\d\d$" % d, ref) and ref not in ("U%s10" % d, "U%s11" % d):
+            terms.append((ref, num))
+    t = "23"[lane]
+    terms += [k for k in (("C%s09" % t, "1"), ("C%s11" % t, "1"), ("T%s01" % t, "3"), ("T%s01" % t, "5"),
+                          ("C%s03" % t, "1"), ("C%s04" % t, "1")) if k in P]
+    x0 = (45.5, 69.5)[lane]
+    cans = [(x0, 135.8, x0 + 15.0, 145.8, 3.0), (x0, 147.4, x0 + 15.0, 157.4, 3.0)]
+    clips = [(p["x"], p["y"]) for (ref, n), p in P.items() if ref.startswith("SH%s" % d) and p["w"] > 1]
+    for (cx, cy) in clips:                                 # every clip pad on its can's wall line
+        assert any((abs(cy - c[1]) < 0.01 or abs(cy - c[3]) < 0.01) and c[0] <= cx <= c[2] or
+                   (abs(cx - c[0]) < 0.01 or abs(cx - c[2]) < 0.01) and c[1] <= cy <= c[3] for c in cans), (cx, cy)
+    R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)), shorts=[((blk, "1"), (blk, "2"))], cans=cans,
+                  dxy=dxy)
+    return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans, jack_void_mm=round(r, 2))
 
 
 def fanout(dxy=0.08):
@@ -95,7 +160,7 @@ def fanout(dxy=0.08):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("model", choices=("gnss", "gnss1", "fanout"))
+    ap.add_argument("model", choices=("gnss", "gnss1", "fanout", "gnss_e5", "gnss1_e5", "gnss_e5x", "gnss1_e5x"))
     ap.add_argument("--board", default=None, help="the board (default: build/tx_path_12g_board.kicad_pcb)")
     ap.add_argument("--excite", type=int, nargs="+", default=[1])
     ap.add_argument("--threads", type=int, default=4)
@@ -103,13 +168,73 @@ if __name__ == "__main__":
     ap.add_argument("--tag", default=None, help="the results' name, out/<tag>_p<k>.npz (default: the model's name). "
                     "A run on another board needs its own (S2f: gnss_fix, gnss1_fix), or it overwrites the release "
                     "candidate's and shares its scratch directory; strip_analyse --suffix reads it. No '_p' in it.")
+    ap.add_argument("--f0", type=float, default=None, help="the pulse's centre, Hz (em_region.PULSE, default 6 GHz). "
+                    "P30's excitation 9 is judged at L1 below -95 dB: use --f0 1.6e9 --fc 1.5e9 --end-crit 1e-6 and a "
+                    "tag of its own (the pulse covers 0.1-3.1 GHz only), as S2g's p30_diag runs")
+    ap.add_argument("--fc", type=float, default=None, help="the pulse's 20 dB half-width, Hz")
+    ap.add_argument("--end-crit", type=float, default=1e-5, help="openEMS's energy end criterion (1e-5: -50 dB)")
+    ap.add_argument("--short", nargs="*", default=[], help="S2h: extra pad-to-pad PEC shorts, REF.PAD:REF.PAD (a "
+                    "decoupling capacitor at RF, as em_region's shorts; the two pads should face each other)")
+    ap.add_argument("--nb7", nargs="*", default=[], help="S2h: NB7V52M refs (U?10, U?01) whose internal 50 ohm input "
+                    "terminations (D-VTD 2-1, D-bar-VTD-bar 3-4, CLK-VTCLK 6-5, CLK-bar 7-8, R-VTR 14-13, R-bar 15-16; "
+                    "data sheet's pin table) go in as lumped 50 ohm pad to pad, where both pads are on different nets")
+    ap.add_argument("--rl", nargs="*", default=[], help="S2h: a decoupling capacitor's impedance at RF, pad to pad, as "
+                    "REF.PAD:REF.PAD=R_ohm,L_nH (100 pF: 1,0.5; 100 nF: 0.02,0.4); its pads leave the terms. Below "
+                    "0.5 ohm it goes in as a PEC short (a near-lossless series L can make the run unstable)")
+    ap.add_argument("--dump", action="store_true", help="S2h: E-field maps at L1 on p30_diag's four planes, kept in "
+                    "build/em_runs/p30_dumps/<tag>_p30_E_<plane>.h5 (p30_diag --fieldmap-tag reads them)")
     a = ap.parse_args()
+    if a.f0:
+        ER.PULSE = (a.f0, a.fc or a.f0)
     if a.tag and "_p" in a.tag:
         sys.exit("strip_iso: a tag may not contain '_p' (strip_analyse splits the excitation off at it)")
     if a.board:
         BOARD = os.path.abspath(a.board)
-    R, meta = {"gnss": gnss, "gnss1": gnss1, "fanout": fanout}[a.model]()
+    R, meta = {"gnss": gnss, "gnss1": gnss1, "fanout": fanout, "gnss_e5": lambda: gnss_e5(0),
+               "gnss1_e5": lambda: gnss_e5(1), "gnss_e5x": lambda: gnss_e5x(0), "gnss1_e5x": lambda: gnss_e5x(1)}[a.model]()
+    R.elements = []
+    NB7_PAIRS = (("2", "1"), ("3", "4"), ("6", "5"), ("7", "8"), ("14", "13"), ("15", "16"))
+    for ref in a.nb7:
+        for pa, pb in NB7_PAIRS:
+            ka, kb = (ref, pa), (ref, pb)
+            P_ = R.B["pads"]
+            if ka in P_ and kb in P_ and P_[ka]["net"] != P_[kb]["net"]:
+                R.elements.append((ka, kb, 50.0, 0.0))
+    for sp in a.rl:
+        pads_, val = sp.split("=")
+        ka, kb = (tuple(q.split(".", 1)) for q in pads_.split(":"))
+        rv, lv = (float(q) for q in val.split(","))
+        R.terms = [t for t in R.terms if tuple(t[:2]) not in (ka, kb)]
+        if rv < 0.5 and lv > 0:
+            # a near-lossless series L went unstable on the pod's mesh (S2h, gnssL1fixN, 2026-11-27: the energy fell to
+            # -55 dB at 16k steps, then grew 10x every 5k steps); a 100 nF at L1 (j4 ohm) goes in as a PEC short instead
+            R.shorts.append((ka, kb))
+            print("rl %s: R %.2g ohm < 0.5, a PEC short instead of R + L (stability)" % (sp, rv), flush=True)
+            continue
+        R.elements.append((ka, kb, rv, lv * 1e-9))
+    if R.elements:
+        print("elements:", [("%s.%s" % e[0], "%s.%s" % e[1], e[2], e[3]) for e in R.elements], flush=True)
+        meta["elements"] = [["%s.%s" % e[0], "%s.%s" % e[1], e[2], e[3]] for e in R.elements]
+    for sp in a.short:
+        ka, kb = (tuple(q.split(".", 1)) for q in sp.split(":"))
+        R.shorts.append((ka, kb))
+        print("short:", ka, kb, flush=True)
     print(json.dumps(meta, default=str)[:700], flush=True)
+    if a.dump:
+        import p30_diag as PD
+        orig = R.build
+
+        def build(CSX, FDTD, excite):
+            ports, info = orig(CSX, FDTD, excite)
+            g = CSX.GetGrid()
+            xl, yl = g.GetLines("x"), g.GetLines("y")
+            for name, z in PD.dump_planes(R.Z).items():
+                CSX.AddDump("p30_E_" + name, dump_type=10, dump_mode=0, file_type=1, frequency=[PD.DUMP_F]).AddBox(
+                    [xl[0], yl[0], z], [xl[-1], yl[-1], z])
+            info.update(dump_f=PD.DUMP_F, dump_planes=PD.dump_planes(R.Z))
+            return ports, info
+        R.build = build
+        PD.keep_dumps(a.tag or a.model)
     for k in a.excite:
-        r = R.run(excite=k, threads=a.threads, tag=a.tag or a.model, setup_only=a.setup_only)
+        r = R.run(excite=k, threads=a.threads, tag=a.tag or a.model, setup_only=a.setup_only, end_crit=a.end_crit)
         print(r if not a.setup_only else json.dumps(r[0])[:500], flush=True)

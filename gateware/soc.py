@@ -15,7 +15,8 @@ The SoC (PLAN.md section 4):
     CPU's own MAC, sharing the PHY ("hybrid"); both MAC and IP addresses set at run time from the flash config;
   * LiteSPI on the W25Q128JV (bitstream, firmware, config, patterns), quad read, with a master for writes;
   * a bit-banged I2C master to the pod's STM32 pMCU (0x31) and the delay word's TCA6416A (U107, 0x20: the
-    MC100EP196B's word is an I2C write, firmware/delay.c); the pod's S lines (TX_EN, RX_SEL, GNSS_EN, ALERT_N);
+    MC100EP196B's word and MON_SEL are I2C writes, firmware/delay.c); the pod's S lines (TX_EN, RX_SEL, GNSS_EN;
+    ALERT_N went on 2026-11-27: the firmware polls the pMCU's ALERT_LATCH);
   * both DCU0 channels raw (dcu_raw.py) with the 125 MHz datapath (cores/).
 Global clocks: sys, sys_ps (SDRAM clock), eth_ref (RGMII TX), eth_rx (RGMII RXC), dp_full (250 MHz), dp (125 MHz):
 6 of the 8 that CLAUDE_PCB.md section 33 allows.
@@ -255,20 +256,21 @@ class DroneChirpSoC(SoCCore):
             if with_capture:                        # the snapshots: capture lane 1 takes DCU1's stream (RECORDER_PLAN 1)
                 self.comb += self.capture.mon_rx.eq(mon_stream)
                 self.add_constant("WITH_MON_SNAPSHOT")
-            mon_sel = Signal()
+            # The monitor's RF switch (the PE42540 U1402's V1: low = RF1 = channel A's tap, high = RF2 = channel B's;
+            # 10 k down) is U107's P16 since 2026-11-27 (the coordinator's item 4, M1; ball P20 is gone), which the
+            # firmware writes over I2C (firmware/delay.c mon_sel_write()).  The CSR below, or the correlator's
+            # control[20], only records the channel asked for (0 A, 1 B) for the firmware and the host.  (The pad
+            # used to be driven inverted, so CSR 0 selected channel B: fixed with the move.)
             if with_correlator:                     # the in-fabric correlator (cores/monitor.py): a larger device's
                 from cores.monitor import Monitor
                 self.monitor = Monitor([mon_stream, lanes[0].rx, lanes[1].rx, lanes[0].tx, lanes[1].tx],
                                        [lanes[0].player.period, lanes[1].player.period], linerate)
-                self.comb += mon_sel.eq(self.monitor.mon_sel)
                 self.add_constant("WITH_MONITOR")
             else:
                 self.mon_ctl = LiteXModule()
-                self.mon_ctl.sel = CSRStorage(1, name="sel", description="The monitor's RF switch: 0 channel A's "
-                                              "post-filter tap, 1 channel B's.")
-                self.comb += mon_sel.eq(self.mon_ctl.sel.storage)
-            if "mon_sel" in platform.pins:          # the board: MON_SEL high = channel A's tap, low = B (10 k down)
-                self.comb += platform.request("mon_sel").eq(~mon_sel)
+                self.mon_ctl.sel = CSRStorage(1, name="sel", description="The monitor's RF switch as asked for: 0 "
+                                              "channel A's post-filter tap, 1 channel B's (the firmware drives "
+                                              "U107 P16 to match; no pad).")
 
         # Frequency meters (cores/clkmon.py): every clock the FPGA sees, over 1 s of sys (CLK25) and between PPS
         # edges.  Names and their order are the firmware's (hw.h CLK_*); a missing clock is left out.

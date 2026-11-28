@@ -681,6 +681,7 @@ def setup(board_path):
     if os.path.abspath(board_path) != os.path.abspath(COPY):
         shutil.copy2(board_path, COPY)
     bd = X.Board(COPY)
+    PM.set_stack(bd.B["stack"])                     # (P31; S4) the vias' barrels on the board's own stack
     res = json.load(open(os.path.join(HERE, "integrated_filters", "results.json")))
     rows_file = json.load(open(AL.ROWS_FILE))
     through = {}

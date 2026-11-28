@@ -12,6 +12,7 @@ suspect:
   built idealL  (D1)   each inductor L alone, no self-resonance C
   built+nopads  (D2)   no inductor pads or pad clearance: each L across a 0.38 mm gap in the bare line
   plainbuilt    (D3)   the four stubs on a plain line, no inductors or pads
+  built+septum  (D7)   S2h: built, plus a GND via row across the line at each inductor's centre, both sides (a fix?)
   thru          (S2c)  the line alone
 Every S21 is over the thru (the same length of line).  The circuit counterpart is filters_bank's ladder with the EM's
 own assumptions (lossless L||C at the SRF, the 7628's conductivity: tan d = 0.02 x 5.5 GHz / f on the stubs) and the
@@ -50,7 +51,8 @@ CASES = [("built", "s12_ecp5_built", dict()),
          ("D5 nostubs", "s12_ecp5_nostubs_s2d", dict(stubs=False)),
          ("D1 ideal L", "s12_ecp5_built_idealL_s2d", dict(srf=False)),
          ("D2 no pads", "s12_ecp5_built_nopads_s2d", dict(c_node=0.05e-12, c_pad1=0.0)),
-         ("D3 stubs on a plain line", "s12_ecp5_plainbuilt_s2d", dict(inds=False))]
+         ("D3 stubs on a plain line", "s12_ecp5_plainbuilt_s2d", dict(inds=False)),
+         ("D7 built+septum", "s12_ecp5_built_septum_s2d", dict())]          # S2h: a GND via septum at each inductor
 BANDS = [(1e9, 1.875e9), (3.0e9, 4.9e9), (4.9e9, 6.0e9), (6.0e9, 8.0e9), (8.0e9, 9.6e9), (9.6e9, 10.2e9), (10.2e9, 11.0e9),
          (11.0e9, 12.0e9)]
 KAPPA_F = 5.5e9

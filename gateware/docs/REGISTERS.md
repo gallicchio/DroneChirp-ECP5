@@ -23,7 +23,7 @@ The 125 MHz datapath (cores/datapath.py): both players, the PPS timebase and sta
 
 | register | address | bits | access | fields |
 |---|---|---|---|---|
-| `datapath_info` | 0xf0002000 | 32 | ro | [15:0] pattern RAM depth in 40-bit words. |
+| `datapath_info` | 0xf0002000 | 32 | ro | [15:0] pattern RAM depth in 40-bit words; [16], [17]: lane 0's, lane 1's TX inverted at the DCU (the board swaps the pair). |
 | `datapath_control` | 0xf0002004 | 14 | rw | [1] arm (pulse): Arm a start of both players.<br>[2] stop (pulse): Stop both players (and disarm).<br>[5:4] mode: Start: 0 at once, 1 GPSDO PPS, 2 F9P TIMEPULSE, 3 count.<br>[9:8] pps_clear (pulse): Clear PPS edge counts / intervals.<br>[13:12] pps_falling: Take falling edges (per input). |
 | `datapath_target` | 0xf0002008 | 48 | rw | Start mode 3: the dp count to start at. |
 | `datapath_holdoff` | 0xf0002010 | 32 | rw | PPS hold-off after an edge, dp cycles. |
@@ -101,12 +101,20 @@ The GNSS DDCs (cores/ddc.py), one a lane.
 
 ## podio
 
-The pod's S lines (cores/podio.py).
+The pod's S lines (cores/podio.py). ALERT_N's fields (control[8] alert_clear, status [1] alert_n, [2] alert_seen, [31:16] alert_count) went with its ball on 2026-11-27 (the coordinator's item 4): the firmware polls the pMCU's STATUS and ALERT_LATCH over I2C at 10 Hz (firmware/pmcu.c) and reports the same bits in the UDP STATUS reply's pod_status, and the rest in ALERT. The other fields kept their offsets, and no address moved.
 
 | register | address | bits | access | fields |
 |---|---|---|---|---|
-| `podio_control` | 0xf0007800 | 9 | rw | [0] tx_en: TX_EN request (the pin and the fabric gate).<br>[1] tx_en_force: Drive TX_EN without the interlock (DCU ready, a lane playing).<br>[2] rx_sel: 0 loopback taps, 1 GNSS samplers.<br>[3] gnss_en: GNSS LNAs on.<br>[4] pmcu_reset: Hold PMCU_NRST low (open drain): the pMCU in reset.<br>[8] alert_clear (pulse): Clear the ALERT_N flag. |
-| `podio_status` | 0xf0007804 | 32 | ro | [0] tx_en_pin<br>[1] alert_n<br>[2] alert_seen<br>[3] pwr_st: The TPS2121's ST: which source feeds +5V.<br>[31:16] alert_count |
+| `podio_control` | 0xf0007800 | 5 | rw | [0] tx_en: TX_EN request (the pin and the fabric gate).<br>[1] tx_en_force: Drive TX_EN without the interlock (DCU ready, a lane playing).<br>[2] rx_sel: 0 loopback taps, 1 GNSS samplers.<br>[3] gnss_en: GNSS LNAs on.<br>[4] pmcu_reset: Hold PMCU_NRST low (open drain): the pMCU in reset. |
+| `podio_status` | 0xf0007804 | 4 | ro | [0] tx_en_pin<br>[3] pwr_st: The TPS2121's ST: which source feeds +5V. |
+
+## mon_ctl
+
+The monitor's RF switch, as asked for (a build without the correlator; with it, the monitor's control[20]). Since 2026-11-27 a record only: the switch is U107's P16, which the firmware drives over I2C (firmware/delay.c mon_sel_write()): 0 = P16 low = the PE42540's V1 low = RF1, channel A's tap; 1 = channel B's. Ball P20 is gone; it was driven inverted, so 0 selected channel B.
+
+| register | address | bits | access | fields |
+|---|---|---|---|---|
+| `mon_ctl_sel` | 0xf0007000 | 1 | rw | The monitor's RF switch as asked for: 0 channel A's post-filter tap, 1 channel B's (the firmware drives U107 P16 to match; no pad). |
 
 ## eb_addr
 

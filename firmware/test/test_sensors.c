@@ -43,8 +43,15 @@ static void t_readings(void)
     CHECK_EQ(sr(SENS_INFO) & 3, SENS_ADC_PART);
     CHECK((sr(SENS_INFO) >> 2) & 1);                    /* a BME688 */
     CHECK_EQ(sr(SENS_INFO) >> 8, SENS_TMPX_N);
-    /* every channel read, 12 bits of +3V3 (0.81 mV); channels outside the mask read 8000h */
+    /* every channel read, 12 bits of +3V3 (0.81 mV); channels outside the mask read 8000h; the board's own channel
+     * (DroneChirp-ECP5: ADC_MV[3], FTUNE from the pMCU's PA6 since 2026-11-27) its own reading */
     for (int ch = 0; ch < 8; ch++) {
+#ifdef SENS_ADC_CH_EXT
+        if (ch == SENS_ADC_CH_EXT) {
+            CHECK_NEAR(ss((uint16_t)(SENS_ADC_MV + 2 * ch)), env.ftune_mv, 2);
+            continue;
+        }
+#endif
         if ((SENS_ADC_CH_MASK >> ch) & 1)
             CHECK_NEAR(ss((uint16_t)(SENS_ADC_MV + 2 * ch)), senv.adc_mv[ch], 1.0);
         else
@@ -87,10 +94,16 @@ static void t_readings(void)
     senv.acc_mg[0] = -250.0; senv.acc_mg[1] = 3999.0; senv.acc_mg[2] = -7800.0;
     senv.gyro_dps[0] = 123.4; senv.gyro_dps[1] = -987.6; senv.gyro_dps[2] = 0.5;
     senv.imu_t_c = -5.5;
+#ifdef SENS_ADC_CH_EXT
+    env.ftune_mv = 1234.0;                              /* the FTUNE node moved (the DNP PWM fitted, say) */
+#endif
     run_cycles(2);
     for (int ch = 0; ch < 8; ch++)
         if ((SENS_ADC_CH_MASK >> ch) & 1)
             CHECK_NEAR(ss((uint16_t)(SENS_ADC_MV + 2 * ch)), senv.adc_mv[ch], 1.0);
+#ifdef SENS_ADC_CH_EXT
+    CHECK_NEAR(ss((uint16_t)(SENS_ADC_MV + 2 * SENS_ADC_CH_EXT)), 1234.0, 2);   /* not U1407's AIN3 (unconnected) */
+#endif
     for (int k = 0; k < SENS_TMPX_N; k++)
         CHECK_NEAR(ss((uint16_t)(SENS_TEMPX2 + 2 * k)), senv.tmpx_c[k] * 100.0, 7);
     CHECK_NEAR(ss(SENS_ENV_T), -1225, 5);
@@ -149,7 +162,7 @@ static void t_vtune_alarm(void)
         CHECK_EQ((pod_reg16(REG_STATUS) & ST_SENS_ALARM) != 0, v[i].bad);
         if (v[i].bad) {
             CHECK(pod_reg16(REG_ALERT_LATCH) & ST_SENS_ALARM);
-            CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+            CHECK_EQ(sim_alert_n(), 0);
         }
         /* recovery needs two good readings, then the host clears the latch */
         senv.adc_mv[SENS_ADC_CH_VTUNE] = 1500;
@@ -157,15 +170,15 @@ static void t_vtune_alarm(void)
         CHECK_EQ(sr(SENS_ALARM), 0);
         pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
         sim_run_ms(2);
-        CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+        CHECK_EQ(sim_alert_n(), 1);
     }
-    /* CONTROL[11] off: latched, ALERT_N released */
+    /* CONTROL[11] off: STATUS[2] says so, but the alert latch does not take it (no alert) */
     pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_SENS);
     senv.adc_mv[SENS_ADC_CH_VTUNE] = 200;
     run_cycles(3);
     CHECK(pod_reg16(REG_STATUS) & ST_SENS_ALARM);
-    CHECK(pod_reg16(REG_ALERT_LATCH) & ST_SENS_ALARM);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_SENS_ALARM, 0);
+    CHECK_EQ(sim_alert_n(), 1);
 }
 
 static void t_detector_alarms(void)

@@ -74,13 +74,12 @@ def io_list(pins, device="45F"):
             IOStandard("LVCMOS33")),
         # The pMCU's I2C (the board has pull-ups; the FPGA's are kept off so an unconfigured FPGA adds nothing)
         ("i2c", 0, Subsignal("scl", _p(P["i2c.scl"])), Subsignal("sda", _p(P["i2c.sda"])), IOStandard("LVCMOS33")),
-        # The pod's S lines.  TX_EN, RX_SEL and GNSS_EN have pull-downs on the board; ALERT_N is open drain from the
-        # pMCU with a pull-up on the board (INTERFACES.md section 1).
+        # The pod's S lines.  TX_EN, RX_SEL and GNSS_EN have pull-downs on the board.  (ALERT_N is gone since
+        # 2026-11-27: the firmware polls the pMCU's STATUS and ALERT_LATCH over I2C, firmware/pmcu.c.)
         ("pod", 0,
             Subsignal("tx_en",   _p(P["pod.tx_en"]),   Misc("PULLMODE=DOWN")),
             Subsignal("rx_sel",  _p(P["pod.rx_sel"]),  Misc("PULLMODE=DOWN")),
             Subsignal("gnss_en", _p(P["pod.gnss_en"]), Misc("PULLMODE=DOWN")),
-            Subsignal("alert_n", _p(P["pod.alert_n"]), Misc("PULLMODE=UP")),
             Subsignal("pmcu_nrst", _p(P["pod.pmcu_nrst"]), Misc("PULLMODE=NONE"), Misc("OPENDRAIN=ON")),   # INTERFACES 6
             Subsignal("pwr_st", _p(P["pod.pwr_st"])),
             IOStandard("LVCMOS33")),
@@ -126,8 +125,7 @@ def io_list(pins, device="45F"):
             if name == "telem_serial" and "telem.cts" in P and "telem.rts" in P:
                 sub += [Subsignal("cts", _p(P["telem.cts"])), Subsignal("rts", _p(P["telem.rts"]))]
             io.append((name, 0, *sub, IOStandard("LVCMOS33")))
-    if "mon_sel" in P:        # the monitor's SPDT switch
-        io.append(("mon_sel", 0, _p(P["mon_sel"]), IOStandard("LVCMOS33"), Misc("DRIVE=4")))
+    # (MON_SEL, the monitor's SPDT switch, is no FPGA ball since 2026-11-27: U107's P16, written by the firmware)
     # SerDes: dedicated balls; no I/O standard (the DCU owns the pads).
     for name, pp in pinmap.SERDES.items():
         if name in ("serdes_tx2", "serdes_rx2", "serdes_refclk1") and device == "25F":

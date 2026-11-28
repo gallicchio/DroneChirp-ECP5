@@ -67,9 +67,9 @@ PAIRS = [
     ("REF_OUT2 to the LVDS receiver (200 MHz)", "clock", 200e6,
      ("REF_OUT2P", "U101", [], "U105"), ("REF_OUT2N", "U101", [], "U105")),
     ("GTP TX0 (J1 to U201 D)", "data", 3.75e9,
-     ("TX0_P", "J1", ["C201"], "U201"), ("TX0_N", "J1", ["C202"], "U201")),
+     ("TX0_P", "J1", ["C202"], "U201"), ("TX0_N", "J1", ["C201"], "U201")),     # (P/N swapped at the DC blocks, 2026-11-26)
     ("GTP TX1 (J1 to U301 D)", "data", 3.75e9,
-     ("TX1_P", "J1", ["C301"], "U301"), ("TX1_N", "J1", ["C302"], "U301")),
+     ("TX1_P", "J1", ["C302"], "U301"), ("TX1_N", "J1", ["C301"], "U301")),     # (P/N swapped at the DC blocks)
     ("GTP RX0 (mux U711 to J1)", "data", 3.75e9,
      ("RX0_P", "U711", [], "J1"), ("RX0_N", "U711", [], "J1")),
     ("GTP RX1 (mux U811 to J1)", "data", 3.75e9,
@@ -95,10 +95,15 @@ PAIRS = [
 ]
 
 
+ZPL = None                 # (P31; S4) the loaded board's planes on an eight-layer board (extract_rf zplanes); else ER.Z
+
+
 class Board:
     def __init__(self, path=BOARD):
+        global ZPL
         self.N = NP.NetPaths(path)
         self.B = self.N.B
+        ZPL = self.B.get("zplanes")
         self.full = {}
         for n in self.N.by_net:
             self.full.setdefault(n.split("/")[-1], n)
@@ -120,6 +125,14 @@ class Board:
         return dict(p, net=net.split("/")[-1], unjoined=sorted("%s.%s" % k for k in self.N.by_net[net]["pads"]
                                                                  if tuple(k) not in on))
 
+    def pair(self, p_spec, n_spec):
+        """Both legs (leg), each line piece given "coupled_mm": its length at the pair gap beside the other leg (S2h,
+        2026-11-27: the models had taken every leg alone, so a coupled pair counted as about 107 ohm on In2/In3, where
+        Layout agent 9's 2D solves give 82-87 ohm)."""
+        hp, hn = self.leg(p_spec), self.leg(n_spec)
+        couple(hp, hn)
+        return hp, hn
+
     def leg(self, spec):
         net0, start, series, end = spec
         net = self.full[net0]
@@ -138,6 +151,48 @@ class Board:
         return hops
 
 
+PAIR_GAP_MAX = 0.20      # mm, edge to edge: a leg this close to its partner, parallel, is a coupled pair (0.15 laid)
+EOUT_ODD = 3.0           # the outer coupled pair's odd mode (em_lib pair_w0.2_g0.15_p0.35_m1: 3.0-3.08 at 1-6 GHz)
+
+
+def _segs(hops):
+    out = {}
+    for h in hops:
+        for q in h.get("pieces", []):
+            if not q.get("via"):
+                for a, b, lo in q.get("segs", []):
+                    out.setdefault(q["layer"], []).append((a, b, q["w_mm"]))
+    return out
+
+
+def _coupled(a, b, lo, w, others, gap_max=PAIR_GAP_MAX):
+    L = math.dist(a, b)
+    if L < 1e-6:
+        return 0.0
+    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    tot = 0.0
+    for c, d, w2 in others:
+        M = math.dist(c, d)
+        if M < 1e-6 or abs(ux * (d[0] - c[0]) / M + uy * (d[1] - c[1]) / M) < 0.996:
+            continue
+        if abs((c[0] - a[0]) * -uy + (c[1] - a[1]) * ux) - (w + w2) / 2 > gap_max:
+            continue
+        p0, p1 = (c[0] - a[0]) * ux + (c[1] - a[1]) * uy, (d[0] - a[0]) * ux + (d[1] - a[1]) * uy
+        tot += max(0.0, min(L, max(p0, p1)) - max(0.0, min(p0, p1)))
+    return min(tot, L) * (lo / L)                    # the share outside the pads
+
+
+def couple(hp, hn):
+    """Set each line piece's "coupled_mm" on both legs (in place)."""
+    for mine, other in ((hp, hn), (hn, hp)):
+        o = _segs(other)
+        for h in mine:
+            for q in h.get("pieces", []):
+                if not q.get("via"):
+                    q["coupled_mm"] = round(min(q["len_mm"], sum(_coupled(a, b, lo, q["w_mm"], o.get(q["layer"], []))
+                                                                 for a, b, lo in q.get("segs", []))), 4)
+
+
 def delay(hops, eout=EOUT, ein=EIN):
     """ps; and the copper by layer (mm), the vias."""
     t, by, nv = 0.0, {}, 0
@@ -148,10 +203,12 @@ def delay(hops, eout=EOUT, ein=EIN):
         for q in h["pieces"]:
             if q.get("via"):
                 nv += 1
-                t += abs(ER.Z[q["layers"][0]] - ER.Z[q["layers"][1]]) * math.sqrt(ein) / C
+                Z = ZPL or ER.Z
+                t += abs(Z[q["layers"][0]] - Z[q["layers"][1]]) * math.sqrt(ein) / C
                 continue
             e = eout if q["layer"] in OUTER else ein
-            t += q["len_mm"] * math.sqrt(e) / C
+            c = q.get("coupled_mm", 0.0) if q["layer"] in OUTER else 0.0   # S2h: inner (stripline): odd eeff = line's
+            t += (q["len_mm"] - c) * math.sqrt(e) / C + c * math.sqrt(EOUT_ODD * eout / EOUT) / C
             by[q["layer"]] = by.get(q["layer"], 0.0) + float(q["len_mm"])
     return t, {k: round(v, 2) for k, v in by.items()}, nv
 
@@ -300,7 +357,7 @@ def measure(path=BOARD, board_name=BOARD_NAME, out=print):
     rows, by = [], {}
     for name, kind, f, P, N in PAIRS_BY_BOARD.get(board_name, []):
         try:
-            hp, hn = bd.leg(P), bd.leg(N)
+            hp, hn = bd.pair(P, N)
         except (ValueError, KeyError, StopIteration) as e:
             rows.append(dict(pair=name, error=str(e)))
             out("%-48s  ERROR %s" % (name, e))

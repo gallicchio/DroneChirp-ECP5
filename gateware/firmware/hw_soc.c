@@ -153,8 +153,7 @@ void hw_pod_set(int tx_en, int force, int rx_sel, int gnss_en)
 	podio_control_write((tx_en & 1) | (force & 1) << 1 | (rx_sel & 1) << 2 | (gnss_en & 1) << 3);
 }
 uint32_t hw_pod_control(void) { return podio_control_read() & 0xf; }
-uint32_t hw_pod_status(void) { return podio_status_read(); }
-void hw_pod_alert_clear(void) { podio_control_write(hw_pod_control() | 1u << 8); }
+uint32_t hw_pod_status(void) { return podio_status_read(); }     /* [0] TX_EN pin, [3] PWR_ST (ALERT_N: pmcu.c) */
 void hw_pmcu_reset(int on) { podio_control_write(hw_pod_control() | (on ? 1u << 4 : 0)); }
 
 /* The MC100EP196B's word is an I2C write to its TCA6416A (U107, 0x20): delay.c, over hw_i2c_write1/hw_i2c_read1
@@ -281,6 +280,7 @@ void hw_mon_config(unsigned source, unsigned invert, unsigned lane, unsigned shi
 {
 	mon_ctl = (source & 7) << 4 | (invert & 1) << 7 | (lane & 1) << 8 | (shift & 31) << 12 | (mon_sel & 1) << 20;
 	monitor_control_write(mon_ctl);
+	hw_mon_sel(mon_sel);                  /* control[20] only records it: the switch is U107's P16 (delay.c) */
 	monitor_period_write((period_words & 0xffff) | (periods & 0xffff) << 16);
 	monitor_dtheta_write(dtheta);
 	monitor_csum_write(((uint32_t)csum_i & 0xffff) | ((uint32_t)csum_q & 0xffff) << 16);
@@ -328,8 +328,12 @@ uint32_t hw_dcu1_status(void) { return 0; }
 void hw_dcu1_tx(unsigned source, int idle) { (void)source; (void)idle; }
 int hw_dcu1_built(void) { return 0; }
 #endif
+/* The monitor's RF switch.  Since 2026-11-27 (the coordinator's item 4, M1) it is U107's P16, not ball P20: the CSR
+ * (mon_ctl.sel, or the correlator's control[20]) records the channel asked for, and mon_sel_write() (delay.c) drives the
+ * switch, 0 = P16 low = channel A, 1 = P16 high = channel B, as the PE42540's truth table and gen/sch_telem.py have it.
+ * (The ball was driven inverted, so CSR 0 selected channel B: fixed with the move.) */
 static unsigned mon_sel_now;
-void hw_mon_sel(unsigned sel)
+int hw_mon_sel(unsigned sel)
 {
 	mon_sel_now = sel & 1;
 #if defined(CSR_MON_CTL_BASE)
@@ -338,6 +342,7 @@ void hw_mon_sel(unsigned sel)
 	mon_ctl = (mon_ctl & ~(1u << 20)) | mon_sel_now << 20;
 	monitor_control_write(mon_ctl);
 #endif
+	return mon_sel_write(mon_sel_now);
 }
 unsigned hw_mon_sel_get(void) { return mon_sel_now; }
 

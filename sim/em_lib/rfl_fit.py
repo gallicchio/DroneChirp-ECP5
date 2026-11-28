@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import lines  # noqa: E402
 
 H = 0.2104
-db = json.load(open(lines.OUT))
+db = json.load(open(lines.OUT6))          # the six-layer library (P31: lines.OUT is per board)
 rfl = {k: d for k, d in db.items() if d.get("tag") == "rfl" and "static" in d}
 
 

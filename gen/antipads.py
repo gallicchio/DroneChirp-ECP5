@@ -13,6 +13,7 @@ gets none.  The rule areas are named "ANTIPAD:<net>" so tools/launch_check.py --
 """
 import math, os, re
 import pcbnew
+import stack as ST               # (Layout agent 10, 2026-11-27, P31) the stack: 8 layers by default
 
 # (layout agent 6, 2026-11-26, the coordinator from S1b's final via runs, worst S11 at 5 GHz against -21 dB: F-In2 with
 # 0.6/0.7 holes -21.9, 0.8/0.9 -24.8; B-In2 bare -19.9, 0.6 -23.9, 0.8 -25.6; F-B through bare -23.4) the target radius
@@ -33,13 +34,63 @@ SPAN_ALL = SPAN == "all"
 LAST = {}                        # the last add()'s counts (gen/board.py prints them; the target is 0 below the floor)
 GND_REACH = 1.0                  # (the coordinator's rules (b), (c)) a fast via's ground via within this, joined to the
 GND_LAYERS = ("In1.Cu", "In3.Cu", "In4.Cu")   # ground fills on these layers, its pad overlapping each past every hole
+if ST.L8:                        # (8 layers: the three planes, In1, In3, In6)
+    GND_LAYERS = tuple(ST.PLANES)
 GND_OVERLAP = 0.15               # by this, and (measured, KiCad 10's filler on a c3 copy, layout agent 6) with its centre
 GND_CENTRE_OUT = 0.05            # this far outside the hole: a ground via whose centre lies inside a no-fill rule area
 #                                  is not joined on that layer at all (its ring is dropped and the fill backs off the drill
 #                                  by the hole clearance, about 0.35 mm), however far its pad overlaps the fill
-STACK = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
+# (Layout agent 10, 2026-11-27) the stack's copper top down (8 layers: In1-In6); the B side's reference plane (6 layers
+# In4, 8 layers In6, the same 0.2104 mm over B) takes ANTIPAD_R_IN4, its "_IN4" names kept for that role
+STACK = tuple(ST.CU)
+LAST_I = len(STACK) - 1                      # B.Cu's index
+REFB_I = STACK.index(ST.REF_B)
 NAME = "ANTIPAD:"
-RVB_W_IN2 = 0.22                 # revb_plan.W_RF_IN2 (sim/rf_lines.IN2_W): the In2 50 ohm line
+RVB_W_IN2 = ST.W_IN2_50          # revb_plan.W_RF_IN2: the In2 50 ohm line (6 layers 0.22, 8 layers 0.17)
+# (Layout agent 10, 2026-11-27; the coordinator's 8-layer rule from S4's via models, CLAUDE_CODE_CHAT "the antipad rule
+# does not carry over to 8 layers"; spec -20 dB to 6 GHz) On 8 layers In1 is 0.2 mm above In2 (0.4 on 6), so the barrel's
+# run through In1 in an F-to-In2 transition is a large shunt C: an F-In2 fast via (and B-In5, its mirror) is holed on
+# every layer it does not join, In1 (In6) included, at R8_F2IN2 (B's or F's reference plane, In6 / In1, at
+# R8_F2IN2_REF), the floor R8_F2IN2_MIN 0.7 mm (the reference plane's R8_F2IN2_REF_MIN 0.8: S4's run, -22.0 dB to 6 GHz;
+# 0.6 fails), the target 0.8 where room allows: stub-only it was -16.8 dB to 6 GHz, all
+# layers at 0.8 -25.1 dB.  F-In5 and B-In2 (its mirror) and In2-In5: every layer not joined at R8_OTHER (0.6 mm; In2-In5's
+# In4 0.7), which passes (-21.6 / -31.2 dB; 0.8 is too much for F-In5, -17.5).  F-B through vias stay unholed (-29.5).
+R8_F2IN2 = float(os.environ.get("DRONECHIRP_ANTIPAD8_F2IN2", "0.8"))
+R8_F2IN2_REF = float(os.environ.get("DRONECHIRP_ANTIPAD8_F2IN2_REF", "0.9"))
+R8_F2IN2_MIN = float(os.environ.get("DRONECHIRP_ANTIPAD8_F2IN2_MIN", "0.7"))       # (S4's 0.7 run: -22.0 dB to 6 GHz)
+R8_F2IN2_REF_MIN = float(os.environ.get("DRONECHIRP_ANTIPAD8_F2IN2_REF_MIN", "0.8"))   # (the reference plane's floor)
+R8_OTHER = float(os.environ.get("DRONECHIRP_ANTIPAD8_OTHER", "0.6"))
+R8_IN25_IN4 = 0.7
+
+
+def rule8(J):
+    """The 8-layer holes of a via joined on the stack indices J (0 F, 1 In1, 2 In2, ..., 6 In6, 7 B): {index: (target,
+    floor)}, or None where the six-layer stub rule applies (an exit on In4 alone)."""
+    if not ST.L8 or not (J - {0, LAST_I}):
+        return None if (J - {0, LAST_I}) else {}
+    i2, i5, i1, i6 = STACK.index("In2.Cu"), STACK.index("In5.Cu"), STACK.index("In1.Cu"), STACK.index("In6.Cu")
+    free = [i for i in range(LAST_I + 1) if i not in J]
+    if i2 in J and i5 in J:                                   # In2-In5
+        return {i: ((R8_IN25_IN4 if STACK[i] == "In4.Cu" else R8_OTHER),) * 2 for i in free}
+    if i2 in J and 0 in J:                                    # F-In2 (and F+In2+B, the branch to B)
+        return {i: ((R8_F2IN2_REF, R8_F2IN2_REF_MIN) if i == i6 else (R8_F2IN2, R8_F2IN2_MIN)) for i in free}
+    if i5 in J and LAST_I in J and 0 not in J:                # B-In5, F-In2's mirror
+        return {i: ((R8_F2IN2_REF, R8_F2IN2_REF_MIN) if i == i1 else (R8_F2IN2, R8_F2IN2_MIN)) for i in free}
+    if i2 in J or i5 in J:                                    # B-In2, F-In5 (and F+In5+B)
+        return {i: (R8_OTHER, R8_OTHER) for i in free}
+    return None
+
+
+def rule8_router(Lset):
+    """rule8 for a via joined on router layers Lset (0 F, 1 In2, 2 B, 3 In5, 4 In4): its holes' largest (target, floor),
+    or None (no 8-layer rule)."""
+    if not ST.L8:
+        return None
+    m = {0: 0, 1: STACK.index("In2.Cu"), 2: LAST_I, 3: STACK.index("In5.Cu"), 4: STACK.index("In4.Cu")}
+    h = rule8({m[L] for L in Lset if L in m})
+    if not h:
+        return None
+    return max(t for t, f in h.values()), max(f for t, f in h.values())
 IN2_REACH = RVB_W_IN2 / 2 + 3 * RVB_W_IN2   # launch_check --in2: In3 fill this far from the line's centre
 
 
@@ -116,36 +167,39 @@ def add(board, log=print):
     #   w/2 + 3w of each.  Slow lines' references may be holed: their edges are not signal paths at these rates.
     # A hole stops 0.02 mm short of a reference's reach.  refs: {layer index of the hole: [(net, a, b, reach)]}
     w0 = RVB_W_IN2
-    refs = {1: [], 3: [], 4: []}
+    refs = {1: [], 3: [], REFB_I: []}
     keep = set(nets) | _rf_and_fast()
     for t in board.GetTracks():
         if t.GetClass() != "PCB_TRACK":
             continue
         ln, w = board.GetLayerName(t.GetLayer()), pcbnew.ToMM(t.GetWidth())
         seg = (t.GetNetname(), _mm(t.GetStart()), _mm(t.GetEnd()))
-        if ln == "In2.Cu" and abs(w - w0) < 0.003:
+        if ln == "In2.Cu" and (abs(w - w0) < 0.003 or (ST.W_IN2_BRIDGE and abs(w - ST.W_IN2_BRIDGE) < 0.003)):
             refs[1].append(seg + (IN2_REACH,))
             refs[3].append(seg + (IN2_REACH,))
         elif ln in ("F.Cu", "B.Cu") and t.GetNetname().split("/")[-1] in keep:
-            refs[1 if ln == "F.Cu" else 4].append(seg + (w / 2 + 3 * w,))
+            refs[1 if ln == "F.Cu" else REFB_I].append(seg + (w / 2 + 3 * w,))
     plan = []
     for v in list(board.GetTracks()):
         if v.GetClass() != "PCB_VIA" or v.GetNetname() not in nets:
             continue
         J = _joined_layers(board, v, tracks, pads)
-        if not J or not (J - {0, 5}):              # no inner layer joined: no inner exit
+        if not J or not (J - {0, LAST_I}):         # no inner layer joined: no inner exit
             continue
         lo, hi = min(J), max(J)
-        if SPAN_ALL:
-            outside = [i for i in range(6) if i not in J]
+        r8 = rule8(J)                              # (Layout agent 10: the 8-layer rule, S4's via models)
+        if r8 is not None:
+            outside = sorted(r8)
+        elif SPAN_ALL:
+            outside = [i for i in range(LAST_I + 1) if i not in J]
         else:
-            outside = [i for i in range(6) if i < lo or i > hi]          # the stub
-            if SPAN == "branch" and 0 in J and 5 in J:
+            outside = [i for i in range(LAST_I + 1) if i < lo or i > hi]          # the stub
+            if SPAN == "branch" and 0 in J and LAST_I in J:
                 # joined on both outer layers and an inner one: the main transition runs from F to the line layer
                 # (U103's F escape to Q2's In2 line), and the barrel on past the line layer to B is a branch (R113/R114's
                 # B stubs): hole the layers it passes there.  In1, in the main transition, stays standard.
-                line = max(i for i in J if 0 < i < 5)
-                outside += [i for i in range(line + 1, 5) if i not in J]
+                line = max(i for i in J if 0 < i < LAST_I)
+                outside += [i for i in range(line + 1, LAST_I) if i not in J]
         if not outside:
             continue
         p = v.GetPosition()
@@ -154,8 +208,10 @@ def add(board, log=print):
         d_other = min([_pt_seg(q, a, b) for i in (1, 3) for n, a, b, _ in refs[i] if _pair(n) != me] or [99.0])
         holes = {}
         for i in outside:
-            r0 = ANTIPAD_R_IN4 if STACK[i] == "In4.Cu" else ANTIPAD_R
-            floor = ANTIPAD_R_MIN_IN4 if STACK[i] == "In4.Cu" else ANTIPAD_R_MIN
+            r0 = ANTIPAD_R_IN4 if i == REFB_I else ANTIPAD_R
+            floor = ANTIPAD_R_MIN_IN4 if i == REFB_I else ANTIPAD_R_MIN
+            if r8 is not None:
+                r0, floor = r8[i]
             r = min([r0] + [_pt_seg(q, a, b) - reach - 0.02 for n, a, b, reach in refs.get(i, ()) if _pair(n) != me])
             holes[i] = [r, floor, r0, "reference"]
         plan.append(dict(v=v, p=p, q=q, J=J, holes=holes, d_other=d_other))
@@ -216,6 +272,12 @@ def add(board, log=print):
         log("   ANTIPAD: %d fast vias with holes have no ground via within %.1f mm: %s" % (len(nog), GND_REACH, "; ".join(nog)))
     LAST.clear()
     LAST.update(vias=nv, areas=na, shrunk=shrunk, below_floor=short, span=SPAN, at=shrunk_at, no_gnd=len(nog))
+    if ST.L8:                                      # (the 8-layer rule's own targets and floors, rule8)
+        log("   ANTIPAD SHRUNK: %d below the target (informational); BELOW FLOOR: %d (target 0; 8 layers: F-In2/B-In5 "
+            "%.2f (ref %.2f), floor %.2f; F-In5/B-In2/In2-In5 %.2f)%s" % (shrunk, short, R8_F2IN2, R8_F2IN2_REF,
+                                                                    R8_F2IN2_MIN, R8_OTHER,
+                                                                    (": " + "; ".join(shrunk_at)) if shrunk_at else ""))
+        return nv, na
     log("   ANTIPAD SHRUNK: %d below the target %.2f/%.2f (informational); BELOW FLOOR %.2f/%.2f: %d (target 0)%s" % (
         shrunk, ANTIPAD_R, ANTIPAD_R_IN4, ANTIPAD_R_MIN, ANTIPAD_R_MIN_IN4, short,
         (": " + "; ".join(shrunk_at)) if shrunk_at else ""))
@@ -267,8 +329,8 @@ def gnd_check(board, pcb=None, log=print):
         if not any(joined(*g) for g in near):
             q = _mm(p)
             bad.append("%s (%.2f, %.2f)%s" % (short(v.GetNetname()), q[0], q[1], "" if near else " none within 1.0"))
-    log("GND VIA UNJOINED: %d of %d fast vias (target 0; a GND via within %.1f mm joined to the In1, In3, In4 fills)%s" % (
-        len(bad), m, GND_REACH, (": " + "; ".join(bad[:40])) if bad else ""))
+    log("GND VIA UNJOINED: %d of %d fast vias (target 0; a GND via within %.1f mm joined to the %s fills)%s" % (
+        len(bad), m, GND_REACH, ", ".join(l.split(".")[0] for l in GND_LAYERS), (": " + "; ".join(bad[:40])) if bad else ""))
     return len(bad)
 
 

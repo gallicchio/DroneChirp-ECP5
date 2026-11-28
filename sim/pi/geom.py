@@ -11,7 +11,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw
 
-from stack import LAYERS
+import stack as S
 
 
 class Grid:
@@ -38,6 +38,7 @@ class Board:
         d = json.load(open(path))
         self.d = d
         self.layers = d["layers"]
+        S.use(self.layers)                                  # the board's own stack (P31: six or eight layers)
         o = np.array([p for poly in d["outline"] for p in poly[0]])
         self.bbox = (o[:, 0].min(), o[:, 1].min(), o[:, 0].max(), o[:, 1].max())
         self.zones = collections.defaultdict(list)          # (net, layer) -> [poly]
@@ -108,9 +109,9 @@ class Board:
                 if self.pad_on(p, layer) and p["poly"]:
                     self._poly(dr, g, p["poly"], 1)
         if vias:
-            li = LAYERS.index(layer)
+            li = S.LAYERS.index(layer)
             for x, y, drl, dia, t, b in self.vias.get(net, []):
-                if LAYERS.index(t) <= li <= LAYERS.index(b):
+                if S.LAYERS.index(t) <= li <= S.LAYERS.index(b):
                     cx, cy = g.px(x, y)
                     r = dia / 2 / g.h
                     dr.ellipse([cx - r, cy - r, cx + r, cy + r], fill=1)

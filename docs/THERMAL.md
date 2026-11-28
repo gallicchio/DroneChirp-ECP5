@@ -535,3 +535,258 @@ timing_acc_479.json, timing_f953_foam.log, timing_f953_{356,383,435}.json; build
   rating) only in the lab case at lab h -25 %. The lab-fan procedure's check (lab heater power within ±15 % of the model)
   keeps the lab h well inside that corner. If the check shows lab heater power more than 15 % below the model (too little
   airflow), raise the fan speed before running.
+
+## 11. ECP5: the 1.2 ohm strings, 3.0 W a group, opt-in (Layout agent 10's heater helper, 2026-11-27)
+
+docs/STACK_8LAYER_PLAN.md section 3 item 17: on 8 layers loops 1-2 reached their 2.5 W limit in prop wash.
+
+**The default is still five 1.5 ohm 2512s** (0.50 A, 2.5 W a group). The coordinator (2026-11-27, after 11.1-11.2):
+the 1.2 ohm strings stay an option, not for release (their pass devices reach the 125 C limit in the hot-day bound,
+11.3). The option is five FRC2512F1R20TS at up to
+0.599 A (the divider 7.5 k), 3.0 W a group. One name selects it everywhere:
+- `DRONECHIRP_HEATER=1r2` for gen/sch_heat.py (and sch_power.py's note), sim/thermal*.py and
+  firmware/tools/heater_design.py;
+- `DRONECHIRP_HEATER=1r2 make` / `make test` in firmware/, which defines HEATER_STRING_1R2 (config.h:
+  HEATER_GROUP_MAX_MW 3000, HEATER_FS_MA_AT_3V3 599).
+The 0.75 W sense resistor is fitted with either string.
+
+**The heat moves as well as the limit.** A lower string resistance puts more of a group's power into its BCP56 and
+1 ohm sense: the resistors take KR P^2, and KR falls from 0.30 to 0.24 per watt. So the timing gates move even where no
+loop was at its limit. Worst case in ps, --show placed --zone-h 4.30,4.30, pl_tap18, wb_r1's bridges (files in
+build/la10/heater/):
+
+| case | P1 (7.0) | P2 (6.8) | P2f (4.6) | P3 (7.0) | P4 (1.5) | prop-wash heaters, W (nominal; worst variant) |
+|---|---:|---:|---:|---:|---:|---|
+| 8 layers, width, In4 0.3: 1.5 ohm, 2.5 W (before) | 5.73 | 4.77 | 2.38 | 4.57 | 1.23 | 7.99; 8.41 (loops 1-2 held) |
+| the same, 1.5 ohm with a 3.0 W limit (Layout agent 9's what-if; not buildable at 5 V) | 5.64 | 4.77 | 1.93 | 3.38 | 1.23 | 8.02; 8.51 |
+| the same, 1.2 ohm, 3.0 W (DRONECHIRP_HEATER=1r2) | **6.37** | 5.26 | **2.06** | **4.18** | **1.41** | 8.07; 8.58 (none held) |
+| 8 layers, width, In4 0.5, body copper high: 1.2 ohm | 6.17 | 4.99 | 2.00 | 3.87 | 1.35 | 8.25; **8.76** |
+| 6 layers: 1.5 ohm, 2.5 W (before) | 6.95 | 6.22 | 3.43 | 5.56 | 1.39 | 7.22; 7.72 |
+| 6 layers: 1.2 ohm, 3.0 W | **7.77 (over)** | 6.65 | 3.49 | 6.75 | **1.68 (over)** | 7.27; 7.78 |
+
+- On 8 layers every gate passes. P2f and P3 gain (-0.32 and -0.39 ps), and P1, P2 and P4 lose (+0.64, +0.49 and
+  +0.18 ps). P4 is at 94 % of its budget. The worst cases moved to the lab zone h +25 % variant.
+- On 6 layers (the fallback) no loop was at its limit, so the only change is the split. P1 and P4 then fail. A
+  6-layer board would keep the 1.5 ohm strings.
+- The total stays under P17's 9 W cap: at most 8.76 W in prop wash (flight zone h +10 %), and no group above 2.71 W.
+- A 1.3 ohm string (6.5 ohm) falls between the two: on 8 layers P1 6.22, P3 3.85, P4 1.30 ps. It leaves the BCP56
+  only 0.5 V at 0.6 A, against 0.8 V with 1.2 ohm.
+- The 1.2 ohm gains come from the default's layout (pl_tap4) re-saved for that string,
+  build/thermal_layout_ecp5_cover_1r2.json: Kp 637.7, 741.9, 644.7 and 625.1 mW/C (the default's 719.6, 773.7, 629.3
+  and 628.7). Both sets need deriving again once the 8-layer layout has its own file.
+- **The parts** (JLC stock as fetched 2026-11-27 15:13-15:22). The heater element is FRC2512F1R20TS (FOJAN, LCSC
+  C2960682), the 1.5 ohm's family: 1 W, +-1 %, 200 ppm/C, 3,451 in stock (the board takes 20). It runs at 0.43 W, 49 %
+  of the 0.88 W left at 80 C if the usual 70-155 C derating applies (docs/TO_FETCH.md asks for the curve). The 1 ohm
+  sense dissipates 0.36 W at 0.6 A, so it is now a 0.75 W 1206 (approved, both strings) on the same footprint: CRCW12061R00FKEAHP (Vishay,
+  C844653, 63,417 in stock), 55 % of its 0.66 W at 80 C. The 0.5 W part would have been at 82 %.
+
+### 11.1 The BCP56's junction, both strings
+
+A linear current sink puts the most heat into its transistor at I* = V / (2 R), R being the string plus the 1 ohm
+sense: V^2 / (4 R). At 5.0 V that is **0.735 W at 0.294 A with 1.5 ohm (R 8.5 ohm), and 0.893 W at 0.357 A with
+1.2 ohm (R 7 ohm)**. At 5.25 V (the buck's top) it is 0.81 W and 0.98 W.
+
+**Method.** Tj = the board under the transistor + P x theta.
+- **The board under it** comes from sim/thermal_layout.py's plate: 8 layers, width step, In4 0.3, wb_r1's bridges,
+  pl_tap18, zone h 4.30, the max over its 5 x 5 mm Q patch. Two operating points are taken:
+  - steady: each case's solved powers;
+  - a bound: one group held at I* on the hot day, the others as solved. A closed loop can't sit there, so this is
+    conservative.
+- **theta** is Rth(j-sp) plus the board's path from the tab into the planes:
+  - Rth(j-sp) is 16 K/W (Nexperia BCP56 rev 9, Table 7; datasheets/BCP56_BCX56_BC56PA_Nexperia_rev9.pdf). The
+    fitted second source (hongjiacheng, C41375109) has no datasheet here: docs/TO_FETCH.md.
+  - **The copper as routed** comes from build/trials/la10_p0, the first 8-layer build on pl_tap18. Each Q50x has only
+    its footprint on the collector net: the 2 x 3.8 mm tab, the pin, and one 0.6 x 6.3 mm track on B.Cu. There is no
+    pour and no via.
+  - Its heat crosses 0.2104 mm of 7628 to In6 (GND). A three-sheet model puts the tab 87 K/W above the plate patch
+    the thermal model sees, at k(FR4) 0.3 W/(m K). It is 54 K/W at k 0.54, which also stands in for the fringing
+    the model leaves out. The model is B.Cu where the copper is, In6, the other planes lumped, at 0.1 mm
+    (build/la10/heater/: bcp_local.py's output).
+
+| BCP56 Tj (C), 8 layers | theta (K/W) | 1.5 ohm, steady worst | 1.5 ohm, group at I* on the hot day | 1.2 ohm, steady worst | 1.2 ohm, group at I* on the hot day |
+|---|---:|---:|---:|---:|---:|
+| as routed (tab only) | 103 (70) | **145 (123)** | **165 (141)** | **162 (135)** | **186 (157)** |
+| 10 x 10 mm collector pour on B.Cu | 38.5 (32.5) | 102 (98) | 118 (113) | 109 (104) | **128 (123)** |
+| 16 x 14 mm pour | 35.4 (30.9) | 100 (97) | 115 (112) | 106 (103) | **126 (122)** |
+
+- The first figure is at k 0.3 and the one in brackets at k 0.54.
+- Every worst case is group 4 (Q504):
+  - steady, prop wash: the board at 76.4 C with 0.67 W (1.5 ohm), or 77.3 C with 0.82 W (1.2 ohm);
+  - the hot-day bound: the board at 89.5 C (1.5 ohm) or 94.0 C (1.2 ohm).
+- **Both strings fail as routed. The 1.5 ohm one was already an open issue:** 123-145 C steady in prop wash, against
+  the 125 C margin.
+- **The fix is copper on the collector net,** a layout change for the layout agent. A B.Cu pour of about 10 x 10 mm
+  on each Q50x's collector, the tab's net, brings the 1.5 ohm string to 102 C steady and 118 C in the bound.
+  - For the 1.2 ohm string the steady case passes (109 C). The hot-day bound is 123-128 C, at the limit.
+  - A bigger pour gains little (16 x 14 mm: 126 C). Past about 10 x 10 mm the limit is In6's thin copper and the
+    core under it. More would need collector-net islands on In5 stitched to the pour, or a larger package.
+- The BSP295 of 11.2 has the same SOT-223 tab: Rth(j-s) 15 K/W typical, 25 K/W max. It needs the same pour, and at
+  the max figure it runs about 8 C hotter.
+
+### 11.2 The base drive, both strings
+
+U501 (TLV9064) runs from +3V3 and drives each BCP56 base through 100 ohm. At hFE 25 the base takes 24 mA (0.60 A)
+or 20 mA (0.50 A).
+
+**What the base needs.** The op-amp output must reach the sense drop + Vbe + Ib (R_B + 5 ohm r_b).
+- Vbe: 1.0 V max at 0.5 A and 25 C (Nexperia Table 8). Fig 17 puts the cold end about 0.1 V higher.
+- With 100 ohm that is 0.6 + 1.05 + 2.5 = **4.2 V (1.2 ohm), or 0.5 + 1.0 + 2.1 = 3.6 V (1.5 ohm)**. Both are above
+  the 3.3 V rail, so **both fail as built.**
+
+**What the op-amp can give.**
+- TI's Fig 6-10 is only at ±2.75 V. At 24 mA it drops 0.3-0.45 V from the rail (25-125 C).
+- Fig 6-29: the sourcing short-circuit limit is 38 mA at 125 C (5 V).
+- On 3.3 V the output stage has less drive. I estimate 0.6-0.9 V of drop at 24 mA, so about 2.4-2.6 V is available
+  (an estimate: TI gives no 3.3 V curve).
+
+**The options:**
+- **A. BCP56 kept, R_B 100 -> 22 ohm.** It needs 2.3 V (1.2 ohm) or 2.0 V (1.5 ohm): 0.1-0.4 V of margin.
+  - The phase margin falls from 58-72 deg to 42-68 deg (below).
+  - One TLV9064 then sources up to 4 x 24 mA.
+  - hFE 25 is not the worst case. Nexperia's typical hFE at -55 C is about half its 25 C value (Fig 15), and at
+    Vce 0.8 V the device is near quasi-saturation (Fig 16: about 10 mA of base for 0.6 A typical). A cold start
+    could then need 40-60 mA, past the op-amp's limit.
+  - If the drive falls short, the firmware's heater-fault check (40 mA + 10 % for 3 s) turns that group off.
+  - Marginal.
+- **B. U501 from +5V_HEAT instead of +3V3** (4.75-5.5 V, within the TLV9064's 5.5 V; the inputs stay at 0-0.6 V).
+  - About 4.3-4.5 V is available at 24 mA. That passes hFE 25 with R_B 47 ohm (2.9 V needed) and a 50 deg or better
+    phase margin.
+  - It is one pin and its decoupler in the schematic, plus a new supply route to U501 in the layout.
+- **C. Proposed: a logic-level N-MOSFET** on the same footprint.
+  - SOT-223 pin 1 G, 2 and the tab D, 3 S match the BCP56's B, C, E.
+  - The part: **Infineon BSP295H6327, LCSC C152410, 431 in stock 2026-11-27 16:23, $0.66**
+    (datasheets/BSP295_Infineon_rev2.3.pdf). 60 V, Vgs(th) 0.8 / 1.1 / 1.8 V at 400 uA, Rds(on) 0.39 / 0.5 ohm at
+    4.5 V, gfs 0.8 min / 1.7 typ S, Ciss 295 pF, Crss 45 pF, Rth(j-s) 15 / 25 K/W.
+  - It is SIPMOS (planar). Its DC SOA is a straight 1.8 W line at 25 C, which covers 0.89 W at 2.5 V and 0.36 A;
+    the Tj of 11.1 then governs.
+  - No gate current, so cold hFE no longer matters.
+  - But Fig 7 puts 0.6 A at about 2.45 V of Vgs typical, about 3.15 V at the max threshold (and 3.25 V cold). With
+    the 0.6 V sense, the gate needs **3.85 V: it fails on the 3.3 V op-amp and needs option B** (about 0.85 V of
+    margin then).
+  - 4 per board.
+
+**The loop's stability** (build/la10/heater/loop_pm.txt).
+- **The model:** small-signal nodal, the loop broken at the op-amp's gain stage.
+  - TLV9064: 115 dB, a 10 MHz GBW, a second pole at 15 MHz (55 deg as a follower, as the data sheet gives), and
+    100 ohm of open-loop output resistance (data sheet).
+  - The existing 1 nF from the output to the inverting input, and 1 k from the sense node.
+  - BCP56: hybrid-pi with gm = Ic/VT at 65 C, beta 25-100, fT 50-130 MHz, Cmu 20 pF.
+  - BSP295: gm 0.1-1.0 S from Fig 8; Cgs/Cgd 250/45 to 400/120 pF.
+  - The string as the AC load; 10 mA to 0.6 A.
+- **Phase margins** (none peaks in the set point's response, which is -3 dB at 14 kHz to 0.3 MHz):
+
+| Pass device | Gate / base resistor | Phase margin |
+|---|---|---|
+| BCP56 | 100 ohm (as built) | 58-72 deg |
+| BCP56 | 47 ohm | 50-72 deg |
+| BCP56 | 22 ohm | 42-68 deg |
+| BCP56 | 10 ohm | 38-64 deg |
+| BSP295 | 100 ohm | 53-62 deg |
+| BSP295 | 22 ohm | 32-34 deg (too low) |
+
+- So a MOSFET keeps its 100 ohm gate resistor.
+
+**Recommendation** (the coordinator decides):
+1. Collector pours of about 10 x 10 mm on B.Cu under each Q50x. Both strings need them.
+2. U501 on +5V_HEAT.
+3. Then either the BCP56 with R_B 47 ohm, or the BSP295 with R_G 100 ohm.
+   - The MOSFET is the robust one: no hFE, so a cold start is not at risk.
+   - The BCP56 is the smaller change.
+4. With 1 and 2 the 1.2 ohm string's only open point is the hot-day bound (123-128 C). Its steady worst is 109 C.
+
+### 11.3 The coordinator's decisions, and the BSP295 on +5V_HEAT (round 3)
+
+The decisions:
+- the B.Cu drain (collector) pours, about 10 x 10 mm under each Q50x, planned in gen/ before routing (the layout agent);
+- the 1.5 ohm strings stay the default;
+- the pass device becomes option C plus B: the BSP295H6327 on the BCP56's footprint, its gate resistor kept, and U501
+  (TLV9064) on +5V_HEAT;
+- a standing Tj gate.
+
+**The four checks:**
+
+1. **DC SOA at the worst linear point.**
+   - The point is I* = V/2R: Vds 2.5 V, at 0.294 A with 1.5 ohm (0.735 W) or 0.357 A with 1.2 ohm (0.893 W).
+   - The BSP295's DC SOA (rev 2.3 Fig 3) is one straight constant-power line, 1.8 W at Ta 25 C. It is planar
+     SIPMOS: no steeper segment at higher Vds for thermal instability, and 2.5 V is far below 60 V. At 2.5 V it
+     allows 0.72 A at 25 C.
+   - Hot, the DC limit is thermal: P_max = (150 C - the board under it) / theta. With the gate's theta of 40.9 K/W
+     (below) at the hot-day bound's board, 89.5 C or 94.0 C, P_max is 1.48 W (1.5 ohm) or 1.37 W (1.2 ohm), against
+     0.735 W and 0.893 W.
+   - The binding limit is the 125 C one (the gate).
+2. **Vth's spread and tempco against the 5 V swing.**
+   - Fig 10 (1 mA): Vth typ 1.45 V at 25 C, 98 % 1.78 V; the tempco is about -3 mV/K (98 %: 1.95 V at -40 C, 1.45 V at
+     125 C). The table gives 0.8 / 1.1 / 1.8 V at 400 uA.
+   - The transconductance's floor: Rds(on) of 0.5 ohm max at Vgs 4.5 V and 1.8 A means K >= 1.8 / (4.5 - 1.95)^2 =
+     0.28 A/V^2 at the coldest worst Vth. At 125 C the mobility falls about 35 %.
+   - So the worst Vgs at 0.60 A is 1.95 + 1.47 = 3.42 V cold, or 1.45 + 1.82 = 3.27 V hot. The gate needs **4.02 V**
+     with the 0.6 V sense, or **3.79 V** at 0.50 A.
+   - The TLV9064 on +5V_HEAT swings to about 20 mV of its rail into a gate (no DC load). That is 4.73 V on the drone
+     (the heater buck, 4.75 V at least): margins of 0.71 V (1.2 ohm) and 0.94 V (1.5 ohm).
+   - On USB alone (+5V_HEAT down to 4.10 V, the pin audit's range) the margins are 0.06 V and 0.29 V.
+   - The coordinator (2026-11-27, accepting round 3): the 0.29 V USB-only margin with the 1.5 ohm release strings is
+     acceptable: USB-alone heater power is capped and is the bench case only. R_G 220 ohm is the decision (50.4 deg
+     minimum phase margin against 40.2 at 100 ohm). The 1.5 ohm strings are the release set.
+   - Off: Vth's 2 % floor is 0.4 V at 150 C, against an output low of about 20 mV.
+3. **The loop's phase margin over temperature** (build/la10/heater/loop_pm_fet.txt, loop_pm_cmp.txt). The nodal
+   model of 11.2 over 3,240 corners:
+   - the op-amp's GBW 7-13 MHz, its second pole at 1.0, 1.43 (the data sheet's 55 deg) or 2.0 x the GBW, and Zo
+     70-150 ohm;
+   - the BSP295's gm 0.02-1.8 S (1 mA to 0.6 A, hot and cold), Cgs 150-400 pF and Cgd 50-800 pF (Fig 11 at Vds
+     0.75-5 V);
+   - the string 6 or 7.5 ohm.
+   - The minimum phase margins, at the op-amp's own follower margin of 45 / 55 (typical) / 63 deg:
+
+     | Pass device | Resistor | 45° op-amp | 55° op-amp (typical) | 63° op-amp |
+     |---|---|---|---|---|
+     | BCP56 (as built) | 100 ohm | 49.7° | 56.0° | 60.9° |
+     | BSP295 | 100 ohm | 40.2° | 46.9° | 52.0° |
+     | BSP295 | 220 ohm | 50.4° | 57.5° | 63.0° |
+
+   - No corner peaks the set point's response (at most 0.03 dB).
+   - **So the gate resistor is 220 ohm, not the decided 100**: it keeps the BCP56's margins.
+     - It uses the board's existing 220 ohm 0402 (R 220 TF, C478868), so the BOM gains no line.
+     - Its 220 ohm x about 600 pF is 0.13 us, which doesn't matter at the loop's tens of kHz.
+     - The coordinator can revert it with one value in gen/sch_heat.py.
+4. **The TLV9064's ranges on 5 V.**
+   - Input common mode: (V-) - 0.1 to (V+) + 0.1 V (data sheet 6.10). Both inputs sit at 0-0.6 V: the set point
+     through the 16.9 k / 1 uF ladder from the 74LVC1G08 (on +3V3), and the sense node through 1 k. That is far below
+     the input pairs' crossover at (V+) - 1.4 V.
+   - Output: 0.02-4.73 V against the 0-4.02 V the gate needs.
+   - All four sections are the four heater loops, so every input and output is one of these. No 3.3 V-domain node is
+     driven by U501.
+   - HEATn_I to the pMCU's ADC is the sense node. The loop holds it at the set point, at most 0.6 V. A drain-source
+     short gives at most 5 V / 7 ohm x 1 ohm = 0.71 V.
+   - With +3V3 up and +5V_HEAT down, the set point's at most 0.6 V reaches an unpowered input through 33.8 k: under
+     80 uA into the clamp, against the 10 mA limit.
+   - There is no shutdown pin on the TLV9064 (non-S part), and no pMCU DAC feeds it.
+
+**The change** (gen/sch_heat.py, gen/parts.py, gen/symbols.py, gen/library.py; ERC 0, pin audit PASS, net_check
+212/212). It is a netlist change; references and footprints are unchanged.
+- Q501-Q504: BCP56-16 (C41375109) -> BSP295H6327 (C152410), symbol Transistor_FET:Q_NMOS_GDS (1 G, 2 D, 3 S, the
+  same pin places as Q_NPN_BCE's B, C, E).
+- R504, R515, R526, R540: 100 ohm (C25076) -> 220 ohm (C478868).
+- Nets renamed, pins unchanged: Net-(Q50n-B) -> Net-(Q50n-G) and Net-(Q50n-C) -> Net-(Q50n-D), n = 1-4.
+- U501 pin 4 (V+) and C514 pin 1: +3V3 -> +5V_HEAT.
+- The thermal model's heat split is the device's I (V - I R) either way, so the gains are unchanged (heater_design.py:
+  only a header comment moved). make test passes both ways.
+
+**The standing Tj gate** (sim/thermal_passdev.py; sim/thermal_timing.py prints it after the paths as TJ lines).
+- theta = Rth(j-s) 25 K/W (the BSP295's maximum) + the tab's rise above the plate's patch through a drain pour.
+- THERMAL_POUR=W,H[,DX,DY] mm sets the pour, default a 10 x 10 mm rectangle centred on the tab; `none` gives the
+  pads alone.
+- With the 10 x 10 mm pour, theta is 15.9 K/W on 8 layers and 15.2 on 6.
+- `--show placed --zone-h 4.30,4.30`, pl_tap18, wb_r1:
+
+| Stack | String | Steady (C) | Hot-day bound (C) | Verdict |
+|---|---|---:|---:|---|
+| 8 layers (width, In4 0.3) | 1.5 ohm | 103.7 | 119.5 | ok |
+| 8 layers (width, In4 0.3) | 1.2 ohm | 111.0 | **130.6** | over |
+| 6 layers | 1.5 ohm | 105.0 | 124.6 | ok |
+| 6 layers | 1.2 ohm | 112.5 | **136.4** | over |
+| 8 layers, pads only | 1.5 ohm | **163.9** | **185.9** | over (la10_p0 as routed) |
+
+- Every worst point is group 4 (Q504), except the 6-layer 1.2 ohm steady point, which is group 1.
+- The gate evaluates both strings whatever DRONECHIRP_HEATER says.
+- A pour offset 3.5 mm outward from the tab gives 20.7 K/W, and 123.1 C in the 1.5 ohm bound: the pour's place matters.
+

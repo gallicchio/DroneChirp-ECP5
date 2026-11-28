@@ -25,7 +25,9 @@
     dctx_ecp5.py monitor --fc MHZ [--sweep START STOP STEP] [--periods M] [--source mon] [--ref tx0|none]
                          [--chan A|B] [--lane 0] [--csv F] [--plot F.png]   the in-flight monitor, line by line
     dctx_ecp5.py dcu1tx zeros|lane0|lane1 [--idle]      DCU1 ch0 TX, the test port
-    dctx_ecp5.py pmcu-reset | alert-usb on|off [--save]  PMCU_NRST pulse; ALERT_N on the USB heater limit
+    dctx_ecp5.py pmcu-reset | alert-usb on|off [--save]  PMCU_NRST pulse; alerts on the USB heater limit
+    dctx_ecp5.py alert [--clear]                       the pMCU's alerts (its ALERT_LATCH, polled at 10 Hz)
+    dctx_ecp5.py monsel A|B                            the monitor's RF switch (U107 P16)
 
 The protocol is tools/proto.py (the firmware's firmware/proto.h is generated from it).  Patterns are ASCII 0/1
 files, first bit on the wire first (tools/patlib.py).  Board IP and port: -H/-P, or DCTX_HOST/DCTX_PORT.
@@ -183,7 +185,8 @@ def fmt_status(s):
            fmt_clock_line(s),
            f"TX_EN         : request {s['pod_control'] & 1}, pin {s['pod_status'] & 1}; RX_SEL {s['pod_control'] >> 2 & 1} "
            f"({'GNSS' if s['pod_control'] >> 2 & 1 else 'loopback'}), GNSS_EN {s['pod_control'] >> 3 & 1}; "
-           f"ALERT_N {s['pod_status'] >> 1 & 1} (seen {s['pod_status'] >> 2 & 1}, {s['pod_status'] >> 16} falls)",
+           f"alert {'ACTIVE' if not s['pod_status'] >> 1 & 1 else 'none'} (seen {s['pod_status'] >> 2 & 1}, "
+           f"{s['pod_status'] >> 16} begun{'' if s['pod_status'] >> 4 & 1 else '; the pMCU did not answer the poll'})",
            f"delay         : {fmt_applied(s['delay_applied'])} (word {s['delay_value']}{', busy' if s['delay_busy'] else ''})",
            f"count         : {s['count']} (40-bit words since the DCU came up); starts {s['n_starts']}, "
            f"last at {s['start_count']}{', ARMED' if s['start_state'] & 1 else ''}"]
@@ -386,7 +389,29 @@ def cmd_pmcu_reset(d, a):
 
 def cmd_alert_usb(d, a):
     r = d.call("ALERT_USB", on=int(a.state == "on"), save=int(a.save), timeout=3.0)
-    print(f"ALERT_N on a USB heater limit: {a.state}{' (saved)' if a.save else ''}; pMCU CONTROL {r['control']:#06x}")
+    print(f"alerts on a USB heater limit: {a.state}{' (saved)' if a.save else ''}; pMCU CONTROL {r['control']:#06x}")
+
+
+# the pMCU's STATUS bits, which ALERT_LATCH's follow (docs/INTERFACES.md 3.1)
+PMCU_STATUS_BITS = ["lock lost", "ref present", "SENS_ALARM", "REFCLK on", "outputs on", "zone excursion", "rail bad",
+                    "over-temperature", "TX_EN", "warm-up", "sensor fault", "heater fault", "THERM_N", "USB limit",
+                    "telemetry chip fault", "+2V8_GNSS bad"]
+
+
+def cmd_alert(d, a):
+    r = d.call("ALERT", clear=int(a.clear))
+    names = lambda v: ", ".join(n for i, n in enumerate(PMCU_STATUS_BITS) if v >> i & 1) or "none"
+    print(f"alert: {'ACTIVE' if r['flags'] & 1 else 'none'} at the last poll ({r['age_ms']} ms ago"
+          f"{'' if r['flags'] & 4 else ', NOT ANSWERED'}); {r['count']} begun; seen since the last clear: "
+          f"{'yes' if r['flags'] & 2 else 'no'}")
+    print(f"  collected: 0x{r['bits']:04x} ({names(r['bits'])}); last latch 0x{r['latch']:04x}; "
+          f"pMCU STATUS 0x{r['pmcu_status']:04x}{'; cleared' if a.clear else ''}")
+
+
+def cmd_monsel(d, a):
+    r = d.call("MON_SEL", sel={"A": 0, "B": 1}[a.chan.upper()])
+    ap = {0: "A", 1: "B", 0xFF: "unreadable (U107 did not answer)"}.get(r["applied"], "?")
+    print(f"monitor switch: channel {'AB'[r['sel']]} asked; U107 P16 reads channel {ap}")
 
 
 def cmd_dcu1tx(d, a):
@@ -785,6 +810,8 @@ def main(argv=None):
     sub.add_parser("pmcu-reset").set_defaults(fn=cmd_pmcu_reset)
     p = sub.add_parser("alert-usb"); p.add_argument("state", choices=["on", "off"])
     p.add_argument("--save", action="store_true"); p.set_defaults(fn=cmd_alert_usb)
+    p = sub.add_parser("alert"); p.add_argument("--clear", action="store_true"); p.set_defaults(fn=cmd_alert)
+    p = sub.add_parser("monsel"); p.add_argument("chan", choices=["A", "B", "a", "b"]); p.set_defaults(fn=cmd_monsel)
     p = sub.add_parser("dcu1tx"); p.add_argument("source", choices=["zeros", "lane0", "lane1"])
     p.add_argument("--idle", action="store_true"); p.set_defaults(fn=cmd_dcu1tx)
     a = ap.parse_args(argv)

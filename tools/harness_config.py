@@ -9,7 +9,7 @@ CONNECTORS = {
     "F9P_A": ("J901", "SM06B-GHS-TB", _GH6_F9P("A")),
     "F9P_B": ("J902", "SM06B-GHS-TB", _GH6_F9P("B")),
     # the Pixhawk standard's TELEM, named from our side (its pin 2 is the Cube's TX: our RX)
-    "TELEM": ("J1502", "SM06B-GHS-TB", {"1": (r"^TELEM_5V$", "NC"), "2": (r"^TELEM_P2$", "RX"),
+    "TELEM": ("J1502", "SM06B-GHS-TB", {"1": (r"^unconnected-\(J1502-Pin_1", "NC"), "2": (r"^TELEM_P2$", "RX"),
                                         "3": (r"^TELEM_P3$", "TX"), "4": (r"^TELEM_P4$", "RTS"),
                                         "5": (r"^TELEM_P5$", "CTS"), "6": (r"^GND$", "GND")}),
     "TRIG_OUT": ("J1401", "BWMMCX-KE", {"1": (r"^TRIG_J$", "TRIG_OUT"), "2": (r"^GND$", "GND")}),

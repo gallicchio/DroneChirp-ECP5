@@ -7,12 +7,14 @@
  *
  *   0x00 SENS_ALARM     [0] Vtune outside SENS_VTUNE_MIN_MV..MAX_MV, [1] DET_REF, [2] DET_CLK outside their windows;
  *                       held two slow cycles either way
- *   0x02 SENS_FAULTS    [0] the ADC, [1] the BME68x, [2] the IMU, [8 + k] extra TMP1075 k: missing or failed
+ *   0x02 SENS_FAULTS    [0] the ADC, [1] the BME68x, [2] the IMU, [3] the CC lines' ADC (SENS_CC_ADDR: DroneChirp-ECP5's
+ *                       U1204; always 0 on a board without one), [8 + k] extra TMP1075 k: missing or failed
  *   0x04 SENS_INFO      [1:0] the ADC: 0 not yet seen, 1 TLA2528, 2 ADS7128; [2] the environment sensor is a BME688
  *                       (variant 01h; 0 a BME680); [11:8] SENS_TMPX_N
  *   0x06 IMU_SAMPLES    acceleration samples in the last vibration window (about 50: 50 Hz over 1 s)
  *   0x08 SENS_CYCLES    slow cycles completed (wraps)
- *   0x10 ADC_MV[0..7]   signed mV, each channel (8000h for a channel outside SENS_ADC_CH_MASK)
+ *   0x10 ADC_MV[0..7]   signed mV, each channel (8000h for a channel outside SENS_ADC_CH_MASK); the channel
+ *                       SENS_ADC_CH_EXT, if the board defines one, holds the board's own reading (sensors_ext_mv())
  *   0x20 VTUNE_MV       signed mV: the channel SENS_ADC_CH_VTUNE
  *   0x22 DET_REF_CDBM   signed 0.01 dBm at the detector: VRMS / slope + intercept (CAL, or 36.5 mV/dB and -35.2 dBm)
  *   0x24 DET_CLK_CDBM
@@ -58,6 +60,7 @@
 #define SF_ADC      (1u << 0)
 #define SF_ENV      (1u << 1)
 #define SF_IMU      (1u << 2)
+#define SF_CC       (1u << 3)
 #define SF_TMPX(k)  (1u << (8 + (k)))
 
 enum { SENS_ADC_NONE = 0, SENS_ADC_TLA2528 = 1, SENS_ADC_ADS7128 = 2 };
@@ -82,5 +85,17 @@ uint8_t sensors_read_byte(uint16_t off);    /* the block at SENS_SUB_BASE, for t
 uint16_t sensors_get16(uint16_t off);
 int sensors_tmpx_c100(int k, int16_t *t);   /* extra TMP1075 k (SENS_TMPX_ADDRS order): 1 and its 0.01 C if answering */
 uint32_t sensors_cycles(void);
+#ifdef SENS_ADC_CH_EXT
+/* ADC_MV[SENS_ADC_CH_EXT], for a board that reads that signal elsewhere (DroneChirp-ECP5: FTUNE on the pMCU's PA6);
+ * ok 0 publishes 8000h */
+void sensors_ext_mv(int ok, int32_t mv);
+#endif
+#ifdef SENS_CC_ADDR
+/* the CC lines' ADC (SENS_CC_ADDR), read every SENS_CC_PERIOD_MS: once after each reading, 1 and both lines in mV
+ * (SENS_CC_CH_CC1, _CC2); 2 when that reading failed or the chip is missing or failed (mv 0, 0); 0 when nothing is
+ * new */
+int sensors_cc_take(uint32_t mv[2]);
+uint32_t sensors_cc_readings(void);         /* readings completed or failed (wraps), for the tests */
+#endif
 
 #endif

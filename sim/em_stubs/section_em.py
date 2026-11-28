@@ -27,7 +27,9 @@ copper, LPI mask er 3.8 filling the clearances and 15 um over everything):
         built+fv085 (each finger's first via at 0.85 mm from the line's centre, not 0.995), built+L4=5.14 (a stub's
         length, mm from the line's edge),
         built+fence (a fence along the outer side), built+stitch (the fence and a 2.4 mm via grid over the pour),
-        built+nopads (S2d: no inductor pads or pad clearance, each lumped L across its 0.38 mm gap in the bare line);
+        built+nopads (S2d: no inductor pads or pad clearance, each lumped L across its 0.38 mm gap in the bare line),
+        built+septum (S2h, D7: a GND via row across the line at each series inductor's centre, both sides, from
+        0.80 mm off the line's centre out to 2.75 mm: a septum between the inductor's two line ends);
         IND_IDEAL = True (section_12g --ideal-l) puts each inductor in as L alone, without its self-resonance C
 
 Each run writes sim/em_stubs/out/sec_<case>_<er>_<loss|lossless>[_p2].npz (port voltages and currents, as
@@ -70,6 +72,7 @@ TOP = os.environ.get("EM_SEC_TOP", "MUR")   # open (MUR).  A PEC lid here made t
                                        # carried the stubs' and pads' radiation round the section: a floor at -55 dB
                                        # from 5 GHz rising to -15 dB at 9 GHz, which the bare board does not have
 FENCE_Y = W / 2 + GAP + 0.45           # 0.845: the lead-in's and lead-out's fence
+SEPTUM_Y = (0.80, 1.45, 2.10, 2.75)    # S2h, D7: the septum's vias off the line's centre (built+septum)
 FENCE_SEC = 1.0                        # the optional fence along the section: 0.43 mm out from the pads' clearance
 R_FINE, R_MID, R_FAR, NZ = 0.04, 0.2, 0.4, 4
 
@@ -192,6 +195,12 @@ def layout(B, case):
                 if all(SE.dist_to_rect(x, y, v) >= 0.40 for v in voids) and \
                         all(abs(x - a) > 0.5 or abs(y - b) > 0.5 for a, b in vias):
                     vias.append((x, y))
+    if "septum" in mods:                                # S2h, D7 (PATH_MODEL 11.13.11): a via row across the line at
+        for d in inds:                                  # each inductor's centre, both sides, 0.65 mm pitch, the first
+            for y in SEPTUM_Y:                          # 0.23 mm from the pads' clearance (the 0.2 mm rule below)
+                for s in (-1, 1):
+                    if all(abs(d["x"] - a) > 0.35 or abs(s * y - b) > 0.35 for a, b in vias):
+                        vias.append((d["x"], s * y))
     vias = [(x, y) for x, y in vias if all(SE.dist_to_rect(x, y, v) > 0.2 for v in voids)]
     return dict(metal=metal, voids=voids, vias=vias, inds=inds, stubs=stubs, cuts=cuts, el_w=W if nopads else PAD_W)
 

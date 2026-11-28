@@ -4,7 +4,8 @@
 Each RF connector's label (gen/silk.py's LABELS: the same two lines as on the silkscreen; docs/HARNESS.md "Connector
 labels" has each one's source) is debossed into the cover's outer face beside the connector's opening:
 
-  - the SMAs through the jack-end wall (J201, J101, J402, J301) and TRIG OUT J1401 in the jack end's open guard: on
+  - the SMAs through the jack-end wall (J201, J101, J402, J301) (and TRIG OUT J1401 until 2026-11-27, when it moved to
+    the digital end's guard and takes that guard's rule below): on
     the roof behind the jack (the rim over the notches is too narrow for two lines);
   - the GNSS jacks J701/J801 (their notches in the side walls): on the roof by the notch;
   - the bench SerDes jacks J1003/J1004 in the digital end's open guard: on the roof by the guard;

@@ -139,6 +139,31 @@ The check also covers every part's body. Nothing touches the cover:
 **Board thickness:** the skirts meet at the board's mid-plane when the board is 1.6 mm. If it is thinner (JLCPCB
 allows +-10 %), shim or sand the skirts so the bosses clamp the board.
 
+## The connector labels (the label helper, 2026-11-26)
+
+Jason (Prompt 56): "Most important for the silk screen is labels on the SMAs: what they are, whether they are inputs or
+outputs, and what voltage or power limits they need to respect."
+
+- **What each says:** the same two lines as on the board's silkscreen (gen/silk.py `LABELS`). Line 1 is what it is and
+  which way; line 2 is the limit. docs/HARNESS.md "Connector labels" derives each one from the parts.
+- **Where:** debossed in the top shell's outside, which faces up in flight. `mech/labels.py` places them;
+  `board_scad.py` runs it and writes board.scad's `LABELS`; `cover.scad`'s `label_cut()` cuts them.
+  - **The jack end's SMAs** have their labels on the zone's roof behind each jack. The rim over the notches is too
+    narrow for two lines. OUT A and OUT B sit in rows, REF IN in a column behind J101, PPS IN in a row behind J402.
+  - **TRIG OUT (J1401)** moved on 2026-11-27 (the coordinator's item 4: its 173 mm line no longer runs through the
+    zone) to the digital end's open guard, its NW corner (8.5, -63.0), from build/pl_tap13.json. Its label sits by that
+    guard's edge, as TX2 P/N's do.
+  - **The GNSS jacks** have theirs on the roof over their notches. **TX2 P/N** sit on the roof at the digital end's
+    guard. **Each zone test point** sits beside its cap's flange.
+- **How:** 0.4 mm deep, Liberation Sans Bold, 2.5 mm capitals.
+  - Debossed, not raised: the shells print roof (floor) down, and raised letters would hold that face off the bed.
+  - The regular width, not the narrow one: its 0.5 mm stems suit a 0.4 mm nozzle.
+  - Each label stays 1 mm clear of every flange, opening, groove and edge, and 3 mm from the next label. Each sits
+    nearer its own connector than any other.
+- **The check is unchanged:** PASS, part clearance 0.20 mm, mating 0.50 mm. A cut-in label cannot reach an opening or a
+  clearance. The top shell loses 0.4 g.
+- **Renders:** docs/images/ecp5/readme/cover_labels_*.png (the built STLs, from `part = "labelled"`).
+
 ## Thermal: the acceptance re-run with this cover's numbers
 
 `mech/thermal_cover.py` runs `sim/thermal_layout.py`'s own forward solve (`direct()`, the one its `--show` uses). It
@@ -192,8 +217,8 @@ Two more departures from the model, beyond the table:
 
 | Item | Mass |
 |---|---:|
-| Shells and caps, printed solid in PETG | **92.3 g** (top 45.2 + bottom 43.6 + caps 3.5), from the STLs' 72.6 cm3 at 1.27 g/cm3 |
-| The same in ASA | 77.7 g |
+| Shells and caps, printed solid in PETG | **91.9 g** (top 44.8 + bottom 43.6 + caps 3.5), from the STLs' 72.4 cm3 at 1.27 g/cm3 |
+| The same in ASA | 77.4 g |
 | Foam | about 3 g |
 | Gaskets and glands | under 1 g |
 | Brass standoffs | about 7 g (six at about 1.2 g) |

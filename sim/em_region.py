@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """em_region.py - a window of the routed board as an openEMS model (docs/SIMULATION_PLAN.md section 2, items 2 and 5).
 
-Everything copper in the window, on all six layers (JLC06161H-7628, rf_lines.STACK6), as zero-thickness PEC sheets:
+Everything copper in the window, on all six layers (JLC06161H-7628, rf_lines.STACK6; an eight-layer board on its own
+JLC08161H-7628 planes, P31: Region reads the board's copper layer count, sim/em_lib/stacks.for_board), as zero-thickness PEC sheets:
 the tracks, the pads of every footprint (on its side; through-hole pads on both), the zone fills (KiCad's filled
 polygons), and the vias as one-cell PEC posts through the board.  7628 (er 4.4, tan d 0.02 as a fixed conductivity at
 6 GHz) between the layers; air above and below to the cover's roofs (mech/cover.scad: PETG, 7.0 mm inside above the
@@ -19,8 +20,8 @@ The domain, from the inside out (S2b, 2026-11-26; the S2 version went unstable, 
 - openEMS's default time step.
 
 Parts are not in the model, only their pads.  A model names, by (ref, pad[, ground layer]):
-- ports:  50 ohm lumped ports from the pad down to its ground layer (In1 for F.Cu parts, In4 for B.Cu; one excited
-          per run);
+- ports:  50 ohm lumped ports from the pad down to its ground layer (In1 for F.Cu parts, In4 for B.Cu, In6 on an
+          eight-layer board; one excited per run);
 - terms:  50 ohm lumped resistors (plain R, parallel type), the same way (a removed part's signal pads, so the copper
           on either side of it ends matched);
 - shorts: pairs of pads joined by a PEC strip (a decoupling capacitor at RF).
@@ -58,6 +59,20 @@ Z["In2.Cu"] = Z["In3.Cu"] + S6["prepreg_mid"]
 Z["In1.Cu"] = Z["In2.Cu"] + S6["core"]
 Z["F.Cu"] = Z["In1.Cu"] + S6["prepreg_top"]
 LAYERS = ["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"]
+STACK6 = "JLC06161H-7628"
+
+
+def stack_of(board):
+    """(name, Z, LAYERS) for a board file (P31; S4): its own copper layer count picks the stack; six layers keep this
+    module's Z and LAYERS exactly."""
+    sys.path.insert(0, os.path.join(HERE, "em_lib"))
+    import stacks
+    name = stacks.for_board(board)
+    if name == STACK6:
+        return name, Z, LAYERS
+    return name, stacks.inner_planes_z(name), stacks.copper(name)
+
+
 ER, TAND, F_KAPPA = rf_lines.ER, 0.02, 6.0e9
 EPS0 = 8.854187817e-12
 COVER_TOP, COVER_BOT, COVER_T, COVER_ER = 7.0, 5.0, 1.6, 2.7
@@ -114,8 +129,15 @@ def dropped_pads(path):
     os.makedirs(cdir, exist_ok=True)
     cache = os.path.join(cdir, "%s_%s.dropped.pkl" % (os.path.basename(path),
                                                       hashlib.md5(os.path.abspath(path).encode()).hexdigest()[:8]))
-    if os.path.exists(cache) and os.path.getmtime(cache) > os.path.getmtime(path):
-        return pickle.load(open(cache, "rb"))
+    st = os.stat(path)                  # S2h: keyed on the board's size and mtime (shutil.copy2 keeps an older mtime)
+    stamp = (st.st_size, st.st_mtime_ns)
+    if os.path.exists(cache):
+        try:
+            c = pickle.load(open(cache, "rb"))
+            if isinstance(c, tuple) and len(c) == 2 and c[0] == stamp:
+                return c[1]
+        except Exception:
+            pass
     from extract_rf import parse, kids, kid, val
     root = parse(open(path, encoding="utf-8").read())[0]
     out = {}
@@ -141,7 +163,7 @@ def dropped_pads(path):
                                                           h=float(val(sz, 2)), angle=pr, shape=val(p, 3), type=val(p, 2),
                                                           net=val(netn, 1) if netn is not None else "", prims=prims)
     try:
-        pickle.dump(out, open(cache, "wb"))
+        pickle.dump((stamp, out), open(cache, "wb"))
     except OSError:
         pass
     return out
@@ -151,6 +173,7 @@ class Region:
     def __init__(self, board, window, ports=(), terms=(), shorts=(), drop=(), cans=(), margin=2.0, dxy=0.1,
                  fine=None, air_top=COVER_TOP, air_bot=COVER_BOT, cover=True):
         self.board = board
+        self.stack, self.Z, self.LAYERS = stack_of(board)
         self.B = dict(X.load(board))
         self.B["pads"] = {**self.B["pads"], **dropped_pads(board)}        # copper only: never a port or termination
         self.win = window
@@ -183,7 +206,7 @@ class Region:
         W = box(bx0, by0, bx1, by1)
         P = NPML * D_PML                                   # the PML's depth
         B = self.B
-        per = {l: [] for l in LAYERS}
+        per = {l: [] for l in self.LAYERS}
         for s in B["segs"]:
             if s["layer"] in per:
                 p = Polygon(_poly_track(s))
@@ -317,6 +340,7 @@ class Region:
         xl = axis(x0, x1, f[0] if f else None, f[2] if f else None)
         yl = axis(y0, y1, f[1] if f else None, f[3] if f else None)
         zs = []
+        Z = self.Z
         planes = sorted(Z.values())
         for a, b in zip(planes, planes[1:]):
             n = max(2, int(math.ceil((b - a) / 0.11 - 1e-9)))
@@ -343,6 +367,7 @@ class Region:
     # ---- the model -------------------------------------------------------------------------------------------------
     def build(self, CSX, FDTD, excite):
         from shapely.geometry import Point
+        Z = self.Z
         xl, yl, zl = self.mesh_lines()
         mesh = CSX.GetGrid()
         mesh.SetDeltaUnit(1e-3)
@@ -375,6 +400,11 @@ class Region:
             pec.AddBox([xi, yi, Z["B.Cu"]], [xi, yi, Z["F.Cu"]], priority=12)
         for c in self.cans:
             cx0, cy0, cx1, cy1, h = c
+            # a wall is a zero-thickness sheet: off a mesh line it holds no edge and openEMS drops it ("Unused
+            # primitive"), so before S2g's fix (2026-11-26) the cans were their lids alone.  Snap each wall to the
+            # nearest mesh line (within half a cell; the mesh is unchanged).
+            cx0, cx1 = (float(xl[np.argmin(abs(np.asarray(xl) - v))]) for v in (cx0, cx1))
+            cy0, cy1 = (float(yl[np.argmin(abs(np.asarray(yl) - v))]) for v in (cy0, cy1))
             t = Z["F.Cu"]
             for a, b in (([cx0, cy0, t], [cx1, cy0, t + h]), ([cx0, cy1, t], [cx1, cy1, t + h]),
                          ([cx0, cy0, t], [cx0, cy1, t + h]), ([cx1, cy0, t], [cx1, cy1, t + h]),
@@ -403,7 +433,7 @@ class Region:
             """A vertical element from the pad down (or up) to its ground layer, at the node near the pad's centre with
             the most copper edges on both layers."""
             x, y, side = self.pad_xy(key)
-            gl = key[2] if len(key) > 2 else ("In1.Cu" if side == "F.Cu" else "In4.Cu")   # (ref, pad, ground)
+            gl = key[2] if len(key) > 2 else ("In1.Cu" if side == "F.Cu" else self.LAYERS[-2])   # (ref, pad, ground)
             i0, j0 = int(np.argmin(abs(xl - x))), int(np.argmin(abs(yl - y)))
             best = None
             for i in range(max(i0 - 1, 0), min(i0 + 2, len(xl))):
@@ -464,11 +494,36 @@ class Region:
             xa_, xb_ = sorted((xl[np.argmin(abs(xl - xa))], xl[np.argmin(abs(xl - xb))]))
             ya_, yb_ = sorted((yl[np.argmin(abs(yl - ya))], yl[np.argmin(abs(yl - yb))]))
             pec.AddBox([xa_, ya_, z], [xb_, yb_, z], priority=45)
+        nel = 0
+        for i, (ka, kb, rv, lv) in enumerate(getattr(self, "elements", [])):
+            # S2h: a lumped series R (+ L) across the gap between two facing pads on one side: a part's own internal
+            # resistor (the NB7V52M's 50 ohm input terminations) or a decoupling capacitor's real impedance at RF
+            xa, ya, side = self.pad_xy(ka)
+            xb, yb, _ = self.pad_xy(kb)
+            pa, pb = self.B["pads"][tuple(ka[:2])], self.B["pads"][tuple(kb[:2])]
+            ha, hb = min(pa["w"], pa["h"]) / 2, min(pb["w"], pb["h"]) / 2   # the pads' half-size across the gap
+            z = Z[side]
+            ux = abs(xb - xa) >= abs(yb - ya)
+            ul, vl = (xl, yl) if ux else (yl, xl)
+            ua, ub, v = (xa, xb, (ya + yb) / 2) if ux else (ya, yb, (xa + xb) / 2)
+            sg = 1.0 if ub > ua else -1.0
+            snap = lambda q, L: float(L[int(np.argmin(abs(np.asarray(L) - q)))])
+            u0, u1, v = snap(ua + sg * ha, ul), snap(ub - sg * hb, ul), snap(v, vl)
+            if u0 == u1:                                     # a gap under one cell: span the cell beyond it
+                k = int(np.argmin(abs(np.asarray(ul) - u0)))
+                u1 = float(ul[min(max(k + int(sg), 0), len(ul) - 1)])
+            kw = dict(R=float(rv))
+            if lv:
+                kw["L"] = float(lv)
+            e = CSX.AddLumpedElement("E%d" % i, ny=0 if ux else 1, caps=True, LEtype=1, **kw)
+            a3, b3 = ([min(u0, u1), v, z], [max(u0, u1), v, z]) if ux else ([v, min(u0, u1), z], [v, max(u0, u1), z])
+            e.AddBox(a3, b3, priority=46)
+            nel += 1
         bad = {k: v for k, v in ends.items() if not (v["pad"] and v["ground"])}
         info_ends = {k: [v["pad"], v["ground"]] for k, v in ends.items()}
         info = dict(nx=len(xl), ny=len(yl), nz=len(zl), ncells=len(xl) * len(yl) * len(zl), npoly=npoly, next=next_,
                     nvias=len(self.shapes["vias"]), ports=[self.name(p) for p in self.ports], nterms=len(self.terms),
-                    nshorts=len(self.shorts), min_cell=[float(np.diff(a).min()) for a in (xl, yl, zl)],
+                    nshorts=len(self.shorts), nelements=len(getattr(self, "elements", [])), min_cell=[float(np.diff(a).min()) for a in (xl, yl, zl)],
                     max_ratio=[float(max(np.max(np.diff(a)[1:] / np.diff(a)[:-1]), np.max(np.diff(a)[:-1] / np.diff(a)[1:])))
                                for a in (xl, yl, zl)],
                     domain=[float(X0), float(Y0), float(zl[0]), float(X1), float(Y1), float(zl[-1])],
@@ -488,6 +543,7 @@ class Region:
         CSX = ContinuousStructure()
         FDTD.SetCSX(CSX)
         ports, info = self.build(CSX, FDTD, excite)
+        info.update(pulse=list(PULSE), end_crit=end_crit)
         t = "%s_p%d" % (tag, excite)
         sim = os.path.join(os.environ.get("EM_SCRATCH", tempfile.gettempdir()), "emr_" + t)
         shutil.rmtree(sim, ignore_errors=True)

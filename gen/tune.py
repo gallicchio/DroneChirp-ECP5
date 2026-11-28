@@ -39,6 +39,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 import rf_lines as RL                          # noqa: E402  (no numpy: the eps_eff figures only)
 import board_info as BI                        # noqa: E402  (the board's name: pair_skew's pair list)
+import holes as HL                             # noqa: E402  (layout agent 8: the hole rule, below)
 
 PY = os.environ.get("DRONECHIRP_PY", "/usr/bin/python3")
 TARGET_PS = 1.5             # a fast pair's legs (the limit is 5.3 ps at 3.75 GHz or Gb/s; a 0.12 mm bump adds 1.5 ps)
@@ -60,6 +61,11 @@ PREFER = {"TX clock, lane": "In2.Cu", "CLK_SM": "In2.Cu", "CLK_FO2": "F.Cu", "sa
 IN2_W = RL.IN2_W            # an In2 50 ohm line's width (0.22 mm; launch_check --in2 checks these)
 IN2_IN3_KEEP = 1.07         # mm: gen/routes.py's, no In3 track within this of such a line's centre
 IN2_VIA_NEED = 1.165        # mm: gen/routes.in2_via_need for a 0.45/0.25 RF-class via (0.77 + 0.125 + 0.25 + 0.02)
+PARTNER_GAP = 0.15          # mm: a bump's foot from the pair's other leg (the pod's Pod fix agent 4, 0.14; ported by layout
+#                             agent 7's pair-router helper): a coupled pair's legs are 0.151 mm apart (gen/pairs.py), so
+#                             with the 0.2 mm clearance every bump on one leg was refused (the pod's fin8 TX0 and CLK_Q0).
+#                             0.15 here, the rules' own: this board's partner set holds both legs' nets (past the DC
+#                             blocks too), so the gap must itself pass DRC
 
 
 def _short(net):
@@ -177,6 +183,7 @@ class _Obstacles:
     def __init__(self, board, layer, nets, partners=()):
         self.layer = layer
         self.board = board                        # (P29: _gnss_clear reads the GNSS inputs from it)
+        self.partner = set(partners)              # the pair's other leg: kept PARTNER_GAP off, not `clearance`
         self.cells = {}
         # (layout agent 7's clock-skew helper, 2026-11-26) the In2 50 ohm rule (tools/launch_check.py --in2; gen/routes.py's
         # IN2_IN3_KEEP and in2_via_need), which the router keeps for the lines it lays and a 0.45 mm bump could break: a
@@ -279,7 +286,11 @@ class _Obstacles:
                         if id(it) in seen:
                             continue
                         seen.add(id(it))
-                        if shp.Collide(it.GetEffectiveShape(self.layer), cl):
+                        c_ = min(cl, _mm(PARTNER_GAP)) if _short(it.GetNetname()) in self.partner else cl
+                        # (layout agent 8, 2026-11-27) where the layer shows only a via's hole (In2/In3), KiCad's 0.2 mm
+                        # hole rule, not the copper gap: la7_c2 s2's G0_INJN bump stood 0.170 mm from G0_INJP's hole
+                        c_ = HL.clear_to(it, self.layer, c_)
+                        if shp.Collide(it.GetEffectiveShape(self.layer), c_):
                             return False
             for d in self.edges:
                 if shp.Collide(d.GetEffectiveShape(), _mm(0.3)):

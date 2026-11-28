@@ -1907,3 +1907,1293 @@ static, coherent offset that the injection fold measures. No re-pin.
     copper, from the ECP5 repo with `--out build/..._<board>.json --img docs/images/ecp5/sim/..._<board>.png`.
   - The pod's serdes_eye.json (00:11) is stale against today's leg models: rerun it with the fix board's reruns.
   - Sent to layout agent 7 by the coordinator: the ECP5 clock legs' phase skews at 5 GHz (11.12.5).
+
+## 11.13 Simulation agent S2g (2026-11-26, from about 13:00): P29's EM, GNSS p9, the bank runs, the fix board, ECP5 job 3
+
+### 11.13.1 The region guard is in the repo
+
+- `sim/em_region/region_guard.py BOARD [REF_BOARD]` (was S2f's scratchpad copy; 11.12.3). The paths are now
+  repo-relative, and it exits 1 if a port pad moved or is missing. The regions it guards are the pod's.
+- Self-test on the release candidate against itself: OK, 0 GNSS-chain pads moved. Pushed.
+
+### 11.13.2 GNSS p9: the sampler's input (U710 D) into lane 0's chain and the transmit chain (strip_analyse; build/strip_iso.json)
+
+- The run: S2c's queue, 11:44-13:33 (1.82 h, 35,840 steps to -50.6 dB). strip_analyse reran on the release
+  candidate's gnss p3/p5/p7/p9 and fanout p5; the p3/p5/p7 rows are unchanged.
+- **FRONTEND 3.4 (re-radiation through the transmit jack): PASS.**
+  - Into the balun's output T201.1 at L1: -120.5 dB. Through each row's chain from the balun to OUT A at L1, the
+    sampler-to-jack coupling is -157.7 dB (row C), -157.8 (D), -182.8 (B), -188.3 (A).
+  - The worst row has 76.7 dB of margin against the poor-isolation -81 dB, and 98.7 dB against the typical -59 dB.
+  - The run has no port on the chain after the balun, so I also checked the flip-flop's Q pad. U710 D -> U201 Q at L1
+    is -97.9 dB, and adding row C's chain (-37.2 dB) gives about -135 dB, still 54 dB under -81.
+- **A finding beyond 3.4, against FRONTEND 2.7 (the chain's own stability: output-to-input isolation at least 85-95
+  dB in band, 73 dB of gain plus 10-20 dB of margin):**
+  - U710 D -> FL701.1 (the first SAW's input) is **-73.7 to -74.1 dB over L1** (1559-1610 MHz).
+  - U710 D -> J701 is -80.1 dB.
+  - The curve is smooth, with no resonance: -82 dB at 1.2 GHz, -75.4 dB at 1.5 GHz, -69.6 dB at 2 GHz.
+  - That's 73.7 dB of isolation against 85-95 dB, **11-21 dB short**. With 73 dB from the SAW's input to the sampler
+    the loop gain is about -0.7 dB, at the edge of oscillation, with large in-band gain ripple.
+  - The model has the chain's parts off, each pad 50 ohm to In1, and the cans as closed PEC boxes. So this is the
+    board's EM path alone, round the parts. The parts' own reverse isolation would only add to it.
+- **The geometry that suggests a path (not yet isolated by EM):**
+  - Both ends of the chain run on In2, under the cans' east walls, which shield F.Cu only.
+  - G0_N1 (C701 -> FL701): In2 at x 59.35 mm, y 53.8-60.8, via at (59.35, 60.8) inside can 1.
+  - G0_D (can 2 -> U710.2): In2 at x 59.75, y 68.6-80.6, vias at (58.8, 68.6) inside can 2 and (57.09, 81.75).
+  - The two vias are 7.8 mm apart, and both are through-vias that drive the plane-pair cavities.
+- **Not yet run:** lane 1's mirror (gnss1 p9, U810 D -> FL801). That's a new EM job, so I've asked the coordinator.
+
+### 11.13.3 P30: a diagnostic EM of lane 0's chain isolation (sim/em_region/p30_diag.py; pushed)
+
+- **What it is:** strip_iso's gnss model on today's (RC1) copper, model-only (the board file is untouched),
+  excitation 9 (U710 D). It's the same 7.74 M-cell mesh as p9, so the results compare directly.
+  Figure: docs/images/sim/p30_geometry.png.
+- **Variant a: fences and wall stitching.** The routing is unchanged.
+  - GND posts at 1.0 mm both sides of G0_N1's and G0_D's In2 segments, 0.6 mm off the centreline.
+  - Both lane-0 cans' wall lines stitched at 1.25 mm.
+  - A post is a through via where it clears every other net on every layer. Otherwise it's a model-only partial
+    post: In1-In3 for a fence, F-In3, F-In2 or F-In1 for a wall.
+  - Placed: 103 posts.
+    - fences: 10 through, 24 In1-In3;
+    - walls: 40 through, 29 blind (7 F-In3, 10 F-In2, 12 F-In1);
+    - 41 points skipped: other vias within 0.6 mm (22), S_GNSS_EN on In3 (9), +2V8_GNSS and +3V3_PLL on In2 (14).
+  - Through vias alone don't fit along G0_D's In2 run: Net-(R521-Pad2) (0.6 mm, B.Cu, x 60.6) runs under it, and
+    S_GNSS_EN (In3, x 60.9) under both cans' east walls. So the buildable version of a needs that copper moved.
+- **Variant b: the chain's ends on F.Cu inside the cans.** Each end crosses its wall on In2 only, between a via
+  0.8 mm inside and one outside, with a GND via each side of the crossing where one fits (3 of 4).
+  - G0_N1: F.Cu C701 -> (59.35, 55.0); In2 under the north wall to (59.35, 56.6); F.Cu to FL701.1.
+  - G0_D: F.Cu C702.2 -> (59.5, 69.52) -> (59.5, 76.6); In2 under the south wall to (59.75, 78.6); today's In2 and
+    via on to U710.
+  - G0_V3 (LNA3's supply, F.Cu at x 59.55) blocked that path. It's fed from U705.6 instead of U705.2; the parts are
+    off in the model.
+  - The GND fills are voided round the new copper. The old vias' antipads are left as 0.85 mm holes.
+- **Other lines under both cans** (they link the two compartments and the outside; candidates if neither variant
+  fixes it):
+  - S_GNSS_EN on In3 at x 60.9, y 44-74: under both cans' east walls, 1.55 mm from G0_N1's In2 leg and 1.15 mm from
+    G0_D's, in a slot of the In2 striplines' reference plane;
+  - +3V3_PLL on In2 (0.4 mm), diagonal across both cans, 2.0 mm from G0_N1's via;
+  - S_REF_MON on B.Cu, diagonal across both cans;
+  - Net-(R521-Pad2) on B.Cu under can 2's east wall;
+  - +2V8_GNSS on In2 inside both cans.
+- **The model's cans are optimistic.** strip_iso's cans are closed PEC boxes whose walls touch F.Cu all the way round.
+  - The real Harwin S03-15100300 (0.15 mm nickel silver, one piece, non-vented) sits in six SMT clips per can
+    (SH711-716), so the wall touches ground only at the clips, up to about 9 mm apart.
+  - Harwin publishes no shielding figure for it.
+  - IEEE P2716's round robin (Dawson et al., Univ. of York) found small board-level shields at about 35 dB (stripline
+    method), with seams, gaps and corner joints as the leakage. A removable-lid can measured in the low 40s dB
+    (Electronic Design).
+  - A crude slot estimate for a 9 mm gap at L1, 20 log(lambda / 2L), gives about 20 dB.
+  - So a can is worth 20-40 dB at L1, not infinite. What that costs here is the coupling of the paths the can now
+    blocks, attenuated by 20-40 dB and added to the paths under it. This run doesn't size that. A seam model
+    (walls lifted one cell, touching only at the clips) would.
+  - Until then, judge the PEC-can result against the 95 dB end of 2.7's range.
+- **Variant c: the seam model.** Approved, and queued after a and b (build/em_runs/s2g_queue.sh).
+  - Today's copper, on p9's mesh. Each can wall is lifted one mesh cell (0.126 mm) off F.Cu and touches it only at
+    the six clips per can (SH711-716, SH721-726), each 2.3 mm along the wall.
+    - A can resting on solder mask sits lower than that, so the model errs pessimistic.
+  - It also writes E-field maps at 1575 MHz on four planes: mid In1-In2, mid In2-In3, mid In3-In4, and 1 mm above
+    F.Cu. They go to build/em_runs/p30_dumps/.
+  - Until it lands, PEC-can results are judged against 95 dB.
+- **Variant d (proposed, not run): today's copper without the four foreign nets** (S_GNSS_EN, +3V3_PLL, S_REF_MON,
+  Net-(R521-Pad2)), their footprints filled with GND. It would test the rule "no other net under a GNSS can's
+  footprint on any layer except ground and the chain itself".
+- **Variant d: approved and implemented** (`p30_diag.py d`). Today's copper, PEC cans.
+  - Removed in the window: S_GNSS_EN, +3V3_PLL, S_REF_MON and Net-(R521-Pad2), 82 segments and 11 vias.
+  - Their footprints (0.35 mm round the copper) are filled with GND where the fill joins existing GND fill: In3 70
+    mm2, B.Cu 65, In2 56, In1 11, In4 10, F.Cu 8. Five floating pieces were dropped.
+  - +2V8_GNSS is kept.
+  - It runs beside c (build/em_runs/s2g_queue_c.pid, s2g_queue_d.pid), after a and b.
+- **Judging:** a, b and d against 95 dB (PEC cans); c against 85 dB (seamed cans).
+  - `p30_diag.py --report` prints all of them.
+  - `--fieldmap PNG` draws c's L1 field maps, with each foreign line's excess over its plane.
+
+### 11.13.4 Bank A's EM complete (p1-p4, p9): S2-3 PASS (bank_analyse --ch A; build/bank_leak_A.json)
+
+- p3/p4/p9 ran in S2c's queue, 13:34-14:57, each to -50 dB or lower.
+- **S2-3, worst band per row** (every row's worst is at 3.7-12 GHz, against -55 dB):
+
+  | row | worst leak | margin | at |
+  |---|---|---|---|
+  | A | -68.3 dB | 13.3 dB | 9.5 GHz |
+  | B | -75.0 dB | 20.0 dB | 11.7 GHz |
+  | C | -75.0 dB | 20.0 dB | 11.9 GHz |
+  | D | -83.1 dB | 28.1 dB | 9.5 GHz |
+
+- C's and D's GNSS stops are at -104.5 and -108.7 dB against -40.
+- SW1 RFC -> SW2 RFC is -91.8 dB at worst (8-12 GHz).
+- The path's 3.7-12 GHz suppression with the leak, nominal: A 106.9, B 100.8, C 73.0, D 111.0 dB.
+- **S2-1, channel A, final (`bank_path --ch A --mc 300`, all five EM columns, the off-throw leak at max):**
+  - Worst of 300 boards: A 90.5, B 92.1, **C 66.8**, D 84.1 dB.
+  - That's **PASS** by 26.8 dB on the worst row against 40 dB.
+  - S2f's preliminary (columns 1-2 only) was 90.0 / 92.9 / 66.7 / 84.0, so the last three columns change nothing
+    that matters.
+  - S2-2 (row rejection, a goal): D at 6-8 GHz is 28.6 dB, the known D-7 exception; every other row is over 30.
+  - Files: build/bank_path_A.json and docs/images/sim/bank_path_A.png. S2c's earlier bank_path_A.json is replaced
+    by this final.
+
+### 11.13.5 P30 a and b, and a model bug: strip_iso's cans had no walls (fixed in sim/em_region.py; pushed)
+
+- **a and b, U710 D -> FL701.1 over L1** (`p30_diag.py --report`):
+
+  | run | at L1 | into J701 |
+  |---|---|---|
+  | today's copper (p9) | -73.7 dB | -80.1 dB |
+  | a: fences + wall stitching | **-92.0 dB** | -98.7 dB |
+  | b: ends on F.Cu, wall tunnels | **-92.2 dB** | -92.2 dB |
+
+  - Each cuts the dominant path by 18 dB or more.
+  - Their curves turn ragged below about -90 dB, where p9's was smooth. That's the model's floor at L1: a 6 GHz
+    pulse with little energy at L1, and a -50 dB end criterion.
+  - So both are "92 dB or better": a pass against 85 dB, unresolved against 95 dB.
+- **The bug: the cans' walls were never in the FDTD.**
+  - em_region drew each wall as a zero-thickness PEC sheet at the can's nominal x or y, which isn't a mesh line, so
+    openEMS dropped it. The 8 "Unused primitive (Box) in property copper" warnings in every gnss log are those 8
+    walls; I confirmed it with a two-step run that put the walls in a property of their own.
+  - So every strip_iso gnss/gnss1 run to date (p3, p5, p7, p9, S2e's p5/p6, P30 a/b) had lid-only cans, open on
+    all four sides 3 mm high.
+  - **The fix:** Region.build snaps each wall to the nearest mesh line, a move of 0.065 mm at most; the mesh is
+    unchanged. Only strip_iso gnss/gnss1 use cans.
+  - No non-GND F.Cu copper lies under a snapped wall, in either model.
+  - Victims inside a can (FL701.1 / FL801.1) were over-coupled. J701 / J801 and their input lines are outside the
+    cans, so P29's jack-side numbers should move little.
+- **c and d restarted at 15:20** with the fix, an L1-centred pulse (`--f0 1.6e9 --fc 1.5e9`, 0.1-3.1 GHz) and a -60 dB
+  end criterion (`--end-crit 1e-6`), so they resolve beyond 95 dB. A rerun of the p9 baseline with walls (w) has been
+  requested from the coordinator.
+- **Coordinator's decisions:** w, the baseline (today's copper, walled PEC cans, the L1 pulse, -60 dB end), is
+  approved. It's queued straight after c and d (build/em_runs/s2g_queue_w.pid), since the load was 48. a and b with
+  walls are held until w, c and d are in.
+- **The earlier in-can results were lid-only.** Each victim inside can 1 (FL701.1) was open on four sides; J701 and
+  the input line were not shielded either way. The jack and SAW ports at L1 (and p7 at 3.75 GHz):
+
+  | run | J701 | FL701.1 (first SAW) |
+  |---|---|---|
+  | p3, FF A Q | -96.3 dB | -96.3 dB |
+  | p5, TX0 P leg (S2e) | -49.3 dB | -48.0 dB |
+  | p7, clock Q0 | -80.5 dB | -80.5 dB |
+  | p7 at 3.75 GHz | -65.0 dB | -61.1 dB |
+
+  - Where the two ports agree, the coupling lands on the input line outside the can and runs to both ends, and the
+    walls can't change it.
+  - p7's 3.9 dB SAW excess at 3.75 GHz is the in-can part. Its LNA1 bound used -61.1 dB and has 51 dB of margin.
+  - These are rerun only if w shows the walls matter by more than a few dB.
+- **P29's jack-side result doesn't change materially with the walls.** TX0's P leg into J701 is -49.3 dB and into
+  FL701.1 -48.0 dB, within 1.3 dB of each other.
+  - So the coupling is onto the input line outside can 1: TX0_N 1.41 mm from J701's pin, TX0_P crossing the line at
+    (41.8, 53.8), 3.7 mm west of the can.
+  - Walls can remove at most that 1.3 dB, which leaves about 49 dB against 59. P29's fix is still required.
+  - The fix runs (gnss_fix / gnss1_fix) will have the walls.
+
+### 11.13.6 P30 c and d: the coupling runs through the stripline layer between the chain's own In2 legs
+
+- Both runs use the L1 pulse and the -60 dB end (reached at 28,985 steps). The curves are smooth, so these are
+  resolved levels, not the floor.
+
+  | run | U710 D -> FL701.1 at L1 | judged against | margin |
+  |---|---|---|---|
+  | c: today's copper, seamed cans (walls 0.126 mm up, 12 clip contacts) | -73.6 dB | 85 dB | -11.4 dB |
+  | d: walled PEC cans, the four foreign nets removed and back-filled with GND | -74.1 dB | 95 dB | -20.9 dB |
+  | p9, lid-only, for reference | -73.7 dB | | |
+
+- **The foreign nets account for 0.4 dB at most.** The can walls, seamed or not, change nothing here: c equals the
+  lid-only p9 within 0.1 dB. w, the walled PEC baseline, confirms which.
+- **The field maps** (docs/images/sim/p30c_fieldmap.png; build/p30c_fieldmap.json):
+  - G0_D's In2 leg lights the In1-In3 stripline layer. The field spreads north through the unstitched In2 area
+    between the cans (x 55-62) to G0_N1's In2 leg about 8 mm away.
+  - +3V3_PLL picks up field: 9.7 dB median above its neighbours mid In2-In3, 18.9 dB at most. But removing it (d)
+    changes nothing.
+  - S_GNSS_EN carries nothing: its median excess is -5.4 to -0.5 dB.
+  - Inside can 1, 1 mm above F.Cu, the field is about -100 dB below the peak.
+- **So P30's fix is what a and b did:** fence the chain's inner-layer legs In1 to In3, or keep the ends on F.Cu inside
+  the cans. Each takes it to 92 dB or better, at the old floor. Whether either reaches 95 dB needs a and b rerun
+  with walls and the L1 pulse; the coordinator is holding that.
+- The hdf5 reader needed openEMS's format: one complex dataset FieldData/FD/f0 (3, nx, ny, 1), with the mesh in
+  metres.
+- **X, the separation for 95 dB with unfenced legs (from c's maps, no new EM):**
+  - Mid In1-In2 the field falls about 3-3.5 dB/mm from G0_D's In2 leg towards G0_N1's: -48 dB at y 68, -60 at 64,
+    -72 at 61, -87 at 55.
+  - Today the near ends are 7.8 mm apart (via to via) for 73.7 dB. 95 dB needs about 7 mm more: **X is about
+    15 mm** (17 mm with 6 dB in hand), at today's stitching density.
+  - Lane 1's legs are 15.4 mm apart, so lane 1 should sit near 95 dB as routed. gnss1_fix with excitation 9 tests it.
+- **a and b rerun with walls** (tags p30aw, p30bw; the L1 pulse, -60 dB end), from 16:45 beside w. Approved, with a
+  + b combined to follow if either is marginal.
+
+### 11.13.7 P30 w, aw, bw: b passes 95 dB, a is 1 dB short (build/p30_report.json; docs/images/sim/p30_isolation.png)
+
+- All five runs use walled cans, the L1 pulse and the -60 dB end. The curves are smooth and resolved.
+
+  | run | U710 D -> FL701.1 at L1 | judged against | margin |
+  |---|---|---|---|
+  | w: today's copper, walled PEC cans | -73.7 dB | 95 dB | -21.3 dB |
+  | c: today's copper, seamed cans | -73.6 dB | 85 dB | -11.4 dB |
+  | d: w without the four foreign nets | -74.1 dB | 95 dB | -20.9 dB |
+  | **aw: fences + wall stitching** | **-94.0 dB** | 95 dB | **-1.0 dB** (85: +9.0) |
+  | **bw: ends on F.Cu, wall tunnels** | **-101.5 dB** | 95 dB | **+6.5 dB** |
+
+- **Seam cost (c - w): 0.1 dB.** The walls themselves cost nothing here either: w equals the lid-only p9 to 0.1 dB.
+  So the earlier lid-only in-can results (p3, p7) stand, and no rerun is needed (the coordinator's threshold was "more
+  than a few dB").
+- **The foreign nets' share (w - d): 0.4 dB.**
+- **b passes with 6.5 dB, a is marginal.** a's buildable form also needs R521's B.Cu trace and S_GNSS_EN's In3 run
+  moved (11.13.3).
+- **ab** (b plus 8 In1-In3 fence posts on the In2 that's left) is running from about 18:40 (approved if either was
+  marginal). It's tagged p30abw.
+- Today's copper (w) at L5 (1.2 GHz): -80.8 dB, for a tri-band lane's record.
+- **The fix board's P30 EM (Pod fix agent 4's fin19/fin20)**, when it arrives:
+  - Excitation 9 runs on a tag of its own with the L1 pulse and -60 dB end: `strip_iso.py gnss|gnss1 --board FIX
+    --tag gnssL1fix|gnss1L1fix --excite 9 --f0 1.6e9 --fc 1.5e9 --end-crit 1e-6`. The default pulse's floor at L1
+    is about -90 dB.
+  - P29's legs (--excite 5 6, tags gnss_fix / gnss1_fix) keep the default pulse, as RC's p5 did.
+  - strip_iso.py now takes --f0/--fc/--end-crit, and em_region records `pulse` and `end_crit` in each npz's info.
+    Both are pushed.
+  - Judged with `p30_diag.py --report --tags gnssL1fix,gnss1L1fix` (port 2 is FL701.1 / FL801.1) against 95 dB,
+    and against bw's 101.5 dB.
+  - The pod's copper differs from b: tunnels at x 34.6 (lane 1 45.4) in the board agents' frame, which is
+    extract_rf's minus 25 mm; G0_D down the can's east side at 34.6; U705 pins 2 and 6 both connected; 5-6.5 mm of
+    In2 left outside the cans, 19 of 42 fence points placed.
+- **ab (b plus 8 In1-In3 fence posts on the In2 that's left): -100.7 dB at L1**, against b's -101.5 dB, the same to
+  within the model's run-to-run differences.
+  - Fencing the leftover In2 outside the cans buys nothing. Once the ends are on F.Cu inside the cans, the leftover
+    In2 isn't the path.
+  - So the fix board's partial fencing of its 5-6.5 mm of outside In2 (19 of 42 points) shouldn't cost margin.
+    Expect about 100-101.5 dB on the fix board.
+
+### 11.13.8 Bank B's EM complete (p1-p4, p9): S2-3 PASS, S2-1 PASS (build/bank_leak_B.json, bank_path_B.json)
+
+- p1-p4 and p9 ran in S2c's queue, 14:57-19:03, each to -50 dB.
+- **S2-3, worst band per row** (every row's worst is at 3.7-12 GHz, against -55 dB):
+
+  | row | worst leak | margin | at |
+  |---|---|---|---|
+  | A | -64.8 dB | 9.8 dB | 9.7 GHz |
+  | **B** | **-57.6 dB** | **2.6 dB** | **11.9 GHz** |
+  | C | -69.4 dB | 14.4 dB | 11.6 GHz |
+  | D | -77.1 dB | 22.1 dB | 11.0 GHz |
+
+- Row B is the tightest result in the bank so far, though resolved well above the model's floor.
+- SW1 RFC -> SW2 RFC is -91.6 dB at worst.
+- **S2-1, channel B, final** (`bank_path --ch B --mc 300`, all five columns, the off-throw leak at max):
+  - Worst of 300 boards: A 95.0, B 83.7, **C 67.0**, D 83.6 dB.
+  - That's **PASS** by 27.0 dB against 40.
+  - S2-2: D at 6-8 GHz is 28.7 dB, the known D-7 exception; the other rows' worst is 36.9 dB.
+  - Figure: docs/images/sim/bank_path_B.png.
+- **Both channels are now final:** S2-1's worst board is 66.8 dB (A) and 67.0 dB (B), both on row C.
+
+### 11.13.9 State (S2g, 2026-11-26 about 19:15; updated as things land)
+
+- **Done:**
+  - region guard moved into sim/em_region/ and pushed;
+  - GNSS p9: FRONTEND 3.4 PASS; it found P30;
+  - P30's diagnosis: w/c/d/aw/bw/abw. b passes at 101.5 dB, and the path is the In1-In3 layer between the chain's
+    In2 legs;
+  - em_region's can-wall bug fixed;
+  - bank A and bank B final: S2-3 PASS, S2-1 66.8 / 67.0 dB PASS.
+- **Running (not S2g's):** S2d's queue (3539950), the D-runs d6 d5 d1 d2 d3 from 19:03, about 40 min each. When it
+  ends, run `sim/em_stubs/section_diag_analyse.py`.
+- **S2g's PID files:** build/em_runs/s2g_p30*.pid and s2g_queue_*.pid, all idle. The scripts are s2g_p30.sh (one
+  variant) and s2g_queue.sh (AFTER JOBS).
+- **Next, when the coordinator sends Pod fix agent 4's frozen board (fin19/fin20):**
+  1. Copy it to build/podfix_s2g/FIX.kicad_pcb.
+  2. `python3 tools/launch_check.py --gnss-keepout FIX` must give 0 violations.
+  3. Run `sim/em_region/region_guard.py FIX`.
+  4. Launch four jobs, two at a time:
+     - `strip_iso.py gnss --board FIX --tag gnss_fix --excite 5 6`
+     - `strip_iso.py gnss1 --board FIX --tag gnss1_fix --excite 5 6`
+     - `strip_iso.py gnss --board FIX --tag gnssL1fix --excite 9 --f0 1.6e9 --fc 1.5e9 --end-crit 1e-6`
+     - the same for gnss1 with `--tag gnss1L1fix`
+  5. Then `strip_analyse.py --suffix _fix` (P29: worse leg + 6 dB, at least 59 dB at L1) and
+     `p30_diag.py --report --tags gnssL1fix,gnss1L1fix` (P30: at least 95 dB at L1; bw was 101.5).
+- **Then, as inputs arrive:** P28 Y and the legs on real geometry (p28_options --geom, tap_branches --geom); the pod's
+  fix-board reruns (s2c_fix_reruns.sh, the loopback eyes, output_match --mc 300, and serdes_eye, whose 00:11 run is
+  stale); ECP5 job 3 (11.12.7).
+
+### 11.13.10 The ECP5's P30 EM (strip_iso gnss_e5 / gnss1_e5; build/trials/p30a, frozen at build/e5_s2g/p30a_frozen.kicad_pcb)
+
+- **New models** in strip_iso.py (pushed):
+  - The pod's gnss/gnss1 windows, cans and terminations, moved +80 mm in y into the ECP5's extract_rf frame. That
+    frame is KiCad minus (25, 25), and the coordinator's board frame plus (0, 80).
+  - The cans are checked against all 12 SH?1x clip pads per lane.
+  - Ports: 1 the jack pin, 2 the first SAW's input, 3 the sampler's D. Excitation 3 is the pod's 9.
+  - The jack port runs in-plane from the pin's edge across its void to the GND fill (1.9 mm on the ECP5, which has
+    the voids), on the side away from its track.
+  - The TX lanes, flip-flops and clock legs aren't ports (the ECP5's P29 waits for its routed board).
+- **The board's chain ends:** each has a 1.6 mm In2 tunnel and the rest on F.Cu.
+  - G0_N1: F 9.5 mm, In2 1.6 mm. G0_D: F 15.1 mm, In2 1.6 mm.
+  - G1_N1: F 15.5 mm, In2 1.6 mm. G1_D: F 7.6 mm, In2 1.9 mm (diagonal).
+- **Runs** from about 19:30, both lanes, with the L1 pulse and -60 dB end (tags gnssE5L1 / gnss1E5L1, excitation 3;
+  PIDs build/em_runs/s2g_e5g0.pid and s2g_e5g1.pid).
+- Judged with `p30_diag.py --report --tags gnssE5L1:3,gnss1E5L1:3`: FL?01.1 at least 95 dB at L1.
+- **The pod's fix board will differ from bw** (coordinator, about 20:00).
+  - The input drops to In2 at its old via beside C?01, runs about 4.2 mm on In2 unfenced to the wall crossing at
+    x 34.6 (59.6 in extract_rf's frame) with flank vias, and comes up to F.Cu inside the can.
+  - The output is as in b.
+  - The unfenced legs are about 20 mm apart, beyond X (about 15 mm).
+  - The frozen board (fin30-33) is judged at excitation 9 against 95 dB, and flagged at once if it fails.
+- **Results** (smooth curves, resolved; -60 dB reached at 8,990 and 19,995 steps):
+
+  | lane | sampler D -> FL?01.1 at L1 | -> jack | isolation | against 95 dB |
+  |---|---|---|---|---|
+  | 0 | -120.7 dB | -117.7 dB | **117.7 dB** | **PASS**, +22.7 dB |
+  | 1 | -98.5 dB | -99.0 dB | **98.5 dB** | **PASS**, +3.5 dB |
+
+  - Lane 1 is the tight one, about 20 dB under lane 0.
+  - Its output tunnel is the 1.9 mm diagonal under can 2's SW corner, (70.2, 156.7) -> (69.62, 158.5). Its input
+    tunnel crosses the east wall at y 142.95, about 20 mm away.
+  - If lane 1's copper changes, rerun gnss1_e5.
+
+### 11.13.11 The D-runs: the ECP5 stub section's floor is a bypass round the inductors (section_diag_analyse; build/section_diag.json)
+
+- S2d's queue ran d6 d5 d1 d2 d3, 19:03-20:37, each to -50 dB or lower. The figures are in DroneChirp-ECP5
+  docs/images/ecp5/sim/section_diag_s21.png and section_diag_fields_*.png.
+- **The EM's excess over its own circuit counterpart (dB) per band:**
+
+  | case | 6-8 GHz | 8-9.6 | 9.6-10.2 | 10.2-11 | 11-12 |
+  |---|---|---|---|---|---|
+  | built | 26.1 | 20.6 | 10.5 | 12.0 | 35.9 |
+  | D6 built+stitch | 25.6 | 20.2 | 10.7 | 12.2 | 36.0 |
+  | D5 nostubs (inductors and pads alone) | -0.9 | 11.9 | 12.0 | 20.5 | 36.4 |
+  | D1 ideal L | 16.7 | 11.0 | 10.5 | 0.1 | 2.7 |
+  | D2 no pads | 17.7 | 15.6 | 25.7 | 36.3 | 14.3 |
+  | D3 stubs on a plain line | -0.3 | 4.2 | 3.1 | 2.1 | 1.3 |
+
+- **Reading:**
+  - The pour/In1 cavity and side coupling are ruled out: D6's fence and 2.4 mm via grid change nothing, within
+    0.5 dB.
+  - The stubs are modelled right: D3, with no inductors, agrees with its circuit within 0-4 dB.
+  - With the inductors in, the EM passes 12-36 dB more than the circuit above 8 GHz, even with no stubs (D5). So the
+    floor is a bypass round each inductor that the L||C_SRF model lacks: line-to-line coupling across the inductor.
+  - It isn't the pads: D2, with no pads, keeps a 16-36 dB excess.
+  - With an ideal L (D1), the EM and circuit agree above 10.2 GHz but keep an 11-17 dB excess at 6-9.6 GHz. The
+    SRF capacitance accounts for the agreement at the peaks; the floor below 9.6 GHz is the bypass.
+- What it means for S2-1 on the ECP5 board is for its bank_path, once the ECP5 board's EM columns exist (job 3).
+  The section as built gives -57.5 dB at 6-8 GHz, -47.1 at 8-9.6 and -29.7 at the 9.9 / 10.4 GHz peaks, against
+  the circuit's -83.6 / -67.7 / -40.2.
+- **State at about 20:45:**
+  - Done since 11.13.9: the ECP5's P30 (both lanes pass; lane 1 by 3.5 dB) and the D-runs analysed.
+  - Nothing of S2g's is running.
+  - Waiting on the coordinator for: the pod's frozen fix board (fin30-33; P30's excitation 9 first, then P29's 5/6,
+    as in 11.13.9); P28 Y and the legs on geometry; the fix board's reruns; ECP5 job 3.
+- **Coordinator, after the D-runs:** no layout change for now. One low-priority EM variant, **D7**, is approved, to
+  run after the pod's P29/P30 fix-board runs.
+  - D7 is the built section with a GND via septum between each series inductor's two line ends; or, if that's
+    simpler to model, the lines leaving the inductor at 90 deg instead of straight through.
+  - It needs a new `section_12g.py --case built+septum` (or `built+90`), queued like S2d's sjob (`--board ecp5
+    --board-file <frozen> --tag _s2d`). section_diag_analyse then gives its excess over the circuit per band, against
+    built's 26.1 / 20.6 / 10.5 / 12.0 / 35.9 dB.
+- **How the ECP5's job-3 bank_path must carry this bypass.** bank_path embeds only the bank's EM (rows and switches);
+  the stub section after it is tx_path_12g's circuit (L || C_SRF), which misses the 12-36 dB bypass round the
+  inductors.
+  - Nominal: replace the section's circuit two-port with its EM two-port as built (sim/em_stubs/out/
+    s12_ecp5_built*.npz, de-embedded against the thru run, as section_diag_analyse does).
+  - Monte Carlo: keep the circuit section per board and add the nominal bypass B(f) = S21_EM(f) - S21_circuit(f)
+    (section_diag's built case) to the section's S21 in phase, |S21_MC| + |B|. That's a bound, like bank_analyse's
+    leak term.
+  - S2-1 on the ECP5 is then judged on the worst board with both the bank's EM and this section bypass, at least
+    40 dB.
+  - If D7's septum is adopted, use its run in place of built's.
+
+## 11.14 Simulation agent S2h (2026-11-26, from about 20:40): the pod fix board's P30 and P29, its reruns, the ECP5 lane-1 P30, D7, ECP5 job 3
+
+### 11.14.1 Queue and state
+
+- In order: the pod's frozen fix board (P30 at the L1 pulse first, then P29, then the circuit reruns and P28 Y on
+  its geometry); the ECP5's lane-1 P30 rerun after p30b; D7 (built+septum, 11.13.11); ECP5 job 3 (11.12.7).
+- S2h's PID files: build/em_runs/s2h_*.pid. Scratch: the session scratchpad's s2h/em.
+
+### 11.14.2 D7: the ECP5 stub section with a GND via septum at each inductor (section_12g --case built+septum)
+
+- **The model** (section_em.layout's new `septum` mod; pushed): built, plus a GND via row across the line at each
+  series inductor's centre (the gap between its pads), on both sides. Vias are at y = ±0.80, 1.45, 2.10 and
+  2.75 mm off the line's centre. The first sits 0.23 mm from the pads' clearance, the most the 0.2 mm rule allows.
+  Positions within 0.35 mm of an existing via (the finger vias at +0.99) are skipped, which adds 30 vias to built's 55.
+- **The run:** `section_12g.py --board ecp5 --board-file build/s2d_ecp5_board_0715.kicad_pcb --case built+septum
+  --excite 1 --threads 5 --tag _s2d --dump-ghz 1.875 9.0 9.9 10.4`, from 20:44, run to -50 dB
+  (build/em_runs/s2h_d7.pid). `section_diag_analyse` has its case ("D7 built+septum").
+
+### 11.14.3 The ECP5's p30b: lane 1's P30 rerun, and G0_MUX_P's new R717 branch (tap_branches; DroneChirp-ECP5 build/tap_branches_s2h_p30b.json)
+
+- **p30b frozen** at build/e5_s2h/p30b_frozen.kicad_pcb (md5 beside it), from DroneChirp-ECP5 build/trials/p30b.
+  - Lane 1's G1_D output tunnel is now straight: In2 from (70.4, 156.7) to (70.4, 158.3) in extract_rf's frame,
+    1.6 mm, square across can 2's south wall (y 157.4).
+  - Flank GND vias are at (69.75, 157.4) and (71.05, 157.4), and a return via at (71.2, 158.35).
+- **gnss1_e5 rerun** (tag gnss1E5L1b, excitation 3, the L1 pulse, -60 dB end) from 20:55 beside D7
+  (build/em_runs/s2h_e5g1b.pid). It's judged against 95 dB; p30a's diagonal tunnel gave 98.5 dB.
+- **G0_MUX_P's 1 k bias branch to R717.1** (new model `mux_bias_branch` in tap_branches.py's ECP5 set; pushed).
+  - **Geometry:** from the trunk's T, about 2 mm from U711.4: the router's F.Cu join (taken as 0.5 mm), a via to
+    B.Cu, 2.33 mm under G1_D, a via back up, then 0.77 mm of 0.20 mm F.Cu into R717.1. That's 3.6 mm in all.
+    R717.2 is on GND.
+  - **Vias:** em_lib's f2b compact fit (0.0997 pF shunt, 0.356 nH series). It's for the 0.45 mm via, so a bound for
+    the 0.3 mm ones.
+  - It's judged against R717.1's pad on the line.
+
+  | branch | worst excess reflection, 0-6 GHz | at 2.5 GHz | at 5 GHz | land spec (-20 dB) |
+  |---|---|---|---|---|
+  | **p30b's hop (3.6 mm, 2 vias)** | **-1.9 dB** (resonance 6.5 GHz) | -12.9 | -4.0 | **FAIL** by 18 dB |
+  | the old 2.4 mm F.Cu branch | -11.4 dB | -21.0 | -13.7 | FAIL |
+  | 1.0 mm F.Cu | -20.2 dB | -28.8 | -22.1 | pass |
+  | 0.6 mm F.Cu | -24.8 dB | -33.3 | -26.7 | pass |
+
+  - **Sensitivity:** with half the via C it's -2.4 dB; with 1.5 mm of B.Cu, -3.4 dB; 3.6 mm of F.Cu with no vias,
+    -6.6 dB. The branch is a stub resonant at 6.5-7.5 GHz, so it fails however the vias are modelled.
+  - **The DCU RX eye** (5 Gb/s PRBS7, 300 mV a leg, P with the branch, N with R718 on its line). It's judged against
+    serdes_eye's DCU: 150 mV differential open over 0.35 UI = 70 ps.
+    - From a sampler's CML output (10 mm before the mux): 175 ps open with the hop, against 175 ps ideal. No
+      measurable change.
+    - Through channel A's flip-flop loopback (legs with their taps on the line, P27, loopback selected): **75.0 ps**
+      (184.7 mV) with the hop, against 137.5 ps (197.3 mV) with R717's pad on the line. That passes by only 5 ps;
+      the branch costs 62 ps of width.
+  - **Verdict: the branch fails the land spec.** Put R717.1's pad on the line, or keep any F.Cu branch to 1.0 mm or
+    less with no vias.
+
+### 11.14.4 D7's result: the septum changes nothing (build/section_diag.json; ECP5 docs/images/ecp5/sim/section_diag_fields_built_septum.png)
+
+- D7 reached -50.15 dB at 386,888 steps (1.21 M cells, 1,791 s). It ran 20:44-21:14.
+- **Excess over the circuit (dB) per band:**
+
+  | case | 6-8 GHz | 8-9.6 | 9.6-10.2 | 10.2-11 | 11-12 |
+  |---|---|---|---|---|---|
+  | built | 26.1 | 20.6 | 10.5 | 12.0 | 35.9 |
+  | D6 built+stitch | 25.6 | 20.2 | 10.7 | 12.2 | 36.0 |
+  | **D7 built+septum** | **25.7** | **19.9** | **10.5** | **12.1** | **36.2** |
+
+- **The EM's own S21 with the septum** is -57.9 / -47.8 / -29.7 / -29.4 / -42.3 dB, against built's -57.5 / -47.1 /
+  -29.7 / -29.5 / -42.6. The return loss to 1.875 GHz is -18.4 dB for both.
+- **Reading:** a via wall across the line at each inductor, out to 2.75 mm either side, moves nothing by more than
+  0.7 dB, the same as D6's fence and grid.
+  - So the bypass doesn't run round the inductor through the pour, the In1 cavity or along the surface.
+  - It's local to each gap: line end to line end across the 0.38 mm between the pads, through the mask and the air
+    just above. No GND copper can reach that without changing the footprint.
+  - 90-degree exits wouldn't help either: the pads would still face each other across the same gap.
+- **What would help, untested (not run; it needs an EM job of its own):**
+  - a longer gap: a 0603 inductor (pads about 0.8 mm apart) or a part with its terminals at the ends;
+  - or two inductors in series per element, which splits the bypass C between two gaps in series.
+- **Use for job 3:** the septum isn't a fix, so the ECP5's bank_path carries built's bypass, B(f) from section_diag's
+  built case, as 11.13.11 describes.
+
+### 11.14.5 The ECP5's lane-1 P30 on p30b: 96.3 dB, PASS by 1.3 dB (p30_diag --report --tags gnss1E5L1b:3)
+
+- gnss1E5L1b reached -60.18 dB at 22,165 steps (20:55-21:35). The curve is smooth.
+
+  | lane-1 copper | sampler D -> FL801.1 at L1 | -> jack | FL801.1, 1.2-2 GHz | isolation | against 95 dB |
+  |---|---|---|---|---|---|
+  | p30a: 1.9 mm diagonal tunnel | -98.5 dB | -99.0 dB | -101.3 to -96.4 | 98.5 dB | +3.5 dB |
+  | **p30b: 1.6 mm straight tunnel** | **-96.3 dB** | **-96.9 dB** | -99.3 to -93.9 | **96.3 dB** | **+1.3 dB, PASS** |
+
+- **Straightening the tunnel didn't gain anything:** lane 1 is 2.2 dB worse. That's about twice the run-to-run spread
+  seen so far (ab against b, 0.8 dB). Lane 0 stays at 117.7 dB.
+- **What else changed in lane 1's window** (p30a against p30b, an inline window_diff):
+  - The tunnel and its GND vias moved. p30a's west-side GND vias at (68.8, 158.75), (68.85, 159.65) and
+    (69.4, 157.25) are gone. p30b's flanks are (69.75, 157.4) and (71.05, 157.4), with a return via at
+    (71.2, 158.35).
+  - **New foreign copper under G1_D's F.Cu run beyond the can:**
+    - G0_MUX_P's R717 hop: a 0.3 mm via at (70.22, 159.97) and B.Cu under G1_D;
+    - G1_VT's two 0.3 mm escape vias, at (68.38, 159.72) and (70.3, 162.2).
+  - Either could account for the 2.2 dB. R717's branch has to change anyway (11.14.3: the pad goes on the line), which
+    takes the G0_MUX_P hop away.
+- **Lane 1 is the ECP5's tightest P30 margin.** It needs gnss1_e5 rerun on the final copper, as P30's rule asks, and
+  any further change near G1_D's exit should be checked against this 1.3 dB.
+
+### 11.14.6 The ECP5's p30c (pl_tap6b + rp8): R717 on the line; both lanes' P30 rerun
+
+- **Frozen** at build/e5_s2h/p30c_frozen.kicad_pcb (md5 beside it).
+- **Lane 1's exit, as built (extract_rf's frame):**
+  - G1_D's tunnel is unchanged: (70.4, 156.7) to (70.4, 158.3). The flanks are at (69.75, 157.4) and (71.05, 157.4).
+  - Returns are at (71.2, 158.35), (68.95, 158.0) and (68.85, 158.75).
+  - G1_VT's vias are at (68.1, 158.85), (70.7, 159.6), (71.95, 159.35) and (70.5, 162.3).
+  - The G0_MUX_P hop is gone.
+- **R717 on p30c:**
+  - R717.1 is at (66.08, 155.4), and G0_MUX_P's trunk from U711.4 ends on its pad (66.35, 155.23).
+  - The worst case is 0.32 mm of F.Cu from the line to the pad's centre: excess reflection -30.5 dB worst to 6 GHz
+    (-38.7 at 2.5 GHz, -32.3 at 5 GHz). **PASS** against -20 dB.
+  - The DCU RX eyes are unchanged from R717's pad on the line: 500 mV / 175 ps from the sampler, and 197.5 mV /
+    137.5 ps through channel A's loopback (70 ps asked).
+- **P30 reruns** from 22:07, both at once (load 14.5): gnss_e5 (tag gnssE5L1c) and gnss1_e5 (tag gnss1E5L1c), both
+  with excitation 3, the L1 pulse and the -60 dB end. PIDs: build/em_runs/s2h_e5g0c.pid and s2h_e5g1c.pid. Lane 1 is
+  judged against 95 dB (the coordinator aims for at least 98), and lane 0 against 95 (117.7 on p30a; its escape vias
+  are 0.55 mm from G0_D's F.Cu).
+
+### 11.14.7 The pod's frozen fix board (frz35): checks, the queue, the bank B question, P28 Y's geometry
+
+- **Frozen** at build/podfix_s2h/FIX.kicad_pcb (with .kicad_pro/.kicad_dru; md5 in FIX.md5), from
+  build/podfix/freeze/ (Pod fix agent 4's frz35; gates/gate_frz35.txt).
+- **`launch_check --gnss-keepout`: 0 violations** (80 fast nets).
+- **`region_guard`:** 4 pads moved, all of them strip_iso terminations, not ports: the legs' blocks C209.1, C211.1,
+  C309.1 and C311.1, 4.36 mm (P27's re-plan).
+  - They're found by name and stay inside the gnss/gnss1 windows.
+  - All 24 clip pads sit on the hard-coded cans' walls.
+  - The moved chain parts (C720/C721/C728, C820/C821/C825) are outside the cans, as before.
+  - So the regions fit.
+- **The chain's ends on FIX** (extract_rf's frame):
+  - Lane 0's input G0_N1: In2 4.95 mm from (56.75, 53.8) to (59.6, 56.6), then F.Cu.
+  - Lane 0's output G0_D: F.Cu from the can, In2 6.54 mm from (59.6, 76.6) to U710's D via (57.09, 81.75).
+  - Lane 1 mirrors this: G1_N1 In2 4.95 mm; G1_D In2 7.13 mm to (69.49, 83.35).
+  - The input and output In2 legs are about 20 mm apart (P30: 15 mm or more).
+- **EM queue** (build/em_runs/s2h_podq.sh, then s2h_podq2.sh): at most two S2h EM jobs at once, the second only under
+  load 30, in this order:
+  1. gnssL1fix and gnss1L1fix (excitation 9, the L1 pulse, -60 dB end; P30);
+  2. gnss_fix and gnss1_fix (excitations 5 and 6, the default pulse; P29);
+  3. bank B, excitation 2 only (`bank_leak --ch B --excite 2 --board FIX --tag bankBfix`).
+  It waits for the ECP5's p30c lane runs to free a slot.
+- **Bank B, is the rerun needed?** Row B's S2-3 result (2.6 dB at 11.88 GHz) is S(SW2 throw B, SW1 throw B):
+  excitation 2, U306.2.
+  - Row B's own copper (34 pads, 25 F.Cu segments, x 90.5-94.5, y 97.6-132.4) is unchanged.
+  - Changed router copper lies directly under it on B.Cu/In3/In2: BAND_B_V1, BAND_B_V2, +3V3, SNS_SCL, TX_EN_3V3
+    and +3V3_PLL. A changed F.Cu +3V3 run is 0.5 mm from it, as close as before.
+  - That's near the path, so the rerun is queued.
+  - **New:** bank_leak.py takes `--board`/`--tag`, and bank_analyse.py takes `--overlay TAG` (the tagged columns
+    replace the channel's; it writes bank_leak_<ch>_<tag>.json). Both are pushed.
+- **P28 Y as built** (build/fix_s2h_frz35/p28_geom_fix.json):
+  - a_mm 1.21 (C?08.1 to U?12.4, B.Cu) and dummy_mm 1.08 (U?12.14 to R?20.1, 49.9 ohm).
+  - The loop lines (U?12.18 to U?11.19): lane 0 57.1 mm (3 vias), lane 1 20.6 mm (1 via), against the 37.0 / 12.9
+    assumed so far.
+- **Circuit reruns** (build/em_runs/s2h_fix_reruns.sh through s2h_circuit.sh, 1 thread; results in
+  build/fix_s2h_frz35/) from 22:27, in this order: window_diff, pair_skew, clock_paths, serdes_eye (TX lanes and the
+  RX/loopback eyes), gnss_chain, p28_options --geom, output_match --mc 300, as_laid_rows --mc 300 and
+  tx_path_12g --mc 300.
+
+### 11.14.8 The ECP5's p30c: lane 0 117.5 dB, lane 1 96.7 dB (both PASS 95; lane 1 short of the 98 aimed for)
+
+| lane | copper | sampler D -> FL?01.1 at L1 | -> jack | FL?01.1, 1.2-2 GHz | isolation | against 95 dB |
+|---|---|---|---|---|---|---|
+| 0 | p30a | -120.7 dB | -117.7 dB | -124.8 to -116.9 | 117.7 dB | +22.7 |
+| **0** | **p30c** | **-120.6 dB** | **-117.5 dB** | -124.8 to -116.9 | **117.5 dB** | **+22.5, PASS** |
+| 1 | p30a (diagonal tunnel) | -98.5 dB | -99.0 dB | -101.3 to -96.4 | 98.5 dB | +3.5 |
+| 1 | p30b (straight; R717 hop, G1_VT vias) | -96.3 dB | -96.9 dB | -99.3 to -93.9 | 96.3 dB | +1.3 |
+| **1** | **p30c (hop gone, G1_VT 1.5-1.9 mm off, west returns)** | **-96.7 dB** | **-97.2 dB** | -99.7 to -94.3 | **96.7 dB** | **+1.7, PASS** |
+
+- Both runs reached -60 dB: lane 0 at 9,300 steps, lane 1 at 17,205.
+- **Lane 0:** its escape vias 0.55 mm from G0_D's F.Cu cost nothing (0.2 dB).
+- **Lane 1:** the foreign copper's removal bought 0.4 dB, within the run-to-run spread. So p30b's 2.2 dB loss wasn't
+  the R717 hop or G1_VT's vias.
+  - What's left: the straight tunnel's own position, or the west-side return-via pattern (p30a's (69.4, 157.25) GND
+    via, beside the old diagonal, is gone).
+  - Lane 1 sits about 20 dB under lane 0 with either tunnel, so its main path is elsewhere: the input tunnel at the
+    east wall (y 142.95) is about 20 mm from the output, and the field maps would show the rest.
+- **To find lane 1's path** (not run; it needs an EM job): gnss1_e5 on p30c with p30_diag's field dumps, as S2g's
+  p30c field map did for the pod.
+
+### 11.14.9 A mistake of S2h's, 22:23-23:03: the release candidate's copy was overwritten (fixed), and three cache traps fixed
+
+- **What happened:** at 22:23, S2h's bank_leak --board FIX --setup-only went through tx_path_12g.setup, which
+  `shutil.copy2`s its board over TP.COPY = build/tx_path_12g_board.kicad_pcb. That's RC1's copy, the default board
+  of every EM region model.
+  - So from 22:23 to 23:03 that file held the frozen fix board (read-only, with FIX's 22:17 mtime).
+  - From 23:02 to about 23:06, em_region's dropped-pads cache for that path held FIX's pads.
+- **Restored at 23:03:** the file is RC1 again (md5 ff62e5d134ef = build/rc_board_1125_2312.kicad_pcb, mode rw), and
+  both caches were removed and rebuilt (2,428 pads, 590 dropped, as before).
+  - Anything that read build/tx_path_12g_board.kicad_pcb in that window saw the fix board instead of RC1. None of
+    S2h's runs did: the pod's strip runs failed at setup, and the circuit reruns name their boards.
+- **Fixes (all pushed):**
+  - **bank_leak --board** gives tx_path_12g its own working copy beside the frozen board
+    (bank_leak_copy_<tag>.kicad_pcb, removed before each run).
+  - **extract_rf.load's cache** (<board>.pkl) and **em_region.dropped_pads' cache** (build/em_cache/) are now keyed
+    on the board's size and mtime. Before, they were taken whenever the cache was newer than the board, and copy2
+    keeps the source's older mtime. So a copy of another board onto a path with a newer cache read that cache:
+    as_laid_rows' build/as_laid_board.kicad_pcb and tx_path_12g's copies were exposed. Old caches rebuild once.
+  - **A frozen board made read-only** (chmod a-w) passes that mode on through copy2: as_laid_rows'
+    build/as_laid_board.kicad_pcb came back read-only and is writable again.
+- **strip_iso's pod jack ports** were hard-coded for RC1's 0.25 mm ring round J701/J801 (ground at 1.25 mm). The fix
+  board has a 1.9-1.95 mm void there, so gnss/gnss1 failed at setup ("no copper at its ends").
+  - New `jack_port()` finds the void on the board, as gnss_e5 did; gnss_e5 now uses it too.
+  - On RC1 it gives the same port as before (ends [2, 3]). On FIX the void is 1.9 mm (J701) and 1.95 mm (J801).
+  - The pod's EM queue was restarted at 23:07.
+
+### 11.14.10 The ECP5 lane-1 field-map run; the GNSS jacks' launch
+
+- **The ECP5 lane-1 diagnostic** (approved at lower priority):
+  - **The run:** gnss1_e5 on p30c with the new `strip_iso --dump`, which adds E-field maps at L1 on p30_diag's four
+    planes (mid In1-In2, In2-In3, In3-In4, F.Cu + 1 mm) and keeps them in build/em_runs/p30_dumps/
+    gnss1E5L1cd_p30_E_*.h5. strip_iso.py is pushed.
+  - **The order:** build/em_runs/s2h_podq3.sh runs it first after the pod's P30 pair, then the pod's P29 pair.
+    s2h_podq2.sh's bank B run follows, with the same slot rule. The first queue (s2h_podq.sh) was stopped once it
+    had launched the P30 pair.
+- **The GNSS jacks' launch on the fix board** (confirmation only; nothing run for it):
+  - The 1.9 mm F.Cu / 2.2 mm inner and B.Cu void round J701/J801 is S1's launch fix (rf_launch.LAUNCH_SMAS).
+  - gnssL1fix doesn't give the jack's S11 for free: it excites the sampler's D only. Its jack port is in-plane
+    across the void, not the coax launch.
+  - **From em_lib's launch runs** (sim/em_lib/data/launch_sma), S11 over 1.15-1.61 GHz:
+    - **the fix board's void (gnss_pod_void_f): -23.8 dB worst** (-26.6 at 1.176 GHz, -24.0 at 1.575 GHz), against
+      the -20 dB spec. S1b quoted -24.7.
+    - RC1's 0.25 mm ring (pod_gnss_c): -8.7 dB worst (-11.3 / -8.9).
+  - So the void takes the GNSS input's mismatch loss at L1 from about 0.6 dB to about 0.02 dB.
+- **Flag on frz35:** the freeze's own DRC (build/podfix/freeze/drc.json) has 9 unconnected items and 3 clearance
+  violations.
+  - **Lane 1's TX clock N leg is open:** Net-(U103-Q2_N) has 2.1 mm, U103.9 to R113.2, and C304.1 isn't joined
+    (RC1: 32.1 mm, 2 vias).
+  - The other opens: U712's and U812's EP GND ties; S_RX_SEL's In3 stub to J1.17; F9PB_SCL_C; S_FC_CTS to J1.27.
+  - So pair_skew and clock_paths can't follow lane 1's TX clock. P30 isn't affected. P29 lane 1 may need a rerun
+    once Q2_N is routed near it. Told the coordinator.
+- **Coordinator, on frz35's opens:** they're known; pol35b fixes them. P30, the ECP5 diagnostic, P29 and bank B
+  carry on on frz35.
+  - **On the board that replaces it:** redo pair_skew and clock_paths; redo P29 lane 1 only if Q2_N's new route
+    passes within about 5 mm of GNSS lane 1's box; and redo one P30 pass anyway, since the power helper adds
+    decoupling inside the GNSS boxes.
+
+### 11.14.11 The pod fix board's P30 (frz35): lane 0 105.1 dB, lane 1 114.1 dB, both PASS 95
+
+- gnssL1fix and gnss1L1fix: excitation 9 (U?10 D), the L1 pulse, walled PEC cans. They reached -60.25 dB at
+  15,345 steps and -60.14 dB at 9,765, and the curves are smooth.
+
+  | run | sampler D -> FL?01.1 at L1 | -> jack at L1 | FL?01.1, 1.2-2 GHz | isolation | against 95 dB |
+  |---|---|---|---|---|---|
+  | bw (lane 0, S2g's variant b) | -101.5 dB | -103.0 dB | -108.4 to -94.3 | 101.5 dB | +6.5 |
+  | **lane 0, frz35** | **-105.1 dB** | **-109.6 dB** | -114.7 to -100.3 | **105.1 dB** | **+10.1, PASS** |
+  | **lane 1, frz35** | **-118.1 dB** | **-114.1 dB** | -118.4 to -117.2 | **114.1 dB** (the jack is the lower) | **+19.1, PASS** |
+
+- **Lane 0 is 3.6 dB better than bw.** The In2 input leg (4.95 mm) and the 6.5 mm In2 output leg, about 20 mm apart,
+  beat b's F.Cu input. That's about 5 dB short of the 110 dB the coordinator expected, but 10 dB inside the spec.
+- **Lane 1 is 9 dB better than lane 0.** Its tightest path is now to the jack (-114.1 dB), not the SAW.
+- To be redone once on the board that replaces frz35 (pol35b), since the power helper adds decoupling inside the
+  GNSS boxes.
+
+### 11.14.12 The pod fix board's circuit reruns (frz35; build/fix_s2h_frz35/, against RC1's build/s2c_rc_1125_2312/)
+
+| check | frz35 | RC1 | spec / note |
+|---|---|---|---|
+| pair_skew | 26 of 27 pass (TX0 +0.3 ps, TX1 -0.0, RX0/RX1 -0.1/-0.4, loops +1.1/+0.5, through-mux sums at most 3.2 ps) | | 5.3 ps; lane 1's TX clock not followed (Q2_N open) |
+| clock_paths, worst-case margin | TX clock lane 0 9.8 dB; sampler clocks 9.1 / 9.1 dB | 8.6; 9.0 / 9.2 | TX clock lane 1 and the crosstalk case skipped (Q2_N open) |
+| serdes_eye, TX0 / TX1 at U?01 D | 63.3 ps width margin (against the maxima), 11.0 dB height margin (worst case RT 45) | | PASS |
+| serdes_eye, RX from the samplers | 303 / 288 mV over 200 ps | | 150 mV over 80 ps (0.30 UI): PASS |
+| serdes_eye, RX from the loopbacks | RX0 **180.5 mV over 125 ps** (1.6 dB, 45 ps in hand); RX1 209.7 mV over 158 ps | | PASS; lane 0's 57 mm loop line is the tighter |
+| gnss_chain at L1 | S21 -0.30 dB, S11 -28.2 dB, pod NF 2.28 dB (system 2.52) | -0.38, -27.2, 2.35 | better |
+| P28 Y on frz35's geometry (p28_options --geom) | state shape difference at most 0.36 / 0.43 dB (lanes 0/1); mean shift at most 0.05 / 0.14 dB; loopback eye 175 / 178 mV over 167 / 175 ps; balun eye 310 mV | planned: 0.39 / 0.35 dB | 150 mV over 80 ps: PASS. The loop lines are 57.1 / 20.6 mm |
+| output_match --mc 300, S22 in band | nominal worst -25.3 dB (B, row C); worst board -18.6 dB (B, C) | | -20 / -17 dB: PASS (1.6 dB on the worst board) |
+| as_laid_rows --mc 300 | row losses 2.15 / 2.55 / 4.71 / 3.64 dB (+0.05 to +0.19 against RC1) | 2.10 / 2.46 / 4.53 / 3.45 | C's and D's own GNSS stop is 23.7 dB nominal against the row's 25, as on RC1 (23.3 / 23.0). The path's GNSS stop (bank EM) is -104.5 / -108.7 dB against -40 |
+| tx_path_12g --mc 300, S2-1 (circuit, worst board) | 65.8 dB (A, row C) / 67.9 dB (B, C) | 67.0 / 67.1 | 40: PASS. The bank EM's bank_path stays the final word |
+| tx_path_12g, S2-2 (row rejection, worst board) | row B at 10-12 GHz 40.8 / 37.5 dB; D at 6-8 GHz 28.4 / 27.8 dB | 48.9 / 48.7; 27.8 / 28.7 | goal 30: PASS. D is the known D-7 exception |
+| tx_path_12g, output RL in band | 25.6-34.3 dB | 13.9-25.3 dB | the re-planned output pads |
+
+- **Row B's 10-12 GHz rejection on the worst board** fell from 48.7 to 37.5 dB. Its nominal value rose from 59.8 to
+  68.3 dB. frz35's run reads the rev B rows (build/filter_rows_revb.json); RC1's json predates the rows-file field.
+  So the wider spread is the rows' tolerances, not the layout.
+- **To redo on the board that replaces frz35:** pair_skew and clock_paths (lane 1's TX clock), plus one P30 pass.
+
+### 11.14.13 The ECP5's lane 1: its leakage path from the field maps (gnss1E5L1cd; DroneChirp-ECP5 docs/images/ecp5/sim/p30_lane1_fieldmap.png, build/p30_lane1_fieldmap.json)
+
+- **The run:** gnss1_e5 on p30c, excitation 3, the L1 pulse, with --dump. It reached -61.87 dB at 17,205 steps, and
+  its result equals gnss1E5L1c's (96.7 dB): the dumps change nothing.
+- **|E| at 1.575 GHz, dB re the plane set's peak** (p30_diag --fieldmap-e5l1, new, pushed):
+
+  | where | mid In1-In2 | mid In2-In3 | mid In3-In4 | F.Cu + 1 mm |
+  |---|---|---|---|---|
+  | G1_VT's vias (5; In2 and In3 legs, 9.6 mm in all) | **0.0 to -11** | -3 to -14 | +1 to -17 | -4 to -25 |
+  | G1_D's tunnel vias (70.4, 156.7 / 158.3) | -24 / -5 | -30 / -15 | -25 / -16 | -67 / -24 |
+  | straight line, output to input, mid-way (under can 2) | -82 to -91 | -92 | -96 to -100 | -81 |
+  | **G1_N1's In2 tunnel at can 1's east wall** (83.7 / 85.3, 142.95) | **-63 / -63** | **-65 / -65** | -60 / -60 | -95 / -62 |
+
+  - G1_VT stands 23-26 dB (median) above its neighbours on the In2 planes, up to 49 dB on In3-In4.
+  - Inside can 1, 1 mm above F.Cu, the field is about -100 dB.
+- **Lane 1's dominant path:** the In1-In4 stripline cavity.
+  - It's driven at the output end by **G1_VT's In2/In3 escapes**, the strongest inner-layer source in the window,
+    stronger than G1_D's own tunnel.
+  - The NB7V52M terminates D (and D-bar and CLK) in 50 ohm to VT, so VT carries D's signal. G1_VT is AC-grounded only
+    at C822 (72.42, 160.75), and its In2 hop starts at U810's pin-1 side.
+  - The cavity field spreads round the cans (the interior under can 2 is 20-30 dB darker) to the input's In2 tunnel at
+    can 1's east wall, where it's -60 to -65 dB.
+- **Why lane 0 is 20 dB better:** G0_VT is 4.1 mm of F.Cu with no vias. Every lane-1 trial (p30a/b/c) had G1_VT hops
+  (p30_escapes), and the 2 dB swings between trials follow their changes.
+- **A secondary candidate:** the open-air field outside the cans is -55 to -65 dB at 1 mm above F.Cu, and G1_N1 has
+  about 13 mm of F.Cu outside can 1 (lane 0 about 7 mm).
+- **The copper that should fix it:**
+  1. **G1_VT on F.Cu only, as G0_VT,** with C822 (or a 100 pF 0201) at the VT pins on F.Cu before anything leaves
+     them. That means freeing R810.2 from G1_D's F.Cu run: run G1_D's F.Cu on the other side of R810/R812, or turn
+     R810.
+  2. If a VT hop can't be avoided: a 100 pF to GND at the hop's U810-side via, and the inner leg fenced In1-In3 at
+     1 mm or less on both sides. That's the P30 rule for chain legs, applied to VT (and to G?_DB, D-bar, likewise).
+  3. Secondary: shorten G1_N1's F.Cu outside can 1, moving C801 towards the wall crossing.
+- **Expected:** toward lane 0's 117 dB. That's not proven: it needs a what-if EM (gnss1_e5 on p30c with G1_VT's
+  inner copper removed and VT decoupled at the pins), which hasn't been run or approved.
+- **Suggested P30 rule addition:** the sampler's VT (and its D-bar/CLK terminations' common node) counts as part of
+  the chain's output: on F.Cu, decoupled at the pins, no unfenced inner leg.
+- **The pod's frz35, for comparison (no EM):**
+  - G0_VT has 21.3 mm F.Cu, 3.2 mm In3, 1.7 mm B.Cu and 4 vias. G1_VT has 17.1 mm F.Cu, 8.3 mm In3, 4.0 mm B.Cu and 4
+    vias. G?_DB is F.Cu only on both boards.
+  - So the pod's VTs also hop, yet the pod passes by 10.1 / 19.1 dB, and its lane 1 (more In3 VT) is the better lane.
+  - On the pod, the VT legs aren't the limit at its geometry, and the rule addition would only add margin there.
+- **Coordinator:** the VT rule is adopted as a P30 addition (SIMULATION_PLAN §5). The what-if is approved at lower
+  priority, after the pod's P29 pair and bank B.
+- **The what-if, queued** (build/em_runs/s2h_podq4.sh, after bank B starts):
+  - **Board:** build/e5_s2h/p30c_vtF.kicad_pcb, which is p30c with G1_VT's 9 In2/In3 segments and 5 vias removed (its
+    15.8 mm of F.Cu kept).
+  - **Run:** gnss1_e5 with C822 shorted pad to pad (`strip_iso --short C822.1:C822.2`, new, pushed), as VT's
+    decoupling at RF, and --dump. Tag gnss1E5L1vt.
+  - **A note on the model:** em_region terminates every chain part's non-GND pad in 50 ohm, so C822.1 was a 50 ohm
+    term, not a short, in p30a/b/c. U810's internal D-to-VT 50 ohm isn't modelled either. So in the model, G1_VT is
+    driven only by its coupling to D's copper. The what-if tests the copper inside those same assumptions.
+- **Replaced, about 02:45, at ECP5 Layout agent 8's request** (the coordinator: ECP5 work for it is fine; the pod's
+  RC2 jobs keep priority). build/em_runs/s2h_podq5.sh runs after bank B starts:
+  1. gnss1_e5 on **p30e** (build/e5_s2h/p30e_frozen.kicad_pcb, md5 0390ae8e00b2).
+     - G1_VT there is 9.6 mm F.Cu plus 9.1 mm B.Cu with 3 vias, and no In2/In3.
+     - Its 100 pF C829 (0.97 mm from pin 1) and C839 (0.47 mm from pin 8), and C822 (100 nF), are shorted pad to pad.
+     - --dump; tag gnss1E5L1e.
+  2. gnss_e5 (lane 0) on **la7_c2 s2's routed copper** (build/e5_s2h/la7c2s2_frozen.kicad_pcb).
+     - G0_VT there is 6.5 mm F.Cu, 4.9 mm In2 and 18.9 mm B.Cu, with 4 vias. On the planned boards (p30a/c/e) it's
+       unrouted, so lane 0's 117.5 dB may not hold.
+     - C722 is shorted; --dump; tag gnssE5L1la7.
+  - The synthetic what-if (p30c_vtF, s2h_podq4.sh, stopped before it ran) is kept in case p30e falls short.
+
+### 11.14.14 The corrected P30 model: the NB7V52M's input terminations and the VT decouplers (strip_iso --nb7 / --rl; em_region elements)
+
+- **What the model lacked** (found by S2h, fixed at the coordinator's request):
+  - em_region ends every chain part's non-GND pad in 50 ohm to the plane under it, so each VT decoupler (C?22
+    100 nF; the ECP5's new 100 pF C?29/C839) was a 50 ohm termination, not an AC ground.
+  - The NB7V52M's internal 50 ohm input terminations (D to VTD, D-bar to VTD-bar, CLK and R likewise; data sheet pin
+    table 1/2, 3/4, 5/6, 7/8, 13/14, 15/16) weren't modelled. So the model's VT was driven only by coupling from D's
+    copper, not through the part as the real one drives it.
+- **The correction** (pushed):
+  - em_region.Region takes `elements`: a lumped series R (+ L) across the gap between two facing pads, snapped to
+    the mesh.
+  - strip_iso adds `--nb7 REF...`: each NB7V52M's input-to-VT pairs on different nets, 50 ohm each.
+  - strip_iso adds `--rl REF.PAD:REF.PAD=R,L_nH`: a decoupler at its RF impedance, with its pads taken out of the
+    terms. 100 pF is 1 ohm + 0.5 nH; 100 nF is 0.02 ohm + 0.4 nH.
+  - The old behaviour is unchanged without the flags.
+- **Every P30 number before this is from the old model:** the pod's w/c/d/aw/bw/abw, frz35's 105.1 / 114.1 dB, and the
+  ECP5's p30a/b/c 117.7 / 98.5 / 96.3 / 96.7 / 117.5 dB.
+- **The corrected model is used for:** the ECP5's p30e (`--nb7 U810 --rl C829 C839 at 1,0.5; C822 at 0.02,0.4`,
+  tag gnss1E5L1eN), lane 0 on la7_c2 s2 (`--nb7 U710 --rl C722`, tag gnssE5L1la7N), and the pod's RC2 final P30
+  run (`--nb7 U?10 --rl C?22`, the pod's VT parts being C?22 100 nF, R?10 49.9 ohm, R?11 150 ohm).
+- **Approved: frz35's lane 0 on the corrected model**, ahead of bank B, as an early warning for the pod's VT copper.
+  It's `gnss --board FIX --excite 9 --nb7 U710 --rl C722.1:C722.2=0.02,0.4 --dump`, tag gnssL1fixN.
+- **The queue is now build/em_runs/s2h_podq6.sh** (s2h_podq2/podq5 stopped). After the P29 pair: gnssL1fixN, then
+  bank B exc. 2, then the ECP5's p30e (gnss1E5L1eN), then lane 0 on la7_c2 s2 (gnssE5L1la7N).
+
+### 11.14.15 The pod fix board's P29 (frz35): PASS on both lanes (strip_analyse --suffix _fix; build/strip_iso_fix.json; docs/images/sim/gnss_lanes_fix.png)
+
+- gnss_fix and gnss1_fix: excitations 5 and 6 (the GTP TX lane's P and N legs at C?01/C?02), the default pulse, the
+  old model. Each excitation reached -50 dB (29,600-36,960 steps). The runs went from 00:14 to 03:33, slow under a
+  load of 30-40.
+
+  | lane | worst leg at L1 (into) | bound (worse leg + 6 dB) at L1 | against 59 dB | at L5 | against 67 dB |
+  |---|---|---|---|---|---|
+  | 0 (TX0) | -77.4 dB, P into J701 | **71.4 dB** | **+12.4, PASS** | 72.8 dB | **+5.8, PASS** |
+  | 1 (TX1) | -80.5 dB, P into FL801.1 | **74.5 dB** | **+15.5, PASS** | 79.0 dB | **+12.0, PASS** |
+
+  - Lane 0's sum bound is 73.5 dB and its balanced difference 83.6 dB; lane 1's are 76.7 and 84.7 dB.
+  - RC1's TX0 lane gave 48 dB (one leg) and 42 dB (two-leg bound) here (S2e's p5). The coupled re-route took it
+    about 30 dB clear.
+- **A caveat:** in this model the TX lanes end open at U?01's D pins (U?01's internal 50 ohm terminations aren't in;
+  strip_iso --nb7 U201/U301 would add them). An open end doubles the line voltage near the D pins.
+- **The tightest margin is lane 0 at L5, 5.8 dB.**
+- **Correction to the caveat above** (after checking the model; the coordinator asked for --nb7 U201/U301 on RC2's
+  P29). frz35's P29 lanes are terminated, not open, except for one short stub:
+  - Ports 5/6 drive the lane at C?01.1/C?02.1 (the DC blocks' lane-side pads) through 50 ohm.
+  - The lane runs from there to J1 and leaves the window through em_region's PML, which absorbs it (tracks crossing
+    the buffer's edge are extruded through the PML).
+  - What ends open is the 2.49 mm stub from C?01.2/C?02.2 to U?01's D/D-bar pins. It sits behind the blocks, which the
+    model leaves as open 0402 gaps, so it barely loads the lane. The numbers are open-ended only in that stub.
+- **For RC2's P29:** --nb7 U201/U301 only reaches those pins if the blocks are at their RF impedance too. So use
+  `--nb7 U201 --rl C201.1:C201.2=0.02,0.4 C202.1:C202.2=0.02,0.4 C207.1:C207.2=0.02,0.4` (C207 is U201's VT
+  decoupler, 100 nF, on Net-(U201-R)), and the same with U301/C30x for lane 1. The stub is short, so the effect should
+  be small.
+- **Coordinator, about 04:10:** p30g (ECP5 lane 0's VT plan; build/e5_s2h/p30g_frozen.kicad_pcb, md5 5bc9a5a546dc)
+  replaces the la7_c2 s2 sizing run.
+  - p30g: G0_VT is 12.2 mm F.Cu + 9.1 mm B.Cu, no inner layers, 3 vias. C729 (100 pF) is 0.42 mm from pin 1, C722
+    0.53 mm from pin 13. It runs with --nb7 U710 --rl C729 1,0.5 C722 0.02,0.4, tag gnssE5L1gN.
+  - The sizing runs only if p30g comes in under about 110 dB.
+  - The queue is build/em_runs/s2h_podq7.sh (podq6 stopped once it had launched gnssL1fixN and bank B): p30e, then
+    p30g. If LA8's p30h is frozen with lane 0 unchanged when the slot opens, it's used instead.
+
+### 11.14.16 The ECP5's P30 on the VT fixes, corrected model: lane 1 (p30e) 107.7 dB, lane 0 (p30g) 111.0 dB, both PASS
+
+| run | copper | model | sampler D -> FL?01.1 at L1 | -> jack | isolation | against 95 dB |
+|---|---|---|---|---|---|---|
+| gnss1E5L1c | p30c (G1_VT 9.6 mm In2/In3, 5 vias) | old | -96.7 dB | -97.2 dB | 96.7 dB | +1.7 |
+| **gnss1E5L1eN** | **p30e** (G1_VT F.Cu + B.Cu, 3 vias; C829/C839 100 pF) | corrected | **-107.7 dB** | **-110.0 dB** | **107.7 dB** | **+12.7, PASS** |
+| gnssE5L1c | p30c (G0_VT unrouted) | old | -120.6 dB | -117.5 dB | 117.5 dB | +22.5 |
+| **gnssE5L1gN** | **p30g** (G0_VT 12.2 F + 9.1 B, 3 vias; C729 100 pF) | corrected | **-114.5 dB** | **-111.0 dB** | **111.0 dB** | **+16.0, PASS** |
+
+- p30e reached -64.5 dB at 22,010 steps (04:22-05:05) and p30g -60.5 dB at 9,300 steps (05:05-05:21). The energy
+  beats by up to about 13 dB on the way down, as the old-model runs did (15-20 dB). There's no instability.
+- **Lane 1** is up 11.0 dB on p30c, past the coordinator's 98 dB aim.
+  - The field at G1_N1's In2 tunnel is 11 dB lower too (absolute |E| for the same drive, In1-In2 and In2-In3).
+  - The p30e maps (DroneChirp-ECP5 docs/images/ecp5/sim/p30_lane1_fieldmap_p30e.png) show no inner-layer VT source.
+  - The copper fix and the model change land together. The model now drives VT through U810's 50 ohm, which on its
+    own would raise VT's level, so the copper accounts for at least the 11 dB.
+- **Lane 0** on the routed-style VT plan is 111.0 dB. That's at the coordinator's "about 110 dB", so the la7_c2 s2
+  sizing run is moot.
+- ECP5 Layout agent 8's p30h (lane 0's R712 1.7 mm west, R712's +2V5_SMP via 1.7 mm from G0_D, C722's ground on the
+  tunnel's return via) arrived after p30g had started. It's frozen at build/e5_s2h/p30h_frozen.kicad_pcb (md5
+  f613bc3026e7) and sets up cleanly. LA8 said to finish p30g; the difference is small.
+- **The pod's frz35 lane 0 on the corrected model went unstable.** The energy fell to -55 dB at 16k steps, then grew 10x
+  every 5k steps up to step 85k, because C722's 0.02 ohm + 0.4 nH lumped series L is nearly lossless.
+  - It was stopped at 05:26 and rerun at 05:27, with C722 as a PEC short. `strip_iso --rl` now does that for R under
+    0.5 ohm (pushed).
+  - It runs under a stability watchdog (build/em_runs/s2h_watch.py: stops a run whose energy rises 25 dB above its
+    minimum after step 6000).
+  - The ECP5 runs' 0.02 ohm + 0.4 nH C822/C722 stayed stable.
+
+### 11.14.17 Bank B on frz35, excitation 2 (row B's S2-3): -62.5 dB, margin 7.5 dB, PASS (bank_analyse --ch B --overlay bankBfix)
+
+- `bank_leak --ch B --excite 2 --board FIX --tag bankBfix` reached -50.34 dB at 23,736 steps (03:34-04:21). Its
+  column replaces RC1's column 2 in bank_analyse (`--overlay`, which writes build/bank_leak_B_bankBfix.json and
+  docs/images/sim/bank_leak_B_bankBfix.png).
+- **Row B, 3.7-12 GHz:** worst leak **-62.5 dB at 10.12 GHz, against -55: margin 7.5 dB.** On RC1 it was -57.6 dB at
+  11.88 GHz, a 2.6 dB margin. So the router lines that changed under row B (BAND_B_V1/V2, +3V3, SNS_SCL, TX_EN_3V3,
+  +3V3_PLL) cost nothing; the row is 4.9 dB better.
+- Row B's other bands: 0.05-0.15 GHz -87.5 dB (+32.5), 1.3-2.5 GHz -106.9 dB (+51.9).
+- Rows A, C and D keep RC1's columns: 9.8, 14.4 and 22.1 dB margins.
+
+### 11.14.18 The pod's frz35 lane 0 on the corrected model: 104.8 dB, the same as the old model's 105.1 (tag gnssL1fixN)
+
+- The run used `gnss --board FIX --excite 9 --nb7 U710 --rl C722.1:C722.2=0.02,0.4` (C722 a PEC short; U710's five
+  internal 50 ohm elements), the L1 pulse and --dump. It reached -60.53 dB at 15,345 steps, the same count as the
+  old-model run, and the watchdog saw nothing.
+
+  | model | sampler D -> FL701.1 at L1 | -> J701 | FL701.1, 1.2-2 GHz | isolation | against 95 dB |
+  |---|---|---|---|---|---|
+  | old (gnssL1fix) | -105.1 dB | -109.6 dB | -114.7 to -100.3 | 105.1 dB | +10.1 |
+  | **corrected (gnssL1fixN)** | **-104.8 dB** | **-108.5 dB** | -113.8 to -100.7 | **104.8 dB** | **+9.8, PASS** |
+
+- **The corrected model moves the pod's lane 0 by 0.3 dB.** Its VT's inner legs (3.2 mm In3, 1.7 mm B.Cu, 4 vias)
+  aren't the pod's path, so on P30 grounds the pod doesn't need the VT rule as a release blocker. The rule adds margin
+  only. Lane 1 (114.1 dB, old model) wasn't rerun.
+- The field maps are kept (build/em_runs/p30_dumps/gnssL1fixN_*) but not drawn, since the result is above 100 dB.
+- **Coordinator, about 06:00:** the pod's VT copper stays for RC2. Pod fix agent 6 freezes RC2 (pw5b + close4, about
+  07:30); its results go to it and the coordinator.
+- **RC2's checks:**
+  - P30 on both lanes, corrected model (`--nb7 U?10 --rl C?22`, the latter a PEC short);
+  - **P29 on both lanes.** Lane 1 is needed: its Q2 legs run 2.7-3.1 mm from the box. Use `--nb7 U?01 --rl C?01 C?02
+    C?07`;
+  - pair_skew and clock_paths;
+  - bank B exc. 2 only if its diff shows copper changed near row B.
+- **ECP5 hold (coordinator, via ECP5 Layout agent 8, about 08:00):** every ECP5 final-copper EM job waits for the
+  8-layer decision (DroneChirp-ECP5 docs/STACK_8LAYER_PLAN.md): the final P29, the final P30, job 3 (bank_path and the
+  rest) and the final PI. The planned-build checks done (p30e 107.7 dB, p30g 111.0 dB) stand. The pod's RC2 checks
+  aren't held.
+
+### 11.14.19 The pod's RC2 (build/podfix/rc2, md5 57b03e91a895; frozen as build/podfix_s2h/RC2.kicad_pcb; results in build/rc2_s2h/)
+
+- **launch_check --gnss-keepout: 0. region_guard:** the same four terminations moved as on frz35 (C?09.1/C?11.1,
+  4.36 mm, inside the windows). The regions fit.
+- **The cold-slot bridges' fill cut** (F, In2 and B over x 30-50 / 62-69, y 24-27 in the board frame, which is
+  extract_rf y 49-52) lies in the gnss windows' 2 mm buffer at their north edge, 4-7 mm from the jacks. The models
+  include it as built.
+- **Running from 09:02** (build/em_runs/s2h_rc2.sh, two at a time, each under s2h_watch.py):
+  - gnssL1rc2 and gnss1L1rc2 (P30, corrected model);
+  - gnss_rc2 and gnss1_rc2 (P29 with --nb7 U?01 and the blocks and C?07 as shorts);
+  - bankBrc2 (bank B exc. 2: the +3V3/+2V5_CML lines under row B were widened from 0.15 to 0.3-1.0 mm);
+  - pair_skew and clock_paths on 1 thread.
+- **RC2 pair_skew: 27 of 27 pass.** Lane 1's TX clock (Q2 to U301 CLK) is P 241.6 / N 241.6 ps, skew 0.0 ps
+  [-0.4, +0.4] against 5.3; lane 0's is +0.8 ps.
+- **RC2 clock_paths:** worst-case margins are TX clocks 9.8 / 8.9 dB (lanes 0/1) and sampler clocks 9.1 / 9.1 dB.
+  RC1 had 8.6 / 8.1 and 9.0 / 9.2.
+  - The phase skew at the receivers is -4.0 / -8.9 ps typical, against RC1's 35.2 / 12.9.
+  - The lane-1 TX clock to lane-0 sampler clock crosstalk is -21.0 dB (3.8 ps), as RC1.
+- **RC2 P30, corrected model (--nb7 U?10, C?22 a PEC short): PASS on both lanes.**
+
+  | lane | run | sampler D -> FL?01.1 at L1 | -> jack | isolation | against 95 dB | frz35 |
+  |---|---|---|---|---|---|---|
+  | 0 | gnssL1rc2 (-60.32 dB at 23,051 steps) | -106.1 dB | -108.5 dB | **106.1 dB** | **+11.1** | 104.8 (corrected) / 105.1 (old) |
+  | 1 | gnss1L1rc2 (-60.10 dB at 17,050 steps) | -119.1 dB | -114.6 dB | **114.6 dB** (the jack is the lower) | **+19.6** | 114.1 (old) |
+
+  - Both runs were stable (the watchdog saw nothing).
+  - RC2's changes near the chains (S_RX_SEL re-routed, +2V5_CML/+5V/+3V3 lines, the cold-bridge fill cut, Q2_N laid)
+    move P30 by +1.3 / +0.5 dB.
+- **RC2 P29, a delay of S2h's making:** excitation 5 (the P legs) finished on both lanes (out/gnss_rc2_p5.npz,
+  gnss1_rc2_p5.npz; -50 dB at 35,000 / 37,920 steps).
+  - Excitation 6 was stopped at step 6,040 by S2h's watchdog. It took the second excitation's restarted step count
+    against the first's -50 dB minimum.
+  - Fixed: s2h_watch.py resets at each new excitation.
+  - Excitation 6 is rerunning on both lanes (build/em_runs/s2h_rc2e6.sh) from 10:57, beside bank B exc. 2 (running
+    since 10:46).
+- **RC2 bank B exc. 2 (row B's S2-3): PASS.** bankBrc2 reached -50.47 dB at 22,231 steps (10:46-11:23). Via
+  `bank_analyse --ch B --overlay bankBrc2`, which writes build/bank_leak_B_bankBrc2.json and
+  docs/images/sim/bank_leak_B_bankBrc2.png:
+
+  | row B band | required | RC1 | frz35 | **RC2** | RC2 margin |
+  |---|---|---|---|---|---|
+  | 0.05-0.15 GHz | -55 dB | -92.5 | -87.5 | **-84.8** | 29.8 dB |
+  | 1.3-2.5 GHz | -55 dB | -105.9 | -106.9 | **-106.3** | 51.3 dB |
+  | 2.5-3.7 GHz | -65 dB | -103.5 | -104.7 | **-104.4** | 39.4 dB |
+  | 3.7-12 GHz | -55 dB | -57.6 (11.88 GHz) | -62.5 (10.12) | **-60.6 (10.47 GHz)** | **5.6 dB** |
+
+  - The widened +3V3/+2V5_CML lines under row B cost 1.9 dB against frz35 at 3.7-12 GHz. That's still 3.0 dB better
+    than RC1.
+- **Coordinator, about 11:30:** two more RC2 bank runs, because bank A's and bank B's router lines were widened.
+  - Bank A excitation 1 (row A, its worst on RC1: 13.3 dB at 9.5 GHz; tag bankArc2), queued after P29's
+    excitation-6 reruns.
+  - Then bank B excitation 1 (row A, 9.8 dB on RC1; tag bankBrc2).
+- **RC2 P29: PASS on both lanes** (strip_analyse --suffix _rc2; build/strip_iso_rc2.json;
+  docs/images/sim/gnss_lanes_rc2.png). The TX lanes end in U?01's internal 50 ohm (--nb7 U?01), with the blocks C?01/C?02
+  and VT's C?07 (all 100 nF; --rl 0.02 ohm + 0.4 nH, which goes in as PEC shorts; the 0.4 nH is j2.9-4.0 ohm at
+  L5/L1). Each excitation reached -50 dB.
+
+  | lane | worst leg at L1 | bound at L1 | against 59 dB | bound at L5 | against 67 dB | frz35 (L1 / L5) |
+  |---|---|---|---|---|---|---|
+  | 0 (TX0) | -75.3 dB (N into FL701.1) | **69.3 dB** | **+10.3** | **70.9 dB** | **+3.9** | 71.4 / 72.8 |
+  | 1 (TX1) | -81.2 dB (N into J801) | **75.2 dB** | **+16.2** | **79.8 dB** | **+12.8** | 74.5 / 79.0 |
+
+  - Lane 0's legs: P -76.6 (J701) / -78.9 (SAW); N -75.5 / -75.3 dB.
+  - **Lane 0 at L5, 3.9 dB, is RC2's tightest P29 margin.** It's 1.9 dB down on frz35. That mixes the terminated
+    U201 (now the D stub is joined and terminated) with RC2's copper changes in lane 0's window (S_RX_SEL re-routed,
+    +2V5_CML/+5V lines).
+  - Lane 1, with Q2's legs now laid 2.7-3.1 mm from the box, is 0.7 dB better at L1 than frz35.
+- **RC2 bank A exc. 1 (row A's S2-3; bankArc2, -50.73 dB at 15,480 steps, 12:03-12:41): PASS.** Row A's 3.7-12 GHz
+  leak is -68.2 dB at 9.53 GHz against -55: margin 13.2 dB (RC1 13.3). At 0.42-3.7 GHz it's -96.6 dB (41.6). The
+  widened +3V3/+5V lines in bank A cost 0.1 dB. Written to build/bank_leak_A_bankArc2.json and
+  docs/images/sim/bank_leak_A_bankArc2.png.
+- **RC2's REFCLK at its real differential impedance** (coordinator's check; new sim/refclk_zdiff.py; circuit only;
+  build/rc2_s2h/refclk_zdiff.json).
+  - **What the models did:** clock_paths, serdes_eye and pair_skew model each leg alone, from S1b's single-line
+    library. An In2/In3 0.20 mm leg is 53.7 ohm, so a coupled pair counts as about 107 ohm differential, with no
+    coupling.
+  - No REFCLK eye or jitter model existed. pair_skew gave its skew only (delay is unaffected: in stripline the odd
+    mode's eeff is the line's). clock_paths covers the 3.75 GHz clocks only.
+  - **REFCLK on RC2:** U104 OUT0 -> 2.8 mm F -> C135 -> F/In3/In2/B/In2/F/In3/B (7 vias) -> J1; In2 47.1 mm, of which
+    43.6 mm is coupled at 0.151 mm; In3 30.6 mm, of which 18.6 mm is coupled.
+  - **The run:** the coupled sections at 86 ohm (and 82) against the models' ideal; 117.1875 MHz clock, 0.25 ns
+    edges; the LVDS driver back-matched or current-mode, VOD 350 mV typical and 250 minimum; against MGTREFCLK's 250 mV
+    differential p-p.
+
+    | case (back-matched / current-mode) | worst p-p after each edge, VOD 250 mV | margin over 250 mV | crossing slope, VOD 350 mV |
+    |---|---|---|---|
+    | models' ideal (107 ohm) | 400.3 / 401.8 mV | 4.1 dB | 1.61 / 1.62 V/ns |
+    | coupled at 86 ohm | 401.5 / 405.0 mV | 4.1 dB | 1.58 / 1.51 V/ns |
+    | coupled at 82 ohm | 402.6 / 406.1 mV | 4.2 dB | 1.57 / 1.48 V/ns |
+
+  - **The margin change is nil:** within 0.1 dB, and 7.0 dB at the typical VOD. The crossing slope falls 2-7 %, worth
+    under 0.1 ps of added jitter per mV of input noise. Return loss at the driver is -30 dB at 117 MHz and -11 dB at
+    the 9th harmonic (1.05 GHz).
+  - **RC2's other pairs coupled on In2/In3** (0.20 mm legs, gap 0.151 mm unless noted):
+
+    | pair | coupled run |
+    |---|---|
+    | TX0 (GTP TX0 lane) | In3 42.0 mm |
+    | RX0 | In3 25.9 mm |
+    | CLK_Q0 (TX clock, lane 0, 3.75 GHz) | In2 24.7 mm |
+    | CLK_Q2 (TX clock, lane 1) | In2 21.6 mm |
+    | TX1 | In3 18.8 mm |
+    | LOOP0 | In3 15.1 mm |
+    | P2C_CLK | In3 4.5 mm + In2 2.3 mm (gap 0.15-0.3 mm) |
+    | RX1 | In3 3.1 mm |
+
+    The 3.75 GHz clocks and 3.75 Gb/s lanes are more sensitive than REFCLK. Their serdes_eye and clock_paths margins
+    (63 ps / 11 dB, 8.9-9.8 dB) also assume uncoupled legs, and haven't been rerun at the real Zdiff.
+- **RC2's fast pairs at their real Zdiff** (the coordinator's release check; circuit only; build/rc2_s2h/zdiff/).
+  serdes_eye and clock_paths were run on RC2 three ways: legs alone (the old models), coupled sections at 86 ohm,
+  and at 82.
+
+  | path | spec | legs alone | coupled 86 ohm | coupled 82 ohm |
+  |---|---|---|---|---|
+  | TX0 eye at U201 D (worst case) | width vs maxima; 100 mV | 63.3 ps; 11.0 dB | 63.3; 11.3 | 63.3; 11.3 |
+  | TX1 eye at U301 D | | 63.3 ps; 11.0 dB | 63.3; 11.1 | 63.3; 11.1 |
+  | RX0 from sampler 0 | 150 mV over 80 ps | 120.0 ps; 6.1 dB | 128.3; 6.1 | 120.0; 6.0 |
+  | **RX0 from loopback 0** (LOOP0, RX0) | | **45.0 ps; 1.6 dB** (180.5 mV) | 61.7; 1.8 (184.9) | 45.0; 1.6 (181.0) |
+  | RX1 from sampler 1 | | 120.0 ps; 5.7 dB | 120.0; 6.3 | 120.0; 6.3 |
+  | RX1 from loopback 1 | | 78.3 ps; 2.9 dB (209.7) | 78.3; 2.8 (205.9) | 78.3; 2.7 (205.5) |
+  | TX clock lane 0 (CLK_Q0), worst case | | 9.8 dB | 10.0 | 10.0 |
+  | TX clock lane 1 (CLK_Q2) | | 8.9 dB | 9.0 | 9.0 |
+  | sampler clocks | | 9.1 / 9.1 dB | 9.1 / 9.1 | 9.1 / 9.1 |
+
+  - **The margins move by -0.2 to +0.6 dB and 0 to +17 ps** (eye widths step in 8.3 ps samples). The worst move is
+    RX1's loopback, -0.2 dB at 82 ohm. Everything still passes.
+  - The pairs' skews are unchanged: both legs couple alike (pair_skew 27/27).
+- **The model fix (shared code, both boards; pushed):**
+  - net_path keeps each piece's track segments.
+  - `pair_skew.Board.pair(p, n)` walks both legs and sets each piece's `coupled_mm`: parallel to the other leg at an
+    edge gap of 0.20 mm or less (the pairs are laid at 0.15).
+  - clock_paths.piece models the coupled share as the odd-mode half circuit at the pair's Zdiff, with the line's own
+    propagation: inner 86 ohm (Layout agent 9's 2D solves; `--zdiff-inner 82` is the corner), outer 98.6 ohm (em_lib's
+    pair_w0.2_g0.15).
+  - pair_skew's delay takes the outer pairs' odd-mode eeff (3.0); in stripline the odd mode's eeff is the line's.
+  - serdes_eye, clock_paths and pair_skew walk their pairs with Board.pair. `--uncoupled` gives the old models.
+  - **On REFCLK:** each piece's coupled length now matches refclk_zdiff's per-layer finder (In2 43.6 mm, In3 18.6),
+    and also finds REFCLK's coupled B.Cu (11.2 of 12.1 mm) and F.Cu (3.1 of 4.4 mm).
+- **RC2 bank B exc. 1 (row A's S2-3; bankBrc2_p1, -50.28 dB at 14,878 steps, 12:42-13:00): PASS.** Row A's 3.7-12
+  GHz leak is -64.0 dB at 10.4 GHz against -55: margin 9.0 dB (RC1 9.8). At 0.42-3.7 GHz it's -102.4 dB (47.4). Row
+  B's figures are unchanged by the new column (5.6 dB).
+- **RC2's S2-3, all re-run rows:** bank A row A 13.2 dB; bank B row A 9.0 dB and row B 5.6 dB. Unrerun rows keep
+  RC1's columns: bank A rows B/C/D 20.0 / 20.0 / 28.1 dB; bank B rows C/D 14.4 / 22.1 dB. **RC2's simulation checks
+  are complete, and everything passes.**
+
+### 11.14.20 S2h's state at hand-off (2026-11-27, about 14:00)
+
+- **Done:**
+  - D7: the septum changes nothing; the bypass is local to each inductor's pad gap.
+  - The ECP5's P30: p30b, p30c, the lane-1 field maps (G1_VT's inner legs are the path), and p30e / p30g on the VT
+    fix: 107.7 / 111.0 dB on the corrected model.
+  - G0_MUX_P's R717 branch: fails as a hop, passes with the pad on the line.
+  - The pod's frz35: P30, P29, bank B, the circuit reruns, and lane 0 on the corrected model (104.8 dB).
+  - RC2: all simulation checks pass (11.14.19).
+  - Model fixes, all pushed:
+    - strip_iso's jack_port, --dump, --short, --nb7 and --rl;
+    - em_region's lumped elements;
+    - p30_diag's general fieldmap;
+    - bank_leak's --board/--tag and bank_analyse's --overlay;
+    - extract_rf's and em_region's cache stamps;
+    - tap_branches' mux_bias_branch;
+    - the coupled-pair Zdiff in serdes_eye, clock_paths and pair_skew;
+    - sim/refclk_zdiff.py.
+- **Held (coordinator, via ECP5 Layout agent 8):** every ECP5 final-copper EM job (the final P29 and P30, job 3, the
+  final PI) waits for the 8-layer decision (DroneChirp-ECP5 docs/STACK_8LAYER_PLAN.md).
+  - When it comes: run P30 with `--nb7 U?10 --rl` (the VT decouplers; R below 0.5 ohm goes in as a short).
+  - Run P29 on the DCU TX lanes with `--nb7` on the flip-flops and the blocks at RF.
+  - Job 3: bank_path with the ECP5's EM columns and section_diag's built bypass B(f) (11.13.11; D7 showed the septum
+    isn't a fix), serdes_eye --driver dcu, clock_paths at 5 GHz, as_laid_rows / tx_path, output_match.
+  - An 8-layer stack needs the line library's and em_region's stack (ER.Z, sim/em_lib/stacks.py) redone first.
+- **Tools for whoever follows:**
+  - build/em_runs/s2h_strip.sh, s2h_job.sh, s2h_watch.py (a stability watchdog, reset per excitation);
+  - s2h_rc2.sh (the RC2 check list in one script);
+  - two at a time under load 30.
+- **Nothing of S2h's is running.**
+
+## 11.15 Simulation agent S4 (2026-11-27, from about 15:05): the ECP5 board on eight layers (P31)
+
+The owner chose option C (docs/STACK_8LAYER_PLAN.md): DroneChirp-ECP5 moves to JLCPCB's JLC08161H-7628, F | GND | In2
+sig | GND | In4 supplies | In5 sig | GND | B, with the same 0.2104 mm of 7628 under F and over B. ECP5 Layout agent 10
+converts the board; this section is the simulation side, to the standard of the pod's RC2 (11.14.19). The pod stays on
+six layers and its results don't move.
+
+### 11.15.1 The shared code takes each board's stack (pushed; the pod byte-identical)
+
+- **How a stack is chosen:** sim/em_lib/stacks.py BOARD_STACK (the pod JLC06161H-7628, the ECP5 JLC08161H-7628;
+  DRONECHIRP_LAYERS=6/8 overrides it on the ECP5). Wherever a board file is read, its own copper layer count decides
+  (`stacks.for_board(path)`), so a six-layer board is modelled on six layers from either repository.
+- **Made stack-aware:** lines.py (its kinds and file per stack; on eight layers data/lines_lib_JLC08161H-7628.json plus
+  lines.json's F/B/pair entries, which are the same cross-section on both stacks), rf_lines.py (STACK8, stripline8_z0,
+  IN2_W per board, DIFF_INNER), board_geom.py (CU8), launch_sma.py (`set_stack`, `geometry`, the e8_* presets, the
+  BWMMCX-KE as a part), em3d.py (`set_stack`; a Model follows its board's layer count), via_models.py (the e8_* family),
+  analyse.py (vias8, launch8), em_region.py (a Region's planes from its board: `stack_of`), sim/pi/stack.py and
+  geom.py (`use`: the stack follows the board JSON's layer list), sim/pi/cavity.py (`--supply`, `--plots`, `--json`).
+- **The regression:** before any edit, a snapshot of the pod: the geometry XML of 8 launch and via models, RC2's gnss
+  and gnss1 region models (setup only), rf_lines' printout, `stacks.py check`, rfl_check, test_pi and every module
+  constant. Run again on a scratch mirror of the pod carrying the new code, and in the pod after the push: **every XML,
+  printout and pre-existing constant identical** (only additions).
+
+### 11.15.2 The eight-layer line library (lines.py --stack JLC08161H-7628; 177 2D solves, full curves to 12 GHz)
+
+At 1 GHz, as built (the inner layers bare, the outer ones under mask). In2 and In5 agree within 0.01 ohm.
+
+| geometry | Z, ohm | eeff | loss at 6 GHz, dB/mm | note |
+|---|---|---|---|---|
+| In2/In5 0.17 mm, fill 0.25 mm off | 50.4 | 4.49 | 0.039 | gen's 50 ohm inner line (gen/stack.W_IN2_50) |
+| the same, fill 0.15 / 0.20 mm off / none | 48.6 / 49.8 / 51.0 | 4.49-4.50 | | |
+| In2 0.15 mm, fill 0.20 / none | 52.8 / 54.1 | 4.50 | 0.040 | a 0.15 mm track on eight layers is a 50 ohm-class line |
+| In2 0.20 / 0.22 mm, fill 0.25 | 46.5 / 44.4 | 4.48 | | the six-layer widths, 9-11 % low here |
+| pair In2/In5 0.12/0.15, fill 0.20 off / none (Zdiff) | 100.1 / 101.1 | odd 4.52 | 0.044 | gen/stack.PAIR_INNER |
+| pair 0.15/0.25 (fill 0.20) / 0.15/0.15 / 0.20/0.15 | 99.9 / 91.8 / 81.1 | | | |
+| In2 over a slot bridge (In1 only, no fill): 0.17 / 0.24 / 0.28 mm | 62.9 / 54.2 / 50.4 | 4.41-4.43 | | 0.28 mm: gen/stack.W_IN2_BRIDGE |
+| the same with a fill 0.25 off: 0.17 / 0.24 / 0.28 mm | 59.1 / 51.0 / 47.5 | | | |
+| F over an In1 relief (In2 0.4256 mm down), gap 0.25: 0.29 / 0.5 / 0.58 / 0.6 / 0.8 mm | 66.3 / 53.5 / 50.0 / 49.2 / 42.7 | 3.02-3.17 | | six layers (In2 0.6256 down): 0.29 mm 70.6 |
+| F/B CPWG 0.29/0.25, DCU pair 0.20/0.15 | 52.7 / 98.0 | 3.27 / odd 3.08 | | unchanged: the same solve |
+
+- **rf_lines' stripline on eight layers:** the six-layer corrected form is 12 % off there (its correction was fitted
+  with the far plane 0.4 mm away). stripline8_z0 is IPC-2141 with the 0.2 mm core as h_near, corrected to 9 new solves
+  under rf_lines' own assumptions (rectangular copper, er 4.4 throughout): within 0.9 % of the static solves, within
+  1.8 % at 1 GHz (rfl_check, which prints the eight-layer rows on an eight-layer board only). Its 50 ohm width under
+  those assumptions is 0.163 mm (IN_W_8_50); as built, 0.17-0.177 mm. IN2_W is 0.17 on the ECP5 (Layout agent 10:
+  gen/ takes its own copy from gen/stack.py).
+
+### 11.15.3 The launches on eight layers (launch_sma e8_* presets; analyse.py launch8; data/launch_sma/JLC08161H-7628/)
+
+The F.Cu geometry of each jack is the six-layer one; the planes under it are eight-layer. S11 at 50 ohm both sides
+("s50") and into the 52.9 ohm CPWG as built ("z52.9"); worst over each band from 0.25 GHz.
+
+| run | what | 0.25-1.875 GHz s50 / z52.9 | L5-L1 s50 / z52.9 | C1 / L / C2 | spec | verdict |
+|---|---|---|---|---|---|---|
+| `e8_out_c` | OUT A/B, voids 2.2 mm on In1-In6 and B, F 1.9, sweep mesh | -22.2 / -20.7 | | 0.78 pF / 1.30 nH / 0.29 pF | -20 dB in the transmit band | **PASS**, 2.2 / 0.7 dB |
+| six layers, `ecp5_built_c` | for reference | -22.7 / -21.0 | | 0.76 / 1.28 / 0.28 | | |
+| `e8_gnss_f` | GNSS J701/J801, voids 2.2 mm on In1-In6 and B, fine graded mesh | | -24.1 / -22.2 | 0.84 / 1.29 / 0.31 | -20 dB at 1.16-1.61 GHz | **PASS**, 4.1 / 2.2 dB (mismatch loss 0.03 dB) |
+| six layers, `gnss_ecp5_void_f` | for reference | | -24.6 / -22.5 | 0.80 / 1.27 / 0.29 | | |
+| `e8_gnss_v13_c` | GNSS, voids on In1-In3 and B only (In4-In6 0.2 mm off the hole) | | -10.9 / -10.6 | - / 0.24 / 2.15 | | **FAIL**: the void must go through all six inner layers |
+
+- **The void depth, re-derived:** the planes below In3 carry as much of the pin's capacitance as those above it; with
+  In4-In6 unvoided the jack is 2.1 pF and -10.9 dB at L1 (0.36 dB mismatch loss). gen/rf_launch.LAUNCH_R on every
+  inner layer and B, as Layout agent 10 lays it (la10_p1: In1-In6 and B at 2.2 mm, F 1.9), is what passes.
+- **Output match** (output_match.py --launch JLC08161H-7628/e8_out_c, the default on an eight-layer board), on Layout
+  agent 9's 8-layer A/B board with the 0.15 mm feed as laid: worst in-band S22 at the jack -27.7 dB (row C, both
+  channels) against -20, PASS; the six-layer launch on the same copper gives -26.9.
+- **The BWMMCX-KE test jacks.** As on the boards (Layout agent 9's A/B board and la10_p1): the pin's 1.52 mm pad on
+  every layer (remove_unused_layers no) and every plane and pour 0.86 mm from its centre, 0.10 mm off the pad, on all
+  eight layers; no launch void (LAUNCH_SMAS holds the SMAs only). Twelve on the board: J1003/J1004 (TX2_MMCX_P/N, the
+  DCU1 TX test port), J1401 (TRIG OUT), J106 (REFCLK TP), J1402-J1407 and J702/J802 (the 1 k pick-off test points).
+
+  | run | what | 0.25-1.875 GHz s50 | to 2.5 GHz | 5 / 6 GHz | shunt C at the pin |
+  |---|---|---|---|---|---|
+  | `e8_mmcx_r_c` | as on the boards | -5.8 | -3.9 | -0.9 / -0.4 | 2.7 pF |
+  | `e8_mmcx_void_r_c` | voids 1.6 mm on In1-In6 and B | -10.7 | -8.4 | -3.3 / -2.2 | 1.3 pF |
+  | `e8_mmcx_v16f12_c` | the same, and the F.Cu pour 1.2 mm from the pin | -12.4 | -9.9 | -4.2 / -2.8 | 1.2 pF |
+
+  - **Behind a 1 k pick-off it doesn't matter** (fp_taps_fixed with each jack as R140's far load, the detector port
+    open: the MMCX pick-off alone): the main line's IL in band is 0.352 dB with the jack terminated (S1's revised spec
+    0.35; 0.347 with an ideal 50 ohm jack) and 0.355 dB with it open (spec 0.30, which assumed an ideal open: 0.295);
+    RL 22.5 dB against 20. The jack's 1.3-2.7 pF is under 50 ohm against the 1 k, so the open case reads as the
+    terminated one. The flight limit (0.30) is short by 0.055 dB because no real jack on this stack is an open.
+  - **For the direct test ports** (J1003/J1004's 5 Gb/s DCU TX, J1401, J106) the jack as laid is a 2.7 pF shunt,
+    -4 dB at the lane's 2.5 GHz Nyquist. No spec covers it. The SMAs' treatment (voids 1.6 mm on every inner layer
+    and B, the F.Cu pour 1.2 mm from the pin, inside the legs) halves the capacitance and gives -12.4 dB in the
+    transmit band and -9.9 dB to 2.5 GHz; what's left is the jack's own pin and solder below the board.
+  - **The coordinator's decisions (2026-11-27):** the void (1.6 mm on In1-In6 and B, F pour 1.2 mm) on every MMCX; the
+    pick-off spec restated as main-line IL at most 0.35 dB with the real jack open or terminated (0.349 / 0.353 dB
+    with the void: the open case 0.003 dB over, within the model); the direct ports S11 at most -10 dB to their band,
+    falling back to the Nyquist frequency (2.5 GHz) for TX2 since nothing reaches -10 dB to 3.75 GHz:
+
+    | TX2 variant (voids 1.6, F 1.2 unless noted) | to 1.875 GHz | to 2.5 GHz | to 3.75 GHz | C at the pin |
+    |---|---|---|---|---|
+    | the approved geometry (`e8_mmcx_v16f12_c`) | -12.3 | -9.9 | -6.5 | 1.18 pF |
+    | F pour 1.5 mm (`e8_mmcx_f15_c`) | -12.5 | -10.0 | -6.6 | 1.18 |
+    | pin clipped 0.3 mm below the board (`e8_mmcx_clip_c`) | -12.8 | -10.3 | -6.9 | 1.10 |
+    | **a 0.12 mm neck 1.0 mm from the pad (`e8_mmcx_n12_c`)** | -13.1 | **-10.6** | -6.9 | 1.17 |
+    | neck and clipped pin (`e8_mmcx_n12clip_c`) | -13.7 | -11.1 | -7.4 | 1.09 |
+
+    The neck is the layout fix for J1003/J1004 (-10.6 dB to 2.5 GHz, PASS; -6.9 dB at 3.75 GHz reported). On la10_p1
+    the TX2 legs reach the jacks at 0.20 mm (the DIFF class's width); with that line instead of 0.29 mm the jack is
+    the same at its pad (`e8_mmcx_w20_c`: -12.4 / -9.9 / -6.5 dB), so the 0.12 mm neck is still the fix. J1401 and
+    J106 carry low bands and pass at -12.3 dB to 1.875 GHz.
+
+### 11.15.4 em_region on eight layers, and the P30 pre-check on Layout agent 10's planned build la10_p1
+
+- **em_region.Region** reads the board's copper layer count (`stack_of`): an eight-layer board gets
+  stacks.inner_planes_z (B 0, In6 0.2104, In5 0.4104, In4 0.6208, In3 0.8208, In2 1.0312, In1 1.2312, F 1.4416 mm),
+  its eight layers, and B.Cu's ports and terminations to In6. The mesh keeps two cells a dielectric (14 in the board,
+  as on six layers: 66 z lines, 7.74 M cells for gnss_e5). The corrected model's options (--nb7, --rl, a decoupler
+  under 0.5 ohm as a PEC short) are unchanged; strip_iso gains gnss_e5x / gnss1_e5x for the ECP5's P29 (the DCU TX
+  pair at C?02.1 / C?01.1 as ports 4 and 5) and strip_analyse --e5x to judge it; p30_diag.dump_planes takes a
+  region's own planes.
+- **The pre-check** (build/s4/boards/la10p1.kicad_pcb, md5 db725969843b; launch_check --gnss-keepout passes,
+  region_guard OK): the corrected model, the L1 pulse, --nb7 U?10, C?29/C?39 1 ohm + 0.5 nH, C?22 a PEC short.
+
+  | lane | run | sampler D -> FL?01.1 at L1 | -> jack | isolation | against 95 dB | six layers (S2h) |
+  |---|---|---|---|---|---|---|
+  | 0 | e8p1L0 (-60 dB at 8,990 steps) | -116.2 dB | -113.5 dB | **113.5 dB** | **+18.5** | p30g 111.0 |
+  | 1 | e8p1L1 (-60 dB at 15,345 steps) | -104.0 dB | -105.3 dB | **104.0 dB** | **+9.0** | p30e 107.7 |
+
+  Both stable under the watchdog. No stack-specific leak. Lane 1 is 3.7 dB under its six-layer figure on this
+  planned copper (its G1_VT and +2V5_SMP legs are re-planned for In4); its final-copper run gets field maps if it
+  comes within 5 dB of 95.
+
+### 11.15.5 The via transitions on eight layers (via_models e8_*; analyse.py vias8; data/compact_JLC08161H-7628.json)
+
+- **The model:** a 0.45/0.25 mm through via, lines 0.29/0.25 CPWG on F/B and 0.17 mm (fill 0.25 off) on In2/In5,
+  one GND via at **0.95 mm** (the via-join rule's buildable distance), In4 the supplies' plane (its own net: the GND
+  via passes it in a 0.325 mm clearance, so the via's stub couples into the In3-In4 and In4-In5 cavities that no
+  ground via shorts). Planes 0.2 mm off the hole (0.325) as built, 0.425 where the via has a pad. Spec: -20 dB to
+  6 GHz, -15 dB at 6-12 GHz (S1); the coordinator's -21 dB at 3.75 and 5 GHz. Worst of S11/S22, ports +-0.6 mm.
+
+  | case | holes | 3.75 GHz | 5 GHz | to 6 GHz | 6-12 GHz | L / C (nH / pF) | verdict |
+  |---|---|---|---|---|---|---|---|
+  | F-In2 | none (as built) | -15.1 | -12.5 | -10.8 | -3.9 | 0.09 / 0.40 | fail |
+  | F-In2 | gen's first 8-layer rule: stub layers 0.8, In6 0.9, In1 standard | -21.2 | -18.6 | -16.8 | -8.7 | 0.00 / 0.17 | fail |
+  | F-In2 | the same at the old floor 0.6 (In6 0.7) | -19.4 | -16.8 | -15.1 | -7.2 | 0.04 / 0.23 | fail |
+  | F-In2 | **rule8: every layer not joined, In1 included, 0.8 (In6 0.9)** | -31.4 | -27.7 | **-25.1** | -11.7 | 0.05 / 0.10 | **pass** (to 6 GHz, 3.75/5) |
+  | F-In2 | **rule8's floor 0.7 (In6 0.8)** | -27.4 | -24.2 | **-22.0** | -10.5 | 0.07 / 0.14 | **pass** |
+  | F-In2 | the same at 0.6 (In6 0.7) | -23.9 | -21.0 | -19.0 | -8.9 | 0.08 / 0.18 | fail |
+  | B-In5 | rule8 (the mirror: 0.8, In1 0.9) | -31.4 | -27.7 | **-25.1** | -11.8 | 0.06 / 0.11 | **pass** |
+  | F-In5 | none | -25.5 | -23.0 | -21.2 | -10.1 | 0.27 / 0.20 | pass to 6 GHz |
+  | F-In5 | **rule8: every layer not joined 0.6** | -23.4 | -22.3 | **-22.0** | **-16.6** | 0.33 / 0.09 | **pass** (all limits) |
+  | F-In5 | 0.8 on every layer not joined | -19.3 | -18.0 | -17.5 | -17.5 | 0.34 / 0.05 | fail (over-inductive) |
+  | B-In2 | rule8 (0.6) | -23.4 | -22.3 | **-22.1** | **-16.7** | 0.33 / 0.09 | **pass** |
+  | In2-In5 | none | -21.2 | -18.1 | -16.1 | -9.1 | 0.10 / 0.23 | fail |
+  | In2-In5 | **rule8: 0.6, In4 0.7** | -31.7 | -31.6 | **-31.2** | **-16.2** | 0.16 / 0.10 | **pass** |
+  | F-B | **none (rule8: unholed)** | -34.8 | -31.8 | **-29.5** | **-19.9** | 0.01 / 0.01 | **pass** |
+  | F-B | 0.6 on every inner layer | -19.7 | -17.8 | -16.8 | -15.1 | 0.31 / 0.00 | fail (over-inductive) |
+  | six layers, f2in2_ap8g95 | for reference | -28.3 | -25.2 | -23.2 | -14.3 | 0.08 / 0.12 | |
+
+- **Why the six-layer rule didn't carry over:** In1 sits 0.2 mm above In2 on eight layers (0.4 on six), so the
+  barrel's run through In1 in the main F-to-In2 transition is now a large shunt C, and the stub past In2 crosses four
+  planes and B. Holing the stub alone leaves In1's C and fails; holing In1 too passes from 0.7 mm up.
+- **Too much hole is worse** on the transitions with little stub (F-In5, B-In2, F-B): they go inductive.
+- **The rule as laid** (gen/antipads.rule8, Layout agent 10, 16:25; the coordinator approved the 0.7 floor): F-In2 and
+  B-In5 every layer not joined at 0.8 (the far side's reference plane 0.9), floor 0.7 (0.8); F-In5, B-In2 0.6; In2-In5
+  0.6 with In4 0.7; F-B none. Every case passes to 6 GHz and at 3.75/5 GHz. No F-In2 or B-In5 transition meets -15 dB
+  at 6-12 GHz on either stack (the six-layer best, -14.3); only F-B through vias and the 0.6-holed transitions do.
+- **Sensitivities:** In4 a GND fill at the via instead of a supply pour changes F-In2 rule8 by under 0.05 dB. Holing
+  only the stub layers (F-In5: In6/B 0.6-0.7) gives -27.6 dB to 6 GHz but -14.8 at 6-12 (0.2 dB short); In2-In5 stub-only
+  -23.1 / -11.7. Rule8's every-layer form is the better of each pair.
+- **The via-join distance:** a GND via at 0.95 mm keeps its centre 0.05 mm outside a 0.9 mm hole (gen's rmax 0.90), so
+  it joins every GND plane under every hole above (0.8, and 0.9 on the far reference plane).
+- **Checks:** largest singular value of S at most 1.012 to 6 GHz (a lossless solve); reciprocity within 0.03.
+- **tap_branches** on the ECP5 takes the eight-layer fits (`VIA8`): F-In2 rule8 as laid (e8_f2in2_a80: 0.05 nH,
+  0.10 pF; the six-layer f2in2 was 0.26 nH, 0.29 pF) and F-B (e8_f2b).
+
+### 11.15.6 The PI models on eight layers (sim/pi; build/s4/pi, build/s4/la10p1)
+
+- **sim/pi/stack.py** holds both stacks and follows each board JSON's own layer list (`use()`, called by
+  geom.Board): on eight layers LAYERS F, In1-In6, B; DIEL 0.2104 / 0.2 / 0.2104 / 0.2 / 0.2104 / 0.2 / 0.2104; THICK
+  1.6028 mm; In3-In4 0.2 mm (the supply plane's capacitance to GND). dc, pdn, cavity, network and circuit take their
+  layers from it, so they run unchanged on an eight-layer board.
+- **Checked against Layout agent 9's tree8 copy** on Layout agent 10's planned la10_p1 (dc.py --landing): every rail's
+  line identical. On la10_p1: +3V3_RF 0.529 % PASS, +2V5_SMP 0.782 %, +2V5_CML 0.830 %, the logic rails pass,
+  **+3V3_DLY 1.055 % FAIL** (1 %), +3V3_PLL not yet joined (Layout agent 10 has the In4 hop plan in hand, hop_plan8).
+  Without --landing the four precision rails are "not connected" (a planned build's loads aren't all reached).
+- **cavity.py --supply** (new): beside the ground cavities, each supply zone against the nearest GND layer with nothing
+  between (In3-In4 and In4-In5 on this stack), solved with no shorts (a decoupling capacitor's 0.4-1 nH is j13-63 ohm
+  at 5-10 GHz), reported under "supply_cavities" and not judged by S3's ground-cavity flag. On la10_p1 the +3V3 pour's
+  In3/In4 and In4/In5 cavities have 16 modes near the clocks, none driven (the planned build has 0-7 fast vias in
+  them); on Layout agent 9's routed A/B board the same cavities had 5-8 modes driven over 30 % and |Z| up to 190 ohm
+  (+3V3) and 420 ohm (+2V5_CML) at the fast vias. The routed board decides; the release runs it.
+- pdn.py runs on eight layers; on a planned build most loads aren't joined, so its numbers wait for the final copper.
+
+### 11.15.7 S4's state (2026-11-27, about 17:40)
+
+- **Done (steps 1-5 of the 8-layer redo):** the line library, the via fits (and the antipad rule they set: rule8, the
+  F-In2 floor 0.7 mm), the SMA and MMCX launches (the MMCX voids and the TX2 neck, the coordinator's decisions),
+  em_region's stack with the P30 pre-check on la10_p1 (113.5 / 104.0 dB), the PI models on eight layers (checked
+  against Layout agent 9's tree8 copy). Every shared edit pushed; the pod byte-identical (11.15.1's regression, rerun
+  before each push).
+- **Running:** a P29 pre-check on Layout agent 9's routed 8-layer A/B board (build/s4/boards/ab8s1; tags e8a8x0 and
+  e8a8x1, excitations 4 5; about 2.5 h a lane). build/s4/runs/s4_p29_finish.sh writes build/s4/circ/p29_ab8.json and a
+  line in CLAUDE_CODE_CHAT.md when both lanes land.
+- **The release set on the final 8-layer board** is one command: `build/s4/runs/s4_release.sh SOURCE.kicad_pcb TAG`
+  (freezes a copy in build/s4/boards; launch_check --gnss-keepout and region_guard; the circuits pair_skew,
+  clock_paths, serdes_eye --driver dcu, gnss_chain, as_laid_rows, tap_branches, output_match, tx_path_12g; the PI dc,
+  pdn, cavity --supply; and queues the EM: P30 lanes 0/1, P29 lanes 0/1, bank_leak A exc. 1 and B exc. 1-2). Then
+  `setsid build/s4/runs/s4_queue.sh TAG` (two queues at most, each job under s4_watch.py), p30_diag --report --tags
+  TAGL0:3,TAGL1:3, strip_analyse --e5x TAGx0,TAGx1, bank_analyse --ch A/B --overlay TAGbA/TAGbB. Also owed on the final
+  copper: build/s4/runs/measure_launch.py on the board, then one direct-port MMCX (J1003) and one pick-off (J1402)
+  re-solved with its measured voids, and lane 1's P30 field maps (--dump) if it comes within 5 dB of 95.
+
+### 11.15.8 The pod's RC2.1 (pod fix agent 7: RC2 plus the collector pours under Q501-Q504; S4's reruns)
+
+- **The board:** build/podfix/rc2_1/DroneChirp-TXR.kicad_pcb (md5 484ce68c7fda), frozen as the pod's
+  build/s4/rc21/RC21.kicad_pcb. Against RC2 (agent 7's bank_diff --fills) only B.Cu fills changed: GND fill became
+  collector pours on Net-(Q50x-C). Q501's (34.8 + 11.1 mm2, extract frame x 78.4-90.0, y 75.6-85.0) lies in lane 1's
+  gnss1 window; Q502-Q504's are outside every region model (Q503's is 2.6 mm off in x and 8 mm in y from J301's pin,
+  B.Cu only, behind In1-In4). launch_check --gnss-keepout passes; region_guard OK.
+- **Circuits** (RC2.1 against RC2, both rerun on today's code, the pod's build/s4/rc21 and build/s4/rc2ref):
+  pair_skew and clock_paths identical; output_match identical (OUT B unaffected); serdes_eye (coupled Zdiff) moves
+  only RX1, whose B.Cu legs now see the floating pour at 0.4 mm or more instead of GND fill at 0.2: loopback 1's eye
+  205.9 -> 205.7 mV (margin 2.8 -> 2.7 dB), sampler 1's 311.5 -> 311.7 mV (6.3 -> 6.4 dB). All pass.
+- **P30, lane 1** (gnss1 excitation 9, the corrected model: --nb7 U810, C822 a PEC short, the L1 pulse; -60 dB at
+  17,050 steps, stable): U810 D into FL801.1 -119.1 dB, into J801 -114.6 dB: **114.6 dB, +19.6 against 95, the same
+  as RC2's 114.6.**
+- **P29, lane 1** (gnss1 excitations 5 and 6, --nb7 U301, C301/C302/C307 PEC shorts, the default pulse; -50 dB at
+  36,640 / 42,720 steps, both stable; strip_analyse --suffix _rc21: the pod's build/strip_iso_rc21.json,
+  docs/images/sim/gnss_lanes_rc21.png):
+
+  | | TX1 P leg: jack / first SAW | N leg: jack / first SAW | bound (worse leg + 6 dB) | against | RC2 |
+  |---|---|---|---|---|---|
+  | L1 | -82.3 / -92.0 dB | -81.2 / -85.6 dB | **75.2 dB** | 59: **+16.2** | 75.2 (+16.2) |
+  | L5 | -84.2 / -83.6 dB | -86.6 / -87.8 dB | **77.6 dB** | 67: **+10.6** | 79.8 (+12.8) |
+
+  L1 is unchanged. L5 is 2.2 dB down on RC2: the P leg into the first SAW at L5 rose 3 dB (-86.6 -> -83.6), the
+  coupling past Q501's floating collector pour. It still passes by 10.6 dB. The pod's tightest P29 margin stays lane
+  0's L5 (3.9 dB on RC2), whose window RC2.1 doesn't touch.
+- **Verdict: RC2.1 passes every rerun** (P30 and P29 on lane 1, the circuits). Nothing else's region changed.
+
+### 11.15.9 Paused for the owner until Tuesday 2026-12-01 14:00: S4's state and what's next
+
+- **Done:** 11.15.1-11.15.6: the stack-parametric shared code (the pod byte-identical), the 8-layer line library,
+  the vias (rule8, its F-In2 floor 0.7 mm), the launches (OUT, GNSS, the MMCX voids and the TX2 neck), em_region on
+  8 layers with the P30 pre-check on la10_p1 (113.5 / 104.0 dB), the PI models on 8 layers; 11.15.8: the pod RC2.1
+  reruns.
+- **Next, on Tuesday:**
+  1. **The ECP5's release set** when Layout agent 10 posts the final routed board (the coordinator sends word):
+     `build/s4/runs/s4_release.sh SOURCE.kicad_pcb TAG`, then `setsid build/s4/runs/s4_queue.sh TAG` (11.15.7 has the
+     analysis commands), plus measure_launch.py and the J1003 / J1402 MMCX re-solves on the measured geometry, and
+     lane 1's P30 field maps if it comes within 5 dB of 95.
+  2. **Layout agent 10's 2D request (18:35):** the 0.12/0.15 pair on In2 across a slot bridge (In1 the only plane,
+     In3-In6 and B cut): its Zdiff and the leg width and gap for 100 ohm. Not started (a permission for new work was
+     refused at the pause). The method: a kind ("In2.Cu", ["In1.Cu"], span In1-B, mask on) in lines.KINDS, cases w
+     0.10-0.28 x g 0.15/0.20 x no fill / fill 0.20, `lines.py run --stack JLC08161H-7628` (single-threaded, minutes).
+  3. **The P29 pre-check on Layout agent 9's A/B board** (ab8s1): queued in build/s4/runs/vias.q as p29_ab8_L1c and
+     p29_ab8_L0b, not running (the queues' .stop files hold them). Remove vias.stop / launch.stop and restart the
+     runners to resume it, or drop it for the final board's P29. s4_p29_finish.sh logs it when it lands (its process
+     is stopped with the rest; restart it with the queue).
+- **Where everything is:** the ECP5's build/s4/ (boards/ frozen copies, runs/ the scripts, logs and PID files,
+  la10p1/ and pi/ the PI runs, circ/ the circuit tests); the pod's build/s4/ (rc21/, rc2ref/, runs/ the pod wrappers);
+  em_lib's data/*JLC08161H-7628* (lines, vias, launches; Touchstone in data/touchstone/JLC08161H-7628/ and
+  data/launch_sma/JLC08161H-7628/); the ECP5's sim/em_region/out/e8p1L0_p3, e8p1L1_p3 (the pre-check); the pod's
+  sim/em_region/out/gnss1L1rc21_p9, gnss1_rc21_p5/_p6.
+- **The regression** (rerun before every shared push): the ECP5's build/s4/regress/regress.py (constants, the 3D
+  models' XML, the region models' XML on the pod's RC2) on a mirror of the pod carrying the new code, against the
+  15:10 baseline kept beside it (base_pod/, base_pod_rg/); cmpconst.py compares the constants, circ.sh the circuit
+  tools. The mirror itself was in the session scratchpad: rebuild it from the pod (sim, tools, gen, build/*.json).

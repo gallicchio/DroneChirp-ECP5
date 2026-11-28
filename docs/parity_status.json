@@ -68,7 +68,7 @@
   },
   "P17": {
    "status": "done",
-   "note": "0.5 A heaters, 2.5 W a group, 9 W cap on the drone alone; the USB limiter as the pod's. 2026-11-26 (thermal agent 2): F1301's input-current cap (config.h F1301: the drone current from U1302 held at 70 % of the 5 A fuse's 75 % continuous rating re-rated at U1413's temperature, a limiter as the USB one; heater_fuse_in_*), and the drone-with-USB cap made live, (2.7 A - U411's +5V current) x 4.6 V (heater_usb_attached_cap_mw), replacing the fixed 7 W (HEATER_DRONE_WITH_USB_MW). The pod's F401 cap (U515) is the same idea on its 5 V PTC; sensors_tmpx_c100() shared. heater_design.py solves on the layout file's model, both boards. 2026-11-26 (thermal agent 3): the gains re-derived for t2 #1 as placed in pl_tap4 (build/thermal_layout_ecp5_cover.json from build/placement_thermal_tap4.json; docs/THERMAL.md 10.1, 10.3), limits unchanged; the pod's HEATER_MAX_MW is now 7500 (its foam as drawn), with F401's cap still min'd in"
+   "note": "0.5 A heaters, 2.5 W a group (the 1.2 ohm strings, 0.6 A / 3.0 W, opt-in since 2026-11-27: HEATER_STRING_1R2), 9 W cap on the drone alone; the USB limiter as the pod's. 2026-11-26 (thermal agent 2): F1301's input-current cap (config.h F1301: the drone current from U1302 held at 70 % of the 5 A fuse's 75 % continuous rating re-rated at U1413's temperature, a limiter as the USB one; heater_fuse_in_*), and the drone-with-USB cap made live, (2.7 A - U411's +5V current) x 4.6 V (heater_usb_attached_cap_mw), replacing the fixed 7 W (HEATER_DRONE_WITH_USB_MW). The pod's F401 cap (U515) is the same idea on its 5 V PTC; sensors_tmpx_c100() shared. heater_design.py solves on the layout file's model, both boards. 2026-11-26 (thermal agent 3): the gains re-derived for t2 #1 as placed in pl_tap4 (build/thermal_layout_ecp5_cover.json from build/placement_thermal_tap4.json; docs/THERMAL.md 10.1, 10.3), limits unchanged; the pod's HEATER_MAX_MW is now 7500 (its foam as drawn), with F401's cap still min'd in"
   },
   "P18": {
    "status": "wip",
@@ -133,6 +133,14 @@
   "P29": {
    "status": "wip",
    "note": "set by the coordinator 2026-11-26; see PARITY.md and CLAUDE_CODE_CHAT.md"
+  },
+  "P30": {
+   "status": "wip",
+   "note": "set by the coordinator 2026-11-27: planned copper passes on the corrected model (p30e lane 1 107.7 dB, p30g lane 0 111.0 dB, with the VT rule); the rerun on the final routed copper is due"
+  },
+  "P31": {
+   "status": "wip",
+   "note": "owner chose 8 layers 2026-11-27; conversion and EM/PI redo started"
   }
  },
  "P27": "wip",

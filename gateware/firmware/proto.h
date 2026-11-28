@@ -40,6 +40,7 @@
 #define CMD_POD_WRITE 0x31
 #define CMD_PMCU_RESET 0x33
 #define CMD_ALERT_USB 0x34
+#define CMD_ALERT 0x35
 #define CMD_BAND 0x32
 #define CMD_DELAY 0x40
 #define CMD_EYESCAN 0x41
@@ -299,6 +300,19 @@ struct __attribute__((packed)) rep_alert_usb {
 	uint16_t control;
 	uint8_t pad[2];
 };
+struct __attribute__((packed)) req_alert {
+	uint8_t clear;
+	uint8_t pad[3];
+};
+struct __attribute__((packed)) rep_alert {
+	uint16_t pmcu_status;
+	uint16_t latch;
+	uint16_t bits;
+	uint16_t count;
+	uint8_t flags;
+	uint8_t pad[3];
+	uint32_t age_ms;
+};
 struct __attribute__((packed)) req_band {
 	uint8_t mask;
 	uint8_t code;
@@ -506,7 +520,8 @@ struct __attribute__((packed)) req_mon_sel {
 struct __attribute__((packed)) rep_mon_sel {
 	uint8_t sel;
 	uint8_t dcu1;
-	uint8_t pad[2];
+	uint8_t applied;
+	uint8_t pad[1];
 };
 struct __attribute__((packed)) req_dcu1_tx {
 	uint8_t source;

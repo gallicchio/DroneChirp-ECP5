@@ -215,7 +215,8 @@ def capture(R, net, cls, src, starts, goals, layers, why):
     except OSError as e:
         print("stamps: could not write (%s)" % e, flush=True)
         return
-    LN = ("F", "In2", "B", "In3", "In4", "In5")
+    import stack as _ST                           # (Layout agent 10: the router's layer names, 8 layers F In2 B In5 In4)
+    LN = tuple(n.split(".")[0] for n in _ST.ROUTER) + ("?",) * 4
     print("   STAMP %s [%s] %s from %s: %s" % (_short(net), cls, why[:40], ",".join(rec["src"][:3]) or "a track", "; ".join(
         "%s %s" % (LN[L], ", ".join("%s %d" % t for t in walls[L][:4])) for L in sorted(walls)) or "no region"),
           flush=True)

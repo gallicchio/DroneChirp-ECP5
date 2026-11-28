@@ -541,8 +541,140 @@ def launch():
     return out
 
 
+# ---- JLC08161H-7628 (P31, the ECP5 board; simulation agent S4, 2026-11-27) ----------------------------------------
+E8 = "JLC08161H-7628"
+COMPACT8 = os.path.join(HERE, "data", "compact_%s.json" % E8)
+TS8 = os.path.join(TS, E8)
+IMG8 = os.path.join(os.path.dirname(os.path.dirname(HERE)), "docs", "images", "ecp5", "sim")
+E8_VIAS = ("e8_f2in2", "e8_f2in2_ap", "e8_f2in2_ap8", "e8_f2in2_g6", "e8_f2in2_g8", "e8_f2in2_g8i4g",
+           "e8_f2in5", "e8_f2in5_ap", "e8_f2in5_ap8", "e8_f2in5_g6", "e8_f2in5_g8", "e8_f2b", "e8_f2b_ap",
+           "e8_in2in5", "e8_in2in5_ap", "e8_in2in5_g6", "e8_in2in5_g8", "e8_b2in5", "e8_b2in5_g8", "e8_b2in2",
+           "e8_b2in2_g8", "e8_f2in2_a60", "e8_f2in2_a70", "e8_f2in2_a80", "e8_f2in5_a60", "e8_f2in5_a70",
+           "e8_in2in5_a60", "e8_in2in5_a70", "e8_b2in5_a60", "e8_b2in2_a60", "e8_b2in2_a80", "e8_f2in5_r8",
+           "e8_b2in2_r8", "e8_b2in5_r8", "e8_f2in2_a80i4g", "e8_in2in5_r8")
+E8_LABEL = {"": "as built (planes 0.2 mm off: 0.325 / 0.425)", "ap": "antipads 0.6 (In4 0.7)",
+            "ap8": "antipads 0.8 (In4 0.9)", "g6": "gen's floor: stub 0.6 (In6 0.7)",
+            "g8": "gen's target: stub 0.8 (In6 0.9)", "r8": "rule8 (gen/antipads, 16:25)"}
+
+
+def compact8_store(key, val):
+    d = json.load(open(COMPACT8)) if os.path.exists(COMPACT8) else {}
+    d[key] = val
+    json.dump(d, open(COMPACT8, "w"), indent=1, sort_keys=True)
+
+
+def vias8():
+    """The eight-layer via transitions (via_models e8_*): Touchstone files in data/touchstone/JLC08161H-7628/, compact
+    models and band figures in data/compact_JLC08161H-7628.json, docs/images/ecp5/sim/em_lib_vias_8L.png.  Judged as
+    the six-layer vias (S1: -20 dB to 6 GHz, -15 dB at 6-12 GHz; the coordinator's -21 dB at 3.75 / 5 GHz)."""
+    import via_models as V
+    em3d.set_stack(E8)
+    os.makedirs(TS8, exist_ok=True)
+    out = {}
+    fig, ax = P.axes(2, h=3.3)
+    k = 0
+    for case in E8_VIAS:
+        name = "via_" + case
+        if not have(name, [1, 2]):
+            continue
+        f, S = em3d.smatrix(name, [1, 2], deembed={1: V.L_IN - 1.2 - 0.6, 2: V.L_OUT - 1.2 - 0.6})
+        S = em3d.low_band(f, S)
+        p = em3d.write_touchstone(os.path.join(TS8, name), f, S, "em_lib via transition %s on %s (via_models.py): "
+                                  "ports at +-0.6 mm from the via, 50 ohm" % (case, E8))
+        fit = pi_fit(f, S)
+        worst = np.maximum(db(S[:, 0, 0]), db(S[:, 1, 1]))
+        out[case] = dict(s11_worst_0_6=band_worst(f, S[:, 0, 0], F_LO, 6e9), s22_worst_0_6=band_worst(f, S[:, 1, 1], F_LO, 6e9),
+                         worst_0_6=round(float(worst[(f >= F_LO) & (f <= 6e9)].max()), 2),
+                         worst_6_12=round(float(worst[(f > 6e9) & (f <= 12e9)].max()), 2),
+                         worst_at={("%g" % g): round(float(np.interp(g * 1e9, f, worst)), 2) for g in (1.875, 3.75, 5, 6, 12)},
+                         s21_at={("%g" % g): round(float(np.interp(g * 1e9, f, db(S[:, 1, 0]))), 3) for g in (0.1, 1.875, 3.75, 5, 6, 12)},
+                         antipads=V.e8_antipads(case), gnd_via_mm=V.E8_GND_VIA, lines=V.E8_LINE,
+                         fit=fit, checks=checks(f, S), touchstone=os.path.relpath(p, HERE))
+        o = out[case]
+        o["pass"] = dict(to6=o["worst_0_6"] <= -20.0, to12=o["worst_6_12"] <= -15.0,
+                         at3g75_5=max(o["worst_at"]["3.75"], o["worst_at"]["5"]) <= -21.0)
+        a, b, ap = V.e8_parse(case)
+        lab = E8_LABEL.get(ap) or ("every passed layer %.1f mm (In6 %.1f)" % (int(ap[1:]) / 100, int(ap[1:]) / 100 + 0.1)
+                                   if ap[:1] == "a" and ap[1:].isdigit() else "stub layers %.1f mm (In6 %.1f)" % (int(ap[1:]) / 100,
+                                                                                            int(ap[1:]) / 100 + 0.1))
+        P.line(ax[0 if ap == "" else 1], f[f >= F_LO] / 1e9, worst[f >= F_LO], k, "%s-%s, %s%s" % (
+            a[:-3], b[:-3], lab, ", In4 GND" if case.endswith("i4g") else ""))
+        k += 1
+    if out:
+        for a in ax:
+            P.spec(a, 0, 6, -20, "-20 dB to 6 GHz")
+            P.spec(a, 6, 12, -15, "-15 dB")
+            a.set_ylim(-50, 0)
+            a.set_ylabel("worst of S11, S22, dB", color=P.INK)
+        ax[0].set_xlim(0, 12)
+        os.makedirs(IMG8, exist_ok=True)
+        P.finish(fig, ax, os.path.join(IMG8, "em_lib_vias_8L.png"),
+                 "Via transitions on JLC08161H-7628 (openEMS): as built (top), with antipads (bottom)")
+        compact8_store("vias", out)
+    return out
+
+
+# the eight-layer launches' bands: S1's, and (coordinator, 2026-11-27) the direct MMCX ports' to 3.75 GHz (the 5 Gb/s
+# TX2 test port's band; S11 <= -10 dB there)
+BANDS8 = dict(BANDS, to_3g75=(F_LO, 3.75e9))
+LABEL8 = {"e8_out_c": "OUT A/B: voids 2.2 mm on In1-In6 and B (F 1.9)", "e8_gnss_f": "GNSS: voids 2.2 mm (fine mesh)",
+          "e8_gnss_novoid_c": "GNSS with no voids", "e8_gnss_v13_c": "GNSS: voids on In1-In3 and B only",
+          "e8_mmcx_r_c": "MMCX as on the A/B board: pads on every layer, planes 0.10 mm off",
+          "e8_mmcx_void_r_c": "MMCX, voids 1.6 mm on In1-In6 and B",
+          "e8_mmcx_v16f12_c": "MMCX, voids 1.6 mm and the F pour 1.2 mm off",
+          "e8_mmcx_n12_c": "MMCX, v16f12 + a 0.12 mm neck 1.0 mm long",
+          "e8_mmcx_clip_c": "MMCX, v16f12 + the pin clipped 0.3 mm below the board",
+          "e8_mmcx_n12clip_c": "MMCX, v16f12 + the neck + the pin clipped",
+          "e8_mmcx_f15_c": "MMCX, voids 1.6 mm and the F pour 1.5 mm off",
+          "e8_mmcx_w20_c": "MMCX, v16f12 with the TX2 legs' 0.20 mm line"}
+
+
+def launch8():
+    """The eight-layer launches (launch_sma presets e8_*, data/launch_sma/JLC08161H-7628/): as launch(), into
+    data/compact_JLC08161H-7628.json and docs/images/ecp5/sim/em_lib_launch_8L.png."""
+    import launch_sma as LS
+    LS.set_stack(E8)
+    names = sorted(x[:-4] for x in os.listdir(LS.OUT) if x.endswith(".npz")) if os.path.isdir(LS.OUT) else []
+    out, curves = {}, {}
+    for n in names:
+        r = LS.analyse(n)
+        d = LS.load(n)
+        f, s11, s21, s22, zl = LS.two_port(d)
+        m11 = LS.terminated(s11, s21, s22, np.real(zl))
+        mb = LS.terminated(s11, s21, s22, Z_BUILT * np.ones(len(f)))
+        curves[n] = (f, s11, mb)
+        o = {q: r[q] for q in ("worst_s11_line_0_6", "worst_s11_line_6_12", "s11_line", "s11_50", "fit",
+                                "z_line_6g", "passivity_6g", "cells")}
+        o["bands"] = {k: dict(s50=band_worst(f, s11, lo, hi), z52_9=band_worst(f, mb, lo, hi),
+                              line=band_worst(f, m11, lo, hi)) for k, (lo, hi) in BANDS8.items()}
+        o["params"] = {k: r["params"].get(k) for k in ("part", "r_void", "r_f", "pin_below", "solder_h", "fence",
+                                                         "res_fine", "grade")}
+        out[n] = o
+    if curves:
+        fig, ax = P.axes(2, h=3.3, sharex=False)
+        for k, n in enumerate(sorted(curves)):
+            f, s11, mb = curves[n]
+            m = (f <= 3.5e9) & (f >= F_LO)
+            P.line(ax[0], f[m] / 1e9, db(s11[m]), k, LABEL8.get(n, n))
+            m = f >= F_LO
+            P.line(ax[1], f[m] / 1e9, db(s11[m]), k, LABEL8.get(n, n))
+        P.spec(ax[0], 0.01, 1.875, -20, "-20 dB, transmit band")
+        P.spec(ax[0], 1.16, 1.61, -20, "-20 dB, L5-L1")
+        ax[0].set_xlim(0, 3.5)
+        ax[0].set_ylim(-50, -5)
+        ax[1].set_xlim(0, 12)
+        ax[1].set_ylim(-45, 0)
+        for a in ax:
+            a.set_ylabel("S11, 50 ohm both sides, dB", color=P.INK)
+        os.makedirs(IMG8, exist_ok=True)
+        P.finish(fig, ax, os.path.join(IMG8, "em_lib_launch_8L.png"),
+                 "SMA and MMCX launches on JLC08161H-7628 (openEMS): in band (top), the whole span (bottom)")
+        compact8_store("launch_sma", out)
+    return out
+
+
 if __name__ == "__main__":
     what = sys.argv[1:] or ["vias", "footprints"]
     for w in what:
-        print(w, json.dumps({"vias": vias, "footprints": footprints, "launch": launch, "diffs": diffs}[w](),
-                            indent=1)[:3000])
+        print(w, json.dumps({"vias": vias, "footprints": footprints, "launch": launch, "diffs": diffs, "vias8": vias8,
+                             "launch8": launch8}[w](), indent=1)[:3000])

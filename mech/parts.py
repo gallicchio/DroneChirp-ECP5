@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DroneChirp-ECP5 mech: every part's envelope on the board, and each connector's mating envelope.
 
-Read from the placement (build/la6/pl_la6a.json by default, or $MECH_PLACEMENT), the netlist
+Read from the placement (build/pl_tap13.json by default since 2026-11-27, the TRIG OUT move; build/la6/pl_la6a.json before, or $MECH_PLACEMENT), the netlist
 (hardware/checks/netlist.net: ref -> footprint), the footprints (hardware/lib/DroneChirp.pretty) and their 3D models
 (hardware/lib/DroneChirp.3dshapes).  A part is a list of boxes, one per solid of its model:
   - STEP models: each solid's bounding box, from FreeCAD (cached in mech/model_boxes.json; `--models` remakes it);
@@ -28,7 +28,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "gen"))
 import outline as O  # noqa: E402
 
-PLACEMENT = os.environ.get("MECH_PLACEMENT", os.path.join(ROOT, "build", "la6", "pl_la6a.json"))
+PLACEMENT = os.environ.get("MECH_PLACEMENT", os.path.join(ROOT, "build", "pl_tap13.json"))
 NETLIST = os.path.join(ROOT, "hardware", "checks", "netlist.net")
 PRETTY = os.path.join(ROOT, "hardware", "lib", "DroneChirp.pretty")
 SHAPES = os.path.join(ROOT, "hardware", "lib", "DroneChirp.3dshapes")

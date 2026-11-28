@@ -93,7 +93,12 @@ PARTS = {
     "TLV9064": P("TLV9064", "TSSOP-14_4.4x5mm_P0.65mm", SO, "C779410", "TLV9064IPWR", "TLV9064",
                  ["TLV9064IPWR"], "quad rail-to-rail op amp on 5 V: the three heater current loops"),
     "BCP56": P("BCP56", "SOT-223-3_TabPin2", SOT, "C41375109", "BCP56-16", "BCP56-16",
-               ["BCP56-16"], "NPN 1 A, 1.33 W, SOT-223: each heater group's linear pass transistor (its heat lands in the zone too)"),
+               ["BCP56-16"], "NPN 1 A, 1.33 W, SOT-223: the heater groups' pass transistor until 2026-11-27 (now the BSP295)"),
+    # 2026-11-27 (the coordinator's decision, docs/THERMAL.md 11): the heater groups' pass device, on the BCP56's footprint
+    # (G D S where it had B C E), its gate driven from U501 on +5V_HEAT: no base current (hFE 25 at 0.6 A needed 24 mA)
+    "BSP295": P("BSP295", "SOT-223-3_TabPin2", SOT, "C152410", "BSP295H6327", "BSP295",
+                ["BSP295"], "N-MOSFET 60 V 1.8 A, SIPMOS (planar), logic level, SOT-223: each heater group's linear pass device "
+                "(Vgs(th) 0.8-1.8 V, Rth(j-s) 25 K/W max; its heat lands in the zone too)"),
     "LVC1G08": P("74LVC1G08", "SOT-353_SC-70-5", SOT, "C7832", "SN74LVC1G08DCKR", "74LVC1G08",
                  ["SN74LVC1G08DCKR"], "AND of TX_EN (the FPGA) and the pMCU's enable, into the flip-flop's R-bar: with either low the flip-flop is held reset, its output silent"),
     "LVC1T45": P("74LVC1T45", "SOT-363_SC-70-6", SOT, "C9382", "SN74LVC1T45DCKR", "74LVC1T45",
@@ -275,13 +280,20 @@ RES = {  # value: (LCSC, MPN, footprint, match, note)
     "100k": ("C25741", "0402WGF1003TCE", "R_0402_1005Metric", ["100kΩ", "0402"], "(Basic)"),
     "1 1206": ("C17928", "1206W4F100KT5E", "R_1206_3216Metric", ["1Ω", "1206"], "heater current sense, 0.16 W at 0.4 A (Basic)"),
     "2 2512": ("C3013321", "FRC2512F2R00TS", "R_2512_6332Metric", ["2Ω", "2512"], "heater element, 1 W, 0.32 W each at 0.4 A"),
-    # DroneChirp-ECP5 (2026-11-25, the coordinator's heater-power lever): 0.50 A full scale, 2.5 W a group
-    "1 1206 0.5W": ("C5123620", "HOCR1206-1/2W-1R-1%", "R_1206_3216Metric", ["1Ω", "1206"],
-                    "heater current sense, 0.25 W at 0.50 A in a 0.5 W 1206"),
+    # DroneChirp-ECP5 (2026-11-25, the coordinator's heater-power lever): 0.50 A full scale, 2.5 W a group (the default)
+    # The sense resistor (approved 2026-11-27, both strings): a 0.75 W 1206, 0.25 W at 0.50 A, 0.36 W at 0.60 A; the 0.5 W
+    # part's 70 C knee left it 0.44 W at 80 C
+    "1 1206 0.75W": ("C844653", "CRCW12061R00FKEAHP", "R_1206_3216Metric", ["1Ω", "1206"],
+                     "heater current sense, 0.25 W at 0.50 A (0.36 W at 0.60 A) in a 0.75 W 1206 (0.66 W at 80 C)"),
     "1.5 2512": ("C2934054", "FRC2512F1R50TS", "R_2512_6332Metric", ["1.5Ω", "2512"],
                  "heater element, 1 W, 0.38 W each at 0.50 A (the same family as the pod's 2 ohm)"),
     "6.04k": ("C25913", "0402WGF6041TCE", "R_0402_1005Metric", ["6.04kΩ", "0402"],
               "the heater set point's divider: 3.3 V of PWM -> 0.50 V full scale"),
+    # DRONECHIRP_HEATER=1r2 (opt-in, 2026-11-27, docs/STACK_8LAYER_PLAN.md 3 item 17): 0.60 A full scale, 3.0 W a group
+    "1.2 2512": ("C2960682", "FRC2512F1R20TS", "R_2512_6332Metric", ["1.2Ω", "2512"],
+                 "heater element, 1 W, 0.43 W each at 0.60 A (the 1.5 ohm's family, FOJAN FRC)"),
+    "7.5k": ("C25918", "0402WGF7501TCE", "R_0402_1005Metric", ["7.5kΩ", "0402"],
+             "the heater set point's divider: 3.3 V of PWM -> 0.599 V full scale"),
 }
 CAPS = {
     "10pF": ("C32949", "CL05C100JB5NNNC", "C_0402_1005Metric", ["10pF", "0402"], "C0G (Basic)"),

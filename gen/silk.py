@@ -14,11 +14,15 @@ The connector labels (the label helper, 2026-11-26; Jason, Prompt 56: "Most impo
 the SMAs: what they are, whether they are inputs or outputs, and what voltage or power limits they need to respect"):
 each RF jack gets LABELS' two lines, line 1 what it is and which way, line 2 the limit to respect.  docs/HARNESS.md
 "Connector labels" derives every one from the parts.  They are placed before the references, so the references go
-round them.  A label goes where the board can be read with the cover on (VISIBLE) if it can, on the jack's own face
-first, else the other face; close to the jack; upright or turned 90 degrees; 1.0 mm and then 0.8 mm high; clear of
-every exposed pad, every other silk, every part's courtyard and the board's edge.  A label with no room is left off
-and reported.
+round them.  Each label is next to its own jack (the label fix helper, 2026-11-26, Prompt 58, "J402 seems to have no
+label": it had gone 9 mm off, on the far face): within LABEL_NEAR (3 mm) of it, edge to edge, and nearer it than any
+other labelled connector; on the jack's own face unless none of LABEL_WAYS finds room there; never on bare copper, a
+courtyard or within MARGIN_EDGE of the edge.  A label with no spot on either face stops the step (LabelError).
+place_labels() has the order of preference; it prints a table, one row per connector.
 """
+import bisect
+import math
+
 import pcbnew
 
 MARGIN = 0.12                 # mm between a reference and any obstacle
@@ -64,8 +68,20 @@ LABELS = {
 VISIBLE = [(3.0, 145.5, 77.0, 152.5), (3.0, -77.0, 77.0, 21.3)]
 VISIBLE_HOLES = [(4.0, -76.0, 6.0), (76.0, -76.0, 6.0), (24.0, 150.5, 6.0), (56.0, 150.5, 6.0), (3.5, 6.5, 6.0),
                  (76.5, 6.5, 6.0)]
-LABEL_REACH = 5.0                                   # mm: a label's box within this of its jack's courtyard
+LABEL_NEAR = 3.0                                    # mm: a label's box at most this from its own jack, edge to edge
+LABEL_OWN = 0.5                                     # mm: and nearer its own jack than any other labelled one by this
+LABEL_SMALL = 0.7                                   # mm: the last resort's height (under the rules' 0.8: text_height)
 LABEL_STEP = 0.25                                   # mm, the search grid
+# the label fix helper (2026-11-26, Prompt 58, "J402 seems to have no label": its label had gone to the far face 9 mm
+# off).  The ways tried, in order, on the jack's own face and then on the far face; the first that finds a spot wins:
+# (name; "whole", "split" (line 1 and line 2 each on its own spot) or "across" (line 1, what it is and which way, on the
+# jack's own face, line 2, the limit, on the far face: own face only); heights; may it lie over other parts' silk).
+# The first three leave the rules' DRC clean; "over silk" is a silk_overlap, "small" a text_height (both cosmetic)
+LABEL_WAYS = (("clear", "whole", SIZES, False), ("split", "split", SIZES, False), ("across", "across", SIZES, False),
+              ("over silk", "whole", SIZES, True), ("split over silk", "split", SIZES, True),
+              ("small", "whole", (LABEL_SMALL,), False), ("small split", "split", (LABEL_SMALL,), False),
+              ("small over silk", "whole", (LABEL_SMALL,), True),
+              ("small split over silk", "split", (LABEL_SMALL,), True))
 
 
 def _mm(v):
@@ -113,13 +129,19 @@ _KEEP = []                                          # removed items stay referen
 
 
 def _drop_labels(board):
-    """The labels an earlier run of this step laid (the refill step can run on a board more than once): removed."""
+    """The labels an earlier run of this step laid (the refill step can run on a board more than once): removed.  A
+    label is known by its whole text, by a two-line text whose first line is a label's (a label whose limit has since
+    changed: J404's), or by one line of a label laid split."""
     texts = {"%s\n%s" % v for v in LABELS.values()}
+    firsts = {v[0] for v in LABELS.values()}
+    pieces = firsts | {v[1] for v in LABELS.values()}
     n = 0
     for d in list(board.GetDrawings()):
         if d.Type() == pcbnew.PCB_TEXT_T and d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             t = d.Cast() if hasattr(d, "Cast") else d
-            if t.GetText() in texts:
+            s = t.GetText()
+            ls = s.split("\n")
+            if s in texts or (len(ls) == 2 and ls[0] in firsts) or (len(ls) == 1 and s in pieces):
                 board.Remove(d)
                 _KEEP.append(d)
                 n += 1
@@ -180,96 +202,298 @@ def _courtyards(board):
     return fields, own
 
 
-def _gapmm(a, b):
-    """The L-infinity gap between two boxes (IU), mm."""
-    return pcbnew.ToMM(max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3], 0))
+def _box_grow(b, grow):
+    """A box (IU) grown by `grow` mm on every side."""
+    g = _mm(grow)
+    return (b[0] - g, b[1] - g, b[2] + g, b[3] + g)
+
+
+def _dist(a, b):
+    """The edge-to-edge distance between two boxes (IU), mm: 0 where they touch or overlap."""
+    dx = max(b[0] - a[2], a[0] - b[2], 0)
+    dy = max(b[1] - a[3], a[1] - b[3], 0)
+    return math.hypot(dx, dy) / pcbnew.FromMM(1.0)
+
+
+def _label_obstacles(board):
+    """Each face's obstacles for a label, two {silk layer: _Field}: hard, the copper that face's mask leaves bare (every
+    pad on it, and every footprint's and the board's drawings on the mask layer: the fiducials' windows; the vias are
+    tented); soft, every footprint's silk on that face (its graphics and its own visible texts, not its fields) and the
+    board's other drawings on the silk layer, which only the "over silk" ways may cover."""
+    hard = {pcbnew.F_SilkS: _Field(), pcbnew.B_SilkS: _Field()}
+    soft = {pcbnew.F_SilkS: _Field(), pcbnew.B_SilkS: _Field()}
+    for layer, mask in ((pcbnew.F_SilkS, pcbnew.F_Mask), (pcbnew.B_SilkS, pcbnew.B_Mask)):
+        for fp in board.GetFootprints():
+            for p in fp.Pads():
+                if p.IsOnLayer(mask):
+                    hard[layer].add(_box(p.GetBoundingBox(), MARGIN))
+            for it in fp.GraphicalItems():
+                if it.GetLayer() == mask:
+                    hard[layer].add(_box(it.GetBoundingBox(), MARGIN))
+                elif it.GetLayer() == layer and (not isinstance(it, pcbnew.PCB_TEXT) or
+                                                 (it.Type() != pcbnew.PCB_FIELD_T and it.IsVisible())):
+                    soft[layer].add(_box(it.GetBoundingBox(), MARGIN))
+        for d in board.GetDrawings():
+            if d.GetLayer() == mask:
+                hard[layer].add(_box(d.GetBoundingBox(), MARGIN))
+            elif d.GetLayer() == layer:
+                soft[layer].add(_box(d.GetBoundingBox(), MARGIN))
+    return hard, soft
+
+
+def _text(board, text, layer, size, ang):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(text)
+    t.SetLayer(layer)
+    t.SetTextSize(pcbnew.VECTOR2I(_mm(size), _mm(size)))
+    t.SetTextThickness(_mm(THICK))
+    t.SetTextAngleDegrees(ang)
+    t.SetMirrored(layer == pcbnew.B_SilkS)
+    t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+    t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
+    t.SetPosition(pcbnew.VECTOR2I(0, 0))
+    return t
+
+
+class LabelError(RuntimeError):
+    """A connector's label found no spot by any of LABEL_WAYS on either face."""
 
 
 def place_labels(board, fields, outline, out=print):
-    """LABELS laid as board text on the silkscreen (see the module's doc); each one's box added to `fields`.
-    Returns {ref: ("F" / "B", size, angle, (x, y) in the board's frame, readable with the cover on) or None}."""
+    """LABELS laid as board text on the silkscreen; each one's box added to `fields` (the references go round them).
+
+    Every label (the label fix helper, 2026-11-26) is next to its own jack: its ink within LABEL_NEAR of the jack's
+    footprint (its pads and courtyard, edge to edge) and nearer that jack than any other labelled connector, on either
+    face, by LABEL_OWN.  It never lies on bare copper (a pad, a mask window), on another label, on a part's courtyard
+    or within MARGIN_EDGE of the board's edge.  The jack's own face is tried first by every one of LABEL_WAYS (whole and
+    clear; split, line 1 and line 2 each on its own spot; across, line 1 here and line 2 on the far face; over other
+    parts' silk, a cosmetic silk_overlap; 0.7 mm, under the rules' 0.8: text_height), then the far face.  Within a
+    way: where the cover leaves the board in view (VISIBLE); nearest (within 1, 2, 3 mm); not within another labelled
+    jack's LABEL_NEAR (it may need the room); the larger height; upright; nearest (by the half mm); centred on its
+    jack.  The spots tried are a 0.25 mm grid and every spot flush against an obstacle's edge.  The labels with the
+    least room go first; any that comes out worse than whole and clear on its own face (or finds no spot) is moved to
+    the front and all are laid again, the best set kept; if one still finds no spot, LabelError names it (a connector
+    in LABELS that is not on the board is only reported).
+    Prints a table, one row per connector.  Returns {ref: [(face "F"/"B", size, angle, (x, y) in the board's frame,
+    readable with the cover on, text), ...] (one piece, or two if split)}."""
     import board_info as BI
     ox, oy = BI.ORIGIN
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     crt, own = _courtyards(board)
-    probe = pcbnew.PCB_TEXT(board)
-    done = {}
-    for ref, lines in LABELS.items():
-        fp = fps.get(ref)
-        if fp is None:
-            done[ref] = None
-            out("   silk: %s is not on the board: no label" % ref)
-            continue
-        text = "%s\n%s" % lines
-        ownl = pcbnew.B_SilkS if fp.IsFlipped() else pcbnew.F_SilkS
-        sides = (ownl, pcbnew.F_SilkS if ownl == pcbnew.B_SilkS else pcbnew.B_SilkS)
-        body = own[ref]
-        others = {r2: (pcbnew.B_SilkS if fps[r2].IsFlipped() else pcbnew.F_SilkS, own[r2]) for r2 in LABELS
-                  if r2 != ref and r2 in fps}
-        cand = []
-        step, reach = _mm(LABEL_STEP), _mm(LABEL_REACH)
-        for si, layer in enumerate(sides):
-            for zi, size in enumerate(SIZES):
-                for ai, ang in enumerate((0, 90)):
-                    probe.SetText(text)
-                    probe.SetLayer(layer)
-                    probe.SetTextSize(pcbnew.VECTOR2I(_mm(size), _mm(size)))
-                    probe.SetTextThickness(_mm(THICK))
-                    probe.SetTextAngleDegrees(ang)
-                    probe.SetMirrored(layer == pcbnew.B_SilkS)
-                    probe.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
-                    probe.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
-                    probe.SetPosition(pcbnew.VECTOR2I(0, 0))
-                    rel = _box(probe.GetBoundingBox())
-                    w, h = rel[2] - rel[0], rel[3] - rel[1]
-                    nx = int((body[2] - body[0] + 2 * reach + w) // step) + 1      # every box within `reach`
-                    ny = int((body[3] - body[1] + 2 * reach + h) // step) + 1
-                    for i in range(nx):
-                        x0 = body[0] - reach - w + i * step
-                        for j in range(ny):
-                            y0 = body[1] - reach - h + j * step
-                            b = (x0, y0, x0 + w, y0 + h)
-                            dx = max(body[0] - b[2], b[0] - body[2], 0)
-                            dy = max(body[1] - b[3], b[1] - body[3], 0)
-                            gap = pcbnew.ToMM(max(dx, dy))
-                            mm = (pcbnew.ToMM(b[0]) - ox, pcbnew.ToMM(b[1]) - oy, pcbnew.ToMM(b[2]) - ox, pcbnew.ToMM(b[3]) - oy)
-                            # nearer another labelled jack (on either face: the SMAs and most MMCXs go through the
-                            # board) than its own: it would read as that one's
-                            near = min([_gapmm(b, o) for r2, (l2, o) in others.items()] + [99.0])
-                            key = (not _visible(mm), si, near < gap + 1.0, 0 if gap <= 1.5 else 1 if gap <= 3.5 else 2,
-                                   zi, ai, round(gap, 2))
-                            cand.append((key, layer, size, ang, b, rel))
-        cand.sort(key=lambda c: c[0])
+    hard, soft = _label_obstacles(board)
+    jack = {}                                       # each labelled connector's footprint: its pads and its courtyard
+    for ref in LABELS:
+        if ref in fps:
+            b = own[ref]
+            for p in fps[ref].Pads():
+                q = _box(p.GetBoundingBox())
+                b = (min(b[0], q[0]), min(b[1], q[1]), max(b[2], q[2]), max(b[3], q[3]))
+            jack[ref] = b
+    missing = [r for r in LABELS if r not in fps]
+    for r in missing:
+        out("   silk: %s is not on the board: no label" % r)
+    step, near = _mm(LABEL_STEP), _mm(LABEL_NEAR)
+    ob_ = outline.BBox()
+    rim = (ob_.GetX() + _mm(MARGIN_EDGE) + 1000, ob_.GetY() + _mm(MARGIN_EDGE) + 1000,
+           ob_.GetRight() - _mm(MARGIN_EDGE) - 1000, ob_.GetBottom() - _mm(MARGIN_EDGE) - 1000)
+    cache = {}
+
+    def frame(b):
+        return (pcbnew.ToMM(b[0]) - ox, pcbnew.ToMM(b[1]) - oy, pcbnew.ToMM(b[2]) - ox, pcbnew.ToMM(b[3]) - oy)
+
+    def edges(layer, win):
+        """The x and the y edges of every obstacle in `win` on that face, and the board's (MARGIN_EDGE in): a label
+        may stand flush against any of them (a 0.25 mm grid alone misses a 2.75 mm label in a 2.76 mm gap)."""
+        xs, ys, seen = {rim[0], rim[2]}, {rim[1], rim[3]}, set()
+        c = int(_mm(CELL))
+        for f in (hard[layer], crt[layer], soft[layer]):
+            for cx in range(int(win[0] // c), int(win[2] // c) + 1):
+                for cy in range(int(win[1] // c), int(win[3] // c) + 1):
+                    for o in f.cells.get((cx, cy), ()):
+                        if o not in seen:
+                            seen.add(o)
+                            xs.update((o[0], o[2]))
+                            ys.update((o[1], o[3]))
+        return xs, ys
+
+    def spots(ref, text, layer, size, ang):
+        """Every box for `text` within LABEL_NEAR of its jack (on the grid, or flush against an obstacle's edge), not
+        on the jack itself on its own face, and nearer it than any other labelled connector by LABEL_OWN, best first:
+        [(key, box, rel, gap, (nearest other, its gap))]."""
+        k = (ref, text, layer, size, ang)
+        if k in cache:
+            return cache[k]
+        t = _text(board, text, layer, size, ang)
+        rel = _box(t.GetBoundingBox())
+        w, h = rel[2] - rel[0], rel[3] - rel[1]
+        # the distances are the ink's (its strokes' box, about 0.2 mm inside the text's box at 0.8 mm); the clearances
+        # the text box's
+        ib = t.GetEffectiveTextShape().BBox()
+        ink = (ib.GetX() - rel[0], ib.GetY() - rel[1], rel[2] - ib.GetRight(), rel[3] - ib.GetBottom())
+        body = jack[ref]
+        win = (body[0] - near - w, body[1] - near - h, body[2] + near + w, body[3] + near + h)
+        ex, ey = edges(layer, win)
+        # the labelled connectors that can be within LABEL_NEAR + LABEL_OWN of a spot here (the rest are further)
+        nbr = [(r2, jb) for r2, jb in jack.items() if r2 != ref and _dist(jb, win) < LABEL_NEAR + LABEL_OWN + 0.1]
+        xs = {body[0] - near - w + i * step for i in range(int((win[2] - win[0] - w) // step) + 1)}
+        ys = {body[1] - near - h + j * step for j in range(int((win[3] - win[1] - h) // step) + 1)}
+        xs |= {e for e in ex} | {e - w for e in ex}
+        ys |= {e for e in ey} | {e - h for e in ey}
+        xs = sorted(x for x in xs if win[0] <= x <= win[2] - w)
+        ys = sorted(y for y in ys if win[1] <= y <= win[3] - h)
+        onj = layer == (pcbnew.B_SilkS if fps[ref].IsFlipped() else pcbnew.F_SilkS)
+        res = []
+        for x0 in xs:
+            dx = max(body[0] - x0 - w, x0 - body[2], 0)
+            if dx > near:
+                continue
+            dy = math.sqrt(near * near - dx * dx)
+            for y0 in ys[bisect.bisect_left(ys, body[1] - h - dy):bisect.bisect_right(ys, body[3] + dy)]:
+                b = (x0, y0, x0 + w, y0 + h)
+                if onj and _hit(b, body):
+                    continue
+                bi = (x0 + ink[0], y0 + ink[1], x0 + w - ink[2], y0 + h - ink[3])
+                gap = _dist(bi, body)
+                if gap > LABEL_NEAR:
+                    continue
+                o = min([(_dist(bi, jb), r2) for r2, jb in nbr] + [(99.0, "-")])
+                if o[0] < gap + LABEL_OWN:
+                    continue
+                cd = math.hypot((b[0] + b[2] - body[0] - body[2]) / 2.0, (b[1] + b[3] - body[1] - body[3]) / 2.0)
+                # (o[0] < LABEL_NEAR: the spot is within another labelled jack's reach too, which may need it)
+                res.append(((not _visible(frame(b)), 0 if gap <= 1.0 else 1 if gap <= 2.0 else 2, o[0] < LABEL_NEAR,
+                             round(gap * 2) / 2.0, round(cd / step)), b, rel, gap, (o[1], o[0])))
+        res.sort(key=lambda c: c[0])
+        cache[k] = res
+        return res
+
+    def find(ref, text, layer, sizes, over, laid, avoid=None):
+        """The best spot for `text` by one way: (key, size, angle, box, rel, gap, (nearest other, its gap)) or None."""
         best = None
-        for key, layer, size, ang, b, rel in cand:          # (the fields' obstacles already stand MARGIN off)
-            if fields[layer].free(b) and crt[layer].free(b) and _inside_all(outline, b):
-                best = (key, layer, size, ang, b, rel)
-                break
-        if best is None:
-            done[ref] = None
-            out("   silk: no room for %s's label %r" % (ref, lines))
+        for zi, size in enumerate(sizes):
+            for ai, ang in enumerate((0, 90)):
+                for key, b, rel, gap, o in spots(ref, text, layer, size, ang):
+                    k2 = key[:3] + (zi, ai) + key[3:]
+                    if best is not None and k2 >= best[0]:
+                        break                       # (sorted: nothing later in this list beats the best)
+                    if (hard[layer].free(b) and laid[layer].free(b) and crt[layer].free(b) and
+                            (over or soft[layer].free(b)) and (avoid is None or not _hit(b, avoid)) and
+                            _inside_all(outline, b)):
+                        best = (k2, size, ang, b, rel, gap, o)
+                        break
+        return best
+
+    def ownface(ref):
+        return pcbnew.B_SilkS if fps[ref].IsFlipped() else pcbnew.F_SilkS
+
+    def place(ref, laid):
+        """One connector's label: (badness, way, [(layer, text, size, angle, box, rel, gap, other)]) or None; badness
+        0 is whole and clear on its own face."""
+        lines = LABELS[ref]
+        ownl = ownface(ref)
+        farl = pcbnew.F_SilkS if ownl == pcbnew.B_SilkS else pcbnew.B_SilkS
+        for fi, layer in enumerate((ownl, farl)):
+            for wi, (way, how, sizes, over) in enumerate(LABEL_WAYS):
+                bad = fi * len(LABEL_WAYS) + wi
+                if how == "whole":
+                    text = "%s\n%s" % lines
+                    s = find(ref, text, layer, sizes, over, laid)
+                    if s:
+                        return bad, way, [(layer, text) + s[1:]]
+                    continue
+                if how == "across" and fi:
+                    continue
+                a = find(ref, lines[0], layer, sizes, over, laid)
+                if not a:
+                    continue
+                l2 = farl if how == "across" else layer
+                b = find(ref, lines[1], l2, sizes, over, laid, avoid=_box_grow(a[3], MARGIN) if l2 == layer else None)
+                if b:
+                    return bad, way, [(layer, lines[0]) + a[1:], (l2, lines[1]) + b[1:]]
+        return None
+
+    def room(ref):
+        """How many spots a whole label has, clear, on its own face, before any other label is laid."""
+        layer, n = ownface(ref), 0
+        for size in SIZES:
+            for ang in (0, 90):
+                for key, b, rel, gap, o in spots(ref, "%s\n%s" % LABELS[ref], layer, size, ang):
+                    if hard[layer].free(b) and crt[layer].free(b) and soft[layer].free(b):
+                        n += 1
+        return n
+
+    order = sorted([r for r in LABELS if r in fps], key=room)
+    tried, best = set(), None
+    for attempt in range(len(order) + 1):
+        tried.add(tuple(order))
+        laid = {pcbnew.F_SilkS: _Field(), pcbnew.B_SilkS: _Field()}
+        got, failed = {}, []
+        for ref in order:
+            p = place(ref, laid)
+            if p is None:
+                failed.append(ref)
+                continue
+            got[ref] = p
+            for layer, text, size, ang, b, rel, gap, o in p[2]:
+                laid[layer].add(_box_grow(b, MARGIN))
+        # worse than whole and clear on its own face: no spot first, then the far face, then the other ways
+        worse = failed + sorted([r for r in order if r in got and got[r][0] > 0], key=lambda r: -got[r][0])
+        score = (len(failed), sum(got[r][0] for r in got), sum(x[6] for r in got for x in got[r][2]))
+        if best is None or score < best[0]:
+            best = (score, got, failed, attempt + 1)
+        if not worse:
+            break
+        nxt = worse + [r for r in order if r not in worse]
+        if tuple(nxt) in tried:
+            break
+        order = nxt
+    score, got, failed, which = best
+    out("silk: connector labels laid in %d tries (try %d kept: %d with no spot, %d not whole and clear on their own "
+        "face)" % (len(tried), which, score[0], sum(1 for r in got if got[r][0] > 0)))
+    done = {r: None for r in missing}
+    rows = []
+    for ref in LABELS:
+        if ref not in got:
             continue
-        key, layer, size, ang, b, rel = best
-        t = pcbnew.PCB_TEXT(board)
-        t.SetText(text)
-        t.SetLayer(layer)
-        t.SetTextSize(pcbnew.VECTOR2I(_mm(size), _mm(size)))
-        t.SetTextThickness(_mm(THICK))
-        t.SetTextAngleDegrees(ang)
-        t.SetMirrored(layer == pcbnew.B_SilkS)
-        t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
-        t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_CENTER)
-        t.SetPosition(pcbnew.VECTOR2I(int(b[0] - rel[0]), int(b[1] - rel[1])))
-        board.Add(t)
-        fields[layer].add(_box(t.GetBoundingBox(), MARGIN))
-        p = t.GetPosition()
-        done[ref] = ("F" if layer == pcbnew.F_SilkS else "B", size, ang, (round(pcbnew.ToMM(p.x) - ox, 2),
-                     round(pcbnew.ToMM(p.y) - oy, 2)), not key[0])
-    got = [r for r, v in done.items() if v]
-    out("silk: %d of %d connector labels laid (%d where the cover leaves the board in view; %d on the far face)%s" % (
-        len(got), len(LABELS), sum(1 for r in got if done[r][4]),
-        sum(1 for r in got if (done[r][0] == "F") == fps[r].IsFlipped()),
-        ("; NOT LAID: " + " ".join(r for r, v in done.items() if not v)) if len(got) < len(LABELS) else ""))
+        way, pieces = got[ref][1:]
+        done[ref] = []
+        for layer, text, size, ang, b, rel, gap, o in pieces:
+            t = _text(board, text, layer, size, ang)
+            t.SetPosition(pcbnew.VECTOR2I(int(b[0] - rel[0]), int(b[1] - rel[1])))
+            board.Add(t)
+            fields[layer].add(_box(t.GetBoundingBox(), MARGIN))
+            p = t.GetPosition()
+            face = "F" if layer == pcbnew.F_SilkS else "B"
+            done[ref].append((face, size, ang, (round(pcbnew.ToMM(p.x) - ox, 2), round(pcbnew.ToMM(p.y) - oy, 2)),
+                              _visible(frame(b)), text))
+            ib = t.GetEffectiveTextShape().BBox()
+            bi = (ib.GetX(), ib.GetY(), ib.GetRight(), ib.GetBottom())
+            gap = _dist(bi, jack[ref])
+            o = min([(_dist(bi, jb), r2) for r2, jb in jack.items() if r2 != ref] + [(99.0, "-")])
+            if gap > LABEL_NEAR + 0.01 or o[0] < gap + LABEL_OWN - 0.01:
+                failed.append(ref)                  # (as laid, the limits are checked again on the ink)
+            ownf = (layer == pcbnew.B_SilkS) == fps[ref].IsFlipped()
+            rows.append((ref, text.replace("\n", " / "), face, "own" if ownf else "FAR", size, ang, gap, o[0], o[1],
+                         way))
+    out("silk: connector labels (each one's ink's distance, edge to edge, to its own jack's pads and courtyard, and to "
+        "the nearest other labelled connector's):")
+    out("   %-6s %-32s %-6s %4s %4s %7s  %-15s %s" % ("jack", "label", "face", "mm", "deg", "own mm", "nearest other",
+                                                     "way"))
+    for ref, text, face, side, size, ang, gap, og, orf, way in rows:
+        out("   %-6s %-32s %s %-4s %4.1f %4d %7.2f  %-6s %6.2f   %s" % (ref, text, face, side, size, ang, gap, orf, og,
+                                                                       way))
+    n = len(got)
+    mine = {r: [(x[0] == "B") == fps[r].IsFlipped() for x in done[r]] for r in got}
+    out("silk: %d of %d connector labels laid (%d on their jack's own face, %d with line 1 there and line 2 on the far "
+        "face, %d on the far face; %d where the cover leaves the board in view)"
+        % (n, len(LABELS), sum(1 for r in got if all(mine[r])), sum(1 for r in got if mine[r] == [True, False]),
+           sum(1 for r in got if not any(mine[r])), sum(1 for r in got if all(x[4] for x in done[r]))))
+    if missing:
+        out("silk: NOT ON THE BOARD, so not labelled: %s" % " ".join(missing))
+    if failed:
+        raise LabelError("silk: NO SPOT FOR THE LABEL OF %s (within %.1f mm of its own jack, nearer it than any other, "
+                         "clear of bare copper and the edge, on either face)" % (", ".join(
+                             "%s %r" % (r, LABELS[r]) for r in failed), LABEL_NEAR))
     return done
 
 

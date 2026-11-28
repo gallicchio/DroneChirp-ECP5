@@ -56,6 +56,19 @@ CONFIG = {
                  margin=(45.0, 30.0, 45.0, 26.0)),
             dict(name="sch_clock", kind="sch", sheet="signal.kicad_sch", refs=["J101", "U101", "U102", "U103", "U104"],
                  margin=(15.0, 32.0, 40.0, 26.0)),
+            # the connector labels (the label helper, 2026-11-26; docs/HARNESS.md "Connector labels"): the planned build
+            # on pl_tap5 with gen/silk.py's labels (the label fix helper's placer: each within 3 mm of its own jack);
+            # drop "board" once a routed board carries them
+            dict(name="closeup_labels_jacks", kind="closeup", side="top", box=(0.0, 128.0, 80.0, 157.5),
+                 size=(2000, 700), board="build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb"),
+            dict(name="closeup_labels_jacks_bottom", kind="closeup", side="bottom", box=(0.0, 128.0, 80.0, 157.5),
+                 size=(2000, 700), board="build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb"),
+            dict(name="closeup_labels_gnss_tp", kind="closeup", side="top", box=(0.0, 25.0, 80.0, 75.0),
+                 size=(2000, 1250), board="build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb"),
+            dict(name="closeup_labels_j402", kind="closeup", side="top", box=(37.0, 139.0, 57.0, 157.5),
+                 size=(1400, 1300), board="build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb"),
+            dict(name="closeup_labels_tx2", kind="closeup", side="top", box=(42.0, -1.0, 72.0, 15.0),
+                 size=(1800, 960), board="build/trials/labels_tap5/DroneChirp-ECP5.kicad_pcb"),
         ],
     },
     "DroneChirp-TXR": {
@@ -69,12 +82,22 @@ CONFIG = {
                  size=(2000, 1250)),
             dict(name="pod_top", kind="render", side="top", size=(1100, 2200), zoom=0.85, turn=90),
             dict(name="pod_bottom", kind="render", side="bottom", size=(1100, 2200), zoom=0.85, turn=90),
-            dict(name="closeup_legs_A", kind="closeup", side="top", box=(4.0, 50.0, 28.0, 72.0), size=(1500, 1400),
-                 board="build/podfix/boards/fin1.kicad_pcb"),
+            dict(name="closeup_legs_A", kind="closeup", side="top", box=(4.0, 50.0, 28.0, 72.0), size=(1500, 1400)),
             dict(name="closeup_rows_A", kind="closeup", side="top", box=(0.0, 66.0, 40.0, 114.0), size=(1300, 1550)),
             dict(name="closeup_out_A", kind="closeup", side="top", box=(0.0, 108.0, 34.0, 155.5), size=(1100, 1550)),
             dict(name="closeup_gnss_A", kind="closeup", side="top", box=(0.0, 20.0, 42.0, 54.0), size=(1600, 1300)),
             dict(name="sch_flipflop_A", kind="sch", sheet="signal.kicad_sch", box=(215.0, 62.0, 370.0, 180.0)),
+            # the connector labels (the label helper, 2026-11-26; docs/HARNESS.md "Connector labels"): RC2's latest
+            # routed board (build/podfix/boards/fin5) with gen/silk.py's labels laid; drop "board" once a release has them
+            dict(name="closeup_labels_jacks", kind="closeup", side="top", box=(0.0, 128.0, 80.0, 157.5),
+                 size=(2000, 700), board="build/labels/fin5_labels.kicad_pcb"),
+            dict(name="closeup_labels_jacks_bottom", kind="closeup", side="bottom", box=(0.0, 128.0, 80.0, 157.5),
+                 size=(2000, 700), board="build/labels/fin5_labels.kicad_pcb"),
+            dict(name="closeup_labels_gnss_tp", kind="closeup", side="top", box=(0.0, 24.0, 80.0, 74.0),
+                 size=(2000, 1250), board="build/labels/fin5_labels.kicad_pcb"),
+            # (the label fix helper, Prompt 58: J402's label, now beside it on the top)
+            dict(name="closeup_labels_j402", kind="closeup", side="top", box=(37.0, 139.0, 57.0, 157.5),
+                 size=(1400, 1300), board="build/labels/fin5_labels.kicad_pcb"),
         ],
     },
 }

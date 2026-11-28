@@ -30,7 +30,8 @@ int delay_enable_checked(int how);                            /* the DELAY comma
  * +1V2_VCCA, +2V5, +5V_BUCK, +3V3_DLY).  Polled once a second from the main loop, with STATUS, into a cache. */
 #define POD_POWER_BLOCK 0x100
 #define POD_POWER_BYTES 46
-#define POD_CONTROL_ALERT_USB 0x0400  /* CONTROL[10]: ALERT_N on STATUS[13] (heaters limited by USB-C) */
+#define POD_CONTROL_ALERT_USB 0x0400  /* CONTROL[10]: ALERT_LATCH takes STATUS[13] (heaters limited by USB-C); it was
+                                       * "ALERT_N on STATUS[13]" until the pin went (2026-11-27) */
 struct pod_power {
 	uint8_t raw[POD_POWER_BYTES];
 	uint16_t status;                  /* the pMCU's STATUS (0x06) at the same poll */
@@ -41,4 +42,27 @@ void pod_power_poll(void);
 const struct pod_power *pod_power_cache(void);
 int pod_reset(uint32_t *relock_ms);   /* a PMCU_NRST pulse, then the delay chip's rule again (below) */
 int pod_alert_usb_limit(int on);      /* CONTROL[10] */
+
+/* The pMCU's alerts (2026-11-27, the coordinator's item 4, A1: the ALERT_N ball and its pull-up are gone).  Polled from
+ * the main loop every POD_ALERT_POLL_US: STATUS (0x4006) and ALERT_LATCH (0x401A).  The pMCU latches what ALERT_N
+ * showed (its CONTROL[8]-[11] now say which optional events the latch takes), so a non-empty latch is an alert.  Each
+ * poll that finds bits there collects them and clears them (writing them back: the register's write-1-to-clear); a
+ * condition that lasts is latched again at once and found again by the next poll, so "active" stays set and the count
+ * moves only when an alert begins (a poll finding bits after one that found none), as ALERT_N's falling edges did. */
+#define POD_ALERT_LATCH   0x1A
+#define POD_ALERT_POLL_US 100000      /* 10 Hz: two 2-byte reads, about 1.1 ms of the bus at 100 kHz */
+struct pod_alert {
+	uint16_t status, latch;           /* STATUS and ALERT_LATCH at the last poll that was answered */
+	uint16_t bits;                    /* the latch bits collected since the last pod_alert_clear(), STATUS positions */
+	uint16_t count;                   /* alerts begun (wraps) */
+	uint8_t active;                   /* the last answered poll found the latch non-empty: ALERT_N would be low */
+	uint8_t seen;                     /* an alert since the last pod_alert_clear() */
+	uint8_t answered;                 /* the last poll was answered */
+	uint32_t t_us;                    /* when the last answered poll was */
+};
+void pod_alert_poll(void);
+const struct pod_alert *pod_alert(void);
+uint32_t pod_alert_word(void);        /* the old hw_pod_status() bits: [1] 1 = no alert (ALERT_N high), [2] seen,
+                                         [4] the last poll answered, [31:16] the count */
+void pod_alert_clear(void);           /* the collected bits and the seen flag (the count stays) */
 #endif

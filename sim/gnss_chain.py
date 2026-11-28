@@ -30,7 +30,13 @@ SMA_C = 0.1e-12                  # the old launch (--launch cap)
 # jack as routed (no voids, the pour 0.2 mm off the pad: about 2 pF).
 # "void" is each board's own: the pod's gnss_pod_void_f, the ECP5 board's gnss_ecp5_void_f (S1b), by repository.
 LAUNCH = {"void": {"DroneChirp-TXR": "gnss_pod_void_f", "DroneChirp-ECP5": "gnss_ecp5_void_f"}[os.path.basename(ROOT)],
-          "built": "pod_gnss_c", "void_pod": "gnss_pod_void_f", "void_ecp5": "gnss_ecp5_void_f"}
+          "built": "pod_gnss_c", "void_pod": "gnss_pod_void_f", "void_ecp5": "gnss_ecp5_void_f",
+          "void_e8": "JLC08161H-7628/e8_gnss_f"}
+# (P31; S4) the ECP5 board on JLC08161H-7628: its own voided launch (em_lib launch_sma e8_gnss, fine mesh)
+sys.path.insert(0, os.path.join(HERE, "em_lib"))
+import stacks as _stacks         # noqa: E402
+if _stacks.name_for() == "JLC08161H-7628":
+    LAUNCH["void"] = LAUNCH["void_e8"]
 LANES = {"lane 0": ("G0_JACK", "J701", ["C701"], "FL701"), "lane 1": ("G1_JACK", "J801", ["C801"], "FL801")}
 
 
@@ -83,7 +89,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--board", default=PS.BOARD)
     ap.add_argument("--out", default=OUT)
-    ap.add_argument("--launch", choices=("void", "built", "cap", "void_pod", "void_ecp5"), default="void")
+    ap.add_argument("--launch", choices=("void", "built", "cap", "void_pod", "void_ecp5", "void_e8"), default="void")
     ap.add_argument("--line", choices=("built", "design"), default="built")
     a = ap.parse_args()
     if a.line == "built":

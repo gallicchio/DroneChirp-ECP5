@@ -28,10 +28,10 @@ own effective h, from mech/'s estimate: lab 3.17, flight 4.30 W/m^2K over the zo
 without.  For each, the heater power that holds the zone's control sensor at the set point, and
 the spread of temperature over the parts that matter.
 
-How a heater group's power divides between its five resistors and its BCP56: split="equal" gives each of its parts a
+How a heater group's power divides between its five resistors and its pass transistor (BSP295; BCP56 until 2026-11-27): split="equal" gives each of its parts a
 sixth (the default here, which firmware/tools/heater_design.py's linear gains rely on); split="current" follows the
-circuit (P = 5 V x I, the resistors take I^2 x 10 ohm = 0.4 P^2, the transistor and its 1 ohm the rest), which is
-what sim/thermal_layout.py optimises with.
+circuit (P = 5 V x I, the resistors take I^2 x R_STRING = 0.30 P^2 with the default 7.5 ohm string, 0.24 with
+DRONECHIRP_HEATER=1r2's 6.0; the transistor and its 1 ohm the rest), which is what sim/thermal_layout.py optimises with.
 
     python3 sim/thermal.py [--json build/thermal.json] [--png docs/images/thermal.png]
 
@@ -57,10 +57,30 @@ K_CU = 390.0                    # W/m K
 OZ1, OZ05 = 35e-6, 15.2e-6      # JLC06161H-7628: 1 oz outer, 0.0152 mm inner (DroneChirp-ECP5; the pod: 17.5)
 
 
-def sheet(fr_l1=0.6, fr_l2=1.0, fr_l3=0.6, fr_l4=0.6, fr_l5=0.5, fr_l6=1.0):
+def _sheet6(fr_l1=0.6, fr_l2=1.0, fr_l3=0.6, fr_l4=0.6, fr_l5=0.5, fr_l6=1.0):
     """In-plane conductance per square, W/K.  DroneChirp-ECP5's six layers: l1 F.Cu, l2 In1 (ground), l3 In2, l4 B.Cu
     (the pod's four, their meaning kept), l5 In3 (signals and pours), l6 In4 (ground)."""
     return K_CU * (OZ1 * fr_l1 + OZ05 * (fr_l2 + fr_l3 + fr_l5 + fr_l6) + OZ1 * fr_l4) + 0.3 * 1.6e-3
+
+
+# ---- the 8-layer study (docs/STACK_8LAYER_PLAN.md, option C; Layout agent 9, 2026-11-27): DRONECHIRP_LAYERS=8 --------
+# JLC08161H-7628: F | In1 GND | In2 sig | In3 GND | In4 supplies | In5 sig | In6 GND | B (sim/em_lib/stacks.py).  The
+# layer keys keep their names: l1 F.Cu, l2 In1, l3 In2, l4 B.Cu, l5 In3 (now a GND plane), l6 In4 (now the supplies'
+# split plane), and two more, l7 In5 (signals), l8 In6 (GND).  Unset (or 6), nothing below changes the six-layer model.
+NCU = 8 if os.environ.get("DRONECHIRP_LAYERS") == "8" else 6
+BODY8 = dict(fr_l1=0.6, fr_l2=1.0, fr_l3=0.6, fr_l4=0.6, fr_l5=1.0, fr_l6=0.8, fr_l7=0.5, fr_l8=1.0)
+if os.environ.get("THERMAL_BODY8"):            # e.g. "fr_l6=0.6,fr_l7=0.3": the zone's and the board's copper, changed
+    BODY8.update({k: float(v) for k, v in (kv.split("=") for kv in os.environ["THERMAL_BODY8"].split(","))})
+
+
+def sheet(**fr):
+    """In-plane conductance per square, W/K: the six-layer sum (_sheet6), or with DRONECHIRP_LAYERS=8 the eight layers'
+    (missing keys from BODY8, the board's copper away from the bridges)."""
+    if NCU != 8:
+        return _sheet6(**fr)
+    f = dict(BODY8, **fr)
+    return K_CU * (OZ1 * f["fr_l1"] + OZ05 * (f["fr_l2"] + f["fr_l3"] + f["fr_l5"] + f["fr_l6"] + f["fr_l7"] + f["fr_l8"])
+                   + OZ1 * f["fr_l4"]) + 0.3 * 1.6e-3
 
 
 # ---- the floorplan, from gen/outline.py, in this file's frame: a board rectangle (x0, y0, x1, y1) becomes
@@ -98,7 +118,76 @@ def _bridges():
 
 
 BRIDGES = _bridges()                             # (x0, x1, y0, y1, copper fractions), this file's frame
+
+
+def _measured(bridges, spec):
+    """The bridges' copper fractions as measured on a routed board, in place of LANE/CENTRE/SMA_LINE (the coordinator,
+    2026-11-27: the fixed tables missed the GND fills that spilled onto the bridges).  $THERMAL_BRIDGES = JSON[:MODE], the
+    JSON from build/la8/long/bridge_copper.py (KiCad's python; a copy of DroneChirp-TXR's tools/podfix/bridge_copper.py
+    in this board's frame), {"cold": [{"x0", "x1", "fr", "no_gnd_fill", ...}], "sma": [...]} in this file's layer names
+    (l1 F.Cu, l2 In1, l3 In2, l4 B.Cu, l5 In3, l6 In4).  MODE "fr" (default): the copper as laid; "nofill_fb": F.Cu and
+    B.Cu without their GND fills (a preview of no-fill rule areas there), the other layers as laid; "nofill_fb_in2": In2
+    too.  Ported from DroneChirp-TXR's sim/thermal.py (Pod fix agent 6), the same function, so both boards read the same
+    JSON; a bridge the JSON does not list keeps its table."""
+    path, _, mode = spec.partition(":")
+    J = json.load(open(path))
+    out = []
+    for y0, y1, x0, x1, fr in bridges:
+        kind = "sma" if y0 > O.COLD_SLOT_Y + O.SLOT_W else "cold"
+        m = [r for r in J[kind] if abs(r["x0"] - x0) < 1e-6 and abs(r["x1"] - x1) < 1e-6]
+        if not m:
+            out.append((y0, y1, x0, x1, fr))
+            continue
+        f = dict(m[0]["fr"])
+        if mode in ("nofill_fb", "nofill_fb_in2"):
+            f["fr_l1"], f["fr_l4"] = m[0]["no_gnd_fill"]["fr_l1"], m[0]["no_gnd_fill"]["fr_l4"]
+        if mode == "nofill_fb_in2":
+            f["fr_l3"] = m[0]["no_gnd_fill"]["fr_l3"]
+        out.append((y0, y1, x0, x1, f))
+    return out
+
+
+if os.environ.get("THERMAL_BRIDGES"):
+    BRIDGES = _measured(BRIDGES, os.environ["THERMAL_BRIDGES"])
+
+
+def _bridges8(bridges, opt, in4_centre):
+    """Each bridge's copper on 8 layers (STACK_8LAYER_PLAN.md 3, item 8), from its six-layer fractions (a table's, or
+    as measured): F, In1 and B as they are; In5 and In6 cut; In4 carries the power feeds on the centre bridge only
+    (fraction in4_centre); In2 the signal crossings, with either
+      "strip": In3 kept as a strip under each In2 crossing, its fraction STRIP8 x In2's (a strip w + 0.8 mm under a
+               0.15-0.22 mm track: x4.6-6.3; x6, the bound, as if no two crossings shared a strip), or
+      "width": In3 cut, each In2 crossing widened from 0.15 to about 0.24 mm over In1 alone (In2 x 1.6).
+    The six-layer In3/In4 fractions (signals, pours, a GND fill) are replaced.
+    (Layout agent 10, 2026-11-27) "measured": an 8-layer board's own fractions as build/la10/tools/bridge_copper.py
+      measures them (l5 In3, l6 In4, l7 In5, l8 In6 included) stand as laid; a bridge the JSON leaves out keeps the
+      "width" reading of its table."""
+    out = []
+    for y0, y1, x0, x1, fr in bridges:
+        f = dict(fr)
+        if opt == "measured" and "fr_l7" in f:
+            f.setdefault("fr_l8", 0.0)
+            out.append((y0, y1, x0, x1, f))
+            continue
+        in2 = f.get("fr_l3", 0.0)
+        centre = (y0 == O.COLD_SLOT_Y and (x0, x1) == tuple(CENTRE_BRIDGE[:2]))
+        if opt == "strip":
+            f["fr_l5"] = min(1.0, STRIP8 * in2)
+        elif opt in ("width", "measured"):
+            f["fr_l3"], f["fr_l5"] = min(1.0, 1.6 * in2), 0.0
+        else:
+            raise SystemExit("thermal: THERMAL_BRIDGE8 is strip or width, not %r" % opt)
+        f["fr_l6"] = in4_centre if centre else 0.0
+        f["fr_l7"] = f["fr_l8"] = 0.0
+        out.append((y0, y1, x0, x1, f))
+    return out
+
+
+STRIP8 = float(os.environ.get("THERMAL_STRIP8", "6.0"))
 CENTRE_BRIDGE = max((b for b in O.COLD_BRIDGES if 0.0 < b[0] and b[1] < O.W), key=lambda b: b[1] - b[0])
+if NCU == 8:
+    BRIDGES = _bridges8(BRIDGES, os.environ.get("THERMAL_BRIDGE8", "strip"),
+                        float(os.environ.get("THERMAL_IN4_CENTRE", "0.3")))
 
 # ---- the parts, from build/placement.json (or a frozen copy named by $THERMAL_PLACEMENT, so a long search is not
 # moved under its feet by a re-run of gen/placement.py) ----
@@ -312,7 +401,7 @@ SENSOR_REFS = ["U505", "U506", "U507", "U508"]   # loops 1-4 (firmware sensors 0
 SENSOR = PART_POINTS["clock fanout"][0]          # the single-loop variant's sensor: at the fanout
 SENSORS = [xy(r) for r in SENSOR_REFS if r in PLACE]
 LOGGED = None
-# the heater groups as placed: five 2512s and the BCP56 each (the transistor last)
+# the heater groups as placed: five 2512s and the pass transistor each (the transistor last)
 HEATER_REFS = [["R507", "R508", "R509", "R510", "R511", "Q501"],
                ["R518", "R519", "R520", "R521", "R522", "Q502"],
                ["R529", "R530", "R531", "R532", "R533", "Q503"],
@@ -384,7 +473,17 @@ G_CONNECTOR = 0.0       # DroneChirp-ECP5: no Brain-1 (the pod's 0.25 W/K throug
 G_STANDOFF = 0.04       # W/K each, M3 standoff to the drone's frame: a case's g_standoff, if it has one, comes first
 G_SMA = 0.008           # W/K each, down the barrel and cable
 T_SET = 65.0
-V_HEAT, R_STRING = 5.0, 7.5                      # a group's supply and its five 1.5 ohm resistors (the pod's 2 ohm: 10.0)
+# The heater strings (gen/sch_heat.py, firmware/src/config.h): DRONECHIRP_HEATER selects them everywhere they live.
+# Unset or "1r5" (the default): five 1.5 ohm 2512s, 0.50 A full scale, 2.5 W a group.  "1r2" (opt-in, 2026-11-27,
+# docs/STACK_8LAYER_PLAN.md 3 item 17; not for release, docs/THERMAL.md 11): five 1.2 ohm, 0.60 A, 3.0 W.  The pod's: 10.0,
+# 0.40.
+HEATER_STRINGS = {"1r5": (7.5, 0.50), "1r2": (6.0, 0.60)}     # R_STRING (ohm), I_MAX (A)
+HEATER_STRING = os.environ.get("DRONECHIRP_HEATER") or "1r5"
+if HEATER_STRING not in HEATER_STRINGS:
+    raise SystemExit("DRONECHIRP_HEATER=%s: expected one of %s" % (HEATER_STRING, ", ".join(HEATER_STRINGS)))
+V_HEAT = 5.0                                     # a group's supply
+R_STRING, I_MAX = HEATER_STRINGS[HEATER_STRING]  # the five resistors in series; the full-scale current
+P_GROUP_MAX = I_MAX * V_HEAT                     # W, a group's limit (firmware HEATER_GROUP_MAX_MW; the pod's 2.0)
 
 
 def inside(x, y, r):
@@ -592,7 +691,7 @@ def main():
             if name == "flight, prop wash, cover" and split == "equal":   # linear: sane even where a group
                 fields = fld                                               # would need negative power
             bad = "   <- a group would need negative power" if min(r["groups_w"]) < 0 else ""
-            bad += "   <- a group would need more than 2 W" if max(r["groups_w"]) > 2.0 else ""
+            bad += ("   <- a group would need more than %g W" % P_GROUP_MAX) if max(r["groups_w"]) > P_GROUP_MAX else ""
             print("%-32s %10.2f %28s %10.2f%s" % (name, r["heater_w"], r["groups_w"], r["spread_c"], bad))
         res3[split] = out3
     for label, res in (("one loop", out), ("loops, equal split", res3["equal"]), ("loops, current split", res3["current"])):

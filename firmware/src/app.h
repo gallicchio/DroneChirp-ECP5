@@ -1,5 +1,5 @@
 /* app.h - the board's supervisor: power-up order, the power source and the heaters' cap, PLL, attenuators, heaters,
- * telemetry, ALERT_N, LEDs. */
+ * telemetry, the alert latch (ALERT_N's place since 2026-11-27), LEDs. */
 #ifndef APP_H
 #define APP_H
 #include <stdint.h>
@@ -19,6 +19,8 @@ typedef struct {
     uint8_t pll_rail_ok, rf_rail_ok;/* +3V3_PLL, +3V3_RF up: the gates for PLL_CE and the attenuators' SPI */
     uint8_t source;                 /* SRC_*: the power source (POWER_SOURCE) */
     uint8_t cc_class, cc_on_cc2;    /* the USB-C source's advertisement (CC_*), and on which line */
+    uint8_t cc_valid;               /* U1204 gave the last CC reading (0: it failed, or the chip is missing or failed) */
+    uint32_t cc_mv[2];              /* that reading: MON_CC1, MON_CC2 (0 when not valid) */
     uint8_t usb_limit;              /* STATUS[13]: the heaters limited by the USB-C source */
     uint8_t mon_rail_bad, adc_rail_bad;   /* the telemetry chips' rail check (any RAIL_BAD bit); the ADC's */
     uint16_t rail_bad_bits;         /* RAIL_BAD without the ADC's bit */

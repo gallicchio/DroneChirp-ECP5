@@ -7,6 +7,21 @@
     (constraint track_width (min 0.1mm))
     (constraint clearance (min 0.1mm))
     (condition "A.intersectsArea('BGA_FANOUT')"))
+# The inner layers' controlled geometries on JLC08161H-7628 (gen/stack.py; sim/em_lib/stacks.py's 2D solves).
+(rule "Pairs on the inner layers"
+    (layer inner)
+    (constraint track_width (opt 0.12mm))
+    (constraint diff_pair_gap (opt 0.15mm))
+    (condition "A.NetClass == 'DIFF'"))
+(rule "50 ohm on the inner layers"
+    (layer inner)
+    (constraint track_width (opt 0.17mm))
+    (condition "A.NetClass == 'RF'"))
+# U1302 (the drone input's INA226 shunt monitor): its pads 0.15 mm apart (as DRC measures them), +VIN, +VIN_BUCK and
+# GND side by side (coordinator, 2026-11-27: a footprint rule at the part's own pin gap, as for the USB-C pegs)
+(rule "U1302 pin to pin"
+    (constraint clearance (min 0.15mm))
+    (condition "A.memberOfFootprint('U1302') && B.memberOfFootprint('U1302')"))
 # The USB-C receptacle's locating pegs (NPTH) sit 0.19 mm from its own shell and ground pads (GCT's land pattern, as on
 # ECP5-2ADC-2DAC: its gen/rules.py has the same rule for its J501/J502)
 (rule "USB-C pegs to their own pads"
@@ -22,9 +37,9 @@
 (rule "CPWG gap"
     (constraint clearance (min 0.25mm))
     (condition "A.NetClass == 'RF' && B.Type == 'Zone'"))
-# The 100 ohm pairs are edge-coupled microstrip: the pour keeps further off so they are not coplanar.
+# The pairs' fill gap, derived from the 2D solves (sim/em_lib/stacks.py --set pour; gen/project.py's PAIR_POUR).
 (rule "Pair to pour"
-    (constraint clearance (min 0.35mm))
+    (constraint clearance (min 0.20mm))
     (condition "A.NetClass == 'DIFF' && B.Type == 'Zone'"))
 # The SMA launches (review B, Prompt 31): the centre pin keeps no copper ring on the inner and back layers
 # (gen/footprints.sma), and the planes there stay 1.35 mm from its 1.3 mm hole, a 4 mm antipad, so the

@@ -2037,6 +2037,9 @@ def _put_two(self, ref, pads, side="F"):
         return
     # DroneChirp-ECP5: the plan's net names where this board renamed the net (the samplers' rail, the squarer's input)
     alias = {"+2V5_CML": "+2V5_SMP", "Net-(U101-IN+)": "REF_SQIN", "S_GNSS_EN": "GNSS_EN"}
+    # (Layout agent 10, 2026-11-27: the heater pass devices became BSP295 MOSFETs, their base/collector nets gate/drain)
+    alias.update({"Net-(Q50%d-B)" % k: "Net-(Q50%d-G)" % k for k in range(1, 5)})
+    alias.update({"Net-(Q50%d-C)" % k: "Net-(Q50%d-D)" % k for k in range(1, 5)})
     nets_here = {self.pin_net.get((ref, n), "").split("/")[-1] for n in self.fp(ref)["pads"]}
     pads = {(alias[k] if k in alias and k not in nets_here and alias[k] in nets_here else k): v for k, v in pads.items()}
     fpp = self.fp(ref)["pads"]

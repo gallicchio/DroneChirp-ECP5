@@ -135,7 +135,11 @@ forked) and searched with the pod's search (sim/thermal_layout.py, forked).
 
 **The model on this board.**
 - **The plate:** one 80 x 236 mm plate with six copper layers. In4 and the inner fills are cut on the slots' bridges
-  (the routing does the same).
+  (the routing does the same). Since 2026-11-27 (the coordinator's part B) the F.Cu and B.Cu fills are cut there too
+  (no-fill rule areas, gen/routes.BRIDGE_LAYERS; the SMA bridges' F.Cu keeps each jack line's CPWG band), and signals
+  cross a bridge only on F.Cu or In2, beside In1's whole reference (routes.bridge_signal_layers; the planned supply
+  feeds keep their layers). sim/thermal.py takes each bridge's copper from a routed board with $THERMAL_BRIDGES
+  (build/la8/long/bridge_copper.py's JSON) instead of its fixed tables.
 - **Holes:** all six M3 holes are tied to the drone's frame.
 - **No Brain-1:** there is no connector heat path.
 - **The digital region's heat by part:**
@@ -161,7 +165,7 @@ forked) and searched with the pod's search (sim/thermal_layout.py, forked).
 |---|---|
 | The monitor sampler moved from under the clock section (48.6, 62.5) to mid-zone (49.8, 100.5) | The fan-outs' board spot fell from 85.3-86.1 C to at most 85.0 C (the ADCLK944, LMX2572 and NB7V52M are 85 C ambient parts) |
 | The monitor sampler stays powered | Toggling it would move channel B's row ICs by 0.7-1.1 C, switch B2 by 1.08 C and the reference input by 0.8 C, for minutes. Off between snapshots, it would add about 4 C of hot-day range (35.9 to 39.8 C air on one layout) |
-| Up to 2.5 W a group (lever 1) | At 2.0 W a group (0.40 A x 5 V, the pod's) every search stopped at 1.75 C lab to prop wash, one group pinned at 2 W. Each string is now five 1.5 ohm 2512s at up to 0.50 A (the set point's divider 6.04 k, the emitter sense a 0.5 W 1206); 9 W cap (2.0 A of +5V_HEAT at 4.5 V, from the heaters' own 5 A buck). Lab to prop wash then reaches 1.19 C with the hot day unscored |
+| Up to 2.5 W a group (lever 1) | At 2.0 W a group (0.40 A x 5 V, the pod's) every search stopped at 1.75 C lab to prop wash, one group pinned at 2 W. Each string is now five 1.5 ohm 2512s at up to 0.50 A (the set point's divider 6.04 k, the emitter sense a 0.5 W 1206); 9 W cap (2.0 A of +5V_HEAT at 4.5 V, from the heaters' own 5 A buck). Lab to prop wash then reaches 1.19 C with the hot day unscored. **2026-11-27:** the sense is a 0.75 W 1206 (approved). Five 1.2 ohm 2512s at up to 0.60 A, 3.0 W a group (the divider 7.5 k), are opt-in (DRONECHIRP_HEATER=1r2; docs/STACK_8LAYER_PLAN.md 3 item 17, docs/THERMAL.md 11): on 8 layers loops 1-2 reach 2.5 W in prop wash, but the BCP56's Tj and base drive must be fixed first |
 | The hot day weighted 0.75 (the acceptance: prop wash within +-1.5 C, the 40 C hot day to about 2.0 C) | Searches that weigh the two equally settle both at 1.8-1.9 C; unscored, the hot day runs to 5-8 C |
 
 **The answer** (sim/thermal_layout.py `--tset 65 --p-min 0 --p-max 2.45 --p-total 9 --hot-weight 0.75`, evaluated as placed,
@@ -178,9 +182,10 @@ build/thermal_layout_ecp5.json; gen/heaters_ecp5.py holds the sites):
 | at 66 C instead | prop wash 1.56 C, hot day 2.08 C, hottest 85.0 C: worse, so 65 C stays |
 | the firmware's loops (firmware/tools/heater_design.py on this file) | C_k 9.22 J/K, time constants 35-232 s, dead time 2.6-4.1 s; every case settles within 0.004 C |
 
-The loop sensors: U505 (77, 32), U506 (48, 128), U507 (10, 112), U508 (3, 37). The 20 heaters and four BCP56s are on the
-bottom, out of the banks' and stub sections' via fields and the centre bridge's exit; each BCP56's emitter-sense
-resistor stands by its pin 3 (Q504's past its tab, where R544 left no room).
+The loop sensors: U505 (77, 32), U506 (48, 128), U507 (10, 112), U508 (3, 37). The 20 heaters and four pass transistors (BCP56s
+until 2026-11-27, now BSP295 MOSFETs on the same footprint) are on the bottom, out of the banks' and stub sections' via
+fields and the centre bridge's exit; each one's emitter/source-sense resistor stands by its pin 3 (Q504's past its tab,
+where R544 left no room).  Each needs about 10 x 10 mm of drain (tab) pour on B.Cu for its junction (docs/THERMAL.md 11).
 
 ![thermal layout](images/ecp5/thermal_layout.png)
 

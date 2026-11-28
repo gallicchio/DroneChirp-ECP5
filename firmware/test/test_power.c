@@ -1,5 +1,6 @@
-/* test_power.c - DroneChirp-ECP5's power: the USB-C source's advertisement from MON_CC1/MON_CC2 (each band and its
- * edges, the higher line, the debounce), the power source (the drone above 6.0 V on the INA226, else USB-C; the
+/* test_power.c - DroneChirp-ECP5's power: the USB-C source's advertisement from MON_CC1/MON_CC2, read by U1204 (the
+ * ADS7128 at 0x10 by the connector, since 2026-11-27: each band and its edges, the higher line, the debounce, the chip
+ * missing, wrong or reset, its reading rate), the power source (the drone above 6.0 V on the INA226, else USB-C; the
  * fallback to +5V_BUCK), and the heaters on USB-C alone: off below a 3.0 A advertisement, and on 3.0 A the limiter
  * that holds VBUS's current (U1309 ch1, averaged over 106 ms in the model as the INA3221 does) at or below 2.7 A:
  * its convergence, its hysteresis (no hunting, with noise and steps in the board's own load), the switch from the
@@ -16,11 +17,17 @@
 #include "heater.h"
 #include "monitor.h"
 #include "sim_sensors.h"
+#include "sensors.h"
 
 #define CYCLE MON_PERIOD_MS
 #define CC_MV_3A 1680.0                /* 330 uA x 5.1 k */
 #define CC_MV_1A5 918.0                /* 180 uA x 5.1 k */
 #define CC_MV_DEF 408.0                /* 80 uA x 5.1 k */
+/* boot to a believed class: the TMP117s' boot check (U1204 is read only after it), U1204's identification and its
+ * auto-sequence set-up, then CC_STABLE_READS readings SENS_CC_PERIOD_MS apart */
+#define CC_SETTLE_MS 150
+
+static uint16_t sr16(uint16_t off) { return pod_reg16((uint16_t)(SENS_SUB_BASE - 0x4000 + off)); }
 
 static void usb_only(double cc_mv)
 {
@@ -75,7 +82,7 @@ static void t_cc_classes(void)
             sim_reset();
             env.cc_mv[line] = c[i].mv;
             app_init();
-            sim_run_ms(60);
+            sim_run_ms(CC_SETTLE_MS);
             uint16_t r = pod_reg16(REG_USB_CC);
             CHECK_EQ(r & 3, c[i].cls);
             CHECK_EQ(app_view()->cc_class, c[i].cls);
@@ -90,32 +97,142 @@ static void t_cc_classes(void)
     env.cc_mv[0] = CC_MV_DEF;
     env.cc_mv[1] = CC_MV_3A;
     app_init();
-    sim_run_ms(60);
+    sim_run_ms(CC_SETTLE_MS);
     CHECK_EQ(pod_reg16(REG_USB_CC), CC_3A0 | 4);
+    /* the lines come from U1204, not from the pMCU's ADC: PA0/PA1 (IN0/IN1) are no longer scanned */
+    CHECK_EQ(ADC_NCH, 10);
+    CHECK(sim_cc_conversions > 0);
+}
+
+/* run until U1204's next reading has been handed over (sensors_cc_readings() moves) */
+static void next_cc_reading(void)
+{
+    uint32_t n0 = sensors_cc_readings();
+    for (int t = 0; t < 1100 && sensors_cc_readings() == n0; t++)
+        sim_run_ms(1);
 }
 
 static void t_cc_debounce(void)
 {
-    /* a new class must read the same on CC_STABLE_SCANS scans (5 ms each): a 10 ms disturbance (a PD message, a
-     * contact bounce) is ignored; a real change is taken within about 25 ms */
+    /* a new class must read the same on CC_STABLE_READS (2) of U1204's readings, SENS_CC_PERIOD_MS (10 ms) apart: a
+     * disturbance shorter than that (a PD message, a contact bounce) is ignored, at any phase; a real change is taken
+     * within two periods and a reading (about 25 ms), as the four 5 ms ADC scans before */
     sim_reset();
     env.cc_mv[0] = CC_MV_3A;
     app_init();
-    sim_run_ms(14);
-    CHECK_EQ(app_view()->cc_class, CC_NONE);            /* three scans: not yet */
-    sim_run_ms(16);
+    next_cc_reading();                                   /* the first, after the TMP117s' boot check */
+    CHECK(sim_us < 200000);
+    CHECK_EQ(app_view()->cc_class, CC_NONE);            /* one reading: not yet */
+    CHECK_NEAR(pod_reg16(REG_CC_MV), CC_MV_3A, 2);
+    next_cc_reading();
     CHECK_EQ(app_view()->cc_class, CC_3A0);
-    env.cc_mv[0] = CC_MV_DEF;
-    sim_run_ms(10);
-    env.cc_mv[0] = CC_MV_3A;
-    sim_run_ms(30);
-    CHECK_EQ(app_view()->cc_class, CC_3A0);
-    env.cc_mv[0] = CC_MV_DEF;
-    sim_run_ms(26);
-    CHECK_EQ(app_view()->cc_class, CC_DEFAULT);
+    int moved = 0;
+    for (int ph = 0; ph < SENS_CC_PERIOD_MS; ph++) {     /* a 9 ms disturbance, starting at each phase */
+        next_cc_reading();
+        sim_run_ms((uint32_t)ph);
+        env.cc_mv[0] = CC_MV_DEF;
+        for (int t = 0; t < SENS_CC_PERIOD_MS - 1; t++) {
+            sim_run_ms(1);
+            moved |= app_view()->cc_class != CC_3A0;
+        }
+        env.cc_mv[0] = CC_MV_3A;
+        for (int t = 0; t < 3 * SENS_CC_PERIOD_MS; t++) {
+            sim_run_ms(1);
+            moved |= app_view()->cc_class != CC_3A0;
+        }
+    }
+    CHECK_EQ(moved, 0);
+    /* a real change, at each phase: taken within two periods and a reading */
+    int worst = 0;
+    for (int ph = 0; ph < SENS_CC_PERIOD_MS; ph++) {
+        next_cc_reading();
+        sim_run_ms((uint32_t)ph);
+        env.cc_mv[0] = ph & 1 ? CC_MV_DEF : CC_MV_1A5;
+        int t = 0;
+        while (app_view()->cc_class == CC_3A0 && t < 200) {
+            sim_run_ms(1);
+            t++;
+        }
+        CHECK_EQ(app_view()->cc_class, ph & 1 ? CC_DEFAULT : CC_1A5);
+        if (t > worst)
+            worst = t;
+        env.cc_mv[0] = CC_MV_3A;
+        sim_run_ms(4 * SENS_CC_PERIOD_MS);
+        CHECK_EQ(app_view()->cc_class, CC_3A0);
+    }
+    printf("    a new class taken within %d ms (U1204 read every %d ms)\n", worst, SENS_CC_PERIOD_MS);
+    CHECK(worst <= 2 * SENS_CC_PERIOD_MS + 6);
     env.cc_mv[0] = 0;                                    /* detached */
     sim_run_ms(26);
     CHECK_EQ(pod_reg16(REG_USB_CC), CC_NONE);
+}
+
+static void t_cc_adc(void)
+{
+    /* U1204 read about every SENS_CC_PERIOD_MS, one 4-byte transaction a reading; configured once */
+    sim_reset();
+    usb_only(CC_MV_3A);
+    app_init();
+    sim_run_ms(CC_SETTLE_MS);
+    uint32_t n0 = sensors_cc_readings(), c0 = sim_cc_conversions, w0 = sim_cc_config_writes;
+    sim_run_ms(1000);
+    CHECK_NEAR(sensors_cc_readings() - n0, 1000 / SENS_CC_PERIOD_MS, 3);
+    CHECK_NEAR(sim_cc_conversions - c0, 2 * (1000 / SENS_CC_PERIOD_MS), 6);
+    CHECK_EQ(sim_cc_config_writes - w0, 0);
+    CHECK_EQ(pod_reg16(REG_USB_CC), CC_3A0);
+    CHECK_EQ(sr16(SENS_FAULTS) & SF_CC, 0);
+    /* reset (BOR, back in manual mode with no channel ID): the reading after it fails, it is set up again, and the
+     * class never moves (one failed reading counts as "none" once, under CC_STABLE_READS) */
+    sim_cc_adc_power_cycle();
+    int moved = 0;
+    for (int t = 0; t < 200; t++) {
+        sim_run_ms(1);
+        moved |= app_view()->cc_class != CC_3A0;
+    }
+    CHECK_EQ(moved, 0);
+    CHECK_EQ(sim_cc_config_writes - w0, 5);
+    CHECK_NEAR(pod_reg16(REG_CC_MV), CC_MV_3A, 2);
+    CHECK_EQ(sr16(SENS_FAULTS) & SF_CC, 0);
+    /* missing: no class (so no heat on USB), CC_MV 8000h, SENS_FAULTS[3], STATUS[14] and the latch; VBUS no longer
+     * checked (nothing attached, as far as the board can tell) */
+    sim_run_ms(5000);
+    CHECK(heaters_mw() > 1000);
+    senv.nak[SIM_S_CC] = 1;
+    sim_run_ms(40);                                      /* two readings missed: no class, no heat */
+    CHECK_EQ(app_view()->cc_class, CC_NONE);
+    CHECK_EQ(heaters_mw(), 0.0);
+    CHECK_EQ(pod_reg16(REG_CC_MV), MON_NA);
+    CHECK_EQ(pod_reg16(REG_CC_MV + 2), MON_NA);
+    CHECK_EQ(pod_reg16(REG_USB_CC), CC_NONE);
+    CHECK(pod_reg16(REG_STATUS) & ST_MON_FAULT);        /* failed after three: STATUS[14] at once */
+    CHECK(pod_reg16(REG_ALERT_LATCH) & ST_MON_FAULT);
+    sim_run_ms(1100);                                    /* SENS_FAULTS is published once a slow cycle */
+    CHECK(sr16(SENS_FAULTS) & SF_CC);
+    /* failed, it is tried once a second; back, eight good readings clear it and the class returns */
+    uint32_t n1 = sensors_cc_readings();
+    sim_run_ms(3000);
+    CHECK_NEAR(sensors_cc_readings() - n1, 3, 1);
+    senv.nak[SIM_S_CC] = 0;
+    sim_run_ms(10000);
+    CHECK_EQ(sr16(SENS_FAULTS) & SF_CC, 0);
+    CHECK_EQ(pod_reg16(REG_USB_CC), CC_3A0);
+    CHECK_NEAR(pod_reg16(REG_CC_MV), CC_MV_3A, 2);
+    /* something else at 0x10 (SYSTEM_STATUS bit 7 reads 0): the same */
+    senv.wrong_id[SIM_S_CC] = 1;
+    sim_run_ms(1200);
+    CHECK_EQ(pod_reg16(REG_USB_CC), CC_NONE);
+    CHECK(sr16(SENS_FAULTS) & SF_CC);
+    senv.wrong_id[SIM_S_CC] = 0;
+    /* missing from boot: no class ever, and the bus otherwise fine */
+    sim_reset();
+    usb_only(CC_MV_3A);
+    senv.nak[SIM_S_CC] = 1;
+    app_init();
+    sim_run_ms(5000);
+    CHECK_EQ(pod_reg16(REG_USB_CC), CC_NONE);
+    CHECK_EQ(heaters_mw(), 0.0);
+    CHECK_EQ(sr16(SENS_FAULTS), SF_CC);
+    CHECK_EQ(sim_i2c2_overlaps, 0);
 }
 
 static void t_source(void)
@@ -217,15 +334,19 @@ static void t_usb_without_3a(void)
             CHECK_EQ(pod_reg16((uint16_t)(REG_HEATER_MW + 2 * k)), 0);
         CHECK(pod_reg16(REG_STATUS) & ST_USB_LIMIT);
         CHECK(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT);
-        CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+        CHECK_EQ(sim_alert_n(), 0);
         CHECK_EQ(pod_reg16(REG_STATUS) & ST_HEATER_FAULT, 0);     /* held off on purpose: no false heater fault */
-        /* CONTROL[10] off: latched, but ALERT_N released */
+        /* CONTROL[10] off: STATUS[13] still says so, but the latch (ALERT_N's place since 2026-11-27) no longer takes
+         * it, and a USB limit already latched is dropped at once (the pin rose at once) */
         pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_USB);
+        sim_run_ms(2);
+        CHECK(pod_reg16(REG_STATUS) & ST_USB_LIMIT);
+        CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT, 0);
         pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
         sim_run_ms(2);
         CHECK(pod_reg16(REG_STATUS) & ST_USB_LIMIT);
-        CHECK(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT);
-        CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+        CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT, 0);
+        CHECK_EQ(sim_alert_n(), 1);
         /* the heaters off by the host: the USB source is not what stops them */
         pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_HEATERS_ON);
         pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
@@ -272,6 +393,7 @@ static void t_usb_limiter(void)
     boot_usb(CC_MV_3A);
     srand(1);
     track_t r = track(30000, 0);
+    printf("    from boot: VBUS at most %.1f mA (limit %d mA)\n", r.i_max, USB_I_LIMIT_MA);
     CHECK(r.i_max <= USB_I_LIMIT_MA + 5);
     CHECK_EQ(pod_reg16(REG_POWER_SOURCE), SRC_USB);
     CHECK_EQ(pod_reg16(REG_USB_CC), CC_3A0);
@@ -365,6 +487,7 @@ static void t_drone_to_usb(void)
     printf("    drone -> USB at %.2f W: VBUS %.0f mA at first (limit %d mA)\n", cap / 1000.0, peak, USB_I_LIMIT_MA);
     CHECK_EQ(pod_reg16(REG_POWER_SOURCE), SRC_USB);
     track_t r = track(30000, 0);
+    printf("    then: VBUS at most %.1f mA while the USB cap rises from 0\n", r.i_max);
     CHECK(r.i_max <= USB_I_LIMIT_MA + 5);
     double i = sim_vbus_ma();
     CHECK(i >= USB_I_LIMIT_MA - USB_I_HYST_MA - 20 && i <= USB_I_LIMIT_MA);
@@ -488,6 +611,6 @@ static void t_vbus_unseen(void)
 }
 
 TESTS(power_tests) = {
-    T(t_cc_classes), T(t_cc_debounce), T(t_source), T(t_usb_without_3a), T(t_usb_limiter), T(t_drone_to_usb),
+    T(t_cc_classes), T(t_cc_debounce), T(t_cc_adc), T(t_source), T(t_usb_without_3a), T(t_usb_limiter), T(t_drone_to_usb),
     T(t_usb_attached_live), T(t_class_drops), T(t_vbus_unseen), { 0, 0 },
 };

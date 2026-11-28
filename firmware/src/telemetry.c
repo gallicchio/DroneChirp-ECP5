@@ -15,8 +15,7 @@ void telem_convert(const uint16_t c[ADC_NCH], uint16_t vrefint_cal, const uint8_
     uint32_t vref = c[ADC_VREFINT];
     /* VREFINT_CAL is a single 12-bit conversion; the scan is 16 x oversampled */
     t->vdda_mv = vref ? (uint32_t)(((uint64_t)ADC_VREFINT_CAL_MV * vrefint_cal * 16u + vref / 2) / vref) : 3300u;
-    t->cc_mv[0] = pin_mv(c[ADC_CC1], t->vdda_mv);     /* the source's Rp across the 5.1 k Rd, in volts (not ratiometric) */
-    t->cc_mv[1] = pin_mv(c[ADC_CC2], t->vdda_mv);
+    t->ftune_mv = pin_mv(c[ADC_FTUNE], t->vdda_mv);   /* 1:1 through R1435's 10 k (no divider) */
     t->rail_mv[RAIL_5V] = pin_mv(c[ADC_MON_5V], t->vdda_mv) * DIV_5V_DEN / DIV_5V_NUM;
     t->rail_mv[RAIL_2V5_CML] = pin_mv(c[ADC_MON_2V5_CML], t->vdda_mv) * DIV_RAIL_DEN / DIV_RAIL_NUM;
     t->rail_mv[RAIL_3V3] = t->vdda_mv;

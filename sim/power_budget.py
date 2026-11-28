@@ -97,7 +97,7 @@ LOADS = [
     ("+2V8_GNSS", "eight BGA524N6", 30, 40, "the pod's (2.6-5 mA each)"),
     ("+3V3", "pMCU, sensors, HD3SS3212 x4, PE42540 x5, logic", 25, 40, "the pod's 18 mA (sim/budget.py:203-204) and rev B's switches (P28 option Y's two tap switches: about 0.6 mA each)"),
     ("+5V_HEAT", "heaters (the pMCU's cap)", 3500 / 5.0, HEATER_MAX_MA,
-     "four groups at 0.50 A at most (the %g W cap, firmware/src/config.h, at 4.5 V); about 3.5 W held at 0 C, covered" % HEATER_CAP_W),
+     "four groups at 0.50 A at most, 0.60 A with the opt-in 1.2 ohm strings (the %g W cap, firmware/src/config.h, at 4.5 V); about 3.5 W held at 0 C, covered" % HEATER_CAP_W),
 ]
 
 

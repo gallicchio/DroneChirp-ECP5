@@ -7,7 +7,10 @@ PodIO (DroneChirp-TXR INTERFACES.md section 1, gateware/README.md "S lines"):
     TX_EN acts in both places (INTERFACES.md 3.4: the flip-flops' R-bar is TX_EN AND the pMCU's FF_EN).
   * RX_SEL: 0 = loopback (the flip-flops' 20 ohm taps), 1 = GNSS samplers.  GNSS_EN: the LNAs.  All three are low
     after configuration (and the board pulls them down while the FPGA is unconfigured).
-  * ALERT_N: the live level, a sticky flag (cleared by CONTROL[8]) and a count of falling edges.
+  * ALERT_N is gone (2026-11-27, the coordinator's item 4, A1: its ball U18 and pull-up were deleted).  The firmware
+    polls the pMCU's STATUS and ALERT_LATCH over I2C at 10 Hz and keeps the alert flag, sticky flag and count itself
+    (firmware/pmcu.c pod_alert_poll).  STATUS's bits [1], [2] and [31:16] and CONTROL[8] read 0 here; the other
+    fields kept their offsets, so the CSR map did not move.
 
 The MC100EP196B delay word is not here any more: since 2026-11-25 a TCA6416A (U107, 0x20 on the pMCU's I2C) drives
 it, and the firmware writes it (firmware/delay.c; docs/INTERFACES.md 2).  Its 14 FPGA balls are free.
@@ -27,20 +30,12 @@ class PodIO(LiteXModule):
             CSRField("rx_sel", size=1, offset=2, description="0 loopback taps, 1 GNSS samplers."),
             CSRField("gnss_en", size=1, offset=3, description="GNSS LNAs on."),
             CSRField("pmcu_reset", size=1, offset=4, description="Hold PMCU_NRST low (open drain): the pMCU in reset."),
-            CSRField("alert_clear", size=1, offset=8, pulse=True, description="Clear the ALERT_N flag."),
         ])
         self._status = CSRStatus(fields=[
-            CSRField("tx_en_pin", size=1), CSRField("alert_n", size=1, offset=1),
-            CSRField("alert_seen", size=1, offset=2),
+            CSRField("tx_en_pin", size=1),
             CSRField("pwr_st", size=1, offset=3, description="The TPS2121's ST: which source feeds +5V."),
-            CSRField("alert_count", size=16, offset=16),
         ])
         self.tx_en_req = self._control.fields.tx_en
-        alert = Signal(reset=1)
-        alert_d = Signal(reset=1)
-        seen = Signal()
-        count = Signal(16)
-        self.specials += MultiReg(pads.alert_n, alert, reset=1)
         pin = Signal()
         self.active_dp = Signal()                 # dp: a lane plays data (datapath.py Datapath.active)
         active = Signal()
@@ -57,14 +52,6 @@ class PodIO(LiteXModule):
             pads.rx_sel.eq(self._control.fields.rx_sel),
             pads.gnss_en.eq(self._control.fields.gnss_en),
             self._status.fields.tx_en_pin.eq(pin),
-            self._status.fields.alert_n.eq(alert),
-            self._status.fields.alert_seen.eq(seen),
-            self._status.fields.alert_count.eq(count),
-        ]
-        self.sync += [
-            alert_d.eq(alert),
-            If(alert_d & ~alert, seen.eq(1), count.eq(count + 1)),
-            If(self._control.fields.alert_clear, seen.eq(0)),
         ]
 
 

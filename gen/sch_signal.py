@@ -578,9 +578,11 @@ def delay_chip(S):
     e = U.part("TCA6416A", "U107", x_e, y_e, value="TCA6416A")
     eby = {"P0%d" % k: "DLY_D%d" % k for k in range(8)}
     eby.update({"P10": "DLY_D8", "P11": "DLY_D9", "P12": "DLY_LEN", "P13": "DLY_SETMIN", "P14": "DLY_SETMAX",
-                "P15": "DLY_FTUNE", "P16": "NC", "P17": "NC", "GND": "GND", "EP": "GND", "ADDR": "GND",
+                "P15": "DLY_FTUNE", "P16": "MON_SEL", "P17": "NC", "GND": "GND", "EP": "GND", "ADDR": "GND",
                 "SCL": "PMCU_SCL", "SDA": "PMCU_SDA", "VCCP": "+3V3_DLY", "VCCI": "+3V3", "INT": "NC",
                 "RESET": "DLY_EXP_RST_N"})
+    # (2026-11-27, the coordinator's item 4, M1) P16 drives the monitor switch's V1 (MON_SEL, the telemetry sheet's
+    # PE42540 U1402; its 10 k down holds channel A while the port is an input), so MON_SEL no longer crosses the slot
     U.pins_to_bars(e, "TCA6416A", eby)
     two(g, "C 100nF", "C150", "RFOUTB_P", "DLY_IN_N")         # (swap helper, rp8) crossed at the blocks' exits
     two(g, "C 100nF", "C151", "RFOUTB_N", "DLY_IN_P")
@@ -635,7 +637,7 @@ def delay_chip(S):
     U.pin_to(jt, "1", "REFBUF_TP")
     U.pin_to(jt, "2", "GND")
     g.row()
-    for net, shape in [("PMCU_SCL", "input"), ("PMCU_SDA", "bidirectional"),
+    for net, shape in [("PMCU_SCL", "input"), ("PMCU_SDA", "bidirectional"), ("MON_SEL", "output"),
                                                                      ("ISNS_DLY", "output"), ("DLY_FTUNE_A", "output"),
                                                                      ("SQ2_P", "output"), ("SQ2_N", "output"),
                                                                      ("REF_SQIN", "output"), ("PLL_VTUNE", "output"),

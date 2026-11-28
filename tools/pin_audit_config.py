@@ -113,7 +113,7 @@ RAILS = {
     '+2V8_GNSS': (2.744, 2.856),
     'SNS_SCL': (0.0, 3.366), 'SNS_SDA': (0.0, 3.366),
     # the ADS7128's DECAP (internal supply, about 1.8 V; it also drives ADDR); the second fan-out's VREF, as the first's
-    'ADC_DECAP': (0.0, 2.1), 'FO2_VREF': (1.741, 1.794),
+    'ADC_DECAP': (0.0, 2.1), 'CC_ADC_DECAP': (0.0, 2.1), 'FO2_VREF': (1.741, 1.794),
     # the microSD's switched supply: +3V3 through the TPS22918 (53 mohm), or 0 V while off
     'SD_VDD': (0.0, 3.366),
     # the eMMC's internal regulator's node (its 1 uF only)

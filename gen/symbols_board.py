@@ -258,6 +258,7 @@ STOCK = {
     "93LCxxBxxOT": "Memory_EEPROM:93LCxxBxxOT",
     "USB_C_Receptacle_USB2.0_16P": "Connector:USB_C_Receptacle_USB2.0_16P",
     "USBLC6-2SC6": "Power_Protection:USBLC6-2SC6",
+    "TPD2E2U06DRL": "Power_Protection:TPD2E2U06DRL",
     "Crystal_GND24": "Device:Crystal_GND24",
     "Q_NMOS_GSD": "Transistor_FET:2N7002",
     "SW_Push": "Switch:SW_Push",

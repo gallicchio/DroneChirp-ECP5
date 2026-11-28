@@ -37,12 +37,17 @@ def fpga_lines():
     """The pMCU's I2C (the FPGA is the master, where the Brain-1 was), its reset, ALERT_N, and TX_EN: each a hierarchical
     label from the FPGA sheet on a short wire, with the pulls the lines rely on when the FPGA is unconfigured."""
     x0, y0 = 30.48, 60.96
-    title(20, y0 - 22, "From the FPGA: TX_EN, the pMCU's I2C and reset, ALERT_N", size=2.0)
+    title(20, y0 - 22, "From the FPGA: TX_EN, the pMCU's I2C and reset", size=2.0)
+    # (2026-11-27, the coordinator's item 4, A1) ALERT_N is gone: the FPGA polls STATUS and ALERT_LATCH over the I2C.
+    # Its row is kept empty and its 10 k pull-up's reference (R404) reserved, so nothing after it renumbers.
     rows = [("TX_EN", "input", "R 10k", "GND"), ("PMCU_SCL", "input", "R 4.7k", "+3V3"),
-            ("PMCU_SDA", "bidirectional", "R 4.7k", "+3V3"), ("ALERT_N", "output", "R 10k", "+3V3"),
+            ("PMCU_SDA", "bidirectional", "R 4.7k", "+3V3"), (None, None, "R 10k", "+3V3"),
             ("PMCU_NRST", "bidirectional", None, None)]
     for k, (net, shape, key, to) in enumerate(rows):
         y = y0 + k * 33.02
+        if net is None:
+            U.nref("R")
+            continue
         W((x0, y), (x0 + 30.48, y))
         hier(x0, y, net, shape, 180)
         label(x0 + 30.48, y, net)
@@ -55,7 +60,7 @@ def fpga_lines():
     note(x0, y0 + 5 * 33.02 + 4, "TX_EN: the FPGA's, at 3.3 V, straight to the flip-flops' enable gates (signal sheet) and "
          "the pMCU (PA12); 10 k to ground, and the ECP5's own pull-downs while it configures: the flip-flops stay reset "
          "until the gateware says otherwise.  The pMCU's I2C (PB6/PB7, U407 pins 45/46): the FPGA is the master; "
-         "4.7 k pull-ups here.  ALERT_N: the pMCU's open-drain alert, 10 k up.  PMCU_NRST: the pMCU's NRST, which the "
+         "4.7 k pull-ups here.  (ALERT_N went on 2026-11-27: the FPGA polls the pMCU's STATUS and ALERT_LATCH.)  PMCU_NRST: the pMCU's NRST, which the "
          "FPGA may pull low (open drain) and the Tag-Connect reaches too.", cols=46)
 
 
@@ -189,8 +194,10 @@ LEFT = [("8", "FF_EN_A", "h", "output"), ("9", "FF_EN_B", "h", "output"), ("10",
         ("38", "PLL_CSB", "h", "output"), ("39", "SPI_SCK", "h", "output"), ("40", "ATTA_LE", "h", "output"),
         ("41", "PLL_MUXOUT", "h", "input"), ("30", "REF_FILTA", "h", "output"), ("31", "BAND_B_V2", "h", "output"),
         ("1", "LED_LOCK", "l", None), ("2", "LED_HEAT", "l", None), ("3", "BAND_A_V2", "h", "output")]
-RIGHT = [("11", "MON_CC1", "h", "input"), ("12", "MON_CC2", "h", "input"), ("13", "DET_A_ADC", "l", None), ("14", "DET_B_ADC", "l", None),
-         ("15", "MON_5V", "l", None), ("16", "HEAT4_I", "h", "input"), ("17", "ALERT_N", "l", None),
+# (2026-11-27, the coordinator's item 4) PA0/PA1 (11, 12) are free: the CC lines go to an ADS7128 by the USB-C (C2).
+# PA6 (17, ADC IN6) reads the delay chip's FTUNE node through 10 k (ADC_FTUNE, F1), where ALERT_N was (A1).
+RIGHT = [("11", "NC", "nc", None), ("12", "NC", "nc", None), ("13", "DET_A_ADC", "l", None), ("14", "DET_B_ADC", "l", None),
+         ("15", "MON_5V", "l", None), ("16", "HEAT4_I", "h", "input"), ("17", "ADC_FTUNE", "h", "input"),
          ("18", "MON_2V5_CML", "l", None), ("28", "HEAT1_SET", "h", "output"), ("33", "HEAT4_SET", "h", "output"),
          ("29", "HEAT2_SET", "h", "output"), ("34", "TX_EN", "l", None), ("32", "HEAT3_SET", "h", "output"),
          ("35", "SWDIO", "l", None), ("36", "SWCLK", "l", None), ("37", "PPS_GPSDO", "l", None),
@@ -209,6 +216,9 @@ def mcu():
     for n, net, kind, shape in LEFT:
         stub_label(*m.pin(n), net, -1, kind, length=12.7, shape=shape or "bidirectional")
     for n, net, kind, shape in RIGHT:
+        if kind == "nc":
+            U.S.nc(*m.pin(n))
+            continue
         stub_label(*m.pin(n), net, +1, kind, length=12.7, shape=shape or "bidirectional")
 
     # supplies: VDD (100 nF, 1 uF), VBAT joined to it, VREF+ from +3V3 with its own 100 nF and 1 uF
@@ -229,8 +239,9 @@ def mcu():
     gnd(*m.pin("7"))
     note(x - 28, y + 58, "The pMCU is the FPGA's I2C slave (PB6/PB7, the registers of docs/INTERFACES.md) and keeps the "
          "pod quiet until the FPGA asks: REFBUF_SEL stays high-impedance (no REFCLK, no P2C_CLK), FF_EN_A / FF_EN_B low "
-         "(no RF), PLL_CE low.  PA0 and PA1 (R_GA and VIO_MON on the pod) read the USB-C's CC1 and CC2 (MON_CC1, "
-         "MON_CC2): the USB source's current limit, for the heaters on the bench.  Firmware: firmware/.", cols=46)
+         "(no RF), PLL_CE low.  PA0 and PA1 (R_GA and VIO_MON on the pod) are unused: the USB-C's CC1 and CC2 go to an "
+         "ADS7128 by the connector (0x10 on SNS, USB sheet).  PA6 (ADC IN6) reads the MC100EP196B's FTUNE node through "
+         "10 k (ADC_FTUNE).  Firmware: firmware/.", cols=46)
     return m
 
 

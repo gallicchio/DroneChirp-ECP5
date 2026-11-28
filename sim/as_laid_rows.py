@@ -700,6 +700,8 @@ def main():
     ap.add_argument("--board", default=os.path.join(ROOT, "hardware", "DroneChirp-TXR.kicad_pcb"))
     ap.add_argument("--rows-file", default=ROWS_FILE, help="the rows' values (default: tools/make_rows_revb.py's)")
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--copy", default=None, help="(S4) the working copy of --board (default build/as_laid_board."
+                    "kicad_pcb, the shared default: give a run on another board its own)")
     ap.add_argument("--line", choices=("built", "design"), default="built",
                     help="built: S1's field-solved line (path_model.LineModel); design: filters_bank's closed form")
     ap.add_argument("--ltcc-em", choices=("deembed", "pins", "off"), default="deembed",
@@ -710,8 +712,13 @@ def main():
         use_built_line()
     if a.pads == "em":
         use_em_pads()
+    global COPY
+    if a.copy:
+        COPY = os.path.abspath(a.copy)
     shutil.copy2(a.board, COPY)
     bd = X.Board(COPY)
+    import path_model
+    path_model.set_stack(bd.B["stack"])             # (P31; S4) the vias' barrels on the board's own stack
     res = json.load(open(os.path.join(HERE, "integrated_filters", "results.json")))
     rows_file = json.load(open(a.rows_file))
     through = {}

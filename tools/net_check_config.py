@@ -170,7 +170,8 @@ def clock_paths():
         "REFCLK TP": [("U104", "13"), ("J106", "1", r"^R\d+ 470$")],
         "REFBUF_SEL": [("U407", "48"), ("U104", "2")],
         "Vtune buffer": [("U102", "35"), ("U1406", "3", r"^R\d+ 100k$"), ("U1406", "1"), ("U1407", "=AIN0", r"^R\d+ 1k$")],
-        "FTUNE to the ADC": [("U105", "17"), ("U1407", "=AIN3", r"^R\d+ 10k$")],
+        # (2026-11-27, item 4 F1) the FTUNE node's 10 k goes to the pMCU's PA6 (ADC IN6), no longer U1407's AIN3
+        "FTUNE to the ADC": [("U105", "17"), ("U407", "17", r"^R\d+ 10k$")],
     }
     # the delay word from its TCA6416A U107 beside the chip (2026-11-25: off the FPGA's balls, the coordinator): P00-P07,
     # P10, P11 straight to D0-D9; P12-P14 to LEN/SETMIN/SETMAX through 1 k (2.2 k to ground at the chip's side); P15 to
@@ -211,8 +212,9 @@ def monitor_paths():
         # the outputs at their blocks' exits (Q to RX2_N)
         "monitor sampler clock": [("U1401", "10"), ("U1403", "7"), ("U1403", "6"), ("U1401", "9")],
         "monitor sampler out (RX2)": [("U1403", "11"), fb("RX2_N", DC), fb("RX2_P"), ("U1403", "10", DC)],
-        "MON_SEL": [fb("MON_SEL"), ("U1402", SB.SW_V1)],
-        "MON_SEL pull-down": [fb("MON_SEL"), ("=NET", "GND", r"^R\d+ 10k$")],
+        # (2026-11-27, item 4 M1) MON_SEL from U107's P16 (the FPGA-pMCU bus's TCA6416A), no longer an FPGA ball
+        "MON_SEL": [("U107", "=P16"), ("U1402", SB.SW_V1)],
+        "MON_SEL pull-down": [("U1402", SB.SW_V1), ("=NET", "GND", r"^R\d+ 10k$")],
         "monitor switch V2 low": [("U1402", SB.SW_V2), ("=NET", "GND")],
     }
 
@@ -221,7 +223,7 @@ def io_paths():
     """The drone side (docs/INTERFACES.md 6, docs/HARNESS.md): the PPS inputs through their 74LVC1G17s, the two
     ZED-F9Ps' Qwiic buses through their TCA4307s (OUT on the cable, IN on the FPGA's side, EN from the cable's 3.3 V,
     READY to the FPGA, 2.2 k up on the FPGA's side), the Cube Orange's TELEM through the 74LVC2G17s, TRIG OUT through
-    both halves of a 74LVC2G17 and 68 ohm each, the pMCU's I2C, reset and alert to the FPGA."""
+    both halves of a 74LVC2G17 and 68 ohm each, the pMCU's I2C and reset to the FPGA (ALERT_N went on 2026-11-27)."""
     out = {
         "PPS (GPSDO)": [("J402", "1"), ("U402", "2"), ("U402", "4"), fb("PPS_GPSDO")],
         "PPS to the pMCU": [("U402", "4"), ("U407", "37")],
@@ -231,7 +233,6 @@ def io_paths():
         "TELEM CTS in": [("J1502", "5"), ("U1503", "3"), ("U1503", "4"), fb("TELEM_CTS")],
         "TELEM TX out": [fb("TELEM_TX"), ("U1504", "1"), ("U1504", "6"), ("J1502", "3")],
         "TELEM RTS out": [fb("TELEM_RTS"), ("U1504", "3"), ("U1504", "4"), ("J1502", "4")],
-        "TELEM 5 V sense (optional)": [("J1502", "1"), ("U1407", "=AIN4", r"^R\d+ 10k$")],
         "TRIG OUT, gate 1": [fb("TRIG_OUT"), ("U1417", "1"), ("U1417", "6"), ("J1401", "1", r"^R\d+ 68$")],
         "TRIG OUT, gate 2": [fb("TRIG_OUT"), ("U1417", "3"), ("U1417", "4"), ("J1401", "1", r"^R\d+ 68$")],
         "TRIG_OUT pull-down": [fb("TRIG_OUT"), ("=NET", "GND", r"^R\d+ 10k$")],
@@ -240,11 +241,15 @@ def io_paths():
         "pMCU I2C SCL pull-up": [("U407", "45"), ("=NET", "+3V3", r"^R\d+ 4.7k$")],
         "pMCU I2C SDA pull-up": [("U407", "46"), ("=NET", "+3V3", r"^R\d+ 4.7k$")],
         "PMCU_NRST": [fb("PMCU_NRST"), ("U407", "10"), ("J403", "3")],
-        "ALERT_N": [fb("ALERT_N"), ("U407", "17")],
-        "ALERT_N pull-up": [("U407", "17"), ("=NET", "+3V3", r"^R\d+ 10k$")],
         "pMCU SWD": [("J403", "2"), ("U407", "35"), ("U407", "36"), ("J403", "4")],
-        "MON_CC1": [("U407", "11"), ("J1201", "A5", r"^R\d+ 10k$")],
-        "MON_CC2": [("U407", "12"), ("J1201", "B5", r"^R\d+ 10k$")],
+        # (2026-11-27, item 4 C2) the CC lines into an ADS7128 by the USB-C (0x10 on the pMCU's sensors bus)
+        "MON_CC1": [("U1204", "=AIN0"), ("J1201", "A5", r"^R\d+ 10k$")],
+        "MON_CC2": [("U1204", "=AIN1"), ("J1201", "B5", r"^R\d+ 10k$")],
+        "CC ADC SCL": [("U1204", "=SCL"), ("U407", "25")],
+        "CC ADC SDA": [("U1204", "=SDA"), ("U407", "26")],
+        "CC1 ESD": [("J1201", "A5"), ("U1205", "3")],          # (2026-11-27) the TPD2E2U06 at the connector
+        "CC2 ESD": [("J1201", "B5"), ("U1205", "5")],
+        "CC ESD ground": [("U1205", "4"), ("=NET", "GND")],
         "IMU_INT1": [fb("IMU_INT1"), ("U1416", "4")],
         "IMU_INT2": [fb("IMU_INT2"), ("U1416", "9")],
         "BUCK5_PG": [fb("BUCK5_PG"), ("U1303", "=PGOOD")],
@@ -352,7 +357,7 @@ def power_paths():
 
 def heater_paths():
     """The heater loops (the pod's, gen/sch_heat.py): the pMCU's set point through the 74LVC1G08 (with THERM_N) into
-    the TLV9064 section's + input, its output to the BCP56's base, the emitter's current back to the pMCU's ADC.
+    the TLV9064 section's + input, its output to the BSP295's gate (the BCP56's base until 2026-11-27), the source's current back to the pMCU's ADC.
     gen/sch_heat.UNIT puts loop 1 on section C, 2 on A, 3 on B, 4 on D."""
     sec = {"A": ("3", "1"), "B": ("5", "7"), "C": ("10", "8"), "D": ("12", "14")}     # TLV9064: + input, output
     out = {}

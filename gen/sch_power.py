@@ -252,7 +252,8 @@ def build(S):
     two(g, "C 100nF", "C1350", "+3V3", "GND")
     pflag(g, "+5V_HEAT")
     g.row()
-    note(x0, g.bottom() + 2, "The heaters (up to 2.0 A: four groups at 0.50 A, the pMCU's HEATER_MAX_MW cap) leave the "
+    fs = "0.60 A, 2.4 A," if os.environ.get("DRONECHIRP_HEATER") == "1r2" else "0.50 A, 2.0 A,"   # sch_heat.py's strings
+    note(x0, g.bottom() + 2, "The heaters (up to 2.0 A: the pMCU's 9 W HEATER_MAX_MW cap at 4.5 V; four groups at " + fs + " without it) leave the "
          "main mux, which now carries at most 2.6 A of its 4.5 A (1.7 x).  Their own TPS2121, wired as U1304: their own buck's "
          "+5V_HEAT_BUCK first (PR1 33 k / 10 k), USB-C's VBUS_S otherwise (OV2 47 k / 10 k), current limit 31.6 k: 3.0-4.0 A.  "
          "IN2 is taken after VBUS's 50 mohm, so the INA3221 0x42 channel 1 still sees all of USB's current (the "

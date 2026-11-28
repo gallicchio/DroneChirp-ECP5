@@ -136,7 +136,7 @@ def build(S):
     pin_to(sw, "7", "MON_RF2", length=10.16)                    # RF2's label clear of RF1's and RF3's flags
     two(g, "C 100pF", U.nref("C"), "+3V3", "GND")
     two(g, "C 100nF", U.nref("C"), "+3V3", "GND")
-    two(g, "R 10k", U.nref("R"), "MON_SEL", "GND")               # an unconfigured FPGA: channel A
+    two(g, "R 10k", U.nref("R"), "MON_SEL", "GND")               # U107 P16 an input: channel A
     two(g, "C 10nF C0G", U.nref("C"), "MON_RFC", "SM_D")
     two(g, "C 10nF C0G", U.nref("C"), "SM_DB", "GND")            # D-bar at AC ground, as D sees it
     g.row()
@@ -168,7 +168,7 @@ def build(S):
          "-20.3 dB, so about -25 dBm (35 mV p-p) at the sampler for the nominal -3.4 dBm on the line, after the switch's "
          "1 dB.  The switch is absorptive: each tap always sees 50 ohm, selected or not, so each line always carries the "
          "same 520 ohm shunt (0.41 dB, a constant, in the output's calibration) and switching the monitor never changes "
-         "the transmitted signal.  MON_SEL low (the 10 k, an unconfigured FPGA): channel A (RF1); high: B (RF2).  The PE42540 runs on +3V3 as the band switches do, V1 straight from the FPGA, V2 low.  10 nF C0G blocks: the switch's ports must sit at 0 V, the sampler's D at 1.88 V.  The "
+         "the transmitted signal.  MON_SEL low (the 10 k, U107 P16 an input): channel A (RF1); high: B (RF2).  The PE42540 runs on +3V3 as the band switches do, V1 straight from the FPGA, V2 low.  10 nF C0G blocks: the switch's ports must sit at 0 V, the sampler's D at 1.88 V.  The "
          "sampler is the GNSS lanes' circuit (sch_gnss.lane): 49.9 / 150 ohm bias, R-bar high, Q and Q-bar 49.9 ohm "
          "pull-ups and 100 nF to DCU1 channel 0's receiver.  The gateware correlates its stream with the pattern.  "
          "Both pairs are wired P/N-swapped at their blocks so each runs straight on the board: the clock (CLK_SM_P into "
@@ -219,8 +219,8 @@ def build(S):
     two(g, "C 1nF C0G", U.nref("C"), "ADC_VTUNE", "GND")
     two(g, "R 10k", U.nref("R"), "DLY_FTUNE_A", "ADC_FTUNE")
     g.row()
-    chip(g, "ADS7128", "U1407", {"AIN0": "ADC_VTUNE", "AIN1": "DET_REF", "AIN2": "DET_CLK", "AIN3": "ADC_FTUNE",
-                                 "AIN4": "TELEM_5V_S", "AIN5": "ADC_SP5", "AIN6": "ADC_SP6", "AIN7": "ADC_SP7",
+    chip(g, "ADS7128", "U1407", {"AIN0": "ADC_VTUNE", "AIN1": "DET_REF", "AIN2": "DET_CLK", "AIN3": "NC",
+                                 "AIN4": "NC", "AIN5": "ADC_SP5", "AIN6": "ADC_SP6", "AIN7": "ADC_SP7",
                                  "AVDD": "+3V3", "DVDD": "+3V3", "DECAP": "ADC_DECAP", "ADDR": "ADC_DECAP", "GND": "GND",
                                  "PAD": "GND", "SCL": "SNS_SCL", "SDA": "SNS_SDA", "ALERT": "NC"})
     two(g, "C 1uF", U.nref("C"), "+3V3", "GND")
@@ -231,14 +231,14 @@ def build(S):
         tp = part("TP", U.nref("TP"), x, y, value="ADC_SP%d" % k)
         pin_to(tp, "1", "ADC_SP%d" % k)
     g.row()
-    for net, shape in (("PLL_VTUNE", "input"), ("DLY_FTUNE_A", "input"), ("TELEM_5V_S", "input"),
+    for net, shape in (("PLL_VTUNE", "input"), ("DLY_FTUNE_A", "input"), ("ADC_FTUNE", "output"),
                        ("SNS_SCL", "input"), ("SNS_SDA", "bidirectional")):
         hl(g, net, shape)
     g.row()
     note(x0, g.bottom() + 2, "Vtune: 100 k at the loop filter's node (placed there: the trace beyond it carries no loop "
          "current), 1 nF, a TLV9001 follower (5 pA bias: 0.5 uV across the 100 k), 1 k and 1 nF into AIN0.  ADC channels: "
-         "AIN0 Vtune, AIN1 DET_REF, AIN2 DET_CLK, AIN3 the delay chip's FTUNE node (through 10 k), AIN4 the Cube's TELEM 5 V "
-         "through a DNP 10 k / 10 k (the I/O sheet), AIN5-7 spares on test pads.  Reference AVDD (+3V3): 0.8 mV a step.  ADDR to DECAP: 0x17 (its Table 2).  The pMCU reads it.", cols=80)
+         "AIN0 Vtune, AIN1 DET_REF, AIN2 DET_CLK, AIN3 and AIN4 unused (2026-11-27: the FTUNE "
+         "node's 10 k now goes to the pMCU's PA6, ADC_FTUNE; the Cube's 5 V sense was deleted), AIN5-7 spares on test pads.  Reference AVDD (+3V3): 0.8 mV a step.  ADDR to DECAP: 0x17 (its Table 2).  The pMCU reads it.", cols=80)
     # ------------------------------------------------------------------------------------------------ temperatures
     col2_bottom = g.bottom()                                       # (the P26 block goes under this column, at the end)
     x0 = 810.0                                                     # the third column

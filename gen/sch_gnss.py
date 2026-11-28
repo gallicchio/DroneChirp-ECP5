@@ -149,7 +149,7 @@ def lane(L, x0, y0):
     two(g, "C 100nF", "C%d21" % h, "+2V5_SMP", "GND")
     two(g, "R 49.9", "R%d10" % h, "+2V5_SMP", n("VT"))          # its bias: 49.9 over 150 from +2V5_SMP: 1.88 V
     two(g, "R 150", "R%d11" % h, n("VT"), "GND")
-    two(g, "C 100nF", "C%d22" % h, n("VT"), "GND")
+    two(g, "C 100nF", "C%d22" % h, n("VT"), "GND")             # (and its 100 pF at the pins: vt_decoupling below)
     two(g, "R 1k", "R%d12" % h, "+2V5_SMP", n("RB"))           # R-bar high: always run
     two(g, "C 100pF", "C%d23" % h, "CLK_S%d_P" % L, n("CK"))   # its clock: the ADCLK944's Q1 / Q3, 100 pF a leg
     two(g, "C 100pF", "C%d24" % h, "CLK_S%d_N" % L, n("CKB"))
@@ -281,6 +281,23 @@ def shared(x0, y0):
          "(the FPGA): 10 k to ground, loopback by default.  The ZED-F9P's TIMEPULSE (3.3 V CMOS, rising on the GPS second, 30 ns "
          "rms) on a JST-GH, buffered on +3V3 to the FPGA's PPS_F9P (FRONTEND.md I8); the GPSDO's PPS stays on PPS IN "
          "(PPS_GPSDO).  The 74LVC1G17's input tolerates 5 V with its supply off.", cols=90)
+    return g.bottom()
+
+
+def vt_decoupling(x0, y0):
+    """(Layout agent 8's P30 VT helper, 2026-11-27; docs/SIMULATION_PLAN.md 5, the P30 addition) each sampler's VT is
+    part of the chain's output (the NB7V52M terminates D, D-bar and CLK in 50 ohm to it), so it is decoupled at the pins:
+    a 100 pF within 1 mm of the VT pins, both lanes (C?29), beside the 100 nF C?22; and on lane 1 a second at VTCLK-bar
+    (pin 8, C839), whose island the CLK pair cuts off on F.Cu, at that island's via.  Drawn last on the sheet, so no
+    other item's id moves (tools/kisch numbers them in order)."""
+    title(x0, y0 - 12, "The samplers' VT decoupling at the pins (P30)", size=2.2)
+    g = Grid(x0, y0, 5)
+    for L, ref in ((0, "C729"), (1, "C829"), (1, "C839")):
+        two(g, "C 100pF", ref, "G%d_VT" % L, "GND")
+    g.row()
+    note(x0, g.bottom() + 2, "VT (U710 / U810 pins 1, 4, 5, 8, 13, 14) carries D's signal: each 100 pF stands within 1 mm "
+         "of the VT pins on the top layer (SIMULATION_PLAN.md 5, P30); C839 at lane 1's pin 8, whose VT island the "
+         "CLK pair walls off on the top layer, beside that island's via.", cols=90)
 
 
 def build(S):
@@ -289,4 +306,5 @@ def build(S):
              size=3.0, bold=True)
     y = lane(0, 30.48, 50.8)
     lane(1, 30.48, y)
-    shared(698.5, 50.8)
+    yb = shared(698.5, 50.8)
+    vt_decoupling(698.5, yb + 50.8)

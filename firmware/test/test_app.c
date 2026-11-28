@@ -15,7 +15,7 @@ static void t_no_host(void)
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);
     CHECK_EQ(sim_pin(PIN_FF_EN_B), 0);
     CHECK_EQ(sim_refbuf(), REFBUF_HIZ);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     CHECK_EQ(sim_pin(PIN_REF_FILTA), 1);            /* 10 MHz: the 50 MHz input bandwidth (FILTB strapped high) */
     sim_run_ms(2000);
     /* the PLL runs, REFCLK and P2C_CLK with it (no VIO to wait for), the heaters work; the outputs wait for a host */
@@ -27,7 +27,7 @@ static void t_no_host(void)
     CHECK(sim_pwm(0) > 0);                          /* 25 C against 65 C: heating */
     CHECK(pod_reg16(REG_STATUS) & ST_WARMUP);
     CHECK_EQ(pod_reg16(REG_STATUS) & (1u << 2), 0); /* the pod's "VIO good": reserved */
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);              /* nothing to report */
+    CHECK_EQ(sim_alert_n(), 1);              /* nothing to report */
     CHECK_EQ(pod_reg16(REG_ALERT_LATCH), 0);
     CHECK(sim_watchdog_max_gap_ms <= 2);
 }
@@ -66,7 +66,7 @@ static void t_no_vio_gating(void)
     CHECK_EQ(sim_refbuf(), REFBUF_INPUT);
     /* ALERT_N is pulled with no VIO at all (its pull-up is +3V3): the lock loss above is latched */
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_PLL_LOCKED);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     /* the output gate: request, lock, no over-temperature and warm-up are the whole of it */
     sim_boot();
     warm_all(65.0);
@@ -132,7 +132,7 @@ static void t_overtemp(void)
     CHECK(pod_reg16(REG_STATUS) & ST_OVERTEMP);
     CHECK_EQ(sim_pwm(0) | sim_pwm(1) | sim_pwm(2) | sim_pwm(3), 0);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     env.temp_c[3] = 82.0;                           /* below 85 but not below 80: stays tripped */
     sim_run_ms(15000);
     CHECK(pod_reg16(REG_STATUS) & ST_OVERTEMP);
@@ -142,10 +142,10 @@ static void t_overtemp(void)
     sim_run_ms(6000);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_OVERTEMP, 0);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);              /* latched until the host clears it */
+    CHECK_EQ(sim_alert_n(), 0);              /* latched until the host clears it */
     pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
     sim_run_ms(2);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
 }
 
 static void t_sensor_failure(void)
@@ -238,7 +238,7 @@ static void t_rails(void)
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_RAIL_BAD, 0);   /* five scans */
     sim_run_ms(20);
     CHECK(pod_reg16(REG_STATUS) & ST_RAIL_BAD);    /* the ADC's check, within five 5 ms scans */
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     sim_run_ms(2 * MON_PERIOD_MS + 50);
     CHECK_NEAR(pod_reg16(REG_RAIL), 4000, 8);       /* RAIL[0] is U411's +5V reading */
     CHECK(pod_reg16(REG_RAIL_BAD) & RB_ADC);
@@ -263,12 +263,12 @@ static void t_zone_alert(void)
     warm_all(65.0);
     sim_run_ms(1500);
     CHECK(pod_reg16(REG_STATUS) & ST_ZONE_OK);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     env.temp_c[1] = 65.5;                           /* an excursion */
     sim_run_ms(1000);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_ZONE_OK, 0);
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_ZONE_OK);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     CHECK_EQ(sim_pin(PIN_LED_HEAT) | 1, 1);
 }
 

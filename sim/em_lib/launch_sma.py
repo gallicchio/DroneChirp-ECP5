@@ -65,6 +65,45 @@ PLANE_ER = {"In1.Cu": (ER["prepreg"] + ER["core"]) / 2, "In2.Cu": (ER["prepreg"]
             "B.Cu": (ER["prepreg"] + 1.0) / 2}
 MASK_T = 0.015
 FLANGE_RELIEF = 0.10                 # mm: the body's relief over the line, as launch_cl.py
+STACK6 = "JLC06161H-7628"
+STACK_NAME = STACK6                  # the stack the module's planes are set for (set_stack)
+INNER = ["In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu"]
+
+
+def geometry(name):
+    """(Z, ZPL, SLABS, PLANE_ER, INNER) for any stacks.py stack, by the rules above: each inner copper a sheet on its
+    face toward the prepreg (its etched face, stacks.py's "up"/"down"), each dielectric a slab between the sheets, B.Cu
+    a sheet on the laminate's face.  For JLC06161H-7628 it gives the module's own numbers (S4 checked)."""
+    import stacks
+    S = xsec.Section(mask=False, stack=stacks.xsec_stack(name))
+    z = {k: v for k, v in S.z.items()}
+    lays = stacks.STACKS[name]["layers"]
+    face = {l[0]: l[4] for l in lays if l[1] == "cu"}
+    inner = stacks.copper(name)[1:-1]
+    zpl = {l: (z[l][1] if face[l] == "up" else z[l][0]) for l in inner}
+    zpl["B.Cu"] = z["B.Cu"][1]
+    slabs = []
+    for i, (nm, kind, t, m, f) in enumerate(lays):
+        if kind != "d":
+            continue
+        a, b = lays[i - 1][0], lays[i + 1][0]
+        slabs.append((z["B.Cu"][1] if b == "B.Cu" else zpl[b], z["F.Cu"][0] if a == "F.Cu" else zpl[a], m))
+    per = {l: (ER["prepreg"] + ER["core"]) / 2 for l in inner}
+    per["B.Cu"] = (ER["prepreg"] + 1.0) / 2
+    return z, zpl, slabs, per, inner
+
+
+def set_stack(name):
+    """Model the launch on another stack (P31: the ECP5 board on JLC08161H-7628).  Its results go to
+    data/launch_sma/<name>/; JLC06161H-7628's stay in data/launch_sma/."""
+    global Z, ZF0, ZF1, ZB0, ZB1, ZPL, SLABS, PLANE_ER, INNER, STACK_NAME, OUT
+    if name == STACK_NAME:
+        return
+    Z, ZPL, SLABS, PLANE_ER, INNER = geometry(name)
+    ZF0, ZF1 = Z["F.Cu"]
+    ZB0, ZB1 = Z["B.Cu"]
+    STACK_NAME = name
+    OUT = os.path.join(HERE, "data", "launch_sma") if name == STACK6 else os.path.join(HERE, "data", "launch_sma", name)
 
 SMA = dict(drill=1.3, pad_od=2.0, leg_xy=2.55, leg_drill=1.6, leg_pad=2.2)
 PIN = dict(d=0.9, below=1.9, leg_w=0.9)
@@ -87,7 +126,33 @@ PRESETS = {
                            r_f=1.2, fence=False),
     "ecp5_gnss_built": dict(r_void={"In1.Cu": 0.85, "In2.Cu": 0.85, "In3.Cu": 0.85, "In4.Cu": 0.85, "B.Cu": 1.1},
                             r_f=1.1, fence=False),
+    # JLC08161H-7628 (P31, the ECP5 board; S4): every inner layer and B.Cu voided 2.2 mm (gen/rf_launch.LAUNCH_R on
+    # every plane the pin passes), F.Cu 1.9 mm; the transmit jacks with the line's fence, the GNSS jacks without
+    "e8_out": dict(r_void={"In%d.Cu" % k: 2.2 for k in range(1, 7)} | {"B.Cu": 2.2}),
+    "e8_gnss": dict(r_void={"In%d.Cu" % k: 2.2 for k in range(1, 7)} | {"B.Cu": 2.2}, fence=False),
+    # the jacks with no voids (the planes 0.2 mm off the 1.3 mm hole), for the record
+    "e8_gnss_novoid": dict(r_void={"In%d.Cu" % k: 0.85 for k in range(1, 7)} | {"B.Cu": 1.1}, r_f=1.1, fence=False),
+    # the BWMMCX-KE test jacks (gen/footprints.mmcx: pin pad 1.52 on a 0.92 drill, legs 1.6 on 1.1 at +-1.25), as
+    # Layout agent 9's 8-layer A/B board has them: the pin's 1.52 mm pad on every layer (remove_unused_layers no) and
+    # every plane and pour 0.86 mm from the centre (0.10 mm off the pad; no launch void: LAUNCH_SMAS holds only the
+    # SMAs); the line between the legs with its fence from 2.1 mm.  _void: every inner plane and B voided 1.6 mm
+    "e8_mmcx": dict(part="mmcx", r_void={"In%d.Cu" % k: 0.86 for k in range(1, 7)} | {"B.Cu": 0.86}, r_f=0.86,
+                    inner_pads=True, fence_x0=2.1, pin_below=1.4, legs_below=1.4, solder_h=0.3),
+    "e8_mmcx_void": dict(part="mmcx", r_void={"In%d.Cu" % k: 1.6 for k in range(1, 7)} | {"B.Cu": 1.6}, r_f=0.86,
+                         inner_pads=True, fence_x0=2.1, pin_below=1.4, legs_below=1.4, solder_h=0.3),
 }
+def _repo_stack():
+    import stacks
+    return stacks.name_for()
+
+
+set_stack(_repo_stack())             # this repository's stack (the pod: six layers, unchanged; DroneChirp-ECP5: eight)
+
+# the jacks' parts: the SMA above; the BWMMCX-KE (datasheets/BWMMCX-KE_C5137198.pdf, gen/footprints.mmcx), fed by a
+# vertical 50 ohm PTFE coax on its 0.92 mm pin (d_o = 0.92 x exp(50 sqrt(2.05) / 60) = 3.04 mm)
+PARTS = {"sma": dict(SMA=SMA, PIN=PIN, COAX=COAX),
+         "mmcx": dict(SMA=dict(drill=0.92, pad_od=1.52, leg_xy=1.25, leg_drill=1.1, leg_pad=1.6),
+                      PIN=dict(d=0.90, below=1.4, leg_w=0.6), COAX=dict(d_i=0.90, d_o=2.98, er=2.05))}
 
 
 def params(preset="pod_built", **over):
@@ -229,6 +294,10 @@ def grade_check(lines, npml=NPML):
 
 
 def build(CSX, FDTD, p):
+    SMA, PIN, COAX = (PARTS[p.get("part", "sma")][k] for k in ("SMA", "PIN", "COAX"))
+    LINE = dict(globals()["LINE"], fence_x0=p.get("fence_x0", globals()["LINE"]["fence_x0"]))
+    if p.get("line_w"):             # (S4) another line than the 0.29/0.25 CPWG (the TX2 MMCX legs: 0.20 mm)
+        LINE.update(w=p["line_w"], gap=p.get("line_gap", LINE["gap"]))
     pec = CSX.AddMetal("PEC")
     x_lo, x_hi, y_h = -p["win"], p["x_hi"], p["win"]
     pml = (NPML + 2) * p["res_far"]
@@ -245,7 +314,7 @@ def build(CSX, FDTD, p):
     if mask:
         mask.AddBox([X0, Y0, ZF0], [X1, Y1, z_board_top], priority=2)
     # the planes and their voids
-    for l in ("In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"):
+    for l in tuple(INNER) + ("B.Cu",):
         r = p["r_void"].get(l)
         if r is None:
             continue
@@ -274,6 +343,9 @@ def build(CSX, FDTD, p):
     # B.Cu pad, the barrel, the pin below, the solder cone
     if p["b_pad"]:
         pec.AddCylinder([0, 0, ZB1 - 1e-4], [0, 0, ZB1 + 1e-4], radius=SMA["pad_od"] / 2, priority=30)
+    if p.get("inner_pads"):         # (S4) a pad on every inner layer too (the MMCX's remove_unused_layers no)
+        for l in INNER:
+            pec.AddCylinder([0, 0, ZPL[l] - 1e-4], [0, 0, ZPL[l] + 1e-4], radius=SMA["pad_od"] / 2, priority=30)
     pec.AddCylinder([0, 0, ZB1], [0, 0, ZF0], radius=SMA["drill"] / 2, priority=40)
     if p["pin_below"] > 0:
         pec.AddCylinder([0, 0, ZB1], [0, 0, ZB1 - p["pin_below"]], radius=PIN["d"] / 2, priority=40)
@@ -287,7 +359,7 @@ def build(CSX, FDTD, p):
     legs = [(sx * q, sy * q) for sx in (-1, 1) for sy in (-1, 1)] if p["legs"] else []
     for (lx, ly) in legs:
         pec.AddCylinder([lx, ly, ZB1], [lx, ly, ZF1], radius=SMA["leg_drill"] / 2, priority=40)
-        for l in ("In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"):
+        for l in tuple(INNER) + ("B.Cu",):
             pec.AddCylinder([lx, ly, ZPL[l] - 1e-4], [lx, ly, ZPL[l] + 1e-4], radius=SMA["leg_pad"] / 2, priority=41)
         if p["legs_below"] > 0:
             lw = PIN["leg_w"] / 2
@@ -600,7 +672,10 @@ if __name__ == "__main__":
     ap.add_argument("--preset", default="pod_built")
     ap.add_argument("--set", nargs="*", default=[])
     ap.add_argument("--threads", type=int, default=8)
+    ap.add_argument("--stack", default=None, help="a stacks.py name (default: this repository's, stacks.name_for())")
     a = ap.parse_args()
+    if a.stack:
+        set_stack(a.stack)
     if a.cmd in ("run", "dry"):
         over = {}
         for kv in a.set:

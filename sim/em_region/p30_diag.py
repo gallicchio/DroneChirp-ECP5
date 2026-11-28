@@ -11,12 +11,15 @@ U710 D is -73.7 dB over L1).
       The GND fills are voided round the new copper; the old vias' antipads are left (holes of 0.85 mm in the planes).
   c   today's copper with the cans as clip-mounted cans (seam_cans): each wall lifted one mesh cell (0.126 mm) off
       F.Cu, touching it only at its six clips; plus E-field maps at L1 on four planes (DUMP_DIR, --fieldmap).
+  ab  b, plus a's fences along whatever In2 of G0_N1 and G0_D is left.
+  w   today's copper, the PEC cans with their walls (em_region's fix): the baseline for c and d.
   d   today's copper (PEC cans) without the nets under the cans that aren't the chain's (D_NETS: S_GNSS_EN, +3V3_PLL,
       S_REF_MON, Net-(R521-Pad2)) in the window, their footprints filled with GND; +2V8_GNSS (the chain's) kept.
 
     p30_diag.py a|b --check            # the added / moved copper and what it had to skip; no EM
     p30_diag.py a|b --run [--threads 5] # out/p30<v>_p9.npz (strip_iso's gnss model on the variant)
     p30_diag.py --report [--img PNG]    # FL701.1 and J701 <- U710 D over L1, today's copper (gnss_p9) and each variant
+    p30_diag.py --fieldmap PNG [--json J] # variant c's |E| maps at L1 and each foreign line's excess over its plane
 
 A new GND via is placed only where its pad plus CLR clears every other net's copper on every layer and every other via
 by 0.6 mm (centre to centre); the ones skipped are listed.
@@ -349,11 +352,26 @@ def variant_d(B):
     return log
 
 
+def variant_ab(B):
+    """b, plus a's fences (FENCE_PITCH, FENCE_OFF; through, else In1-In3) along whatever In2 of G0_N1 / G0_D is left."""
+    log = variant_b(B)
+    cu = copper(B)
+    pts = []
+    for s in B["segs"]:
+        if short(s["net"]) in ("G0_N1", "G0_D") and s["layer"] == "In2.Cu":
+            pts += along(s["a"], s["b"], FENCE_PITCH, FENCE_OFF)
+    a, k = add_vias(B, cu, pts, GND, "fence")
+    log["added"] = log["added"] + a
+    log["skipped"] = log["skipped"] + k
+    return log
+
+
 def build(v):
     B = copy.deepcopy(X.load(SI.BOARD))
     B["pads"] = dict(B["pads"])
     log = (variant_a(B) if v == "a" else variant_b(B) if v == "b" else variant_d(B) if v == "d"
-           else dict(seam="today's copper; cans per seam_cans"))
+           else variant_ab(B) if v == "ab"
+           else dict(seam="today's copper; cans per seam_cans") if v == "c" else dict(baseline="today's copper"))
     return B, log
 
 
@@ -361,10 +379,10 @@ DUMP_F = 1.575e9                # the field maps' frequency (L1)
 DUMP_DIR = os.path.join(os.path.dirname(SIM), "build", "em_runs", "p30_dumps")
 
 
-def dump_planes():
+def dump_planes(Z=None):
     """the field maps' planes: mid In1-In2, mid In2-In3 (the In2 lines' and In3's S_GNSS_EN's fields), mid In3-In4,
-    and 1.0 mm above F.Cu (inside the cans)."""
-    Z = ER.Z
+    and 1.0 mm above F.Cu (inside the cans).  Z: a region's own planes (an eight-layer board's, P31), else ER.Z."""
+    Z = Z or ER.Z
     return {"In1-In2": (Z["In1.Cu"] + Z["In2.Cu"]) / 2, "In2-In3": (Z["In2.Cu"] + Z["In3.Cu"]) / 2,
             "In3-In4": (Z["In3.Cu"] + Z["In4.Cu"]) / 2, "F+1mm": Z["F.Cu"] + 1.0}
 
@@ -383,24 +401,28 @@ def seam_cans(R, tag):
     clips = [(r, p) for (r, n), p in R.B["pads"].items() if r.startswith("SH7") and p["w"] > 1]
     orig = R.build
 
+    sx = lambda v: float(ml[0][np.argmin(abs(np.asarray(ml[0]) - v))])     # walls on mesh lines (em_region's fix)
+    sy = lambda v: float(ml[1][np.argmin(abs(np.asarray(ml[1]) - v))])
+
     def build(CSX, FDTD, excite):
         ports, info = orig(CSX, FDTD, excite)
         m = CSX.AddMetal("p30_cans")
         nc = 0
-        for (x0, y0, x1, y1, h) in cans:
+        for (x0, y0, x1, y1, h) in [(sx(c[0]), sy(c[1]), sx(c[2]), sy(c[3]), c[4]) for c in cans]:
             t = zF + h
             for a, b in (([x0, y0, z1], [x1, y0, t]), ([x0, y1, z1], [x1, y1, t]), ([x0, y0, z1], [x0, y1, t]),
                          ([x1, y0, z1], [x1, y1, t]), ([x0, y0, t], [x1, y1, t])):
                 m.AddBox(a, b, priority=13)
             for r, p in clips:
                 L = max(p["w"], p["h"]) / 2
-                if abs(p["y"] - y0) < 0.05 or abs(p["y"] - y1) < 0.05:
-                    if x0 - 0.01 <= p["x"] <= x1 + 0.01:
-                        m.AddBox([max(x0, p["x"] - L), p["y"], zF], [min(x1, p["x"] + L), p["y"], z1], priority=13)
+                py, px = sy(p["y"]), sx(p["x"])
+                if abs(py - y0) < 1e-6 or abs(py - y1) < 1e-6:
+                    if x0 - 0.1 <= p["x"] <= x1 + 0.1:
+                        m.AddBox([max(x0, p["x"] - L), py, zF], [min(x1, p["x"] + L), py, z1], priority=13)
                         nc += 1
-                elif abs(p["x"] - x0) < 0.05 or abs(p["x"] - x1) < 0.05:
-                    if y0 - 0.01 <= p["y"] <= y1 + 0.01:
-                        m.AddBox([p["x"], max(y0, p["y"] - L), zF], [p["x"], min(y1, p["y"] + L), z1], priority=13)
+                elif abs(px - x0) < 1e-6 or abs(px - x1) < 1e-6:
+                    if y0 - 0.1 <= p["y"] <= y1 + 0.1:
+                        m.AddBox([px, max(y0, p["y"] - L), zF], [px, min(y1, p["y"] + L), z1], priority=13)
                         nc += 1
         xl, yl = ml[0], ml[1]
         for name, z in dump_planes().items():
@@ -438,13 +460,16 @@ def patched(B):
     X.load = load
 
 
-def report(img=None):
+def report(img=None, extra=()):
     db = lambda x: 20 * np.log10(np.maximum(np.abs(x), 1e-15))
     res = {}
-    for tag, name in (("gnss", "today's copper (gnss p9)"), ("p30a", "a: fences + wall stitching"),
+    for tag, name in (("gnss", "today's copper (gnss p9, lid-only cans)"), ("p30w", "w: today's copper, walled PEC cans"), ("p30a", "a: fences + wall stitching"),
                       ("p30b", "b: ends on F.Cu, wall tunnels"), ("p30c", "c: today's copper, seamed cans"),
-                      ("p30d", "d: without the foreign nets under the cans")):
-        p = os.path.join(ER.OUT, "%s_p9.npz" % tag)
+                      ("p30d", "d: without the foreign nets under the cans"),
+                      ("p30aw", "a, walled, L1 pulse"), ("p30bw", "b, walled, L1 pulse"),
+                      ("p30abw", "a + b, walled, L1 pulse")) + tuple((t, t) for t in extra):
+        tg, k = (tag.split(":") + ["9"])[:2]               # TAG or TAG:K (the ECP5's models drive port 3)
+        p = os.path.join(ER.OUT, "%s_p%s.npz" % (tg, k))
         if not os.path.exists(p):
             continue
         d = np.load(p)
@@ -455,16 +480,18 @@ def report(img=None):
         r["isolation_db"] = -max(r["FL701_L1_db"], r["J701_L1_db"])
         r["vs_85_db"], r["vs_95_db"] = round(r["isolation_db"] - 85, 1), round(r["isolation_db"] - 95, 1)
         res[name] = r
-        res[name]["_curve"] = (f, S)
+        res[name]["_curve"] = (f, S, tag)
     for k, r in res.items():
         print(k, json.dumps({a: b for a, b in r.items() if a != "_curve"}))
     if img and res:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(figsize=(7.5, 4.2))
+        fig, ax = plt.subplots(figsize=(8.5, 5.0))
         for k, r in res.items():
-            f, S = r["_curve"]
+            f, S, tag = r["_curve"]
+            if tag in ("gnss", "p30a", "p30b"):             # the 6 GHz pulse's runs: their floor is about -90 dB at L1
+                continue
             m = f <= 3e9
             ax.plot(f[m] / 1e9, db(S[1][m]), label="FL701.1 <- U710 D, " + k)
         ax.axvspan(L1[0] / 1e9, L1[1] / 1e9, color="0.85")
@@ -474,7 +501,8 @@ def report(img=None):
         ax.set_ylabel("dB")
         ax.set_title("P30: lane 0's sampler input into its chain input (EM, region model)")
         ax.grid(alpha=0.3)
-        ax.legend(fontsize=7)
+        ax.legend(fontsize=7, loc="lower right")
+        ax.set_ylim(-125, -60)
         fig.tight_layout()
         fig.savefig(img, dpi=130)
         print("wrote", img)
@@ -533,22 +561,139 @@ def plot(img):
     print("wrote", img)
 
 
+def read_dump(path):
+    """an openEMS FD field dump (HDF5): x, y in mm and |E| (V/m, all components) on its plane."""
+    import h5py
+    with h5py.File(path, "r") as h:
+        x, y = np.array(h["Mesh/x"]), np.array(h["Mesh/y"])
+        g = h["FieldData/FD"]
+        if "f0" in g:                                     # one complex dataset, d_order NXYZ
+            E = np.array(g["f0"])
+            if E.dtype.names:                             # a compound (r, i)
+                E = E[E.dtype.names[0]] + 1j * E[E.dtype.names[1]]
+        else:
+            E = np.array(g["f0_real"]) + 1j * np.array(g["f0_imag"])
+        scale = float(h["Mesh"].attrs.get("mesh_scaling", 1e-3))
+    if x.max() < 1.0:                                     # metres (whatever mesh_scaling says)
+        x, y = x * 1e3, y * 1e3
+    E = np.sqrt((np.abs(E) ** 2).sum(0)).squeeze()        # (3, nx, ny, 1) -> |E|[ix, iy]
+    return x, y, E
+
+
+def fieldmap(tag, img, lines_json=None, board=None, box=(42, 65, 50, 85), cans=None, col=None,
+             excess_nets=("S_GNSS_EN", "+3V3_PLL"), inner=(45, 61, 53, 80), title=None):
+    """the field maps of a seam_cans run at DUMP_F: |E| in dB on each plane, the lines under the cans drawn over, and
+    |E| along S_GNSS_EN and +3V3_PLL against the plane's level 1.5 mm to each side (the line's excess, dB)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+    B = X.load(board or SI.BOARD)          # S2h: board, box (x0, x1, y0, y1), cans, col, excess_nets, inner for others
+    col = col or {"G0_N1": "C0", "G0_D": "C3", "S_GNSS_EN": "lime", "+3V3_PLL": "orange", "Net-(R521-Pad2)": "violet",
+                  "S_REF_MON": "yellow"}
+    cans = cans if cans is not None else CANS
+    planes = list(dump_planes())
+    fig, axs = plt.subplots(1, len(planes), figsize=(4.4 * len(planes), 6.4), sharex=True, sharey=True)
+    out = {}
+    ref = None
+    for ax, name in zip(axs, planes):
+        f = os.path.join(DUMP_DIR, "%s_p30_E_%s.h5" % (tag, name))
+        if not os.path.exists(f):
+            continue
+        x, y, E = read_dump(f)
+        ref = ref or float(E.max())
+        dbm = 20 * np.log10(np.maximum(E / ref, 1e-12))
+        sx = (x > box[0]) & (x < box[1])
+        sy = (y > box[2]) & (y < box[3])
+        im = ax.pcolormesh(x[sx], y[sy], dbm[np.ix_(sx, sy)].T, vmin=-110, vmax=-20, cmap="viridis", shading="auto")
+        for c in cans:
+            ax.add_patch(Rectangle(c[:2], c[2] - c[0], c[3] - c[1], fill=False, color="w", lw=0.8))
+        for sg in B["segs"]:
+            n = short(sg["net"])
+            if n in col:
+                ax.plot([sg["a"][0], sg["b"][0]], [sg["a"][1], sg["b"][1]], color=col[n], lw=0.7,
+                        ls="-" if sg["layer"] in ("In2.Cu", "In3.Cu") else ":")
+        ax.set_title(name, fontsize=9)
+        ax.set_xlim(box[0], box[1])
+        ax.set_ylim(box[3], box[2])
+        ax.set_aspect("equal")
+        # each line's excess over the plane 1.5 mm to each side, along its In2/In3 run within the cans' span
+        ix = lambda v: int(np.argmin(abs(x - v)))
+        iy = lambda v: int(np.argmin(abs(y - v)))
+        ex = {}
+        for n in excess_nets:
+            vals = []
+            for sg in B["segs"]:
+                if short(sg["net"]) != n or sg["layer"] not in ("In2.Cu", "In3.Cu"):
+                    continue
+                (ax_, ay), (bx, by) = sg["a"], sg["b"]
+                L = math.hypot(bx - ax_, by - ay)
+                if L < 0.5:
+                    continue
+                nx_, ny_ = -(by - ay) / L, (bx - ax_) / L
+                for t in np.linspace(0, 1, max(2, int(L / 0.5))):
+                    px, py = ax_ + t * (bx - ax_), ay + t * (by - ay)
+                    if not (inner[0] <= px <= inner[1] and inner[2] <= py <= inner[3]):
+                        continue
+                    on = E[ix(px), iy(py)]
+                    side = 0.5 * (E[ix(px + 1.5 * nx_), iy(py + 1.5 * ny_)] + E[ix(px - 1.5 * nx_), iy(py - 1.5 * ny_)])
+                    vals.append(20 * np.log10(max(on, 1e-30) / max(side, 1e-30)))
+            if vals:
+                ex[n] = dict(median_excess_db=round(float(np.median(vals)), 1), max_excess_db=round(float(np.max(vals)), 1),
+                             n=len(vals))
+        out[name] = ex
+    fig.colorbar(im, ax=axs, shrink=0.6, label="|E| at %.4g GHz, dB re the plane-set's peak" % (DUMP_F / 1e9))
+    fig.suptitle(title or ("P30 %s: U710 D driven; the field on each plane (white: cans; green S_GNSS_EN, orange "
+                           "+3V3_PLL, violet R521 net, yellow S_REF_MON, blue G0_N1, red G0_D)" % tag), fontsize=9)
+    fig.savefig(img, dpi=110)
+    print("wrote", img)
+    print(json.dumps(out))
+    if lines_json:
+        json.dump(out, open(lines_json, "w"), indent=1)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("variant", nargs="?", choices=("a", "b", "c", "d"))
+    ap.add_argument("variant", nargs="?", choices=("a", "b", "c", "d", "w", "ab"))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--threads", type=int, default=5)
+    ap.add_argument("--f0", type=float, default=None, help="the pulse's centre, Hz (em_region.PULSE; default 6 GHz)")
+    ap.add_argument("--fc", type=float, default=None, help="the pulse's 20 dB half-width, Hz")
+    ap.add_argument("--end-crit", type=float, default=1e-5, help="openEMS's energy end criterion (1e-5: -50 dB)")
+    ap.add_argument("--nrts", type=int, default=200_000)
+    ap.add_argument("--suffix", default="", help="out/p30<v><suffix>_p9.npz (no '_p'); 'w' for a/b rerun with walls")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--img", default=None)
     ap.add_argument("--json", default=None)
+    ap.add_argument("--tags", default="", help="--report: more strip_iso tags whose p9 to add (e.g. gnssL1fix,gnss1L1fix, or "
+                    "TAG:K for excitation K, as gnssE5L1:3; port 2 is the first SAW's input on every model)")
     ap.add_argument("--plot", default=None, help="the variants' geometry to this PNG")
+    ap.add_argument("--fieldmap", default=None, help="variant c's field maps to this PNG (and --json)")
+    ap.add_argument("--fieldmap-e5l1", default=None, help="S2h: the ECP5 lane-1 run's maps (strip_iso gnss1_e5 --dump, "
+                    "tag gnss1E5L1cd on build/e5_s2h/p30c_frozen.kicad_pcb) to this PNG (and --json)")
+    ap.add_argument("--e5l1-tag", default="gnss1E5L1cd", help="S2h: --fieldmap-e5l1's run (strip_iso --dump tag)")
+    ap.add_argument("--e5l1-board", default="p30c_frozen.kicad_pcb", help="S2h: --fieldmap-e5l1's board in build/e5_s2h")
     a = ap.parse_args()
+    if a.fieldmap:
+        fieldmap("p30c", a.fieldmap, a.json)
+        return 0
+    if a.fieldmap_e5l1:
+        fieldmap(a.e5l1_tag, a.fieldmap_e5l1, a.json,
+                 board=os.path.join(os.path.dirname(SIM), "build", "e5_s2h", a.e5l1_board),
+                 box=(62, 92, 132, 170), cans=[(69.5, 135.8, 84.5, 145.8), (69.5, 147.4, 84.5, 157.4)],
+                 col={"G1_N1": "C0", "G1_D": "C3", "G1_VT": "orange", "G0_MUX_P": "violet", "G1_MUX_P": "yellow",
+                      "S_GNSS_EN": "lime"},
+                 excess_nets=("G1_VT", "S_GNSS_EN", "G1_MUX_P"), inner=(64, 90, 134, 168),
+                 title="P30, the ECP5's lane 1 (" + a.e5l1_board.split("_")[0] + ", " + a.e5l1_tag + "): U810 D driven at L1; the field on each plane (white: cans; "
+                       "blue G1_N1, red G1_D, orange G1_VT, violet G0_MUX_P, yellow G1_MUX_P, green S_GNSS_EN)")
+        return 0
     if a.plot:
         plot(a.plot)
         return 0
     if a.report:
-        r = report(a.img)
+        r = report(a.img, [t for t in a.tags.split(",") if t])
         if a.json:
             json.dump(r, open(a.json, "w"), indent=1)
         return 0
@@ -563,7 +708,17 @@ def main():
         if a.variant == "c":
             seam_cans(R, "p30c")
         print(json.dumps(meta, default=str)[:300], flush=True)
-        print(R.run(excite=9, threads=a.threads, tag="p30" + a.variant), flush=True)
+        if a.f0:
+            ER.PULSE = (a.f0, a.fc or a.f0)
+        ob = R.build
+
+        def build_info(CSX, FDTD, excite):
+            ports, info = ob(CSX, FDTD, excite)
+            info.update(pulse=list(ER.PULSE), end_crit=a.end_crit)
+            return ports, info
+        R.build = build_info
+        print(R.run(excite=9, threads=a.threads, tag="p30" + a.variant + a.suffix, end_crit=a.end_crit, nrts=a.nrts),
+              flush=True)
     return 0
 
 

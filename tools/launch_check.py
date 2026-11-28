@@ -129,6 +129,51 @@ def pad_centres(pcb):
 IN2_REF_K = 3.0        # In3's fill this many line widths beyond each edge of an In2 50 ohm line (the coordinator, 2026-11-25)
 
 
+# (ECP5 Layout agent 10, 2026-11-27, parity P31: each board's own stack, read from the board file's layer table) a
+# six-layer board (the pod; JLC06161H-7628) is checked exactly as before; an eight-layer one (DroneChirp-ECP5 on
+# JLC08161H-7628, sim/em_lib/stacks.py) has its In2 50 ohm lines between two solid planes, In1 above and In3 below (both
+# checked), its In2 lines over a slot bridge (In3-In6 cut there) widened to the bridge's 50 ohm width over In1 alone,
+# and its ground planes In1, In3 and In6 (In4 is the supplies' layer)
+def _stacks():
+    import importlib.util
+    m = sys.modules.get("_lc_stacks")
+    if m is None:
+        spec = importlib.util.spec_from_file_location("_lc_stacks", os.path.join(ROOT, "sim", "em_lib", "stacks.py"))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        sys.modules["_lc_stacks"] = m
+    return m
+
+
+def board_stack(pcb):
+    """(copper layers top-down, the ground layers that shield a crossing, [(In2 50 ohm width, its reference layers)])
+    for the board file `pcb`."""
+    ST = _stacks()
+    S = ST.STACKS[ST.for_board(pcb)]
+    if S["n_cu"] == 6:
+        import rf_lines
+        return (["F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu"], ("In1.Cu", "In3.Cu", "In4.Cu"),
+                [(rf_lines.IN2_W if S["name"] == getattr(rf_lines, "STACK_NAME", S["name"]) else S["lines"]["In2"]["w50"],
+                  ("In3.Cu",))])
+    L = S["lines"]
+    return (ST.copper(S["name"]), tuple(S["planes"]),
+            [(L["In2"]["w50"], tuple(L["In2"]["ref"])), (L["In2"]["pair"][0], tuple(L["In2"]["ref"])),
+             (L["In2_bridge"]["w50"], tuple(L["In2_bridge"]["ref"]))])
+
+
+def in2_reference_all(pcb, k=IN2_REF_K):
+    """in2_reference for each of the board's In2 50 ohm widths and each of its reference layers (board_stack)."""
+    rows, fails = [], []
+    for w0, refs in board_stack(pcb)[2]:
+        for ref in refs:
+            r, f = in2_reference(pcb, ref_layer=ref, k=k, w0=w0)
+            for x in r:
+                x["ref"] = ref
+            rows += r
+            fails += f
+    return rows, fails
+
+
 class _Fill:
     """A layer's filled polygons (KiCad saves them fractured: simple polygons, no holes), with each polygon's edges
     binned by y for a fast point-in-polygon test."""
@@ -162,11 +207,23 @@ class _Fill:
         return False
 
 
-def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K):
+_DOC = {}
+
+
+def _doc(pcb):
+    """The board file parsed once (several checks read it)."""
+    key = (os.path.abspath(pcb), os.path.getmtime(pcb))
+    if key not in _DOC:
+        _DOC.clear()
+        _DOC[key] = parse(open(pcb, encoding="utf-8").read())[0]
+    return _DOC[key]
+
+
+def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None):
     """The In2 50 ohm segments and the fill under them (the module's docstring).  Returns (rows, failures)."""
     import rf_lines
-    w0 = rf_lines.IN2_W
-    doc = parse(open(pcb, encoding="utf-8").read())[0]
+    w0 = rf_lines.IN2_W if w0 is None else w0
+    doc = _doc(pcb)
     netname = {}
     for n in kids(doc, "net"):
         if len(n) > 2:
@@ -198,6 +255,16 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K):
             if val(kid(fp, "layer"), 1) == ref_layer:
                 polys.append([(num(q, 1), num(q, 2)) for q in kids(kid(fp, "pts"), "xy")])
     fill = _Fill(polys)
+    partners = {}
+    try:
+        import pair_skew as _PS
+        bn = os.path.basename(pcb)
+        bname = "DroneChirp-ECP5" if "ECP5" in bn else ("DroneChirp-TXR" if "TXR" in bn else BI.NAME)
+        for row in _PS.PAIRS_BY_BOARD.get(bname, []):
+            a_, b_ = row[3][0].split("/")[-1], row[4][0].split("/")[-1]
+            partners[a_], partners[b_] = b_, a_
+    except Exception as e:                       # (no pair list: the partner rule is off, as before)
+        print("launch_check --in2: no pair list (%s); partner vias not exempted" % e)
     rows, fails = [], []
     for net, a, b, w in segs:
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -211,6 +278,12 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K):
         # other's line; "Net-(U103-Q0)"/"Net-(U103-Q0_N)", "CLK_SM_P"/"CLK_SM_N")
         pair = lambda n: re.sub(r"_[PN](?=\)?$)", "", n.split("/")[-1])
         own += [(x, y, r + 0.05) for n, x, y, r in antipads if n == net or pair(n) == pair(net)]
+        # (layout agent 8, 2026-11-27, the coordinator's rule) and its P/N partner's vias, at the same radius as its own: a
+        # coupled pair's two vias are one transition, and the partner's drill holes In3 0.5-0.8 mm from this leg (CLK_SM
+        # on la7_c4: 22 failures, all but one at its own via pairs).  Only pair_skew's rows name a partner.
+        mate = partners.get(net.split("/")[-1])
+        if mate:
+            own += [(x, y, d / 2 + 0.25) for n, x, y, d in vias if n.split("/")[-1] == mate]
         reach = w / 2 + k * w
         offs = [0.0, w / 2, -w / 2, w / 2 + k * w / 2, -(w / 2 + k * w / 2), reach, -reach]
         n_pts, bad = 0, []
@@ -238,11 +311,14 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K):
 
 def main_in2(argv):
     pcb = argv[2] if len(argv) > 2 else BI.PCB
-    rows, fails = in2_reference(pcb)
-    print("launch_check --in2: %d In2 50 ohm segments (%.0f mm) in %s" % (len(rows), sum(math.hypot(r["b"][0] - r["a"][0], r["b"][1] - r["a"][1]) for r in rows), os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb))
+    rows, fails = in2_reference_all(pcb)
+    refs = sorted({r for _, rs in board_stack(pcb)[2] for r in rs}, key=lambda s: int(s[2]))
+    rows_ = list({(r["net"], tuple(r["a"]), tuple(r["b"])): r for r in rows}.values())   # (each segment once)
+    print("launch_check --in2: %d In2 50 ohm segments (%.0f mm) in %s" % (len(rows_), sum(math.hypot(r["b"][0] - r["a"][0], r["b"][1] - r["a"][1]) for r in rows_), os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb))
     for f in fails:
         print("  - " + f)
-    print("launch_check --in2: %s" % ("%d failure(s)" % len(fails) if fails else "every one over In3's ground fill, %.0f widths each side" % IN2_REF_K))
+    print("launch_check --in2: %s" % ("%d failure(s)" % len(fails) if fails else "every one over %s ground fill, %.0f widths each side"
+                                      % ("In3's" if refs == ["In3.Cu"] else " and ".join(r.split(".")[0] + "'s" for r in refs), IN2_REF_K)))
     return 1 if fails else 0
 
 RETURN_REACH = 1.0                       # mm: a ground via this near every fast signal via (SIMULATION_PLAN.md 5 (f))
@@ -252,9 +328,10 @@ RETURN_NAMES = ("INJ",)                  # besides every leg of every pair in si
 GROUND_JOIN = 0.15                       # mm: a return via's pad over each ground fill it passes, at least
 
 
-def _ground_fills(pcb):
-    """{layer: _Fill} of the GND zones' filled polygons."""
-    doc = parse(open(pcb, encoding="utf-8").read())[0]
+def _ground_fills(pcb, other=False):
+    """{layer: _Fill} of the GND zones' filled polygons (other=True: every other net's zone outlines, the supply pours'
+    areas; rule areas are not zones of a net and are left out)."""
+    doc = _doc(pcb)
     netname = {}
     for n in kids(doc, "net"):
         if len(n) > 2:
@@ -262,10 +339,20 @@ def _ground_fills(pcb):
     polys = {}
     for z in kids(doc, "zone"):
         zn = kid(z, "net")
+        is_gnd = True
         if zn is None or netname.get(str(val(zn, 1)), str(val(zn, 1))).split("/")[-1] != "GND":
             nm = kid(z, "net_name")
             if nm is None or str(val(nm, 1)) != "GND":
-                continue
+                is_gnd = False
+        if is_gnd == other:
+            continue
+        if other:                                 # (a pour's area: its outline, which its own fill backs off inside)
+            if kid(z, "keepout") is not None or zn is None or str(val(zn, 1)) in ("0", ""):
+                continue                          # (a rule area, or no net)
+            for pg in kids(z, "polygon"):
+                for L in [str(val(kid(z, "layer"), 1))] if kid(z, "layer") is not None else []:
+                    polys.setdefault(L, []).append([(num(q, 1), num(q, 2)) for q in kids(kid(pg, "pts"), "xy")])
+            continue
         for fp in kids(z, "filled_polygon"):
             L = str(val(kid(fp, "layer"), 1))
             polys.setdefault(L, []).append([(num(q, 1), num(q, 2)) for q in kids(kid(fp, "pts"), "xy")])
@@ -306,8 +393,10 @@ def return_vias(pcb, name=None):
     gnd = [(v["x"], v["y"]) for v in vias if short(v["net"]) == "GND"]
     ox, oy = bd.B.get("origin", (0.0, 0.0))
     fills = _ground_fills(pcb)
+    pours = _ground_fills(pcb, other=True)
     gsize = {(v["x"], v["y"]): v["size"] for v in vias if short(v["net"]) == "GND"}
     fails, unjoined = [], []
+    nofill = []
     for v in fast:
         d = min((math.hypot(v["x"] - x, v["y"] - y) for x, y in gnd), default=1e9)
         if d > RETURN_REACH:
@@ -316,18 +405,29 @@ def return_vias(pcb, name=None):
         # (2026-11-26, the coordinator: and that ground via joined to every ground fill it passes, its pad over the fill
         # by GROUND_JOIN at least: a fast via's antipads, 0.8-0.9 mm, can swallow a nearer ground via whole)
         why = []
+        poured = []
         for x, y in gnd:
             if math.hypot(v["x"] - x, v["y"] - y) <= RETURN_REACH:
                 bad = _unjoined_layers(fills, x, y, gsize[(x, y)] / 2)
+                # (2026-11-26, the coordinator: a layer where another net's pour covers the ground via's spot has no
+                # ground fill there to join: not a failure, reported apart as "no GND fill on layer")
+                pour = [L for L in bad if L in pours and pours[L].covers(x, y)]
+                bad = [L for L in bad if L not in pour]
                 if not bad:
                     why = None
+                    if pour:
+                        poured.append("(%.2f, %.2f) on %s" % (x - ox, y - oy, "/".join(L.split(".")[0] for L in pour)))
                     break
                 why.append("(%.2f, %.2f) not on %s" % (x - ox, y - oy, "/".join(L.split(".")[0] for L in bad)))
+        if why is None and poured:
+            nofill.append("NO GND FILL ON LAYER: %s via at (%.2f, %.2f): its ground via %s sits in another net's pour" % (
+                short(v["net"]), v["x"] - ox, v["y"] - oy, poured[0]))
         if why is not None:
             unjoined.append("GND VIA UNJOINED: %s via at (%.2f, %.2f): its ground vias %s" % (
                 short(v["net"]), v["x"] - ox, v["y"] - oy, "; ".join(why)))
     fails += unjoined
     return_vias.unjoined = len(unjoined)
+    return_vias.nofill = nofill
     if not nets or not fast:
         fails.append("no fast nets or no fast vias found in %s (pair list for %s?)" % (os.path.basename(pcb), name or BI.NAME))
     return fast, fails
@@ -339,7 +439,10 @@ def main_return(argv):
     print("launch_check --return-vias: %d fast-net vias in %s" % (len(fast), os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb))
     for f in fails:
         print("  - " + f)
-    print("launch_check --return-vias: GND VIA UNJOINED: %d" % getattr(return_vias, "unjoined", 0))
+    for f in getattr(return_vias, "nofill", []):
+        print("  - " + f)
+    print("launch_check --return-vias: GND VIA UNJOINED: %d; no GND fill on the layer (another net's pour, not a failure): %d" % (
+        getattr(return_vias, "unjoined", 0), len(getattr(return_vias, "nofill", []))))
     print("launch_check --return-vias: %s" % ("%d failure(s)" % len(fails) if fails else
                                               "every one has a ground via within %.1f mm, joined to every ground fill "
                                               "it passes" % RETURN_REACH))
@@ -395,6 +498,46 @@ def _angle(a, b, c, d):
     return min(x, 180.0 - x)
 
 
+P30_OWN_RE = re.compile(r"(^|/)G[01]_")      # the GNSS chain's own nets (G?_D, G?_N1 and their kin)
+P30_TUNNEL_MAX = 2.0                         # mm: the longest inner segment that counts as a wall tunnel
+P30_FLANK = 1.0                              # mm: a GND via this close to the tunnel on each side
+
+
+def _p30_tunnel(v, B, cans):
+    """(Layout agent 7, 2026-11-27, the coordinator's P30 exemption) True if via v is one end of a P30 wall tunnel:
+    a via of the GNSS chain's own nets, at one end of an inner-layer segment of its net no longer than P30_TUNNEL_MAX
+    (the segment's far end may be another via, as on this board, or the line's run on, as on the pod), crossing a can's wall (one end inside the can, the other
+    outside), with a GND via within P30_FLANK of the segment on each side.  Foreign fast vias are never exempt."""
+    if not P30_OWN_RE.search(v["net"]):
+        return False
+    near = lambda p, q: math.hypot(p[0] - q[0], p[1] - q[1]) < 0.05
+    vp = (v["x"], v["y"])
+    gnd = [(w["x"], w["y"]) for w in B["vias"] if w["net"].split("/")[-1] == "GND"]
+    inside = lambda p, c: c[1] <= p[0] <= c[3] and c[2] <= p[1] <= c[4]
+    for g in B["segs"]:
+        if g["net"] != v["net"] or g["layer"] in OUTER:
+            continue
+        a, b = tuple(g["a"]), tuple(g["b"])
+        if near(b, vp):
+            a, b = b, a
+        if not near(a, vp):
+            continue
+        L = math.hypot(b[0] - a[0], b[1] - a[1])
+        if L > P30_TUNNEL_MAX or L < 1e-6:
+            continue
+        if not any(inside(a, c) != inside(b, c) for c in cans):
+            continue
+        sides = set()
+        for q in gnd:
+            if _seg_pt(q[0], q[1], a, b) <= P30_FLANK:
+                cr = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+                if abs(cr) > 1e-9:
+                    sides.add(cr > 0)
+        if sides == {True, False}:
+            return True
+    return False
+
+
 def gnss_keepout(pcb, name=None):
     """Every fast-net segment and via against the GNSS keep-out (P29).  Returns ({net: [violations]}, summary)."""
     import extract_rf as X
@@ -415,6 +558,7 @@ def gnss_keepout(pcb, name=None):
     ox, oy = B.get("origin", (0.0, 0.0))
     inp = re.compile(cfg["input_re"])
     in_segs = [g for g in B["segs"] if inp.search(g["net"]) and g["layer"] in OUTER]
+    in_inner = [g for g in B["segs"] if inp.search(g["net"]) and g["layer"] not in OUTER]
     in_pads = [p for p in B["pads"].values() if inp.search(p["net"])]
     jacks = [(j, B["fps"][j]["x"], B["fps"][j]["y"]) for j in cfg["jacks"] if j in B["fps"]]
     cans = []
@@ -472,6 +616,43 @@ def gnss_keepout(pcb, name=None):
                 if d < KEEP_LINE:
                     add(g["net"], "%s segment %s-%s: %.2f mm from %s.%s (%s; %.0f asked)" % (
                         g["layer"], P(*a), P(*b), d, p["ref"], p["num"], short(p["net"]), KEEP_LINE))
+    # (2026-11-26, P30 on the pod: a GNSS input line may now run on In2 between its DC block and its can's tunnel)
+    # an inner-layer input segment: a fast line on its own layer keeps KEEP_LINE from it; one on another layer crosses
+    # it only at CROSS_MIN_DEG or more with a ground plane between them solid round the crossing (In1 for F.Cu over
+    # In2; In3 or In4 for B.Cu under it), and never on the next layer with no plane between
+    # (ECP5 Layout agent 10, 2026-11-27: the board's own stack, board_stack; six layers as above, eight layers In1, In3
+    # and In6 the planes)
+    stack, gl, _ = board_stack(pcb)
+    planes = {L: f for L, f in _ground_fills(pcb).items() if L in gl}
+    for g in fast_segs:
+        a, b, w = g["a"], g["b"], g["w"]
+        for h in in_inner:
+            c, e = h["a"], h["b"]
+            x = _cross(a, b, c, e)
+            if g["layer"] == h["layer"]:
+                d = _seg_seg(a, b, c, e) - (w + h["w"]) / 2
+                if d < KEEP_LINE:
+                    add(g["net"], "%s segment %s-%s: %.2f mm from %s on %s (%.0f asked)" % (
+                        g["layer"], P(*a), P(*b), d, short(h["net"]), h["layer"], KEEP_LINE))
+                continue
+            if x is None or g["layer"] not in stack or h["layer"] not in stack:
+                continue
+            i0, i1 = sorted((stack.index(g["layer"]), stack.index(h["layer"])))
+            between = [L for L in stack[i0 + 1:i1] if L in planes]
+            ang = _angle(a, b, c, e)
+            why = []
+            if ang < CROSS_MIN_DEG:
+                why.append("at %.0f deg (%.0f asked)" % (ang, CROSS_MIN_DEG))
+            pts = [x]
+            for (p0, p1) in ((a, b), (c, e)):
+                L = math.hypot(p1[0] - p0[0], p1[1] - p0[1]) or 1.0
+                ux, uy = (p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L
+                pts += [(x[0] + ux * IN1_MARGIN, x[1] + uy * IN1_MARGIN), (x[0] - ux * IN1_MARGIN, x[1] - uy * IN1_MARGIN)]
+            if not any(all(planes[L].covers(px, py) for px, py in pts) for L in between):
+                why.append("without a solid ground plane between (%s)" % ("/".join(between) or "none"))
+            if why:
+                add(g["net"], "%s segment %s-%s crosses %s on %s at %s %s" % (
+                    g["layer"], P(*a), P(*b), short(h["net"]), h["layer"], P(*x), ", ".join(why)))
     for v in fast_vias:
         r = v["size"] / 2
         for j, jx, jy in jacks:
@@ -480,6 +661,8 @@ def gnss_keepout(pcb, name=None):
                 add(v["net"], "via at %s: %.2f mm from %s's centre (%.0f asked)" % (P(v["x"], v["y"]), d, j, KEEP_JACK))
         for ref, x0, y0, x1, y1 in cans:
             if x0 - r <= v["x"] <= x1 + r and y0 - r <= v["y"] <= y1 + r:
+                if _p30_tunnel(v, B, cans):
+                    continue                      # (P30: the chain's own wall tunnel, flanked by GND vias)
                 add(v["net"], "via at %s inside GNSS can %s" % (P(v["x"], v["y"]), ref))
         for h in in_segs:
             d = _seg_pt(v["x"], v["y"], h["a"], h["b"]) - r - h["w"] / 2
@@ -487,7 +670,8 @@ def gnss_keepout(pcb, name=None):
                 add(v["net"], "via at %s: %.2f mm from %s on %s (%.0f asked)" % (P(v["x"], v["y"]), d, short(h["net"]),
                                                                               h["layer"], KEEP_LINE))
     summ = dict(board=pcb, name=name, fast_nets=len(nets), fast_segments=len(fast_segs), fast_vias=len(fast_vias),
-                input_segments=len(in_segs), jacks=[j for j, _, _ in jacks], cans=[c[0] for c in cans],
+                input_segments=len(in_segs), inner_input_segments=len(in_inner), jacks=[j for j, _, _ in jacks],
+                cans=[c[0] for c in cans],
                 in1_fill=in1 is not None)
     return out, summ
 
@@ -497,9 +681,11 @@ def main_gnss(argv):
     pcb = args[0] if args else BI.PCB
     name = argv[argv.index("--name") + 1] if "--name" in argv else None
     out, summ = gnss_keepout(pcb, name)
-    print("launch_check --gnss-keepout: %s (%s): %d fast nets, %d segments, %d vias; GNSS input segments %d, jacks %s, "
-          "cans %s%s" % (os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb, summ["name"], summ["fast_nets"],
-                         summ["fast_segments"], summ["fast_vias"], summ["input_segments"], "/".join(summ["jacks"]),
+    print("launch_check --gnss-keepout: %s (%s): %d fast nets, %d segments, %d vias; GNSS input segments %d (%d more on "
+          "inner layers), jacks %s, cans %s%s" % (
+              os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb, summ["name"], summ["fast_nets"],
+              summ["fast_segments"], summ["fast_vias"], summ["input_segments"], summ["inner_input_segments"],
+              "/".join(summ["jacks"]),
                          "/".join(summ["cans"]), "" if summ["in1_fill"] else "; NO In1 GND FILL (unfilled board?)"))
     for net in sorted(out):
         print("  %s: %d violation(s)" % (net, len(out[net])))
@@ -527,7 +713,7 @@ def main(argv):
         print("launch_check: missing copper gerbers in %s" % gdir)
         return 2
     # six layers (both DroneChirp boards since 2026-11-25, JLC06161H-7628): In3 and In4 as well, when their gerbers exist
-    inner = ["In1_Cu", "In2_Cu"] + [k for k in ("In3_Cu", "In4_Cu") if any(k in n for n in files)]
+    inner = ["In1_Cu", "In2_Cu"] + [k for k in ("In3_Cu", "In4_Cu", "In5_Cu", "In6_Cu") if any(k in n for n in files)]
     for k in inner[2:]:
         layer[k] = next(v for n, v in files.items() if k in n)
     parsed = {k: gerber(v) for k, v in layer.items()}
@@ -570,7 +756,7 @@ def main(argv):
             for ang, L, w in real:
                 if abs(abs(ang) - 180) > 30:
                     fails.append("%s: a %.2f mm track leaves the pin at %.0f deg in the footprint's frame; the taper points along -x (180)" % (ref, L, ang))
-    in2_rows, in2_fails = in2_reference(BI.PCB)          # the board file's In2 50 ohm lines over In3 (the docstring)
+    in2_rows, in2_fails = in2_reference_all(BI.PCB)      # the board file's In2 50 ohm lines over In3 (the docstring)
     fails += in2_fails
     print("  In2 50 ohm lines: %d segments, %d without In3's fill under them" % (len(in2_rows), len(in2_fails)))
     out = os.path.join(BI.CHECKS, "launches.json")

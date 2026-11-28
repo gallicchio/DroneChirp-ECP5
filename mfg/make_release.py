@@ -56,6 +56,16 @@ def netlist_parts():
     return out
 
 
+def blockers():
+    """mfg/release_blockers.md (forked: each board its own), if the board has one: its "- " lines, each an open item the release notes list under
+    "Not ready to order" (e.g. a BOM line whose part number nobody has confirmed; docs/TO_FETCH.md says why).  Added by
+    Pod fix agent 6, 2026-11-27, for the pod's R418."""
+    path = os.path.join(HERE, "release_blockers.md")
+    if not os.path.exists(path):
+        return []
+    return [l.rstrip() for l in open(path) if l.startswith("- ")]
+
+
 def drc_state():
     """tools/pcb_check.py's last DRC of this board (hardware/checks/drc.json), if it is newer than the board: the text of
     the release notes' DRC item, or None when the board is clean."""
@@ -72,13 +82,14 @@ def drc_state():
 def consignments():
     """Rev B: the parts JLCPCB stocks too few of (or none), bought from Digi-Key and consigned to its warehouse
     (gen/parts.py's `consign`), by MPN: {mpn: consign dict}.  Also the parts fitted by hand after assembly (no LCSC code,
-    no consignment: the GNSS shield cans clip on)."""
+    no consignment: the GNSS shield cans clip on); a part marked lcsc_pending is not one of them (it goes on the BOM as
+    "LCSC PENDING <MPN>")."""
     from parts import PARTS
     cons, hand = {}, {}
     for k, p in PARTS.items():
         if p.get("consign") and p.get("mpn"):
             cons[p["mpn"]] = dict(p["consign"], key=k)
-        elif not p.get("lcsc") and p.get("mpn") and p.get("fp"):
+        elif not p.get("lcsc") and p.get("mpn") and p.get("fp") and not p.get("lcsc_pending"):
             hand[p["mpn"]] = k
     return cons, hand
 
@@ -289,6 +300,8 @@ def main():
     # BOM, JLCPCB's columns: Comment, Designator, Footprint, LCSC
     lines = collections.OrderedDict()
     cons, hand = consignments()
+    from parts import PARTS as _PARTS
+    pending = {q["mpn"] for q in _PARTS.values() if q.get("lcsc_pending") and q.get("mpn")}
     consigned, by_hand = collections.OrderedDict(), collections.OrderedDict()
     for ref, p in sorted(parts.items()):
         if p["dnp"]:
@@ -303,6 +316,9 @@ def main():
         if not p["lcsc"]:
             if p["mpn"] in hand:
                 by_hand.setdefault(p["mpn"], []).append(ref)
+            elif p["mpn"] in pending:            # assembled by JLCPCB, its LCSC number not yet confirmed (parts' lcsc_pending)
+                p["pending"] = True                 # (placed in the CPL too)
+                lines.setdefault(("LCSC PENDING " + p["mpn"], p["value"], p["fp"]), []).append(ref)
             continue
         lines.setdefault((p["lcsc"], p["value"], p["fp"]), []).append(ref)
     with open(os.path.join(OUT, "%s_rev%s_consigned.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
@@ -336,7 +352,7 @@ def main():
     rows = []
     for row in csv.DictReader(open(pos)):
         p = parts.get(row["Ref"])
-        if not p or p["dnp"] or not (p["lcsc"] or p.get("consigned")):
+        if not p or p["dnp"] or not (p["lcsc"] or p.get("consigned") or p.get("pending")):
             continue
         model = p["lcsc"] or FC.MODEL_CODE.get(p["mpn"], (None,))[0]    # the code whose land drawing JLCPCB will use
         rows.append(dict(ref=row["Ref"], value=p["value"], fpshort=p["fp"], lcsc=p["lcsc"] or "", model=model,
@@ -368,7 +384,7 @@ def main():
     notes = ["# %s rev %s release notes (%s)" % (BI.NAME, BI.REV, label), "",
              "**Status: %s.**  Nothing is ordered or uploaded." % label, "",
              "Made by `python3 mfg/make_release.py`.  **Not ready to order** until every item below is done:", "",
-             ] + (["- " + drc_state()] if drc_state() else []) + [
+             ] + (["- " + drc_state()] if drc_state() else []) + blockers() + [
              ] + (["- footprint_check's problems are resolved (FOOTPRINT_CHECK.txt): " + "; ".join(fc_hard) + ";"]
                   if fc_hard else []) + [
              "- **in JLCPCB's placement preview, confirm the parts with no land drawing of theirs** (no model to "

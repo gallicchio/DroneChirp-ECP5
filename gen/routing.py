@@ -23,9 +23,12 @@ import pcbnew
 import router as R
 import stamps                       # (layout agent 4, 2026-11-26) postage stamps of a failed search: DRONECHIRP_STAMPS=<dir>
 
-LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu, pcbnew.In3_Cu]     # DroneChirp-ECP5: In3 is index 3
-LIDX = {pcbnew.F_Cu: 0, pcbnew.In2_Cu: 1, pcbnew.B_Cu: 2, pcbnew.In3_Cu: 3}
+# (Layout agent 10, 2026-11-27, P31) gen/stack.py's router layers: 8 layers F, In2, B, In5, In4; 6 layers F, In2, B, In3
+import stack as ST
+LAYERS = list(ST.pcb_layers(ST.ROUTER))
+LIDX = {L: i for i, L in enumerate(LAYERS)}
 VIA = (0.45, 0.25)                 # pad, drill: JLCPCB's standard 4-layer via
+HOLE_MERGE = os.environ.get("DRONECHIRP_HOLE_MERGE", "1") == "1"   # (layout agent 8: Router.lay)
 SMALL_VIA = (0.3, 0.15)            # the rules' minimum (gen/project.LIMITS), the BGA's and the fan-outs' (router "svia")
 TAB_MIN = 0.75                     # a chip's ground pad this wide or more is a paddle or tab (vias inside it)
 # Planes: a via or through-hole pad of the net, inside the polygon (board
@@ -204,7 +207,7 @@ class Router:
     @staticmethod
     def pad_layers(pad):
         if pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
-            return [0, 1, 2, 3]
+            return list(ST.ALL)
         return [LIDX[l] for l in LAYERS if pad.IsOnLayer(l)]
 
     def load_pads(self):
@@ -263,7 +266,7 @@ class Router:
                     bb = pad.GetBoundingBox()
                     x0, y0 = self.B(pcbnew.VECTOR2I(bb.GetX(), bb.GetY()))
                     x1, y1 = self.B(pcbnew.VECTOR2I(bb.GetRight(), bb.GetBottom()))
-                    self._item("<npth>", ("rect", (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0.0), [0, 1, 2, 3], clear=0.3, what="npth")
+                    self._item("<npth>", ("rect", (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0.0), list(ST.ALL), clear=0.3, what="npth")
                     self._novia_shape(("rect", (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2, 0.0), 0.5)
                     continue
                 layers = self.pad_layers(pad)
@@ -403,7 +406,7 @@ class Router:
         v.SetNet(self.nets[net])
         self.board.Add(v)
         self.n_vias += 1
-        it = self._item(net, ("disc", x, y, size[0] / 2), [0, 1, 2, 3], plane=True, what="via")
+        it = self._item(net, ("disc", x, y, size[0] / 2), list(ST.ALL), plane=True, what="via")
         it.obj, it.seg = v, ("via", x, y, size[1])
         self._novia(x, y, size[1] / 2 + VIA[1] / 2 + 0.25)
         if getattr(self, "_vcount", None) is not None:
@@ -694,7 +697,7 @@ class Router:
                     out.update((L, k) for k in R.fit(self.g, L, cells, it.shape, cls, tiny))
         return out
 
-    def route_net(self, net, width, layers=(0, 1, 2, 3), layer_cost=None, via_cost=R.VIA_COST,
+    def route_net(self, net, width, layers=ST.ALL, layer_cost=None, via_cost=R.VIA_COST,
                   max_pop=1500000, allow_via=True, bbox_margin=None, hug=None, corridor=None):
         """Join the net's pieces, the smallest to the rest each time.  A piece that cannot
         be joined is set aside (the others may still reach it) and the rest go on: one
@@ -783,7 +786,7 @@ class Router:
                     out[(ref, num)] = xy
         return out
 
-    def route_between(self, net, ga, gb, width, layers=(0, 1, 2, 3), layer_cost=None, allow_via=True,
+    def route_between(self, net, ga, gb, width, layers=ST.ALL, layer_cost=None, allow_via=True,
                       max_pop=100000, margin=2.0):
         """Join two given pieces of a net, searching only round them (margin mm): one short
         connection, without the rest of the net's pull.  True if laid; a failure is not recorded."""
@@ -812,6 +815,17 @@ class Router:
         return True
 
     def lay(self, net, path, width):
+        merged = self._merge_close_vias(net, path, width) if HOLE_MERGE else None
+        if merged is not None:
+            n0 = len(self.items)
+            for it in merged:
+                if it[0] == "seg":
+                    self.track(net, it[1], (it[2], it[3]), (it[4], it[5]), it[6])
+                else:
+                    self.via(net, it[1], it[2], size=SMALL_VIA if self.via_kind.get(net) == "svia" else VIA)
+            for it in self.items[n0:]:
+                it.routed = True
+            return
         segs, vias = R.simplify(path, self.g.nx, self.g.x0, self.g.y0)
         n0 = len(self.items)
         for (L, x0, y0, x1, y1) in segs:
@@ -820,6 +834,96 @@ class Router:
             self.via(net, x, y, size=SMALL_VIA if self.via_kind.get(net) == "svia" else VIA)
         for it in self.items[n0:]:
             it.routed = True
+
+    def _merge_close_vias(self, net, path, width):
+        """(layout agent 8, 2026-11-27) Two layer changes of one path closer than the hole-to-hole rule (0.25 mm between
+        drills: 0.505 mm centre to centre for the 0.45/0.25 via) become one via: the short run between them goes onto the
+        layer after (or before) as a straight neck at the widest class that is free there, down from the path's own.
+        The search keeps no memory of its last via, so a power hop came out F -> In2 -> B with its vias 0.2 mm apart
+        (p30g/p30h: +3V3_RF at board (67.0, 119.9), drills overlapping), F and B being too full there for its width.
+        Returns [("seg", L, x0, y0, x1, y1, w) | ("via", x, y)] in path order; a pair it cannot merge is left and named
+        ("HOLE PAIR LEFT")."""
+        g, nx = self.g, self.g.nx
+        P = R.PITCH
+        items, L_at = [], []
+        pts = [(L, g.x0 + (k % nx) * P, g.y0 + (k // nx) * P) for L, k in path]
+        segs, vias = R.simplify(path, nx, g.x0, g.y0)
+        # the same walk as router.simplify, keeping the order
+        i = 0
+        while i < len(pts) - 1:
+            L, x, y = pts[i]
+            if pts[i + 1][0] != L:
+                items.append(("via", x, y, L, pts[i + 1][0]))
+                i += 1
+                continue
+            dx, dy = round((pts[i + 1][1] - x) / P), round((pts[i + 1][2] - y) / P)
+            j = i + 1
+            while j + 1 < len(pts) and pts[j + 1][0] == L and \
+                    (round((pts[j + 1][1] - pts[j][1]) / P), round((pts[j + 1][2] - pts[j][2]) / P)) == (dx, dy):
+                j += 1
+            items.append(("seg", L, x, y, pts[j][1], pts[j][2], width))
+            i = j
+        size = SMALL_VIA if self.via_kind.get(net) == "svia" else VIA
+        need = size[1] + 0.25 + 0.005
+        vi = [n for n, it in enumerate(items) if it[0] == "via"]
+        close = [(p_, q_) for p_, q_ in zip(vi, vi[1:])
+                 if math.hypot(items[p_][1] - items[q_][1], items[p_][2] - items[q_][2]) < need]
+        if not close:
+            return None
+        own = self.nid(net)
+        c0 = self.cls_for(net, width)
+        classes = [c for c in R.CLS if c not in ("via", "svia", "pair") and R.CLASSES[c] <= R.CLASSES[c0] + 1e-9]
+        classes.sort(key=lambda c: -R.CLASSES[c])
+        self.lift(net)
+        try:
+            drop = set()
+            add = {}
+            for p_, q_ in close:
+                if p_ in drop or q_ in drop:
+                    continue
+                (_, xa, ya, L0, _), (_, xb, yb, _, L2) = items[p_], items[q_]
+                n_ = max(1, int(math.ceil(math.hypot(xb - xa, yb - ya) / (P / 2))))
+                line = [(xa + (xb - xa) * t / n_, ya + (yb - ya) * t / n_) for t in range(n_ + 1)]
+                done = None
+                for Lt in ((L2, L0) if L2 != L0 else (L0,)):
+                    for c in classes:
+                        ok = True
+                        for x, y in line:
+                            k = g.k(x, y)
+                            z = g.zone[Lt][k]
+                            if g.g[(Lt, c)][k] or g.keep[Lt][k] or (z and z != own):
+                                ok = False
+                                break
+                        if ok:
+                            done = (Lt, c)
+                            break
+                    if done:
+                        break
+                if not done:
+                    print("   HOLE PAIR LEFT %s at (%.2f, %.2f): vias %.2f mm apart, no layer free for a neck" %
+                          (net.split("/")[-1], xa, ya, math.hypot(xb - xa, yb - ya)), flush=True)
+                    continue
+                Lt, c = done
+                for n in range(p_ + 1, q_):
+                    drop.add(n)                   # the short run between them
+                if L2 == L0:
+                    drop.update((p_, q_))         # a dip: no via at all
+                elif Lt == L2:
+                    drop.add(q_)                  # one via at the first spot, the neck on the layer after
+                else:
+                    drop.add(p_)                  # one via at the second spot, the neck on the layer before
+                add[q_] = ("seg", Lt, xa, ya, xb, yb, min(width, 2 * R.CLASSES[c]))
+                print("   hole pair merged %s at (%.2f, %.2f): one via, a %.2f mm neck on %s" %
+                      (net.split("/")[-1], xa, ya, add[q_][6], R.LAYERS[Lt]), flush=True)
+            out = []
+            for n, it in enumerate(items):
+                if n not in drop:
+                    out.append(it)
+                if n in add:
+                    out.append(add[n])
+            return out
+        finally:
+            self.drop(net)
 
     # ---- rip-up -------------------------------------------------------------------
     def freeze_vias(self):
@@ -912,6 +1016,9 @@ class Router:
         (vias, tracks) removed."""
         if net == "GND":
             return 0, 0
+        if os.environ.get("DRONECHIRP_SWEEP_FAST", "1") == "1":   # (sweep helper: the same, incremental: gen/sweep_fast.py;
+            import sweep_fast                                        # =0 the old code below)
+            return sweep_fast.prune(self, net)
         base = self.unrouted(net)
         nv = nt = 0
         keep = set()                                      # segs that proved necessary
@@ -989,6 +1096,9 @@ class Router:
         """The last word on loose ends: a track with an end that touches nothing of its net within
         `reach` carries nothing (KiCad reports it dangling); taken out, and again until none is
         left.  Returns how many."""
+        if os.environ.get("DRONECHIRP_SWEEP_FAST", "1") == "1":   # (sweep helper: the same, incremental, and it ends where
+            import sweep_fast                                        # this one never does: gen/sweep_fast.py; =0 this)
+            return sweep_fast.sweep(self, net, reach)
         n = 0
         keep = set()
         while True:
@@ -1031,7 +1141,7 @@ class Router:
                 for k in range(steps, -1, -1):
                     t = k / float(steps)
                     q = (nearp[0] + (far[0] - nearp[0]) * t, nearp[1] + (far[1] - nearp[1]) * t)
-                    cells = self.g._disc(q[0], q[1], w / 2 + 0.01)
+                    cells = self.g._disc(q[0], q[1], sweep_trim_r(w, reach))
                     if any(j != hit for kk in cells for j in owner.get((L, kk), ())) or self._zone_touch(zones, L, cells):
                         cut = q
                         break
@@ -1209,6 +1319,22 @@ class Router:
         finally:
             self.drop_ids(lifted)
         return None
+
+
+def sweep_trim_r(w, reach):
+    """(Layout agent 7, sweep helper, 2026-11-27) The radius of Router.sweep's trim test, how far round a point on a
+    loose track something of its net must be for the track to end there.  It was w/2 + 0.01 against the loose test's
+    max(w/2, reach): on a track over 2 x (reach - 0.01) = 0.48 mm wide it reached further than the loose test, so the
+    trim could stop at the loose end itself and put the same track back, found loose again, for ever (la7_c1 seeds 1
+    and 2).  DRONECHIRP_SWEEP_TRIM_R: wide (the default) never further than the loose test: w/2 on a wide track, so
+    both tests use one radius there, and a narrow track's w/2 + 0.01 as before; one: max(w/2, reach) for both, a
+    narrow track's trim then stopping up to reach - w/2 past the copper it touches; old: w/2 + 0.01."""
+    m = os.environ.get("DRONECHIRP_SWEEP_TRIM_R", "wide")
+    if m == "old":
+        return w / 2 + 0.01
+    if m == "one":
+        return max(w / 2, reach)
+    return min(w / 2 + 0.01, max(w / 2, reach))
 
 
 def copper_split(fp, a, b, B):

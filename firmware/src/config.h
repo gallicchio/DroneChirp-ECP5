@@ -13,11 +13,15 @@
  * Port B: the gateware (gateware/firmware/config.c) and dctx.py keep their number. */
 #define HOST_I2C_ADDR 0x31
 
-/* ---- ADC channels (INTERFACES 3), in scan order IN0-IN5, IN7-IN10, IN13 (VREFINT).  IN0 (PA0) and IN1 (PA1) were the
- * pod's R_GA and VIO_MON; here they read the USB-C's CC1 and CC2 through 10 k (MON_CC1, MON_CC2).  IN6 (PA6) is ALERT_N
- * and PB10 (IN11) BAND_B_V1, both GPIOs. ------------------------------------------------------------------------ */
+/* ---- ADC channels (INTERFACES 3), in scan order IN2-IN10, IN13 (VREFINT).  Since 2026-11-27 (the coordinator's item 4):
+ *   - IN0 (PA0) and IN1 (PA1), the pod's R_GA and VIO_MON and then MON_CC1/MON_CC2, are unconnected and left in analog
+ *     mode: the CC lines are read by an ADS7128 beside the USB-C (U1204, sensors_config.h SENS_CC_ADDR), so they no
+ *     longer cross the board's cold slot;
+ *   - IN6 (PA6) was ALERT_N (gone: the FPGA polls ALERT_LATCH) and now reads ADC_FTUNE: the MC100EP196B's FTUNE node
+ *     through 10 k (R1435; 10 k / 10 k from +3V3_DLY with 100 nF, about 1.65 V), which U1407's AIN3 read before.
+ * PB10 (IN11) is BAND_B_V1, a GPIO. ------------------------------------------------------------------------------- */
 enum {
-    ADC_CC1 = 0, ADC_CC2, ADC_DET_A, ADC_DET_B, ADC_MON_5V, ADC_HEAT4_I, ADC_MON_2V5_CML,
+    ADC_DET_A = 0, ADC_DET_B, ADC_MON_5V, ADC_HEAT4_I, ADC_FTUNE, ADC_MON_2V5_CML,
     ADC_HEAT1_I, ADC_HEAT2_I, ADC_HEAT3_I, ADC_VREFINT, ADC_NCH
 };
 #define ADC_FULL_SCALE 65520u           /* 12-bit x 16 oversampled, no shift */
@@ -28,15 +32,18 @@ enum {
 #define DIV_RAIL_NUM 1
 #define DIV_RAIL_DEN 2                  /* 2V5_CML: 10 k / 10 k */
 
-/* ---- USB-C bench power (INTERFACES 3; gen/sch_usb.py: 5.1 k Rd on each CC line, 10 k from each to the pMCU).  The
- * pin reads the source's Rp current across Rd; the line the cable uses is the higher of the two, the other reads
- * 0 V.  The USB Type-C sink's thresholds: */
+/* ---- USB-C bench power (INTERFACES 3; gen/sch_usb.py: 5.1 k Rd on each CC line, 10 k from each, R1205/R1206, to
+ * MON_CC1/MON_CC2).  Since 2026-11-27 the ADS7128 U1204 at 0x10 on the sensors' bus, beside J1201, reads them (its
+ * AIN0, AIN1; sensors.c, every SENS_CC_PERIOD_MS), where PA0/PA1 did: the source's Rp current across Rd; the line the
+ * cable uses is the higher of the two, the other reads 0 V.  The USB Type-C sink's thresholds: */
 #define CC_ATTACH_MV 200                /* below: nothing attached (vRd-Connect) */
 #define CC_DEFAULT_MAX_MV 660           /* 0.20-0.66 V: default USB power (500/900 mA) */
 #define CC_1A5_MAX_MV 1230              /* 0.66-1.23 V: 1.5 A; 1.23 V and above: 3.0 A */
-#define CC_STABLE_SCANS 4               /* a new class must read the same on this many ADC scans (about 20 ms, the
-                                         * Type-C tPDDebounce of 10-20 ms; it also rides out a USB PD message on CC,
-                                         * which a source that offers PD sends at attach and this sink ignores) */
+#define CC_STABLE_READS 2               /* a new class must read the same on this many of U1204's readings, 10 ms
+                                         * apart (about 20 ms, as the four 5 ms ADC scans it replaces: the Type-C
+                                         * tPDDebounce of 10-20 ms; it also rides out a USB PD message on CC, which a
+                                         * source that offers PD sends at attach and this sink ignores).  A reading
+                                         * U1204 did not answer counts as 0 V: two in a row and the class is "none" */
 enum { CC_NONE = 0, CC_DEFAULT = 1, CC_1A5 = 2, CC_3A0 = 3 };
 
 /* ---- where the power comes from.  The drone's 7-26 V passes the LM74800 (on above 6.0 V) and the INA226 (U1302, 0x44)
@@ -122,7 +129,8 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
  *              full is 25.2 V), so above 26.0 V is out.  Checked only on drone power
  *   +2V5_SMP   the samplers' and second fan-out's TPS7A9401 at 2.535 V (gen/sch_telem.py): +-5 %, as +2V5_CML
  *   +5V_HEAT   the heaters' own rail (a second TPS2121: the drone's 5 V first, else VBUS): +5V's 4.10-5.50 V.  A
- *              group needs 4.55 V for its 0.50 A (0.5 A x 8.5 ohm + 0.3 V); lower happens only on USB, where the
+ *              group needs 4.55 V for its 0.50 A (0.5 A x 8.5 ohm + 0.3 V; HEATER_STRING_1R2: 4.50 V for 0.60 A, 0.6 A x
+ *              7.0 ohm + 0.3 V); lower happens only on USB, where the
  *              heaters are capped anyway */
 #define RAIL_1V2_MIN 1140
 #define RAIL_1V2_MAX 1260
@@ -174,14 +182,23 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 /* ---- heaters (schematic): four groups, TIM1 CH1-CH4 on PA8, PA9, PA10, PA11 (HEAT1-4_SET).  Each PWM's 0-3.3 V
  * passes a 74LVC1G08 gated by THERM_N, then 16.9 k + 1 uF + 16.9 k + 1 uF || 6.04 k (gain 6.04 / 39.84; the poles as
  * tools/heater_design.py prints them), setting 0-0.500 V across the group's 1 ohm sense, i.e. 0-0.500 A (2026-11-25: five
- * 1.5 ohm 2512s a string, up to 2.5 W a group, so lab-to-prop-wash reaches +-1.5 C) ----------------------------------------- */
+ * 1.5 ohm 2512s a string, up to 2.5 W a group, so lab-to-prop-wash reaches +-1.5 C).
+ * HEATER_STRING_1R2 (opt-in: `DRONECHIRP_HEATER=1r2 make ...`, the name gen/ and sim/ use; 2026-11-27,
+ * docs/STACK_8LAYER_PLAN.md 3 item 17; an option, not for release: docs/THERMAL.md 11): five 1.2 ohm 2512s and the divider's
+ * 7.5 k (gain 7.5 / 41.3: 0-0.599 A), up to 3.0 W a group.  src/gen/heater_params.h holds both sets of gains. ------ */
+#if defined(HEATER_STRING_1R2)
+#define HEATER_FS_MA_AT_3V3 599         /* full-scale current with VDD = 3.3 V; scales with the measured VDD */
+#define HEATER_GROUP_MAX_MW 3000        /* 0.6 A x 5 V (the full scale gives 2995 mW at 5.0 V, so that limits first) */
+#else
 #define HEATER_FS_MA_AT_3V3 500         /* full-scale current with VDD = 3.3 V; scales with the measured VDD */
+#define HEATER_GROUP_MAX_MW 2500        /* 0.5 A x 5 V */
+#endif
 #define HEATER_SENSE_MOHM 1000          /* 1 ohm sense resistor */
 #define HEATER_PWM_TOP 4095u            /* TIM1 ARR: 16 MHz / 4096 = 3.9 kHz before the 2-pole RC filter */
-#define HEATER_GROUP_MAX_MW 2500        /* 0.5 A x 5 V */
 #define HEATER_MAX_MW_DEFAULT 9000      /* the four groups' total on the drone (this board's own 5 A heater buck; prop wash
-                                         * uses about 6.3-6.9 W); on USB alone the limiter above caps it further, on the
-                                         * drone F1301's cap below (and USB_ATTACHED_* with USB attached too) */
+                                         * uses about 6.7-7.8 W on 6 layers, 7.5-8.8 W on 8); on USB alone the limiter
+                                         * above caps it further, on the drone F1301's cap below (and USB_ATTACHED_* with
+                                         * USB attached too) */
 #define HEATER_MAX_MW_LIMIT 9000
 /* On the drone with USB also attached (the bench): if the drone input drops, both TPS2121s move to VBUS, the board's +5V
  * and the heaters together, for the cycle before the USB limiter acts.  The heaters' total is therefore held at

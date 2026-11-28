@@ -39,7 +39,7 @@ static const pin_t out_pins[PIN_COUNT] = {
     [PIN_FF_EN_A] = { GPIOF, 0 },  [PIN_FF_EN_B] = { GPIOF, 1 },  [PIN_PLL_CE] = { GPIOB, 4 },
     [PIN_PLL_SYNC] = { GPIOB, 5 }, [PIN_PLL_SYSREFREQ] = SYSREFREQ, [PIN_PLL_CSB] = { GPIOD, 0 },
     [PIN_ATTA_LE] = { GPIOD, 2 },  [PIN_ATTB_LE] = { GPIOB, 3 },  [PIN_LED_LOCK] = { GPIOC, 13 },
-    [PIN_LED_HEAT] = { GPIOC, 14 }, [PIN_ALERT_N] = { GPIOA, 6 }, [PIN_REF_FILTA] = { GPIOC, 6 },
+    [PIN_LED_HEAT] = { GPIOC, 14 }, [PIN_REF_FILTA] = { GPIOC, 6 },
     /* the band selects: pins 24, 3, 22, 31.  PC15 was LED_TX (the TX LED shows TX_EN itself), PC7 was
      * REF_FILTB (strapped high now), PB10 was ADC_IN11 (no longer scanned) */
     [PIN_BAND_A_V1] = { GPIOB, 12 }, [PIN_BAND_A_V2] = { GPIOC, 15 },
@@ -171,11 +171,17 @@ static void adc_init(void)
     ADC1->CR |= ADC_CR_ADCAL;
     for (int t = 0; t < 100000 && (ADC1->CR & ADC_CR_ADCAL); t++) { }
     ADC1->CFGR1 = ADC_CFGR1_DMAEN;                 /* 12-bit, right-aligned, one scan per ADSTART, DMA one-shot */
-    ADC1->SMPR = 7u << ADC_SMPR_SMP1_Pos;          /* 160.5 cycles (20 us): divider sources, and CC1/CC2 through 10 k
-                                                    * plus the 5.1 k Rd; VREFINT needs 4 us */
+    ADC1->SMPR = 7u << ADC_SMPR_SMP1_Pos;          /* 160.5 cycles (20 us) on every channel: the dividers' sources, and
+                                                    * ADC_FTUNE (IN6) through 10 k from a node held by 100 nF: DS12232
+                                                    * Table 59 allows 50 k at 160.5 cycles of 35 MHz (4.6 us), and 20 us
+                                                    * is 400 x 10 k x CADC (5 pF); 10 k x 100 nA of leakage is 1 mV, and
+                                                    * the 16 x oversampled scan's charge kicks move the 100 nF node by
+                                                    * well under 1 mV.  VREFINT needs 4 us */
     ADC1_COMMON->CCR |= ADC_CCR_VREFEN;
-    ADC1->CHSELR = 0x27BFu;                        /* IN0-IN5, IN7-IN10 and IN13 (VREFINT): IN0/IN1 are MON_CC1/MON_CC2,
-                                                    * IN5 HEAT4_I; IN6 (PA6) is ALERT_N and IN11 (PB10) BAND_B_V1, GPIOs */
+    ADC1->CHSELR = 0x27FCu;                        /* IN2-IN10 and IN13 (VREFINT), in that order (config.h ADC_*): IN5
+                                                    * HEAT4_I, IN6 ADC_FTUNE (PA6, was ALERT_N); IN0/IN1 (PA0/PA1, were
+                                                    * MON_CC1/MON_CC2, unconnected since 2026-11-27) are not scanned and
+                                                    * stay in analog mode; IN11 (PB10) is BAND_B_V1, a GPIO */
     for (int t = 0; t < 100000 && !(ADC1->ISR & ADC_ISR_CCRDY); t++) { }
     ADC1->ISR = ADC_ISR_CCRDY | ADC_ISR_ADRDY;
     ADC1->CR |= ADC_CR_ADEN;
@@ -427,11 +433,9 @@ void hw_init(void)
         const pin_t *p = &out_pins[i];
         int band_a = (i == PIN_BAND_A_V1 || i == PIN_BAND_A_V2), band_b = (i == PIN_BAND_B_V1 || i == PIN_BAND_B_V2);
         int band = band_a || band_b;
-        /* ALERT_N released; REF_FILTA and channel A's band lines high like their pull-ups; channel B's band lines low
-         * like their pull-downs; everything else low */
-        pin_set(p->port, p->pin, (i == PIN_ALERT_N || i == PIN_REF_FILTA || band_a) ? 1 : 0);
-        if (i == PIN_ALERT_N)
-            pin_od(p->port, p->pin);
+        /* REF_FILTA and channel A's band lines high like their pull-ups; channel B's band lines low like their
+         * pull-downs; everything else low */
+        pin_set(p->port, p->pin, (i == PIN_REF_FILTA || band_a) ? 1 : 0);
         if (i == PIN_PLL_CSB)
             continue;                              /* stays analog (released) until hw_spi_enable(1) */
         pin_mode(p->port, p->pin, MODE_OUT);
@@ -443,6 +447,11 @@ void hw_init(void)
     pin_pd(GPIOD, 3);
     pin_mode(GPIOA, 12, MODE_IN);                  /* TX_EN, the FPGA's ball (10 k pull-down on the board) */
     pin_mode(GPIOB, 11, MODE_IN);                  /* THERM_N (10 k pull-up to +3V3 on the board) */
+    /* the ADC's pins, and PA0/PA1 (unconnected since 2026-11-27), in analog mode (their reset state, set again here):
+     * PA6 is ADC_FTUNE, through 10 k from the delay chip's FTUNE node, so it must never be driven */
+    pin_mode(GPIOA, 0, MODE_AN);
+    pin_mode(GPIOA, 1, MODE_AN);
+    pin_mode(GPIOA, 6, MODE_AN);
 
     SPI2->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI;    /* mode 0, MSB first, PCLK / 2 = 8 MHz */
     SPI2->CR2 = (7u << SPI_CR2_DS_Pos) | SPI_CR2_FRXTH;      /* 8-bit frames */

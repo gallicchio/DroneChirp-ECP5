@@ -26,6 +26,9 @@ The paths (both boards unless marked):
     python3 sim/thermal_timing.py --show placed            (build/placement.json, or $THERMAL_PLACEMENT)
     python3 sim/thermal_timing.py --tempcos                (the table, and the budgets)
 
+After the paths, the TJ lines: the heater pass devices' junctions at their worst point, both heater strings, against
+125 C (sim/thermal_passdev.py; THERMAL_POUR sets the drain pour, default 10 x 10 mm).
+
 The model is the layout file's own (its "model" record: each case's h and air, as searched), else thermal.CASES with
 the lab fan.  --variants search (the default): the nominal and the file's --robust variants; all: --show's whole
 sensitivity list.
@@ -42,6 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import thermal_layout as TL   # noqa: E402
+import thermal_passdev as PD   # noqa: E402  (the pass devices' Tj gate, docs/THERMAL.md 11)
 TH = TL.TH
 
 F_DEG = 1.5e9                  # phase is quoted at 1.5 GHz: 1 ps = 0.54 deg
@@ -340,10 +344,12 @@ def run_layout(path, which=0, variants="search", tset=None, zone_h=None):
     P, res = evaluate(el, nodes, ts, split, V)
     rows = drifts(P, res)
     worst, nom = report(P, res, rows, "%s; model %s; variants %s" % (title, model, [v for v, _ in V]))
+    tj = PD.gate(el, nodes, ts)                      # the heater pass devices' junctions, both strings (nominal model)
+    PD.report(tj)
     return dict(layout=title, model=model, variants=[v for v, _ in V], parts=P,
                 temps={v: {c: x["temps"] for c, x in cs.items()} for v, cs in res.items()},
                 powers={v: {c: x["P"] for c, x in cs.items()} for v, cs in res.items()},
-                worst={k: v for k, v in worst.items()}, nominal={k: v for k, v in nom.items()})
+                worst={k: v for k, v in worst.items()}, nominal={k: v for k, v in nom.items()}, tj=tj)
 
 
 def print_tempcos():

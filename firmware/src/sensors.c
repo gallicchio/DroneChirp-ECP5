@@ -1,7 +1,17 @@
 /* sensors.c - the telemetry additions on the sensors' bus, without blocking (sensors.h).  The same file on
  * DroneChirp-ECP5 and DroneChirp-TXR; sensors_config.h has each board's map.
  *
- * Two schedules share the bus (through sensbus.c, with the TMP117s and monitor.c), one operation at a time:
+ * Three schedules share the bus (through sensbus.c, with the TMP117s and monitor.c), one operation at a time:
+ *   - on a board with a second ADS7128 for the USB-C's CC lines (sensors_config.h SENS_CC_ADDR: DroneChirp-ECP5's
+ *     U1204, since 2026-11-27), every SENS_CC_PERIOD_MS its two lines, first when it is due: the heaters' cap on USB
+ *     power depends on them.  The slow ADC's driver, with its auto-sequence mode (SBASA82 8.4.3) so that one
+ *     transaction reads both lines: AUTO_SEQ_CH_SEL (12h) = the two channels, DATA_CFG (02h) APPEND_STATUS = 01b (the
+ *     4-bit channel ID in each result's low nibble, frame C), SEQUENCE_CFG (10h) SEQ_MODE = 01b, then SEQ_START.  A
+ *     reading is then one read of 4 bytes: two consecutive conversions, which in a two-channel sequence are one of
+ *     each line in either order; the IDs say which.  Anything else (a reset put it back in manual mode, with no ID)
+ *     fails the reading and the configuration is written again.  SYSTEM_STATUS (presence, BOR) and register 20h when
+ *     it is first seen, its status once every SENS_PERIOD_MS after.  A failed reading is handed on as "none"
+ *     (sensors_cc_take()); a failed chip is tried once a second;
  *   - every SENS_IMU_PERIOD_MS, the LSM6DSO's acceleration (OUTX_L_A 28h, 6 bytes), for the vibration RMS; every
  *     SENS_VIB_WINDOW_MS the whole output block instead (OUT_TEMP_L 20h, 14 bytes: temperature, rate, acceleration),
  *     its control registers checked (CTRL1_XL..CTRL3_C, 10h-12h) and the window's RMS published;
@@ -51,12 +61,17 @@ static const uint8_t imu_ctrl[3] = { 0x6C, 0x68, 0x44 };
 static const uint8_t tmpx_addr[SENS_TMPX_N > 0 ? SENS_TMPX_N : 1] = SENS_TMPX_ADDRS;
 
 typedef struct { uint8_t ided, failed, fails, goods, have, bad; } sdev_t;
+#ifdef SENS_CC_ADDR
+enum { DV_ADC, DV_ENV, DV_IMU, DV_TMPX0, DV_CC = DV_TMPX0 + SENS_TMPX_N, DV_N };   /* DV_CC: SENS_CC_ADDR's */
+#else
 enum { DV_ADC, DV_ENV, DV_IMU, DV_TMPX0, DV_N = DV_TMPX0 + SENS_TMPX_N };
+#endif
 static sdev_t dv[DV_N];
 
 static uint8_t img[SENS_SIZE];
 static uint8_t wbuf[4], rbuf[24];
-static int busy, busy_imu, started;
+static int busy, busy_who, started;
+enum { W_SLOW, W_IMU, W_CC };                 /* whose operation is on the bus */
 static uint32_t t_next, t_imu, t_env_due, t_win, cycles;
 /* the slow cycle: job (0 ENV trigger, 1 ADC, 2.. TMP1075s, then ENV read), and its step */
 static int job = -1, step;
@@ -75,6 +90,23 @@ typedef struct { uint8_t on, n; } hold_t;
 static hold_t al_vtune, al_ref, al_clk;
 static uint32_t vdda;
 static const uint8_t *calp;
+#ifdef SENS_CC_ADDR
+/* the CC lines' ADC: a reading's steps (C_CFG0 + k: the configuration's writes); -1 between readings */
+enum { C_STATUS, C_BOR, C_KIND, C_CFG0, C_READ = C_CFG0 + 5 };
+static const uint8_t cc_cfg[5][2] = {
+    { 0x10, 0x00 },                             /* SEQUENCE_CFG: stop the sequencer before changing anything */
+    { 0x12, (1u << SENS_CC_CH_CC1) | (1u << SENS_CC_CH_CC2) },   /* AUTO_SEQ_CH_SEL: the two lines */
+    { 0x02, 0x10 },                             /* DATA_CFG: APPEND_STATUS 01b, the channel ID */
+    { 0x10, 0x01 },                             /* SEQUENCE_CFG: SEQ_MODE 01b, auto-sequence ... */
+    { 0x10, 0x11 },                             /* ... and SEQ_START */
+};
+static int cstep = -1;
+static uint8_t cc_bor, cc_ready;              /* cc_ready: 1 a reading to take, 2 a failed one */
+static uint8_t cc_cfg_needed = 1;             /* the auto-sequence configuration is to be written (again) */
+static uint16_t cc_code[2];
+static uint32_t t_cc, t_cc_check;
+static uint32_t cc_readings;
+#endif
 
 /* ---- the published block ------------------------------------------------------------------------------------ */
 static void put16(uint16_t off, uint16_t v)
@@ -94,6 +126,9 @@ static void put32(uint16_t off, uint32_t v)
 }
 
 uint8_t sensors_read_byte(uint16_t off) { return off < SENS_SIZE ? img[off] : 0xFF; }
+#ifdef SENS_CC_ADDR
+uint32_t sensors_cc_readings(void) { return cc_readings; }
+#endif
 uint16_t sensors_get16(uint16_t off) { return (uint16_t)(img[off] | (img[off + 1] << 8)); }
 uint32_t sensors_cycles(void) { return cycles; }
 
@@ -120,6 +155,9 @@ uint16_t sensors_faults(void)
     if (dv[DV_ADC].failed) f |= SF_ADC;
     if (dv[DV_ENV].failed) f |= SF_ENV;
     if (dv[DV_IMU].failed) f |= SF_IMU;
+#ifdef SENS_CC_ADDR
+    if (dv[DV_CC].failed) f |= SF_CC;
+#endif
     for (int k = 0; k < SENS_TMPX_N; k++)
         if (dv[DV_TMPX0 + k].failed)
             f |= (uint16_t)SF_TMPX(k);
@@ -139,9 +177,16 @@ void sensors_init(void)
         put16(o, 0x8000u);                  /* nothing read yet */
     put32(SENS_ENV_P, 0x80000000u);
     put16(SENS_VIB_RMS, 0x8000u);
-    busy = busy_imu = started = 0;
+    busy = busy_who = started = 0;
     job = -1;
     cycles = 0;
+#ifdef SENS_CC_ADDR
+    cc_readings = 0;
+    cstep = -1;
+    cc_bor = cc_ready = 0;
+    cc_cfg_needed = 1;
+    cc_code[0] = cc_code[1] = 0;
+#endif
     adc_kind = 0;
     env_triggered = 0;
     istep = 0;
@@ -181,7 +226,15 @@ static void hold(hold_t *h, int cond)
 }
 
 /* ---- conversions ---------------------------------------------------------------------------------------------- */
-static int32_t adc_mv(int ch) { return (int32_t)(((uint32_t)adc_code[ch] * vdda + 2048u) / 4096u); }
+static int32_t code_mv(uint16_t code) { return (int32_t)(((uint32_t)code * vdda + 2048u) / 4096u); }
+static int32_t adc_mv(int ch) { return code_mv(adc_code[ch]); }
+
+#ifdef SENS_ADC_CH_EXT
+void sensors_ext_mv(int ok, int32_t mv)
+{
+    put16((uint16_t)(SENS_ADC_MV + 2 * SENS_ADC_CH_EXT), s16na(ok, mv));
+}
+#endif
 
 static int32_t det_cdbm(int k, int32_t mv)
 {
@@ -201,8 +254,13 @@ static int32_t det_cdbm(int k, int32_t mv)
 static void publish_adc(int update_alarms)
 {
     int ok = dev_ok(DV_ADC);
-    for (int ch = 0; ch < 8; ch++)
+    for (int ch = 0; ch < 8; ch++) {
+#ifdef SENS_ADC_CH_EXT
+        if (ch == SENS_ADC_CH_EXT)
+            continue;                           /* the board's own reading (sensors_ext_mv()) */
+#endif
         put16((uint16_t)(SENS_ADC_MV + 2 * ch), s16na(ok && ((SENS_ADC_CH_MASK >> ch) & 1), adc_mv(ch)));
+    }
     int32_t vt = adc_mv(SENS_ADC_CH_VTUNE);
     int32_t dr = det_cdbm(0, adc_mv(SENS_ADC_CH_DET_REF)), dc = det_cdbm(1, adc_mv(SENS_ADC_CH_DET_CLK));
     put16(SENS_VTUNE_MV, s16na(ok, vt));
@@ -423,6 +481,134 @@ static void imu_after(int r, uint32_t now)
     }
 }
 
+/* ---- the CC lines' ADC (SENS_CC_ADDR) ------------------------------------------------------------------------- */
+#ifdef SENS_CC_ADDR
+int sensors_cc_take(uint32_t mv[2])
+{
+    int r = cc_ready;
+    cc_ready = 0;
+    mv[0] = r == 1 ? (uint32_t)code_mv(cc_code[0]) : 0u;
+    mv[1] = r == 1 ? (uint32_t)code_mv(cc_code[1]) : 0u;
+    return r;
+}
+
+/* a reading ended, done (ok) or not: hand it over, and the next one SENS_CC_PERIOD_MS after this one was due (a failed
+ * chip: SENS_PERIOD_MS); behind, no catching up in a burst */
+static void cc_end(uint32_t now, int ok)
+{
+    if (ok)
+        dev_good(DV_CC);
+    else
+        dev_fail(DV_CC);
+    cc_ready = (uint8_t)(ok && dev_ok(DV_CC) ? 1 : 2);
+    cc_readings++;
+    cstep = -1;
+    uint32_t per = dv[DV_CC].failed ? SENS_PERIOD_MS : SENS_CC_PERIOD_MS;
+    t_cc += per;
+    if ((int32_t)(now - t_cc) >= 0)
+        t_cc = now + per;
+}
+
+/* the operation for cstep, or -1 if the step is skipped */
+static int cc_op(uint32_t now, uint8_t *wn, uint8_t *rn)
+{
+    switch (cstep) {
+    case C_STATUS:                              /* presence and BOR: identifying it, then once a slow period */
+        cc_bor = 0;
+        if (dv[DV_CC].ided && (int32_t)(now - t_cc_check) < SENS_PERIOD_MS)
+            return -1;
+        wbuf[0] = ADC_OP_READ; wbuf[1] = ADC_SYSTEM_STATUS; *wn = 2; *rn = 1;
+        return 0;
+    case C_BOR:                                 /* a reset since: clear BOR, and configure it again */
+        if (!cc_bor)
+            return -1;
+        wbuf[0] = ADC_OP_WRITE; wbuf[1] = ADC_SYSTEM_STATUS; wbuf[2] = 0x01; *wn = 3; *rn = 0;
+        return 0;
+    case C_KIND:
+        if (dv[DV_CC].ided)
+            return -1;
+        wbuf[0] = ADC_OP_READ; wbuf[1] = ADC_KIND_REG; *wn = 2; *rn = 1;
+        return 0;
+    case C_READ:                                /* two conversions, a frame C each */
+        *wn = 0; *rn = 4;
+        return 0;
+    default:                                    /* C_CFG0 + k */
+        if (!cc_cfg_needed)
+            return -1;
+        wbuf[0] = ADC_OP_WRITE; wbuf[1] = cc_cfg[cstep - C_CFG0][0]; wbuf[2] = cc_cfg[cstep - C_CFG0][1];
+        *wn = 3; *rn = 0;
+        return 0;
+    }
+}
+
+static void cc_after(int r, uint32_t now)
+{
+    if (r != I2CM_DONE) {
+        cc_end(now, 0);
+        return;
+    }
+    if (cstep == C_STATUS) {
+        if (!(rbuf[0] & 0x80)) {                /* SYSTEM_STATUS bit 7 always reads 1: something else */
+            cc_end(now, 0);
+            return;
+        }
+        cc_bor = rbuf[0] & 1;
+        if (cc_bor)
+            cc_cfg_needed = 1;                  /* reset since: back in manual mode */
+        t_cc_check = now;
+    } else if (cstep == C_KIND) {
+        dv[DV_CC].ided = 1;                     /* either part of the family: the protocol is the same */
+        cc_cfg_needed = 1;
+    } else if (cstep == C_CFG0 + 4) {
+        cc_cfg_needed = 0;
+    } else if (cstep == C_READ) {
+        uint8_t got = 0;
+        for (int f = 0; f < 2; f++) {
+            uint8_t id = rbuf[2 * f + 1] & 0x0F;
+            int line = id == SENS_CC_CH_CC1 ? 0 : id == SENS_CC_CH_CC2 ? 1 : -1;
+            if (line < 0 || (got & (1u << line)))
+                break;
+            got |= (uint8_t)(1u << line);
+            cc_code[line] = (uint16_t)((rbuf[2 * f] << 4) | (rbuf[2 * f + 1] >> 4));
+        }
+        if (got != 3) {                         /* not one of each: not (or no longer) in auto-sequence */
+            cc_cfg_needed = 1;
+            cc_end(now, 0);
+            return;
+        }
+    }
+    if (++cstep > C_READ)
+        cc_end(now, 1);
+}
+
+/* 1: the caller stops here this pass (an operation started, or the bus is taken); 0: nothing of the CC's to do */
+static int cc_poll(uint32_t now)
+{
+    if (cstep < 0) {
+        if ((int32_t)(now - t_cc) < 0)
+            return 0;
+        cstep = C_STATUS;
+    }
+    for (;;) {
+        uint8_t wn, rn;
+        if (cc_op(now, &wn, &rn) < 0) {
+            cstep++;
+            continue;
+        }
+        int r = sb_start(SB_SENSORS, SENS_CC_ADDR, wbuf, wn, rn ? rbuf : 0, rn, now);
+        if (r == SB_TAKEN)
+            return 1;
+        if (r == SB_REFUSED) {
+            cc_after(I2CM_ERR, now);
+            return 1;
+        }
+        busy = 1;
+        busy_who = W_CC;
+        return 1;
+    }
+}
+#endif
+
 /* ---- the slow cycle -------------------------------------------------------------------------------------------- */
 #define JOB_ENV_TRIG 0
 #define JOB_ADC 1
@@ -588,9 +774,14 @@ static void job_done(void)
 
 static void cycle_start(void)
 {
-    for (int k = 0; k < DV_N; k++)
+    for (int k = 0; k < DV_N; k++) {
+#ifdef SENS_CC_ADDR
+        if (k == DV_CC)
+            continue;                                                   /* its own readings' (cc_end) */
+#endif
         if (k != DV_IMU)
             dv[k].bad = 0;
+    }
     job = 0;
     step = 0;
 }
@@ -612,13 +803,17 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
     vdda = vdda_mv ? vdda_mv : 3300u;
     calp = cal;
     if (busy) {
-        int owner_imu = busy_imu;
+        int who = busy_who;
         int r = sb_poll(SB_SENSORS, now);
         if (r == I2CM_BUSY)
             return;
         busy = 0;
-        if (owner_imu)
+        if (who == W_IMU)
             imu_after(r, now);
+#ifdef SENS_CC_ADDR
+        else if (who == W_CC)
+            cc_after(r, now);
+#endif
         else
             slow_after(r, now);
         return;                                 /* the next operation on a later call: the bus is free meanwhile */
@@ -628,7 +823,15 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
         t_next = now + SENS_FIRST_MS;
         t_imu = now + SENS_FIRST_MS;
         t_win = t_imu;
+#ifdef SENS_CC_ADDR
+        t_cc = now;                             /* at once: the TMP117s' general-call resets are over */
+        t_cc_check = now;
+#endif
     }
+#ifdef SENS_CC_ADDR
+    if (cc_poll(now))                           /* the CC lines first, when due */
+        return;
+#endif
     /* the IMU first, when it is due */
     if ((int32_t)(now - t_imu) >= 0) {
         uint8_t wn, rn;
@@ -649,7 +852,8 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
             imu_after(I2CM_ERR, now);
             return;
         }
-        busy = busy_imu = 1;
+        busy = 1;
+        busy_who = W_IMU;
         return;
     }
     if (job < 0) {
@@ -681,7 +885,7 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
             return;
         }
         busy = 1;
-        busy_imu = 0;
+        busy_who = W_SLOW;
         return;
     }
 }

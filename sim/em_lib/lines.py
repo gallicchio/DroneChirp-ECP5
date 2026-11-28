@@ -11,6 +11,17 @@ measured off the copper with board_geom.profile, em_lib/README.md section 1):
         core below), In3's fill at s
   pair  an edge-coupled pair on F.Cu over In1: width w, gap g, the fill at p from each outer edge
 
+On JLC08161H-7628 (P31, the ECP5 board; simulation agent S4, 2026-11-27) the library is data/lines_lib_JLC08161H-7628.json
+plus lines.json's F, B and pair entries (the same cross-section on both stacks: F over 0.2104 mm of 7628 to In1, B over
+the same to In6; stacks.py's solve agrees to the last digit), and the kinds are
+  In2         a track on In2 between In1 (0.2 mm core above) and In3 (0.2104 mm prepreg below), both solid GND
+  In5         a track on In5 between In4 (the supplies' plane, 0.2104 mm prepreg above: an AC ground) and In6 (0.2 mm core)
+  In2_bridge  In2 across a slot bridge: In1 above, In3-In6 and B cut (B's mask below), In2's fill at s
+  F_relief    a track or pad on F over an In1 relief: In2 the reference, 0.4256 mm down
+  pair_In2 / pair_In5   an edge-coupled stripline pair (w, gap g, fill at p)
+The stack is this repository's (stacks.name_for(): the pod six layers, DroneChirp-ECP5 eight) unless a caller names one:
+lines.Library(stack=...), `lines.py run --stack NAME`.
+
     ~/.local/micromamba/envs/em/bin/python sim/em_lib/lines.py run [--grid] [--only KEY...]   # solve, write data/
     ~/.local/micromamba/envs/em/bin/python sim/em_lib/lines.py table                          # print the tables
 
@@ -31,46 +42,70 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import xsec  # noqa: E402
+import stacks  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
-OUT = os.path.join(DATA, "lines.json")
+OUT6 = os.path.join(DATA, "lines.json")
+STACK6 = "JLC06161H-7628"
+# each kind on each stack: (layer, the planes, the section's span); the six-layer table is the one section() always used
+KINDS = {
+    STACK6: {"F": ("F.Cu", ["In1.Cu"], ("F.Cu", "In1.Cu")), "pair": ("F.Cu", ["In1.Cu"], ("F.Cu", "In1.Cu")),
+             "B": ("B.Cu", ["In4.Cu"], ("In4.Cu", "B.Cu")), "In2": ("In2.Cu", ["In1.Cu", "In3.Cu"], ("In1.Cu", "In3.Cu")),
+             "In3": ("In3.Cu", ["In2.Cu", "In4.Cu"], ("In2.Cu", "In4.Cu"))},
+    "JLC08161H-7628": {"F": ("F.Cu", ["In1.Cu"], ("F.Cu", "In1.Cu")), "pair": ("F.Cu", ["In1.Cu"], ("F.Cu", "In1.Cu")),
+                       "B": ("B.Cu", ["In6.Cu"], ("In6.Cu", "B.Cu")),
+                       "In2": ("In2.Cu", ["In1.Cu", "In3.Cu"], ("In1.Cu", "In3.Cu")),
+                       "In5": ("In5.Cu", ["In4.Cu", "In6.Cu"], ("In4.Cu", "In6.Cu")),
+                       "In2_bridge": ("In2.Cu", ["In1.Cu"], ("In1.Cu", "B.Cu")),
+                       "F_relief": ("F.Cu", ["In2.Cu"], ("F.Cu", "In2.Cu")),
+                       "pair_In2": ("In2.Cu", ["In1.Cu", "In3.Cu"], ("In1.Cu", "In3.Cu")),
+                       "pair_In5": ("In5.Cu", ["In4.Cu", "In6.Cu"], ("In4.Cu", "In6.Cu"))}}
+SHARED_KINDS = ("F", "B", "pair")          # the same cross-section on both stacks: kept once, in lines.json
+
+
+def out_path(stack=None):
+    stack = stack or stacks.name_for()
+    return OUT6 if stack == STACK6 else os.path.join(DATA, "lines_lib_%s.json" % stack)
+
+
+OUT = out_path()
 FREQS = np.unique(np.concatenate([[1e4, 1e5, 1e6, 1e7, 3e7, 1e8, 2e8, 3e8, 5e8, 7.5e8],
                                   np.arange(1, 49) * 0.25e9]))
 GAP_NONE = 9.0               # the key's s for "no coplanar ground": a large gap
 
 
-def section(kind, w, s=None, mask=True, g=None, p=None, **kw):
-    """The xsec.Section of a library geometry."""
+def section(kind, w, s=None, mask=True, g=None, p=None, stack=None, **kw):
+    """The xsec.Section of a library geometry (on `stack`, default the six-layer table as always)."""
+    stack = stack or STACK6
     U = max(3.0, w + (s if s else 0) + 2.0)
-    if kind == "pair":
+    if kind.startswith("pair"):
         U = max(3.0, w * 2 + g / 2 + p + 2.0)
-    span = {"F": ("F.Cu", "In1.Cu"), "pair": ("F.Cu", "In1.Cu"), "B": ("In4.Cu", "B.Cu"),
-            "In2": ("In1.Cu", "In3.Cu"), "In3": ("In2.Cu", "In4.Cu")}[kind]
+    lay, planes, span = KINDS[stack][kind]
+    if stack != STACK6:
+        kw = dict(kw, stack=stacks.xsec_stack(stack))
     X = xsec.Section(mask=mask, span=span, half_width=U, **kw)
-    lay = {"F": "F.Cu", "pair": "F.Cu", "B": "B.Cu", "In2": "In2.Cu", "In3": "In3.Cu"}[kind]
-    if kind == "pair":
+    if kind.startswith("pair"):
         X.trace(lay, -g / 2 - w, -g / 2, "S1").trace(lay, g / 2, g / 2 + w, "S2")
         X.trace(lay, -U, -g / 2 - w - p, "GND").trace(lay, g / 2 + w + p, U, "GND")
     else:
         X.trace(lay, -w / 2, w / 2, "S1")
         if s is not None and s < GAP_NONE:
             X.trace(lay, -U, -w / 2 - s, "GND").trace(lay, w / 2 + s, U, "GND")
-    for pl in {"F": ["In1.Cu"], "pair": ["In1.Cu"], "B": ["In4.Cu"], "In2": ["In1.Cu", "In3.Cu"],
-               "In3": ["In2.Cu", "In4.Cu"]}[kind]:
+    for pl in planes:
         X.plane(pl)
     return X
 
 
 def key_of(kind, w, s=None, mask=True, g=None, p=None, tag=""):
-    if kind == "pair":
-        k = "pair_w%.3g_g%.3g_p%.3g" % (w, g, p)
+    if kind.startswith("pair"):
+        k = "%s_w%.3g_g%.3g_p%.3g" % (kind, w, g, p)
     else:
         k = "%s_w%.3g_s%.3g" % (kind, w, s if s is not None else GAP_NONE)
     return k + "_m%d" % int(bool(mask)) + (("_" + tag) if tag else "")
 
 
-def solve_one(kind, w, s=None, mask=True, g=None, p=None, tag="", h_cu=0.006, **kw):
-    X = section(kind, w, s, mask, g, p, **kw)
+def solve_one(kind, w, s=None, mask=True, g=None, p=None, tag="", h_cu=0.006, stack=None, **kw):
+    X = section(kind, w, s, mask, g, p, stack=stack, **kw)
     t = time.time()
     r = X.solve(FREQS, h_cu=h_cu)
     d = r.to_json()
@@ -82,6 +117,8 @@ def solve_one(kind, w, s=None, mask=True, g=None, p=None, tag="", h_cu=0.006, **
     else:
         lo, co, ca = Lx[0, 0] - Lx[0, 1], C1[0, 0] - C1[0, 1], Ca[0, 0] - Ca[0, 1]
         static = dict(zdiff=float(2 * np.sqrt(lo / co)), eeff_odd=float(co / ca))
+    if stack and stack != STACK6:
+        d["stack"] = stack
     d.update(kind=kind, w=w, s=s, mask=mask, g=g, p=p, tag=tag, opts={k: v for k, v in kw.items()},
              summary=r.summary(), static=static, Lext=Lx.tolist(), Cair=Ca.tolist(), n_dofs=int(r.d["n_dofs"]),
              seconds=round(time.time() - t, 1))
@@ -157,6 +194,31 @@ def rfl_grid_cases():
     return c
 
 
+def stack8_cases():
+    """The eight-layer library (JLC08161H-7628, P31): In2 and In5 over the widths and gaps the ECP5 board may lay, the
+    slot-bridge widths, F over an In1 relief, the inner pairs, and rf_lines' own assumptions on In2 for its stripline
+    fit (docs/STACK_8LAYER_PLAN.md 1.4, section 3 item 1)."""
+    c = []
+    for kind in ("In2", "In5"):
+        for w in (0.10, 0.12, 0.15, 0.17, 0.20, 0.22, 0.25, 0.30, 0.40):
+            for s in (0.15, 0.20, 0.25, 0.35, 0.50, None):
+                c.append((kind, w, s, False))
+        for (w, g) in ((0.12, 0.15), (0.13, 0.15), (0.11, 0.15), (0.14, 0.20), (0.15, 0.25), (0.15, 0.15),
+                       (0.20, 0.15)):
+            for p in (0.20, 9.0):
+                c.append(dict(kind="pair_" + kind, w=w, g=g, p=p, mask=False))
+    for w in (0.15, 0.17, 0.20, 0.24, 0.28, 0.30, 0.35, 0.40):
+        for s in (0.25, None):
+            c.append(dict(kind="In2_bridge", w=w, s=s, mask=True))
+    for w in (0.29, 0.40, 0.50, 0.58, 0.60, 0.80, 1.00, 1.40):
+        for s in (0.25, None):
+            c.append(dict(kind="F_relief", w=w, s=s, mask=True))
+    one = dict(etch=False, materials={"core": dict(er=4.4, tand=0.0), "prepreg": dict(tand=0.0)})
+    for w in (0.10, 0.12, 0.15, 0.17, 0.20, 0.22, 0.25, 0.30, 0.40):
+        c.append(dict(kind="In2", w=w, s=None, mask=False, tag="rfl", **one))
+    return c
+
+
 def norm(c):
     if isinstance(c, dict):
         return dict(c)
@@ -164,8 +226,19 @@ def norm(c):
     return dict(kind=kind, w=w, s=s, mask=m)
 
 
-def run(which, only=None):
+def _solve_case(args):
+    c, stack = args
+    kw = {q: v for q, v in c.items() if q not in ("kind", "w", "s", "mask", "g", "p", "tag")}
+    return solve_one(c["kind"], c["w"], c.get("s"), c.get("mask", True), c.get("g"), c.get("p"), c.get("tag", ""),
+                     stack=stack, **kw)
+
+
+def run(which, only=None, stack=None, jobs=1):
+    stack = stack or STACK6
+    if stack != STACK6:
+        return run8(stack, only, jobs)
     os.makedirs(DATA, exist_ok=True)
+    OUT = OUT6
     db = json.load(open(OUT)) if os.path.exists(OUT) else {}
     cases = []
     if "nominal" in which:
@@ -194,11 +267,45 @@ def run(which, only=None):
     return db
 
 
-class Library:
-    """The solved geometries, with interpolation in (w, s) for a layer kind."""
+def run8(stack, only=None, jobs=4):
+    """The eight-layer library, solved `jobs` at a time (one thread each), into its own file."""
+    from multiprocessing import Pool
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    path = out_path(stack)
+    db = json.load(open(path)) if os.path.exists(path) else {}
+    todo = []
+    for c in stack8_cases():
+        c = norm(c)
+        k = key_of(c["kind"], c["w"], c.get("s"), c.get("mask", True), c.get("g"), c.get("p"), c.get("tag", ""))
+        if k in db or (only and not any(o in k for o in only)):
+            continue
+        todo.append(c)
+    print("lines: %d of the %s cases to solve, %d jobs" % (len(todo), stack, jobs), flush=True)
+    with Pool(jobs) as P:
+        for k2, d in P.imap_unordered(_solve_case, [(c, stack) for c in todo]):
+            db[k2] = d
+            sm = d["summary"]
+            first = list(sm)[0]
+            print("%-40s %s  Z(1G) %.2f  eeff(1G) %.3f  a(6G) %.4f dB/mm  (%.0f s)" % (
+                k2, first, sm[first]["1"]["z"], sm[first]["1"]["eeff"], sm[first]["6"]["a_db_mm"], d["seconds"]),
+                flush=True)
+            json.dump(db, open(path + ".tmp", "w"))
+            os.replace(path + ".tmp", path)
+    return db
 
-    def __init__(self, path=OUT):
-        self.db = json.load(open(path))
+
+class Library:
+    """The solved geometries, with interpolation in (w, s) for a layer kind.  Library() is this repository's stack
+    (stacks.name_for()); Library(stack=NAME) names one; Library(path) reads one file as before."""
+
+    def __init__(self, path=None, stack=None):
+        self.stack = stack or (STACK6 if path else stacks.name_for())
+        if path or self.stack == STACK6:
+            self.db = json.load(open(path or OUT6))
+        else:
+            six = json.load(open(OUT6))
+            self.db = {k: d for k, d in six.items() if d["kind"] in SHARED_KINDS}
+            self.db.update(json.load(open(out_path(self.stack))))
 
     def entry(self, key):
         return self.db[key]
@@ -260,8 +367,8 @@ class Library:
         return A
 
 
-def table(keys=None):
-    db = json.load(open(OUT))
+def table(keys=None, stack=None):
+    db = json.load(open(out_path(stack)))
     print("| geometry | Z (1 GHz) | Z (6 GHz) | eeff 1 / 6 / 12 GHz | loss 1 / 6 / 12 GHz (dB/mm): total (cond., diel.) |")
     print("|---|---|---|---|---|")
     for k, d in db.items():
@@ -279,8 +386,11 @@ if __name__ == "__main__":
     ap.add_argument("cmd", choices=["run", "table"])
     ap.add_argument("--what", nargs="+", default=["nominal", "rfl"])
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--stack", default=None, help="a stacks.py name (default: the six-layer library, lines.json; "
+                    "JLC08161H-7628: the eight-layer cases into data/lines_lib_JLC08161H-7628.json)")
+    ap.add_argument("-j", "--jobs", type=int, default=4, help="eight-layer solves at once (one thread each)")
     a = ap.parse_args()
     if a.cmd == "run":
-        run(a.what, a.only)
+        run(a.what, a.only, a.stack, a.jobs)
     else:
-        table(a.only)
+        table(a.only, a.stack or STACK6)

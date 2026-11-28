@@ -161,10 +161,14 @@ def build(S):
     # ------------------------------------------------------------------------------------- the Cube Orange's TELEM
     x0 = 30.48                                                     # the first column, under the microSD
     g = block(x0, y_telem, "The Cube Orange's TELEM port (item 13): Pixhawk-standard JST-GH 6-pin, a 1:1 cable")
-    chip(g, "GH6", "J1502", {"Pin_1": "TELEM_5V", "Pin_2": "TELEM_P2", "Pin_3": "TELEM_P3", "Pin_4": "TELEM_P4",
+    chip(g, "GH6", "J1502", {"Pin_1": "NC", "Pin_2": "TELEM_P2", "Pin_3": "TELEM_P3", "Pin_4": "TELEM_P4",
                              "Pin_5": "TELEM_P5", "Pin_6": "GND", "MountPin": "GND"}, value="TELEM (Cube)")
-    two(g, "R 10k", U.nref("R"), "TELEM_5V", "TELEM_5V_S", dnp=True)          # the Cube's 5 V: sensed only if fitted
-    two(g, "R 10k", U.nref("R"), "TELEM_5V_S", "GND", dnp=True)
+    # (2026-11-27, the coordinator's item 4, T1) the DNP 10 k / 10 k that could sense the Cube's 5 V on U1407's AIN4 is
+    # deleted (its 78 mm crossed the cold slot for an unfitted option); its references (R1553, R1554) stay reserved and
+    # its cells empty, so nothing after them renumbers or moves
+    for _ in range(2):
+        U.nref("R")
+        g.at()
     for k, pin in enumerate(("TELEM_P2", "TELEM_P3", "TELEM_P4", "TELEM_P5")):
         two(g, "ESD", U.nref("D"), pin, "GND")
     g.row()
@@ -184,13 +188,12 @@ def build(S):
     two(g, "R 100k", U.nref("R"), "TELEM_TX", "+3V3")               # idle high while the FPGA is unconfigured
     two(g, "R 100k", U.nref("R"), "TELEM_RTS", "GND")               # ready
     g.row()
-    for net, shape in (("TELEM_RX", "output"), ("TELEM_CTS", "output"), ("TELEM_TX", "input"), ("TELEM_RTS", "input"),
-                       ("TELEM_5V_S", "output")):
+    for net, shape in (("TELEM_RX", "output"), ("TELEM_CTS", "output"), ("TELEM_TX", "input"), ("TELEM_RTS", "input")):
         hl(g, net, shape)
     g.row()
     note(x0, g.bottom() + 2, "The Pixhawk connector standard's TELEM port, named from the autopilot (ArduPilot's Pixhawk "
          "overview: 1 5V, 2 TX, 3 RX, 4 CTS, 5 RTS, 6 GND; JST-GH, 1:1 cables, the crossing done in the pin names): so "
          "pin 2 (the Cube's TX) is our RX, pin 3 its RX our TX, pin 4 its CTS our RTS, pin 5 its RTS our CTS.  Pin 1, "
-         "the Cube's 5 V, is not used: a DNP 10 k / 10 k would sense it on the ADC's AIN4.  Inputs and outputs pass "
+         "the Cube's 5 V, is not used (its DNP sense divider was deleted on 2026-11-27).  Inputs and outputs pass "
          "74LVC2G17s (Ioff), 100 ohm and 0.05 pF ESD at the jack; with no cable the inputs idle high (RX) and low (CTS: "
          "clear to send).  The board speaks MAVLink to the Cube (its TELEM2, 3.3 V).", cols=80)

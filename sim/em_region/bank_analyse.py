@@ -31,9 +31,9 @@ REQ = {  # row: [(lo, hi, required leakage dB)]
 ROWS = "ABCD"
 
 
-def load(ch):
+def load(ch, tag=None):
     cols, f = {}, None
-    for p in sorted(glob.glob(os.path.join(OUT, "bank%s_p*.npz" % ch))):
+    for p in sorted(glob.glob(os.path.join(OUT, "%s_p*.npz" % (tag or "bank%s" % ch)))):
         d = np.load(p)
         inf = json.loads(str(d["info"]))
         if inf.get("aborted") or not inf.get("version"):    # stopped by the watchdog, or S2's unstable model
@@ -48,8 +48,15 @@ def load(ch):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ch", default="A")
+    ap.add_argument("--overlay", default=None, help="S2h: a bank_leak --tag (another board's rerun of some excitations): "
+                    "its columns replace the channel's; writes bank_leak_<ch>_<tag>.json and its figure")
     a = ap.parse_args()
     f, cols = load(a.ch)
+    if a.overlay:
+        f2, c2 = load(a.ch, a.overlay)
+        assert c2 and np.allclose(f2, f), "no overlay runs, or another frequency grid"
+        print("overlay %s: columns %s" % (a.overlay, sorted(c2)))
+        cols.update(c2)
     out = dict(ch=a.ch, rows={})
     db = lambda x: 20 * np.log10(np.maximum(np.abs(x), 1e-15))
     curves = np.load(os.path.join(ROOT, "build", "tx_path_12g_curves.npz"))
@@ -86,8 +93,11 @@ def main():
         out["rfc_to_rfc_worst_db"] = {"%.1f-%.1f GHz" % (lo / 1e9, hi / 1e9): round(float(db(S[9][(f >= lo) & (f <= hi)]).max()), 1)
                                       for lo, hi in ((0.05e9, 1.9e9), (1.9e9, 3.7e9), (3.7e9, 8e9), (8e9, 12e9))}
         print("SW1 RFC -> SW2 RFC", out["rfc_to_rfc_worst_db"])
-    json.dump(out, open(os.path.join(ROOT, "build", "bank_leak_%s.json" % a.ch), "w"), indent=1)
-    plot(f, cols, a.ch)
+    sfx = a.ch + ("_" + a.overlay if a.overlay else "")
+    if a.overlay:
+        out["overlay"] = a.overlay
+    json.dump(out, open(os.path.join(ROOT, "build", "bank_leak_%s.json" % sfx), "w"), indent=1)
+    plot(f, cols, sfx)
 
 
 def plot(f, cols, ch):

@@ -1,8 +1,8 @@
 /* app.c - the board's supervisor (DroneChirp-ECP5; the pod's, with its SYZYGY parts taken out: CHANGES-ecp5.md).
  *
  * With no host at all, from power-up:
- *   - outputs muted (FF_EN_A/B low), the LMK1D1204's IN_SEL high-impedance (REFCLK and P2C_CLK static),
- *     ALERT_N released, heaters at zero;
+ *   - outputs muted (FF_EN_A/B low), the LMK1D1204's IN_SEL high-impedance (REFCLK and P2C_CLK static), heaters
+ *     at zero;
  *   - the I2C1 slave answers at once, at HOST_I2C_ADDR (0x31): the FPGA is the master;
  *   - +3V3_PLL in range on U410 (a reading MON_INA_FRESH_MS after +5V came up; without U410, +5V in range for
  *     LDO_SETTLE_MS): PLL_CE high, the LMX2572 programmed for REF_HZ (10 MHz), trying 25/50/100 MHz in turn until one
@@ -11,8 +11,13 @@
  *   - once the PLL is ready, IN_SEL is driven and REFCLK and P2C_CLK run (CONTROL[2]).  The pod waited for its
  *     carrier's VIO as well; this board has no VIO, and +3V3 is up before the pMCU runs;
  *   - the four heater loops start (CONTROL[1] defaults to 1), loop k on TMP117 k, within the cap the power source
- *     allows: 7.2 W on the drone, on USB-C alone what the source's CC advertisement and VBUS's current leave (the
- *     limiter below), nothing until the first telemetry cycle has said which.
+ *     allows: 7.2 W on the drone, on USB-C alone what the source's CC advertisement (read by U1204, an ADS7128 beside
+ *     the connector, since 2026-11-27: sensors.c) and VBUS's current leave (the limiter below), nothing until the
+ *     first telemetry cycle has said which.
+ * ALERT_N is gone (2026-11-27, the coordinator's item 4): the FPGA polls STATUS and ALERT_LATCH over I2C instead.  The
+ * latch takes what the pin used to show: the events always latched, and lock loss, zone excursion, the USB limit and
+ * the slow ADC's alarm only while CONTROL[8], [9], [10], [11] are set.  So ALERT_LATCH != 0 is exactly the old "ALERT_N
+ * low", and the host clears it by writing 1s to it.
  * The flip-flops run when AND(TX_EN, FF_EN_x) is high: FF_EN_A/B high = run (100 k pull-downs keep them muted while
  * the pMCU is in reset).  The pMCU's half needs CONTROL[0] from the host, lock, no over-temperature and the end of
  * warm-up; TX_EN (PA12, the FPGA's ball directly) is the other half.
@@ -20,8 +25,8 @@
  * their pulls at once (muted, PLL_CE low, IN_SEL open), and the boot starts again from the top.  A reset does stop
  * REFCLK and P2C_CLK until the PLL is back, about LDO_SETTLE_MS later.
  * THERM_N (PB11) is the TMP117s' ALERT pins wire-ORed: low when a sensor is above 85 C (until it falls below
- * 80 C), and it cuts the heater PWMs in hardware.  The firmware reports it (STATUS[12]), pulls ALERT_N (not
- * maskable) and holds its loops off meanwhile.  tmp117.c programs those limits into the sensors' EEPROM at boot.
+ * 80 C), and it cuts the heater PWMs in hardware.  The firmware reports it (STATUS[12]), latches it (not maskable)
+ * and holds its loops off meanwhile.  tmp117.c programs those limits into the sensors' EEPROM at boot.
  * The LTC6957-1's input filter (REF_FILTA, PC6; FILTB is strapped high) follows the reference the PLL is programmed
  * for, unless the host has set it (REF_FILT).
  * Band select: each channel's V1/V2 lines (BAND_A_V1/V2 on PB12/PC15, BAND_B_V1/V2 on PB10/PC7) start where their
@@ -55,7 +60,7 @@
 static app_view_t v;
 static uint16_t codes[ADC_NCH];
 static int have_tm;
-static uint8_t cc_cand, cc_count;               /* the USB-C class being debounced (CC_STABLE_SCANS) */
+static uint8_t cc_cand, cc_count;               /* the USB-C class being debounced (CC_STABLE_READS) */
 static uint8_t drone_count;                     /* drone readings in a row, while on USB (MON_BAD_CYCLES to switch) */
 static float usb_cap_mw;                        /* the USB limiter's cap */
 static uint32_t usb_cap_ms;                     /* when it was last updated */
@@ -117,7 +122,6 @@ static void safe_outputs(void)
     hw_pin_write(PIN_FF_EN_A, 0);
     hw_pin_write(PIN_FF_EN_B, 0);
     hw_refbuf_sel(REFBUF_HIZ);
-    hw_pin_write(PIN_ALERT_N, 1);
     for (int k = 0; k < HEATER_N; k++)
         hw_heater_pwm(k, 0);
 }
@@ -501,19 +505,24 @@ static uint8_t cc_classify(uint32_t mv)
     return CC_3A0;
 }
 
-/* the USB-C source's advertisement, from the higher CC line, held CC_STABLE_SCANS scans before it is believed.  A
- * class that drops while the board runs on USB alone cuts the heaters at once (the Type-C sink has 60 ms, tSinkAdj) */
-static void usb_cc(void)
+/* the USB-C source's advertisement, from the higher CC line, held CC_STABLE_READS of U1204's readings before it is
+ * believed (`got`: sensors_cc_take()'s 1, a reading, or 2, none: U1204 did not answer, or is missing or failed, which
+ * counts as 0 V on both lines and so as no source).  A class that drops while the board runs on USB alone cuts the
+ * heaters at once (the Type-C sink has 60 ms, tSinkAdj; U1204 is read every SENS_CC_PERIOD_MS) */
+static void usb_cc(int got, const uint32_t mv[2])
 {
-    uint32_t c1 = v.tm.cc_mv[0], c2 = v.tm.cc_mv[1];
+    uint32_t c1 = mv[0], c2 = mv[1];
+    v.cc_mv[0] = c1;
+    v.cc_mv[1] = c2;
+    v.cc_valid = (uint8_t)(got == 1);
     uint8_t cls = cc_classify(c1 > c2 ? c1 : c2);
     if (cls != cc_cand) {
         cc_cand = cls;
         cc_count = 1;
-    } else if (cc_count < CC_STABLE_SCANS) {
+    } else if (cc_count < CC_STABLE_READS) {
         cc_count++;
     }
-    if (cc_count >= CC_STABLE_SCANS && cls != v.cc_class) {
+    if (cc_count >= CC_STABLE_READS && cls != v.cc_class) {
         v.cc_class = cls;
         if (cls != CC_3A0)
             usb_cap_mw = 0.0f;
@@ -521,15 +530,15 @@ static void usb_cc(void)
     }
     v.cc_on_cc2 = (uint8_t)(c2 > c1);
     regs_set16(REG_USB_CC, (uint16_t)(v.cc_class | (v.cc_class != CC_NONE && v.cc_on_cc2 ? 4u : 0u)));
-    regs_set16(REG_CC_MV, (uint16_t)(c1 > 65535 ? 65535 : c1));
-    regs_set16(REG_CC_MV + 2, (uint16_t)(c2 > 65535 ? 65535 : c2));
+    regs_set16(REG_CC_MV, got == 1 ? (uint16_t)(c1 > 32767 ? 32767 : c1) : MON_NA);   /* 8000h: U1204 unread */
+    regs_set16(REG_CC_MV + 2, got == 1 ? (uint16_t)(c2 > 32767 ? 32767 : c2) : MON_NA);
 }
 
 static void on_scan(uint32_t now)
 {
     telem_convert(codes, hw_vrefint_cal(), regs_cal(), &v.tm);
     have_tm = 1;
-    usb_cc();
+    sensors_ext_mv(1, (int32_t)v.tm.ftune_mv);   /* ADC_MV[3] (0x4216): FTUNE, from PA6 since 2026-11-27 */
 
     const uint32_t *r = v.tm.rail_mv;
     v5_ok = (uint8_t)in(r[RAIL_5V], RAIL_5V_MIN, RAIL_5V_MAX);
@@ -813,7 +822,7 @@ static void band_apply(void)
             hw_pin_write(ff_en_pin[ch], v.ff_en);
 }
 
-/* ---- outputs, ALERT_N, LEDs, STATUS ---------------------------------------------------------------------------- */
+/* ---- outputs, the alert latch, LEDs, STATUS --------------------------------------------------------------------- */
 static void blink(out_pin_t pin, uint32_t now, uint32_t half_period_ms) { hw_pin_write(pin, (int)((now / half_period_ms) & 1)); }
 
 static void outputs(uint32_t now)
@@ -860,9 +869,13 @@ static void outputs(uint32_t now)
         v.alert_latch |= ST_SENSOR_FAULT;
     if (faults & FAULT_HEATERS)
         v.alert_latch |= ST_HEATER_FAULT;
+    /* what the latch takes: CONTROL[8]-[11] were ALERT_N's masks; with the pin gone (2026-11-27) they say which of
+     * the optional events the latch holds, so the latch is what the pin showed (latch AND mask) and the FPGA's poll
+     * of it (gateware/firmware/pmcu.c) sees the same alerts.  Clearing a mask bit drops that event at once, as the
+     * pin rose at once */
     uint16_t mask = AL_ALWAYS | ((ctl & CTL_ALERT_LOCK) ? AL_LOCK_LOST : 0) | ((ctl & CTL_ALERT_ZONE) ? AL_ZONE : 0) |
                     ((ctl & CTL_ALERT_USB) ? ST_USB_LIMIT : 0) | ((ctl & CTL_ALERT_SENS) ? ST_SENS_ALARM : 0);
-    hw_pin_write(PIN_ALERT_N, (v.alert_latch & mask) ? 0 : 1);     /* its pull-up is on +3V3: always valid here */
+    v.alert_latch &= mask;
 
     /* LEDs */
     if (pll_locked())
@@ -949,8 +962,13 @@ void app_poll(void)
         temperature_cycle(now);
     if (tmp117_ee_done() && monitor_poll(now))    /* after the TMP117s' boot check: the bus is shared (sensbus.c) */
         monitor_cycle(now);
-    if (tmp117_ee_done())
+    if (tmp117_ee_done()) {
         sensors_poll(now, have_tm ? v.tm.vdda_mv : 3300u, regs_cal());
+        uint32_t cc[2];
+        int got = sensors_cc_take(cc);          /* U1204's CC lines, every SENS_CC_PERIOD_MS */
+        if (got)
+            usb_cc(got, cc);
+    }
     if (v.overtemp)                                  /* belt and braces: heaters off between cycles too */
         for (int k = 0; k < HEATER_N; k++)
             hw_heater_pwm(k, 0);

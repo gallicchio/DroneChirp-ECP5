@@ -6,18 +6,44 @@
 #include "sensors.h"
 
 sens_env_t senv;
-uint32_t sim_env_heat_writes, sim_env_measurements, sim_imu_reads, sim_adc_conversions;
+uint32_t sim_env_heat_writes, sim_env_measurements, sim_imu_reads, sim_adc_conversions, sim_cc_conversions;
 int sim_env_heat_off;
 
 static const uint8_t tmpx_addr[SENS_TMPX_N > 0 ? SENS_TMPX_N : 1] = SENS_TMPX_ADDRS;
 
-/* ---- the ADC ------------------------------------------------------------------------------------------------------ */
-static uint8_t adc_status = 0x81, adc_chsel;
+/* ---- the ADCs: the slow one (SENS_ADC_ADDR) and, on a board with it, the CC lines' (SENS_CC_ADDR: DroneChirp-ECP5's
+ * U1204, an ADS7128, AIN0 env.cc_mv[0], AIN1 env.cc_mv[1], the rest unconnected: 0 V) ------------------------------- */
+/* Each with DATA_CFG (02h: APPEND_STATUS 01b puts the channel ID in a result's low nibble), SEQUENCE_CFG (10h: SEQ_MODE
+ * 01b and SEQ_START run the sequencer, which converts the channels of AUTO_SEQ_CH_SEL (12h) in ascending order, one a
+ * conversion, from the lowest when it starts) and CHANNEL_SEL (11h, manual mode); every register 00h at reset but
+ * SYSTEM_STATUS (BOR set).  A read frame of n bytes is n / 2 conversions in a row. */
+typedef struct { uint8_t status, chsel, data_cfg, seq_cfg, seq_ch, seq_pos; } adc_model_t;
+static adc_model_t adcm[2];
+uint32_t sim_cc_config_writes;
 
-void sim_adc_power_cycle(void) { adc_status = 0x81; adc_chsel = 0; }
+static void adc_reset(adc_model_t *m) { memset(m, 0, sizeof *m); m->status = 0x81; }
+void sim_adc_power_cycle(void) { adc_reset(&adcm[0]); }
+void sim_cc_adc_power_cycle(void) { adc_reset(&adcm[1]); }
 
-static int adc_access(const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
+/* the channel the next conversion takes, and the sequencer's step */
+static uint8_t adc_next_channel(adc_model_t *m)
 {
+    if ((m->seq_cfg & 0x13) != 0x11 || !m->seq_ch)
+        return m->chsel;                                 /* manual mode (or a sequence with no channel) */
+    for (int i = 0; i < 8; i++) {
+        uint8_t c = (uint8_t)((m->seq_pos + i) & 7);
+        if ((m->seq_ch >> c) & 1) {
+            m->seq_pos = (uint8_t)((c + 1) & 7);
+            return c;
+        }
+    }
+    return 0;
+}
+
+static int adc_access(int which, const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
+{
+    adc_model_t *m = &adcm[which];
+    uint8_t *adc_status = &m->status, *adc_chsel = &m->chsel;
     int reg_read = 0;
     uint8_t reg = 0;
     if (wn >= 2 && w[0] == 0x10) {                       /* single register read: the next read frame returns it */
@@ -25,27 +51,43 @@ static int adc_access(const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
         reg = w[1];
     } else if (wn >= 3 && w[0] == 0x08) {                /* single register write */
         if (w[1] == 0x00)
-            adc_status &= (uint8_t)~(w[2] & 0x09);       /* BOR and OSR_DONE are write-1-to-clear */
+            *adc_status &= (uint8_t)~(w[2] & 0x09);      /* BOR and OSR_DONE are write-1-to-clear */
         else if (w[1] == 0x11)
-            adc_chsel = w[2] & 0x0F;
+            *adc_chsel = w[2] & 0x0F;
+        else if (w[1] == 0x02)
+            m->data_cfg = w[2] & 0xB0;
+        else if (w[1] == 0x12)
+            m->seq_ch = w[2];
+        else if (w[1] == 0x10) {
+            if ((w[2] & 0x10) && !(m->seq_cfg & 0x10))
+                m->seq_pos = 0;                          /* SEQ_START: from the lowest channel */
+            m->seq_cfg = w[2] & 0x13;
+        }
+        if (which && (w[1] == 0x02 || w[1] == 0x10 || w[1] == 0x12))
+            sim_cc_config_writes++;
     }
     if (rn == 0)
         return I2CM_DONE;
     if (reg_read) {
-        r[0] = reg == 0x00 ? (uint8_t)(adc_status | 0x80) : reg == 0x20 ? (senv.adc_ads7128 ? 0xF0 : 0x00) : 0x00;
+        int ads = which ? 1 : senv.adc_ads7128;          /* U1204 is an ADS7128 */
+        r[0] = reg == 0x00 ? (uint8_t)(*adc_status | 0x80) : reg == 0x20 ? (ads ? 0xF0 : 0x00) : 0x00;
         for (int i = 1; i < rn; i++)
             r[i] = 0;
         return I2CM_DONE;
     }
-    /* a read frame: a conversion of the selected channel */
-    double mv = adc_chsel < 8 ? senv.adc_mv[adc_chsel] : 0.0;
-    long code = lround(mv / env.vdda_mv * 4096.0);
-    if (code < 0) code = 0;
-    if (code > 4095) code = 4095;
-    sim_adc_conversions++;
+    /* a read frame: a conversion each two bytes, of the selected channel or the sequencer's */
     for (int i = 0; i + 1 < rn; i += 2) {
+        uint8_t ch = adc_next_channel(m);
+        double mv = ch >= 8 ? 0.0 : which ? (ch < 2 ? env.cc_mv[ch] : 0.0) : senv.adc_mv[ch];
+        long code = lround(mv / env.vdda_mv * 4096.0);
+        if (code < 0) code = 0;
+        if (code > 4095) code = 4095;
+        if (which)
+            sim_cc_conversions++;
+        else
+            sim_adc_conversions++;
         r[i] = (uint8_t)(code >> 4);
-        r[i + 1] = (uint8_t)((code & 0xF) << 4);
+        r[i + 1] = (uint8_t)(((code & 0xF) << 4) | ((m->data_cfg & 0x30) == 0x10 ? (ch & 0xF) : 0));
     }
     return I2CM_DONE;
 }
@@ -264,6 +306,9 @@ int sim_sensors_access(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, 
 {
     int dev = -1;
     if (addr7 == SENS_ADC_ADDR) dev = SIM_S_ADC;
+#ifdef SENS_CC_ADDR
+    else if (addr7 == SENS_CC_ADDR) dev = SIM_S_CC;
+#endif
     else if (addr7 == SENS_ENV_ADDR) dev = SIM_S_ENV;
     else if (addr7 == SENS_IMU_ADDR) dev = SIM_S_IMU;
     else
@@ -276,14 +321,14 @@ int sim_sensors_access(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, 
         *state = I2CM_ERR;
         return 1;
     }
-    if (dev == SIM_S_ADC) {
-        if (senv.wrong_id[SIM_S_ADC]) {                 /* something else: SYSTEM_STATUS bit 7 reads 0 */
+    if (dev == SIM_S_ADC || dev == SIM_S_CC) {
+        if (senv.wrong_id[dev]) {                       /* something else: SYSTEM_STATUS bit 7 reads 0 */
             for (int i = 0; i < rn; i++)
                 r[i] = 0;
             *state = I2CM_DONE;
             return 1;
         }
-        *state = adc_access(w, wn, r, rn);
+        *state = adc_access(dev == SIM_S_CC, w, wn, r, rn);
     } else if (dev == SIM_S_ENV) {
         *state = env_access(w, wn, r, rn);
     } else if (dev == SIM_S_IMU) {
@@ -308,6 +353,12 @@ int sim_sensors_general_call(const uint8_t *w, uint8_t wn)
         sim_adc_power_cycle();                          /* the ADC too: a general call, then 06h (7.4.1) */
         any = 1;
     }
+#ifdef SENS_CC_ADDR
+    if (!senv.nak[SIM_S_CC]) {
+        sim_cc_adc_power_cycle();                       /* and the CC lines' */
+        any = 1;
+    }
+#endif
     return any;
 }
 
@@ -329,9 +380,11 @@ void sim_sensors_reset(void)
     senv.env_variant = 1;
     senv.acc_mg[2] = 1000.0;                            /* lying flat: 1 g on Z */
     senv.imu_t_c = 31.0;
-    sim_env_heat_writes = sim_env_measurements = sim_imu_reads = sim_adc_conversions = 0;
+    sim_env_heat_writes = sim_env_measurements = sim_imu_reads = sim_adc_conversions = sim_cc_conversions = 0;
+    sim_cc_config_writes = 0;
     sim_env_heat_off = 0;
     sim_adc_power_cycle();
+    sim_cc_adc_power_cycle();
     memset(tmpx_ptr, 0, sizeof tmpx_ptr);
     for (int k = 0; k < 8; k++)
         tmpx_reset_us[k] = sim_us;

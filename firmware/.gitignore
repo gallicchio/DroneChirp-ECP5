@@ -1,5 +1,7 @@
 # build products (make, make test)
 /build/
+/build_1r2/
 /test/build/
+/test/build_1r2/
 __pycache__/
 *.pyc

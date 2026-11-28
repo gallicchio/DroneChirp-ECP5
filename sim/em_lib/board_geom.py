@@ -32,6 +32,14 @@ ROOT = os.path.dirname(SIM)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 CACHE = os.path.join(ROOT, "build", "em_lib")
 CU = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
+CU8 = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "In6.Cu", "B.Cu")    # P31: an eight-layer board
+
+
+def cu_of(path):
+    """A board file's copper layers (P31; S4): CU8 for an eight-layer board, else the six-layer CU."""
+    sys.path.insert(0, HERE)
+    import stacks
+    return CU8 if stacks.n_cu_of(path) == 8 else CU
 
 
 def _xy(node):
@@ -62,18 +70,19 @@ def _pad_shape(shape, sx, sy, rr, prims):
     return box(-sx / 2, -sy / 2, sx / 2, sy / 2)
 
 
-def _layers_of(names):
+def _layers_of(names, cu=CU):
     out = []
     for n in names:
         if n in ("*.Cu", "F&B.Cu"):
-            out += list(CU) if n == "*.Cu" else ["F.Cu", "B.Cu"]
-        elif n in CU:
+            out += list(cu) if n == "*.Cu" else ["F.Cu", "B.Cu"]
+        elif n in cu:
             out.append(n)
     return tuple(dict.fromkeys(out))
 
 
 def read_items(path):
     from sexp import parse, kids, kid, val, head
+    cu = cu_of(path)
     text = open(path, encoding="utf-8").read()
     root = parse(text)[0]
     tracks, vias, pads, fills = [], [], [], []
@@ -149,7 +158,7 @@ def read_items(path):
                     elif v:
                         drill = (float(v[0][1]),) * 2
                 ly = kid(p, "layers")
-                lays = _layers_of([val(ly, i) for i in range(1, len(ly))])
+                lays = _layers_of([val(ly, i) for i in range(1, len(ly))], cu)
                 if ptype == "thru_hole" and kid(p, "remove_unused_layers") is not None \
                         and val(kid(p, "remove_unused_layers")) == "yes":
                     lays = tuple(l for l in lays if l in ("F.Cu", "B.Cu"))
@@ -165,7 +174,8 @@ class Window:
         self.rect = box(x0, y0, x1, y1)
         self.bounds = (x0, y0, x1, y1)
         r = self.rect
-        cu = {l: {} for l in CU}
+        CU_ = getattr(B, "cu", CU)
+        cu = {l: {} for l in CU_}
 
         def add(layer, net, g):
             if layer in cu and g.intersects(r):
@@ -179,8 +189,8 @@ class Window:
         for (x, y, s, d, net, lays) in B.items["vias"]:
             if x0 - s < x < x1 + s and y0 - s < y < y1 + s:
                 self.vias.append(dict(x=x, y=y, size=s, drill=d, net=net, layers=lays))
-                i0, i1 = CU.index(lays[0]), CU.index(lays[-1])
-                order = [CU[0], CU[1], CU[2], CU[3], CU[4], CU[5]]
+                i0, i1 = CU_.index(lays[0]), CU_.index(lays[-1])
+                order = list(CU_)
                 depth = {l: k for k, l in enumerate(order)}
                 lo, hi = sorted((depth[lays[0]], depth[lays[-1]]))
                 for l in order[lo:hi + 1]:
@@ -207,6 +217,7 @@ class Window:
 class Board:
     def __init__(self, path):
         self.path = path
+        self.cu = cu_of(path)
         st = os.stat(path)
         key = hashlib.sha1(("%s %d %d" % (os.path.abspath(path), st.st_size, int(st.st_mtime))).encode()).hexdigest()[:12]
         os.makedirs(CACHE, exist_ok=True)
@@ -246,7 +257,7 @@ def profile(B, x, y, ux, uy, half=2.5, nets_as_signal=()):
     w = B.window(min(a[0], b[0]) - 0.1, min(a[1], b[1]) - 0.1, max(a[0], b[0]) + 0.1, max(a[1], b[1]) + 0.1)
     cut = LineString([a, b])
     out = {}
-    for l in CU:
+    for l in getattr(B, "cu", CU):
         iv = []
         for net, g in w.copper[l].items():
             s = g.intersection(cut)
@@ -264,8 +275,9 @@ class SynthBoard(Board):
     """A board made of given shapes (for parametric structures): Board's interface without a file.
         S = SynthBoard(); S.track("F.Cu", "S", (x0, y0), (x1, y1), w); S.via((x, y), "S"); S.fill("In1.Cu", "GND", poly)"""
 
-    def __init__(self):
+    def __init__(self, cu=CU):
         self.path = None
+        self.cu = tuple(cu)
         self.items = dict(tracks=[], vias=[], pads=[], fills=[])
 
     def track(self, layer, net, a, b, w):

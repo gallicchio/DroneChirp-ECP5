@@ -178,6 +178,26 @@ section.
 - **Coordinator's placement rule (both boards):** every CML, LVPECL or PLL supply pin has its smallest decoupling
   capacitor (100 pF-class) and its 100 nF within 1 mm, on the same side or directly beneath on a shared via. Add 1 uF
   per flip-flop pair.
+- **Why +2V5_CML senses remotely, and +3V3_PLL's waiver (pod power helper, 2026-11-27; rule (b) at the regulator's corners):**
+  - Set points 2.535 V and 3.30 V (150 uA x 16.9 k / 22 k), ±1.1 % (NR/SS current ±1 %, the 0.1 % resistor).
+  - Each load's worst supply-pin voltage, at 70 °C copper and full load (dc.py on the freeze), against its data sheet:
+
+    | rail, load (range) | local sense: low / high | remote sense: low / high |
+    |---|---|---|
+    | +2V5_CML, ADCLK944 U103 (2.375-3.63 V) | 2.360 V (**-15 mV, below range**) / 2.563 V | 2.493 V (+118 mV) / 2.566 V |
+    | +2V5_CML, NB7V52M (1.71-2.625 V) | 2.358 V (+648 mV) / 2.563 V (+62 mV) | 2.491 V / 2.566 V (+59 mV) |
+    | +3V3_PLL, LMX2572 (3.0-3.5 V) | 3.18 V (+180 mV) / 3.336 V (+164 mV) | 3.264 V (+264 mV) / 3.336 V |
+
+  - The ADCLK944's 2.375 V minimum is why +2V5_CML needs remote sense: 31 mV in R496 and up to 116 mV of copper to the
+    fanout, with no room for wider copper under the flip-flop row.
+  - The sense is split: 100 ohm at the load (R481), 1 uF from SNS to OUT (C480), so the loop senses locally above
+    1.6 kHz. Remote sense alone would put 0.2-0.4 ohm into several uF (a pole near 120 kHz) inside the TPS7A94's
+    MHz-wide loop.
+  - **Waiver, +3V3_PLL for RC2:** about 2.2 % of copper drop against its 1 %, with U404 sensing locally (SNS on OUT).
+    - Its sense line had no route on this placement: every path ran 100-110 mm round heater 1 and blocked slow nets.
+    - Accepted because the LMX2572 keeps +180 mV at the low corner (3.18 V against its 3.0 V minimum) and runs its
+      cores from internal LDOs. For it the 1 % bought only reference stability, not range.
+    - sim/pi still judges the rail against 1 %, so its FAIL there is this waiver.
 - **S3's power-class widths:** 0.6 mm or more at 0.3 A or less; 1.0 mm up to 1 A; 1.5 mm or a pour at 2 A. Use the 35 um
   outer layers or pours for long runs. Put 2 or more vias per layer change at 1 A or more, and 3 or more at 2 A.
 
@@ -244,3 +264,76 @@ to 6 GHz, -15 dB at 6-12 GHz) is waived at J1's GTP lane breakout.
 - The port model alone moves the result by about 8 dB, and the Samtec connector interface (not modelled) dominates above
   5 GHz.
 - The lane vias stay at 0.325 mm with no relief. The eyes (serdes_eye) pass with margin, and they're the gate.
+
+**GNSS front-end self-isolation rule (P30, coordinator, 2026-11-26, from S2g's walled EM runs):** the chain's output-to-
+input isolation (sampler D into the first SAW's input) must be at least 95 dB over L1 with PEC cans (85 dB seamed).
+- **The rule:** the chain's input and output run on F.Cu inside their cans. Each crosses a can wall only through a
+  short inner-layer tunnel: via to via about 1.6 mm, with a GND via either side. Any longer inner-layer leg of the chain
+  is fenced In1-In3 with GND vias at 1 mm pitch or less, both sides. An unfenced inner-layer leg of the input and one of
+  the output are kept at least 15 mm apart.
+- **Measured on lane 0:**
+  - today's copper: 73.7 dB;
+  - F.Cu ends with tunnels: 101.5 dB;
+  - fences only: 94.0 dB.
+- Can seams cost 0.1 dB, and the foreign nets under the cans 0.4 dB.
+- **Checked by EM** on each board's final copper (strip_iso gnss/gnss1, excitation 9).
+- **P30 note (2026-11-26, S2g's a+b run, 100.7 dB):** with the chain's ends on F.Cu inside the cans, fencing the
+  remaining inner-layer run outside the cans (5-6.5 mm here) buys nothing. Those fence vias are optional; leave them
+  out wherever they would wall in other nets.
+
+- **P30 addition (coordinator, 2026-11-27, from S2h's lane-1 field maps on ECP5 p30c):** the sampler's VT node is
+  part of the chain's output. The NB7V52M terminates D, D-bar and CLK in 50 ohm to VT, so VT carries D's signal.
+  - Keep VT on F.Cu, decoupled at the VT pins (100 pF at or within 1 mm of the pins, plus the 100 nF).
+  - Any unavoidable inner leg gets a 100 pF to GND at its device-side via, and is fenced In1-In3 at 1 mm or less.
+  - **Measured:** on the ECP5, lane 1's G1_VT hops (9.6 mm of In2/In3, 5 vias) were the strongest inner source and
+    held it at 96.7 dB. Lane 0, with VT on F.Cu only, gives 117.5 dB.
+  - **Pod:** its VT hops (In3/B.Cu) pass P30 by 10-19 dB on frz35, so there the rule adds margin but isn't a release
+    blocker. The final-copper EM decides.
+
+**PDN target on passive bias ports (coordinator, 2026-11-26, from the pod power helper):** pdn.py's flat 0.269 ohm to
+100 MHz isn't applied to passive bias ports (VT termination resistors, pull-ups, output feed chokes). One 0402 100 nF
+with its vias is about 1 nH, about 0.6 ohm at 100 MHz. The rule for those ports:
+- 100 pF + 100 nF within 1 mm of each port;
+- impedance as low as the layout allows, reported before and after;
+- the VT node behind its 49.9 ohm keeps its own 100 nF.
+Active supply pins keep the PDN target.
+
+**Pairs' fill gap, "Pair to pour" (coordinator, 2026-11-27; derived by DroneChirp-ECP5 Layout agent 9 from 2D solves):**
+the .kicad_dru rule keeping the GND fill off the DIFF class's tracks. The old 0.35 mm (rf_lines.DIFF_POUR) was never
+derived, and on both boards it bound no net, because the pairs were written as class "LO".
+- **Zdiff at 1 GHz, as built, against the fill's gap p from the pair's outer edges** (sim/em_lib/stacks.py --set pour,
+  `stacks.py pour-table`; data sim/em_lib/data/lines_JLC0[68]161H-7628.json):
+
+  | pair (legs / gap, mm) | p 0.10 | 0.15 | 0.20 | 0.25 | 0.35 | no fill | 100 ohm at |
+  |---|---:|---:|---:|---:|---:|---:|---|
+  | F/B 0.20 / 0.15 (the pair router's width) | 90.4 | 94.2 | 96.1 | 97.1 | 98.0 | 98.7 | none |
+  | F/B 0.15 / 0.15 (the fallback width) | 99.3 | 103.6 | 105.8 | 106.9 | 108.0 | 108.7 | 0.107 |
+  | 8 layers, In2/In5 0.12 / 0.15 | 96.3 | 98.9 | 100.1 | 100.7 | 101.0 | 101.1 | 0.195 |
+  | 6 layers, In2/In3 0.15 / 0.15 | 91.0 | 93.9 | 95.4 | 96.1 | 96.8 | 97.1 | none |
+  | 6 layers, In2/In3 0.20 / 0.15 | 81.7 | 84.2 | 85.4 | 86.1 | 86.7 | 87.0 | none |
+  | 6 layers, In2 0.22 / 0.15 | 78.6 | 81.0 | 82.1 | 82.8 | 83.3 | 83.6 | none |
+
+- **A fill only lowers Zdiff,** so a pair whose legs are too wide for 100 ohm can't be corrected by its gap.
+- **The rule on DroneChirp-ECP5: 0.20 mm on every layer** (gen/project.py PAIR_POUR).
+  - On F/B, both routed widths' worst deviation is smallest near 0.20 mm (96.1 and 105.8 ohm, both within ±6 %).
+  - 0.20 mm is the 8-layer stripline's 100 ohm gap.
+  - It equals the fills' own 0.2 mm clearance, so U105.3 and U1403.9 keep their GND joins (wb_r1, refilled: DRC as
+    before).
+- **Open: the 6-layer inner pairs.** Coupled 0.20-0.22 mm legs at 0.15 mm on In2/In3 are 78-87 ohm at any gap, outside
+  S1's 100 ohm ±10 %. For example, CLK_SM's In2 legs are 0.22 mm and run about 60 mm each on wb_r1. The fix is the legs'
+  width and gap on the inner layers, not the fill.
+- The pod's copy of this paragraph waits for the owner's push (its fill sat 0.20 mm off its pairs on RC2).
+
+**8-layer via antipads (coordinator, 2026-11-27, from S4's openEMS via fits on JLC08161H-7628; ECP5 only):** In1 sits
+0.2 mm above In2 on 8 layers, against 0.4 mm on 6, so an F-to-In2 fast via needs In1 holed as well as its stub layers.
+- **F-In2 fast vias:** antipads of 0.8 mm on In1 and every stub layer (In6 0.9). That gives -27.7 dB at 5 GHz and
+  -25.1 dB to 6 GHz. Without In1 it's -16.8 dB, a fail, and the 0.6/0.7 floor gives -15.1. The floor is 0.7 mm (In6 0.8):
+  -24.2 dB at 5 GHz and -22.0 dB to 6 GHz. 0.6 mm fails (-18.9 dB).
+- **MMCX jacks (ECP5, 8 layers):** a 1.6 mm void, with the F pour at 1.2 mm. Direct ports (TX2 J1003/J1004, TRIG
+  OUT, J106) must reach S11 ≤ -10 dB to their signal's band. For the 5 Gb/s TX2 ports that's to 3.75 GHz if a
+  variant reaches it, and otherwise to the Nyquist frequency (2.5 GHz), with the 3.75 GHz figure reported. Pick-off
+  jacks keep the main line's IL ≤ 0.35 dB with the real jack open or terminated (an ideal open isn't a real
+  jack).
+- **F-B through vias:** leave them unholed (-29.5 dB).
+- **F-In5 and In2-In5:** 0.6 mm on their passed layers passes.
+- **GNSS jack launches:** the voids stay on all six inner layers and B (with In4-In6 not voided: -10.9 dB, a fail).

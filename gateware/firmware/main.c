@@ -112,7 +112,7 @@ int main(void)
 	{
 		printf("pMCU: ID 0x%04x%04x%s\n", id[1], id[0], (id[0] | id[1] << 16) == POD_ID_VALUE ? "" : " (not DCHR)");
 		if (!cfg.alert_usb_limit && pod_alert_usb_limit(0) == 0)
-			printf("pMCU: ALERT_N on faults only (CONTROL[10] cleared)\n");
+			printf("pMCU: alerts on faults only (CONTROL[10] cleared: ALERT_LATCH skips the USB heater limit)\n");
 	}
 	else
 		printf("pMCU: no answer at 0x%02x\n", cfg.pmcu_addr);
@@ -138,6 +138,7 @@ int main(void)
 		udp_service();
 		clocks_poll();
 		pod_power_poll();
+		pod_alert_poll();                       /* 10 Hz: STATUS and ALERT_LATCH (ALERT_N's place) */
 		if (cmd_reboot_pending) {
 			busy_wait(10);
 			hw_reboot();

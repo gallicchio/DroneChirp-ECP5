@@ -6,10 +6,11 @@
 #include <stdint.h>
 #include "config.h"
 
-/* push-pull outputs (ALERT_N, PA6, is open drain: 1 = released, 0 = pulled low; 10 k up to +3V3, to an FPGA ball) */
+/* push-pull outputs.  (ALERT_N, PA6's open-drain output to an FPGA ball, is gone since 2026-11-27: the FPGA polls
+ * STATUS and ALERT_LATCH over I2C, and PA6 is ADC IN6, ADC_FTUNE) */
 typedef enum {
     PIN_FF_EN_A, PIN_FF_EN_B, PIN_PLL_CE, PIN_PLL_SYNC, PIN_PLL_SYSREFREQ, PIN_PLL_CSB,
-    PIN_ATTA_LE, PIN_ATTB_LE, PIN_LED_LOCK, PIN_LED_HEAT, PIN_ALERT_N,
+    PIN_ATTA_LE, PIN_ATTB_LE, PIN_LED_LOCK, PIN_LED_HEAT,
     PIN_REF_FILTA,                  /* the LTC6957-1's FILTA (10 k pull-up); FILTB is strapped high on the board */
     /* each channel's first PE42540's V1 / V2 (the second takes V1 inverted, by a 74LVC2G14 gate, and V2 itself).
      * 100 k pulls hold the lines until the pMCU drives them: channel A's up (H H, row C), channel B's down (L L,

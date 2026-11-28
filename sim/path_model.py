@@ -229,12 +229,27 @@ def gap_of(g, far=2.0):
     return far if g is None else max(0.05, g)
 
 
+STACK_NAME = "JLC06161H-7628"          # (P31; S4) the board's stack: set_stack(bd.B["stack"]) for an eight-layer board
+
+
+def set_stack(name):
+    global STACK_NAME
+    STACK_NAME = name or "JLC06161H-7628"
+
+
 def _depth(layer, b):
     """A copper layer's depth below F.Cu, mm, on the six-layer stack (rf_lines.STACK6: F, prepreg, In1, core, In2,
     prepreg, In3, core, In4, prepreg, B): the outer prepregs scale with h_scale (top) and h3_scale (bottom), the cores
-    with the draw's h_core over its nominal."""
-    s = rf_lines.STACK6
+    with the draw's h_core over its nominal.  On JLC08161H-7628 (STACK_NAME; rf_lines.STACK8) the same rule over its
+    four prepregs and three 0.2 mm cores."""
     kc = b["h_core"] / EXTRA["h_core"]["nom"]
+    if STACK_NAME == "JLC08161H-7628":
+        s = rf_lines.STACK8
+        steps = [s["prepreg"] * b["h_scale"], s["core"] * kc, s["prepreg"], s["core"] * kc, s["prepreg"],
+                 s["core"] * kc, s["prepreg"] * b["h3_scale"]]
+        order = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "In5.Cu", "In6.Cu", "B.Cu")
+        return sum(steps[:order.index(layer)])
+    s = rf_lines.STACK6
     steps = [s["prepreg_top"] * b["h_scale"], s["core"] * kc, s["prepreg_mid"], s["core"] * kc, s["prepreg_top"] * b["h3_scale"]]
     order = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
     return sum(steps[:order.index(layer)])
@@ -1516,6 +1531,7 @@ def main():
         a.n, a.n_group = 120, 60
     t0 = time.time()
     X = json.load(open(EXTRACT))
+    set_stack(X.get("stack"))
     cal = calibrate(X)
     print("openEMS calibration of the pads and lands: k_pad %.3f, 0402 inductor lands %.3f nH (rms %.4f, %.4f before)"
           % (cal["k_pad"], cal["l_term"] * 1e9, cal.get("rms", 0), cal.get("rms_uncalibrated", 0)))

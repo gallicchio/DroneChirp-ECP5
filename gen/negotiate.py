@@ -17,7 +17,8 @@ Not rippable, and never routed through: the planned copper (no item the router l
 (their pieces join through the fill).  Those keep their copper and their specs.  The rippable nets keep theirs too:
 widths, layers, layer costs and budgets are their first-pass spec's.
 
-Knobs (environment): DRONECHIRP_NEG_ROUNDS (12), DRONECHIRP_NEG_S (3600), DRONECHIRP_NEG_P0 (3.0, the first round's
+Knobs (environment): DRONECHIRP_NEG_ROUNDS (30), DRONECHIRP_NEG_S (14400; the rounds also stop after
+DRONECHIRP_NEG_FLAT (2) in a row gaining fewer than DRONECHIRP_NEG_MIN_GAIN (1) nets), DRONECHIRP_NEG_P0 (3.0, the first round's
 price a cell), DRONECHIRP_NEG_GROW (1.6 a round), DRONECHIRP_NEG_HIST (1.0, history weight), DRONECHIRP_NEG_ENTRY (12,
 cells' worth of price charged on entering another net's copper), DRONECHIRP_NEG_MAXV (8 victims a join at most),
 DRONECHIRP_NEG_POP (400000 steps a soft search), DRONECHIRP_NEG_VPOP (300000 a victim's re-lay),
@@ -29,13 +30,15 @@ import heapq, math, os, time
 from array import array
 
 import router as RR
+import board_info as BI                # (layout agent 8: NEG_SAVE's rebuild path)
 
 NL = RR.NL
 
 
 def knobs():
     e = os.environ.get
-    return dict(rounds=int(e("DRONECHIRP_NEG_ROUNDS", "12")), budget=float(e("DRONECHIRP_NEG_S", "3600")),
+    return dict(rounds=int(e("DRONECHIRP_NEG_ROUNDS", "30")), budget=float(e("DRONECHIRP_NEG_S", "14400")),
+                min_gain=int(e("DRONECHIRP_NEG_MIN_GAIN", "1")), flat=int(e("DRONECHIRP_NEG_FLAT", "2")),
                 p0=float(e("DRONECHIRP_NEG_P0", "3.0")), grow=float(e("DRONECHIRP_NEG_GROW", "1.6")),
                 hw=float(e("DRONECHIRP_NEG_HIST", "1.0")), entry=float(e("DRONECHIRP_NEG_ENTRY", "12")),
                 maxv=int(e("DRONECHIRP_NEG_MAXV", "8")), pop=int(e("DRONECHIRP_NEG_POP", "400000")),
@@ -106,7 +109,7 @@ def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers
     cost = {}
     for L in range(NL):
         ph, pv = RR.DIR_PENALTY[L]
-        lc = layer_cost.get(L, 1.0) if layer_cost else 1.0
+        lc = layer_cost.get(L, RR.LC_DEFAULT[L]) if layer_cost else RR.LC_DEFAULT[L]
         cost[L] = (ph * lc, pv * lc, (ph + pv) * lc / 2.0)
     pops, found = 0, -1
     G.last_why = "?"
@@ -363,7 +366,7 @@ def _near_nets(R, S, net, ids, m=0.45):
     return out
 
 
-def neg_route_net(R, S, net, width, P, hist, layers=(0, 1, 2, 3), layer_cost=None, via_cost=RR.VIA_COST,
+def neg_route_net(R, S, net, width, P, hist, layers=RR._ST.ALL, layer_cost=None, via_cost=RR.VIA_COST,
                   max_pop=600000, allow_via=True, bbox_margin=None, **_):
     """routing.Router.route_net with the soft search: join the net's pieces, smallest first; each join's victims are
     ripped at once (S.unrip, R.rip) and the join laid.  Returns (whole?, victims ripped)."""
@@ -515,6 +518,7 @@ def negotiate(R, spec, order, kinds, route_power, log=print):
     log("negotiate: %d nets in pieces, %d of them rippable (of %d rippable nets); %s" % (
         before, len(failing()), len(rippable), " ".join("%s=%s" % kv for kv in sorted(K.items()))))
     pres = K["p0"]
+    flat = 0
     hard = set()                                   # nets a soft search found walled in by hard copper: not tried again
     for rnd in range(K["rounds"]):
         todo = [n for n in failing() if n not in hard]
@@ -569,9 +573,18 @@ def negotiate(R, spec, order, kinds, route_power, log=print):
         log("negotiate: round %d (price %.1f): %d tried, %d whole, %d victims ripped, %d of them re-laid; %d in pieces"
             " (%.0f s)" % (rnd + 1, pres, len(todo), nwhole, nrip, nback, now, time.time() - t_r))
         if now < best[0]:
+            gain = best[0] - now
             best = (now, rnd + 1)
             snap.update({n: R.routed_copper(n) for n in changed})
             changed = set()
+        else:
+            gain = 0
+        # (the coordinator: keep going while the count falls) stop after NEG_FLAT rounds in a row that gain fewer than
+        # NEG_MIN_GAIN nets on the best so far
+        flat = flat + 1 if gain < K["min_gain"] else 0
+        if flat >= K["flat"]:
+            log("negotiate: %d rounds in a row gained fewer than %d nets: stopping" % (flat, K["min_gain"]))
+            break
         if time.time() > t_end:
             log("negotiate: out of its %.0f s budget (DRONECHIRP_NEG_S)" % K["budget"])
             break
@@ -596,6 +609,14 @@ def trial(R, spec, order, kinds, log=print):
     neg (negotiate alone) or both (negotiate, then the old repair on what is left)."""
     import routes as RS
     mode = os.environ.get("DRONECHIRP_NEG_MODE", "neg")
+    if mode == "gnd":                             # (ground-via helper: gen/gndfinal.py's trial, the post-route stages)
+        import importlib, gndfinal
+        importlib.reload(gndfinal)
+        return gndfinal.trial(R, spec, order, kinds, log=log)
+    if mode == "sweep":                           # (sweep helper: gen/sweep_fast.py's trial, prune and sweep old vs new)
+        import importlib, sweep_fast
+        importlib.reload(sweep_fast)
+        return sweep_fast.trial(R, spec, order, kinds, log=log)
 
     def in_pieces():
         return sum(1 for n in R.by_net if not n.startswith("<") and R.unrouted(n))
@@ -611,4 +632,26 @@ def trial(R, spec, order, kinds, log=print):
     left = sorted(n.split("/")[-1] for n in R.by_net if not n.startswith("<") and R.unrouted(n))
     log("trial %s: %d in pieces at the end (%.0f s): %s" % (mode, len(left), time.time() - t0, " ".join(left)))
     if os.environ.get("DRONECHIRP_NEG_SAVE"):
-        R.board.Save(os.environ["DRONECHIRP_NEG_SAVE"])
+        # (pcbnew's Save deadlocks in this forked child: the copper as JSON, rebuilt onto the first pass's snapshot in
+        # a fresh process; build/la7/pairs/rebuild.py, checked on la7 pairs' first pass: pair_skew identical)
+        import json, subprocess, kienv, pcbnew
+        out = os.environ["DRONECHIRP_NEG_SAVE"]
+        rows = []
+        for t in R.board.GetTracks():
+            if t.GetClass() == "PCB_VIA":
+                p = t.GetPosition()
+                rows.append(["via", t.GetNetname(), p.x, p.y, t.GetWidth(pcbnew.F_Cu), t.GetDrillValue()])
+            elif t.GetClass() == "PCB_ARC":
+                a, b, m = t.GetStart(), t.GetEnd(), t.GetMid()
+                rows.append(["arc", t.GetNetname(), a.x, a.y, b.x, b.y, t.GetWidth(), t.GetLayer(), m.x, m.y])
+            else:
+                a, b = t.GetStart(), t.GetEnd()
+                rows.append(["track", t.GetNetname(), a.x, a.y, b.x, b.y, t.GetWidth(), t.GetLayer()])
+        with open(out + ".json", "w") as f:
+            json.dump(rows, f)
+        snap = os.environ.get("DRONECHIRP_SNAPSHOT") or os.path.join(os.environ.get("DRONECHIRP_OUT", "."),
+                                                                      "first.kicad_pcb")
+        r = subprocess.run(kienv.python() + [os.path.join(BI.ROOT, "tools", "rebuild_dump.py"), snap,
+                                             out + ".json", out], capture_output=True, text=True)
+        log("trial %s: %d tracks and vias dumped; %s" % (mode, len(rows), (r.stdout.strip().splitlines() or
+                                                                          ["rebuild FAILED: " + r.stderr[-200:]])[-1]))

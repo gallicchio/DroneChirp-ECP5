@@ -77,7 +77,6 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | FT2232H serial | `FTDI_RTS_N` | G18 | 2 | PR17B | in | BDBUS2, an input |
 | FT2232H serial | `UART_RX` | F16 | 2 | PR11D | in | from the FT2232H's BDBUS0 (TXD) |
 | FT2232H serial | `UART_TX` | G20 | 2 | PR26D | out | to the FT2232H's BDBUS1 (RXD) |
-| Pod control | `ALERT_N` | U18 | 3 | PR68A | in | the pMCU's open-drain alert (10 k up): read ALERT_LATCH |
 | Pod control | `GNSS_EN` | R20 | 3 | PR62B | out | the GNSS LNAs' LP5907 on (10 k down: off) |
 | Pod control | `PMCU_NRST` | P19 | 3 | PR59C | out | the pMCU's NRST, open drain |
 | Pod control | `PMCU_SCL` | U19 | 3 | PR65C | out | I2C to the pMCU: the FPGA is the master (4.7 k up) |
@@ -102,7 +101,6 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | LEDs, power status, spares | `SPARE7_1` | G3 | 7 | PL32A/PCLKT7_1 | in |  |
 | Telemetry (docs/TELEMETRY.md) | `IMU_INT1` | A3 | 7 | PL14C | in | the LSM6DSO's INT1 (push-pull, active high by default): data ready, to time-stamp against PPS |
 | Telemetry (docs/TELEMETRY.md) | `IMU_INT2` | A4 | 7 | PL11A/ULC_GPLL0T_IN | in | the LSM6DSO's INT2 |
-| Telemetry (docs/TELEMETRY.md) | `MON_SEL` | P20 | 3 | PR62A | out | the fifth sampler's input (item 10; PE42540 V1): low (10 k down) = channel A's post-filter tap, high = channel B |
 | Telemetry (docs/TELEMETRY.md) | `REF_MON_N` | M20 | 3 | PR35B/PCLKC3_1 | out |  |
 | Telemetry (docs/TELEMETRY.md) | `REF_MON_P` | L20 | 3 | PR35A/PCLKT3_1 | diff_in | the LTC6957-1's OUT2: the GPSDO reference (10 MHz), LVPECL AC-coupled, 2 x 49.9 ohm at 1.1 V on the board; count it (item 1) |
 | Telemetry (docs/TELEMETRY.md) | `TRIG_OUT` | A2 | 7 | PL23A | out | TRIG OUT (item 8): through a 74LVC2G17 and 2 x 68 ohm to an MMCX; 10 k down |
@@ -214,7 +212,8 @@ U107, at **0x20 on the FPGA-pMCU bus** (`PMCU_SDA`/`PMCU_SCL`; the pMCU is 0x31)
 | P12 | LEN (10) | 1 k, 2.2 k down: high holds the word, low is transparent |
 | P13, P14 | SETMIN (11), SETMAX (12) | the same network; either overrides the word (min / max); leave both low |
 | P15 | FTUNE (17) | through a DNP 4.7 k: a two-level trim, not fitted (10 k / 10 k hold FTUNE at mid-supply) |
-| P16, P17 | - | spare, unconnected |
+| P16 | PE42540 U1402's V1: **`MON_SEL`** (since 2026-11-27) | 0 = channel A's post-filter tap (RF1), 1 = channel B's (RF2); R1413 (10 k down) holds A while the port is an input |
+| P17 | - | spare, unconnected |
 
 Write the output register (0x02, 0x03) before the configuration register (0x06, 0x07; 0 = output), so no port
 glitches high on the way. The ports read back (0x00, 0x01). A sweep step is one 3-byte write (about 70 us at
@@ -225,10 +224,10 @@ glitches high on the way. The ports read back (0x00, 0x01). A sweep step is one 
 | Pin | Port | Pod net | **This board** | Note |
 |---|---|---|---|---|
 | 45, 46 | PB6, PB7 (I2C1, AF6) | `SZG_SCL`, `SZG_SDA` (the Brain-1's SmartVIO controller) | `PMCU_SCL`, `PMCU_SDA`: **the FPGA is the master** | 4.7 k pull-ups to +3V3 on the board (the carrier had them). PB6/PB7, as the netlist's U407 has them (this row said PB8/PB9, which are pins 47/48, PLL_SYSREFREQ and REFBUF_SEL); also the STM32's I2C bootloader pins |
-| 11 | PA0 (ADC IN0) | `R_GA` (the DNA's address) | **`MON_CC1`**: the USB-C's CC1 through 10 k | the USB source's current limit, for the heaters on the bench (below) |
-| 12 | PA1 (ADC IN1) | `VIO_MON` | **`MON_CC2`**: the USB-C's CC2 through 10 k | |
+| 11 | PA0 (ADC IN0) | `R_GA` (the DNA's address) | unused (2026-11-27; it read `MON_CC1`, which now goes to the ADS7128 U1204 by the USB-C, section 4) | |
+| 12 | PA1 (ADC IN1) | `VIO_MON` | unused (2026-11-27; it read `MON_CC2`) | |
 | 34 | PA12 | `TX_EN_3V3` (S0 through a 74LVC1T45) | `TX_EN`, the FPGA's ball directly (10 k down) | no translator: the FPGA's bank is at 3.3 V |
-| 17 | PA6 | `S_ALERT_N` (10 k to VIO) | `ALERT_N` (10 k to +3V3), to the FPGA | |
+| 17 | PA6 (ADC IN6) | `S_ALERT_N` (10 k to VIO) | **`ADC_FTUNE`** (2026-11-27): the MC100EP196B's FTUNE node through 10 k (R1435), about 1.65 V | ALERT_N is gone: the FPGA polls STATUS and ALERT_LATCH over the I2C (the coordinator's item 4) |
 | 37 | PA15 (TIM2 CH1) | `PPS_3V3` | `PPS_GPSDO` (the same buffer; also an FPGA ball) | |
 | 10 | NRST | `NRST` | `PMCU_NRST`: also the FPGA's open-drain ball | the FPGA can reset the pMCU |
 
@@ -253,10 +252,10 @@ The pod's map (`docs/INTERFACES_POD.md` 3.2 and 3.6) holds at 0x4000-0x40FF, wit
 |---|---|---|
 | 0x04 | `VERSION` | 0x0100: firmware 1.0 (1.x is this board's; the pod's is 0.x) |
 | 0x06 | `STATUS` | **[2] `SENS_ALARM`: a slow-ADC reading outside its window** (Vtune outside 0.4-2.8 V, or a detector's level; the block at 0x4200 says which). It was the pod's VIO good. **[13] `USB_LIMIT`: the heaters are limited by the USB-C source** (on USB alone: held off for want of a 3.0 A advertisement, or the limiter's cap below what the loops ask and below HEATER_MAX_MW). [6] now also covers the new rails (RAIL_BAD). [14] also covers the new chips (FAULTS2, SENS_FAULTS) |
-| 0x08 | `CONTROL` | [2] 1 = REFCLK runs once the PLL is ready, 0 = held off (no VIO). **[10] new: ALERT_N on STATUS[13]**; **[11] new: ALERT_N on STATUS[2]** (the latch takes both either way). Default **0x0F06** (the pod's 0x0306 plus [10] and [11]) |
+| 0x08 | `CONTROL` | [2] 1 = REFCLK runs once the PLL is ready, 0 = held off (no VIO). **[10] new: ALERT_LATCH takes STATUS[13]**; **[11] new: ALERT_LATCH takes STATUS[2]**; since 2026-11-27 (ALERT_N gone) [8]-[11] decide what ALERT_LATCH takes (latch AND mask each pass: an event masked off is not latched, STATUS still shows it live). Default **0x0F06** (the pod's 0x0306 plus [10] and [11]) |
 | 0x0E | `SYSREF_DELAY` | kept, but RFoutB is CHDIV 16 here and SYSREF is off: no effect (the FPGA's MC100EP196B aligns the data) |
 | 0x16 | `HEATER_MAX_MW` | the host's limit (default and maximum 9000, `HEATER_MAX_MW_DEFAULT` and `HEATER_MAX_MW_LIMIT`); the power source may cap it further (0x104). A lower value now takes effect at once, not at 200 mW/s |
-| 0x1A | `ALERT_LATCH` | [2] and [13] latch STATUS[2] and [13] |
+| 0x1A | `ALERT_LATCH` | [2] and [13] latch STATUS[2] and [13]. Since 2026-11-27 the FPGA polls it (and STATUS) at 10 Hz and clears what it reads (write 1 to clear); the gateware's ALERT command (0x35) holds the collected copy |
 | 0x80 | `CAL` | adds the slow ADC's two detectors at CAL + 0x1A-0x21: DET_REF's intercept (int16, 0.01 dBm) and slope (uV/dB), then DET_CLK's; defaults the ADL5904's 36.5 mV/dB and -35.2 dBm |
 | 0x34-0x3F | `RAIL[0..5]` | [0] the board's whole +5V (U411 ch1, after the mux); [4] the board's whole +3V3 (U411 ch2); [5] reserved, 0 (the pod's VIO) |
 | 0x44 | `PPS_COUNT` | rising edges of PPS_GPSDO (PA15) |
@@ -270,11 +269,11 @@ little-endian; telemetry reads 8000h while its chip is missing or failed):
 | Offset | Sub-address | Name | Bits and units |
 |---|---|---|---|
 | 0x100 | 0x4100 | `POWER_SOURCE` | 0 not yet known (no telemetry cycle yet; the heaters held at 0), 1 USB-C only, 2 the drone |
-| 0x102 | 0x4102 | `USB_CC` | [1:0] the USB-C source's advertisement, from the higher CC line: 0 none (below 0.20 V), 1 default USB (0.20-0.66 V), 2 1.5 A (0.66-1.23 V), 3 3.0 A (1.23 V and above); [2] 1 = on CC2; [15:3] 0.  A new class must hold 4 ADC scans (about 20 ms) |
+| 0x102 | 0x4102 | `USB_CC` | [1:0] the USB-C source's advertisement, from the higher CC line: 0 none (below 0.20 V), 1 default USB (0.20-0.66 V), 2 1.5 A (0.66-1.23 V), 3 3.0 A (1.23 V and above); [2] 1 = on CC2; [15:3] 0.  A new class must hold 2 readings of U1204 (the ADS7128 at 0x10 by the USB-C, read every 10 ms: about 20 ms) since 2026-11-27 (it was 4 ADC scans of PA0/PA1); a missed reading counts as no source |
 | 0x104 | 0x4104 | `HEATER_CAP_MW` | mW: the four heater groups' total limit in effect, min(HEATER_MAX_MW, SOURCE_CAP_MW) |
 | 0x106 | 0x4106 | `SOURCE_CAP_MW` | mW: what the power source allows. On the drone: F1301's input-current cap (9000 at most; the drone current held under the fuse's derated rating at U1413's temperature, firmware/src/config.h "F1301"), and with USB-C attached too no more than (2.7 A - +5V's current) x 4.6 V (`USB_ATTACHED_V_MV`), so losing the drone puts at most 2.7 A on USB. On USB-C at 3.0 A: the limiter's cap. 0 on USB-C below 3.0 A, or while the source is not known |
-| 0x108 | 0x4108 | `CC_MV[0]` | mV: MON_CC1 (CC1 through 10 k: the source's Rp across the 5.1 k Rd) |
-| 0x10A | 0x410A | `CC_MV[1]` | mV: MON_CC2 |
+| 0x108 | 0x4108 | `CC_MV[0]` | mV: MON_CC1 (CC1 through 10 k: the source's Rp across the 5.1 k Rd), read by the ADS7128 U1204 (0x10, AIN0) since 2026-11-27 |
+| 0x10A | 0x410A | `CC_MV[1]` | mV: MON_CC2 (U1204 AIN1) |
 | 0x10C | 0x410C | `RAIL_BAD` | a bit per rail out of range, held 2 telemetry cycles either way: [0] +5V, [1] +3V3_PLL, [2] +3V3_RF, [3] +2V5_CML, [4] +3V3, [5] VIN, [6] VBUS, [7] +1V2, [8] +1V2_VCCA, [9] +2V5, [10] +5V_BUCK, [11] +3V3_DLY, [12] +2V5_SMP, [13] +5V_HEAT, [14] +2V8_GNSS (with current), [15] the pMCU ADC's own 5 ms check (+5V, +2V5_CML, +3V3). Limits below |
 | 0x10E | 0x410E | `FAULTS2` | a bit per new telemetry chip missing or failed: [0] INA3221 U1309 (0x42), [1] INA3221 U1310 (0x43), [2] INA226 U1302 (0x44), [3] INA226 U1420 (0x45), [4] INA226 U1312 (0x46) |
 | 0x110-0x12F | 0x4110 | `RAILX_MV[0..15]` | signed mV, the bus voltage at IN- (the rail itself): [0] VIN, the drone input after the LM74800 (INA226, 1.25 mV steps); [1] VBUS after its 50 mohm (VBUS_S); [2] +1V2; [3] +1V2_VCCA; [4] +2V5; [5] +5V_BUCK; [6] +3V3_DLY (INA3221s, 8 mV steps); [7] +2V5_SMP (INA226 0x45); [8] +5V_HEAT (INA226 0x46); [9-15] reserved, 0 |
@@ -289,11 +288,11 @@ Its chips and channels are 4 and 4.1 above; `firmware/src/sensors_config.h` hold
 | Offset | Sub-address | Name | Bits and units |
 |---|---|---|---|
 | 0x00 | 0x4200 | `SENS_ALARM` | [0] Vtune outside 0.4-2.8 V, [1] DET_REF, [2] DET_CLK outside -30..+15 dBm at the detector (the ADL5904's specified range, until the board's levels are measured); held two slow cycles either way. Their OR is STATUS[2] |
-| 0x02 | 0x4202 | `SENS_FAULTS` | missing or failed: [0] the ADS7128, [1] the BME688, [2] the LSM6DSO, [8 + k] TMP1075 k of TEMPX2. Any of them is STATUS[14] |
+| 0x02 | 0x4202 | `SENS_FAULTS` | missing or failed: [0] the ADS7128, [1] the BME688, [2] the LSM6DSO, [3] U1204, the CC lines' ADS7128 (2026-11-27; CC_MV reads 8000h while it is unread), [8 + k] TMP1075 k of TEMPX2. Any of them is STATUS[14] |
 | 0x04 | 0x4204 | `SENS_INFO` | [1:0] the ADC found: 1 TLA2528, 2 ADS7128 (register 20h tells them apart); [2] the BME68x is a BME688; [11:8] 7, the extra TMP1075s |
 | 0x06 | 0x4206 | `IMU_SAMPLES` | acceleration samples in the last vibration window (about 50) |
 | 0x08 | 0x4208 | `SENS_CYCLES` | slow cycles (1 s each), wrapping |
-| 0x10-0x1F | 0x4210 | `ADC_MV[0..7]` | signed mV, AIN0-AIN7 (12 bits of +3V3: 0.81 mV) |
+| 0x10-0x1F | 0x4210 | `ADC_MV[0..7]` | signed mV, AIN0-AIN7 (12 bits of +3V3: 0.81 mV). Since 2026-11-27 ADC_MV[3] is FTUNE read on the pMCU's PA6 (U1407's AIN3 is no longer read), and ADC_MV[4] is unused |
 | 0x20 | 0x4220 | `VTUNE_MV` | signed mV: AIN0, the LMX2572's Vtune |
 | 0x22 | 0x4222 | `DET_REF_CDBM` | signed 0.01 dBm at DET_REF's detector: VRMS / slope + intercept (CAL + 0x1A) |
 | 0x24 | 0x4224 | `DET_CLK_CDBM` | signed 0.01 dBm at DET_CLK's (CAL + 0x1E) |
@@ -331,8 +330,8 @@ than 5 mA (STATUS[15]).
 
 **For the gateware:**
 - `PWR_ST` (the TPS2121's status, an FPGA ball) and `POWER_SOURCE` should agree within a telemetry cycle.
-- A bench warm-up on USB holds STATUS[13], and so ALERT_N, for minutes: clear CONTROL[10] if ALERT_N should mean
-  faults only.
+- A bench warm-up on USB holds STATUS[13], and so the alert latch, for minutes: clear CONTROL[10] if the alert should
+  mean faults only. (ALERT_N, the pin, is gone since 2026-11-27: the FPGA polls STATUS and ALERT_LATCH.)
 - `FAULTS2` and `RAIL_BAD` say which chip or rail; `STATUS[14]` and `[6]` are their summaries.
 
 ## 4. Telemetry on the sensors' I2C bus (`SNS_SCL`, `SNS_SDA`: the pMCU's PB13/PB14, I2C2)
@@ -355,6 +354,7 @@ than 5 mA (STATUS[15]).
 | **INA226 U1312** (power sheet) | **0x46** (A1 to VS, A0 to SDA) | | **+5V_HEAT, the heaters alone** (their own TPS2121 U1311: their own LM76005 U1313's +5V_HEAT_BUCK first, VBUS_S on USB) | 20 mohm |
 | **INA226 U1420** (telemetry sheet) | **0x45** (A1, A0 to VS) | | **+2V5_SMP**, the samplers' and the second fan-out's rail (new) | 50 mohm |
 | **ADS7128 U1407** (telemetry sheet) | **0x17** (ADDR to DECAP) | AIN0-7 | the slow ADC (item 3): the channel map below | |
+| **ADS7128 U1204** (USB sheet, beside the USB-C) | **0x10** (ADDR open: R1 and R2 both DNP in its Table 2) | AIN0, AIN1 | `MON_CC1`, `MON_CC2`: the USB-C's CC1/CC2 through 10 k (R1205/R1206 by J1201), AVDD = +3V3 the reference; AIN2-7 unused (2026-11-27: the CC lines no longer cross the board to the pMCU) | |
 | **TMP1075 U1408** | **0x58** | | the FPGA (beside U1001) | |
 | **TMP1075 U1409** | **0x59** | | the PHY (beside U1101) | |
 | **TMP1075 U1410** | **0x5A** | | the 5 V buck (LM76005 U1303) | |
@@ -367,7 +367,7 @@ than 5 mA (STATUS[15]).
 
 U410 channel 3 (+2V5_CML) now carries the transmit side only (the first ADCLK944, both flip-flops). The INA3221s',
 INA226s', TMP1075s' and ADS7128's alert outputs are not connected: the pMCU polls them, as on the pod. Free 7-bit
-addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; avoid 0x10-0x16 (the ADS7128 family's).
+addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; 0x10 is U1204 (2026-11-27); avoid 0x11-0x16 (the ADS7128 family's).
 
 ### 4.1 The ADS7128's channels (0x17; AVDD = +3V3 is its reference: 0.81 mV a step)
 
@@ -376,8 +376,8 @@ addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; avoid 0x10-0x16 (the ADS
 | AIN0 | `ADC_VTUNE` | the LMX2572's Vtune through 100 k, a TLV9001 follower, 1 k / 1 nF (item 2) | 0-3.3 V, 1:1; healthy 0.4-2.8 V (alert outside) |
 | AIN1 | `DET_REF` | ADL5904 U1404: the reference after the 6 dB pad, a 220 ohm tap (item 4) | 36.5 mV/dB, intercept about -35 dBm at the detector; the tap is about -15 dB from the squarer's input node |
 | AIN2 | `DET_CLK` | ADL5904 U1405: the first fan-out's spare output Q3, 100 pF and a 220 ohm tap (item 4) | as AIN1; the 5 GHz amplitude the flip-flops see |
-| AIN3 | `ADC_FTUNE` | the MC100EP196B's FTUNE node through 10 k | about 1.65 V (10 k / 10 k from +3V3_DLY); moves if the DNP PWM is fitted |
-| AIN4 | `TELEM_5V_S` | the Cube's TELEM 5 V (J1502 pin 1) through a 10 k / 10 k divider, both DNP | 0-6.6 V at 1:2 when fitted |
+| AIN3 | - | unused since 2026-11-27 (the FTUNE node's 10 k goes to the pMCU's PA6, `ADC_FTUNE`, section 3) | |
+| AIN4 | - | unused since 2026-11-27 (the Cube's TELEM 5 V sense, a DNP divider, was deleted) | |
 | AIN5-7 | `ADC_SP5`-`ADC_SP7` | test pads TP14xx | spares |
 
 ## 5. The FPGA's other neighbours
@@ -411,8 +411,11 @@ addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; avoid 0x10-0x16 (the ADS
 - **RX2** (DCU1 ch0 RX): the fifth sampler's 1-bit stream at 5 Gb/s, AC-coupled (100 nF): the channel's internal
   50 ohm termination. Its clock is the same 5 GHz as the transmit lanes, through the second fan-out: the gateware
   correlates it with the pattern (docs/TELEMETRY.md item 10).
-- **MON_SEL** (P20): low (10 k down) = the monitor sampler takes channel A's post-filter tap, high = channel B (the
-  absorptive PE42540's V1). Each channel's 470 ohm tap always sees 50 ohm, so selecting never changes the outputs.
+- **MON_SEL** (since 2026-11-27 U107's P16 on the pMCU bus, no longer ball P20): low (10 k down) = the monitor sampler
+  takes channel A's post-filter tap, high = channel B (the absorptive PE42540's V1: V1 0 is RF1). Each channel's 470 ohm
+  tap always sees 50 ohm, so selecting never changes the outputs. Keep P16 an output in U107's configuration whenever
+  it is driven, and carry the bit in every write of output port 1 (the delay word's D8-D9, LEN, SETMIN, SETMAX share it).
+- **ALERT_N** is gone (2026-11-27): poll the pMCU's STATUS (0x4006) and ALERT_LATCH (0x401A). Balls U18 and P20 are free.
 - **TRIG_OUT** (A2): drive it (10 k down while unconfigured); the board buffers it to the TRIG OUT MMCX.
 - **IMU_INT1/2** (A3/A4): the LSM6DSO's interrupts (push-pull, active high by default); inputs.
 - **BUCK5_PG** (M18): the LM76005's power good: high = the drone's 5 V buck is up; low on USB power.

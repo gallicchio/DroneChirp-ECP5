@@ -21,7 +21,8 @@
 #define REG_HEATER_MAX_MW   0x16    /* 16 RW  the host's limit on the four groups' total (the power source may cap it
                                      *         further: REG_HEATER_CAP_MW) */
 #define REG_HEATER_GAIN_PCT 0x18    /* 16 RW  scales every loop's Kp and Ki, 10-400 %, default 100 */
-#define REG_ALERT_LATCH     0x1A    /* 16 RW1C the events behind ALERT_N, STATUS bit positions */
+#define REG_ALERT_LATCH     0x1A    /* 16 RW1C the alert events, STATUS bit positions: what ALERT_N showed until the pin
+                                     *         went (2026-11-27); the FPGA polls it, with STATUS, and clears it */
 #define REG_RESET_CAUSE     0x1C    /* 16 R   RESET_CAUSE_* of the last reset */
 #define REG_BOOT_KEY        0x1E    /* 16 W   0xB007 resets into the STM32's system bootloader */
 #define REG_TEMP            0x20    /* 4 x 16 R, 0.01 C (signed): loops 1-4's sensors (U505-U508) */
@@ -73,7 +74,9 @@
                                      *         at most; config.h "F1301"), and with USB-C attached too, no more than
                                      *         (2.7 A - +5V's current) x 4.6 V; on USB-C at 3.0 A the limiter's cap; 0
                                      *         otherwise (and while the source is not yet known) */
-#define REG_CC_MV           0x108   /* 2 x 16 R mV: MON_CC1, MON_CC2 (the pMCU's ADC, every scan) */
+#define REG_CC_MV           0x108   /* 2 x 16 R mV: MON_CC1, MON_CC2 (U1204, the ADS7128 at 0x10 by the USB-C, every
+                                     *         SENS_CC_PERIOD_MS since 2026-11-27; the pMCU's PA0/PA1 before); 8000h
+                                     *         while U1204 is not read, missing or failed */
 #define REG_RAIL_BAD        0x10C   /* 16 R   which rail is out of range, held MON_BAD_CYCLES cycles either way: the
                                      *         bits RB_* below (STATUS[6] is their OR, with the ADC's check) */
 #define REG_FAULTS2         0x10E   /* 16 R   FAULT2_*: the new telemetry chips missing or failed */
@@ -126,10 +129,13 @@ enum { BAND_ROW_A = 0, BAND_ROW_B = 1, BAND_ROW_C = 2, BAND_ROW_D = 3 };   /* 10
                                        * pod's REFCLK also waited for VIO good */
 #define CTL_PLL_REPROG   (1u << 3)    /* self-clearing */
 #define CTL_PLL_SYNC     (1u << 4)    /* self-clearing */
-#define CTL_ALERT_LOCK   (1u << 8)
-#define CTL_ALERT_ZONE   (1u << 9)
-#define CTL_ALERT_USB    (1u << 10)   /* ALERT_N on ST_USB_LIMIT (the latch takes it either way) */
-#define CTL_ALERT_SENS   (1u << 11)   /* ALERT_N on ST_SENS_ALARM (the latch takes it either way) */
+/* CONTROL[8]-[11] were ALERT_N's masks.  The pin is gone (2026-11-27): kept, they say which optional events ALERT_LATCH
+ * takes (it always takes AL_ALWAYS's), so the latch holds exactly what the pin showed.  A cleared bit also drops that
+ * event from the latch at once */
+#define CTL_ALERT_LOCK   (1u << 8)    /* ALERT_LATCH takes a lock loss (ST_PLL_LOCKED's position) */
+#define CTL_ALERT_ZONE   (1u << 9)    /* ... a zone excursion (ST_ZONE_OK's) */
+#define CTL_ALERT_USB    (1u << 10)   /* ... ST_USB_LIMIT */
+#define CTL_ALERT_SENS   (1u << 11)   /* ... ST_SENS_ALARM */
 #define CTL_CAL_SAVE     (1u << 15)   /* self-clearing: write the CAL block to flash */
 #define CONTROL_DEFAULT  (CTL_HEATERS_ON | CTL_REFCLK_AUTO | CTL_ALERT_LOCK | CTL_ALERT_ZONE | CTL_ALERT_USB | \
                           CTL_ALERT_SENS)

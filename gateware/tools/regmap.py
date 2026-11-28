@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GW = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, GW)
 
-BLOCKS = ["dcu", "datapath", "capture", "ddcs", "podio", "freq_dp", "freq_eth_rx", "refclk_meter",
+BLOCKS = ["dcu", "datapath", "capture", "ddcs", "podio", "mon_ctl", "freq_dp", "freq_eth_rx", "refclk_meter",
           "eb_addr", "i2c0", "sdram_clk_phase"]
 INTRO = {
     "dcu": "Both DCU0 channels, raw (dcu_raw.py): the reset sequencing's status and controls, and the SCI.",
@@ -19,7 +19,15 @@ INTRO = {
                 "then read; every value is from the same dp cycle.",
     "capture": "RX capture into the SDRAM (cores/capture.py).",
     "ddcs": "The GNSS DDCs (cores/ddc.py), one a lane.",
-    "podio": "The pod's S lines (cores/podio.py).",
+    "podio": "The pod's S lines (cores/podio.py). ALERT_N's fields (control[8] alert_clear, status [1] alert_n, [2] "
+             "alert_seen, [31:16] alert_count) went with its ball on 2026-11-27 (the coordinator's item 4): the "
+             "firmware polls the pMCU's STATUS and ALERT_LATCH over I2C at 10 Hz (firmware/pmcu.c) and reports the "
+             "same bits in the UDP STATUS reply's pod_status, and the rest in ALERT. The other fields kept their "
+             "offsets, and no address moved.",
+    "mon_ctl": "The monitor's RF switch, as asked for (a build without the correlator; with it, the monitor's "
+               "control[20]). Since 2026-11-27 a record only: the switch is U107's P16, which the firmware drives over "
+               "I2C (firmware/delay.c mon_sel_write()): 0 = P16 low = the PE42540's V1 low = RF1, channel A's tap; 1 = "
+               "channel B's. Ball P20 is gone; it was driven inverted, so 0 selected channel B.",
     "i2c0": "The bit-banged I2C master (LiteX's I2CMaster; libbase drives it at 100 kHz) on PMCU_SCL/PMCU_SDA: the "
             "pMCU at 0x31 (2-byte sub-addresses) and the MC100EP196B's delay word through the TCA6416A U107 at 0x20 "
             "(1-byte commands; firmware/delay.c). The delay word has no CSRs of its own since 2026-11-25.",

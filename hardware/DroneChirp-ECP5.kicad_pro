@@ -191,7 +191,7 @@
       {
         "name": "Power_VIN",
         "track_width": 1.5,
-        "clearance": 0.2,
+        "clearance": 0.15,
         "via_diameter": 0.8,
         "via_drill": 0.4,
         "diff_pair_width": 1.5,
@@ -310,51 +310,127 @@
       },
       {
         "netclass": "Power_VIN",
-        "pattern": "/(^|/)(VIN_(F|CD|DVDT|RAW)|\\+VIN)/"
+        "pattern": "+VIN"
+      },
+      {
+        "netclass": "Power_VIN",
+        "pattern": "+VIN_BUCK"
+      },
+      {
+        "netclass": "Power_VIN",
+        "pattern": "*/VIN_F"
+      },
+      {
+        "netclass": "Power_VIN",
+        "pattern": "*/VIN_CD"
+      },
+      {
+        "netclass": "Power_VIN",
+        "pattern": "*/VIN_DVDT"
+      },
+      {
+        "netclass": "Power_VIN",
+        "pattern": "*/VIN_RAW"
       },
       {
         "netclass": "Power_Heat",
-        "pattern": "/(^|/)(\\+5V_HEAT|ISNS_HEAT)/"
+        "pattern": "+5V_HEAT"
+      },
+      {
+        "netclass": "Power_Heat",
+        "pattern": "+5V_HEAT_BUCK"
+      },
+      {
+        "netclass": "Power_Heat",
+        "pattern": "*/ISNS_HEAT"
       },
       {
         "netclass": "Core",
-        "pattern": "/^\\+1V2/"
+        "pattern": "+1V2*"
       },
       {
         "netclass": "Core",
-        "pattern": "/(^|/)ISNS_(1V2|VCCA)/"
+        "pattern": "*/ISNS_1V2"
+      },
+      {
+        "netclass": "Core",
+        "pattern": "*/ISNS_VCCA"
       },
       {
         "netclass": "HS",
-        "pattern": "/(^|/)SDRAM_/"
+        "pattern": "*/SDRAM_*"
       },
       {
         "netclass": "HS",
-        "pattern": "/(^|/)ETH_(TX|RX)/"
+        "pattern": "*/ETH_TX*"
       },
       {
         "netclass": "HS",
-        "pattern": "/(^|/)SD_(CLK|CMD|D[0-3])(_J)?$/"
+        "pattern": "*/ETH_RX*"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_CLK"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_CMD"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_D?"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_CLK_J"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_CMD_J"
+      },
+      {
+        "netclass": "HS",
+        "pattern": "*/SD_D?_J"
       },
       {
         "netclass": "USB",
-        "pattern": "/(^|/)USB_D[MP](_F)?$/"
+        "pattern": "*/USB_DM"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "*/USB_DP"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "*/USB_DM_F"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "*/USB_DP_F"
       },
       {
         "netclass": "MDI",
-        "pattern": "/(^|/)MDI[0-3]_[PN]$/"
+        "pattern": "*/MDI?_P"
+      },
+      {
+        "netclass": "MDI",
+        "pattern": "*/MDI?_N"
       },
       {
         "netclass": "Power_5V",
-        "pattern": "/^\\+5V/"
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "Power_5V",
+        "pattern": "+5V_BUCK"
       },
       {
         "netclass": "Power",
-        "pattern": "/^\\+3V3/"
+        "pattern": "+3V3*"
       },
       {
         "netclass": "Power",
-        "pattern": "/^\\+2V5/"
+        "pattern": "+2V5*"
       },
       {
         "netclass": "Power",
@@ -362,15 +438,11 @@
       },
       {
         "netclass": "Heater",
-        "pattern": "/^HEAT[123]_(H|C)/"
+        "pattern": "*/HEAT?_I"
       },
       {
         "netclass": "Heater",
-        "pattern": "/(^|/)HEAT[1-4]_I$/"
-      },
-      {
-        "netclass": "Heater",
-        "pattern": "/^Net-\\(Q50[1-4]-C\\)$/"
+        "pattern": "Net-(Q50?-C)"
       },
       {
         "netclass": "RF",
@@ -915,6 +987,350 @@
       {
         "netclass": "RF",
         "pattern": "Net-(U304-RF2)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_FO2_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_FO2_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_S0_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_S0_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_S1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/CLK_S1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_CK"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_CKB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_INJN"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_INJP"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_MUX_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_MUX_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_Q"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G0_QB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_CK"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_CKB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_INJN"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_INJP"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_MUX_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_MUX_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_Q"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/G1_QB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/LOOP0_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/LOOP0_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/LOOP1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/GNSS: front ends, samplers, RX muxes/LOOP1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/INJ0_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/INJ0_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/INJ1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/INJ1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/P2C_CLK_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/P2C_CLK_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REFCLK1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REFCLK1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REFCLK_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REFCLK_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REF_MON_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/REF_MON_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX0_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX0_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX2_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/RX2_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/SQ_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/DLY_IN_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/DLY_IN_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/DLY_OUT_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/DLY_OUT_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/RFOUTB_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/RFOUTB_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Signal: clock, retiming, output chains/SQ_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/TX0_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/TX0_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/TX1_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/TX1_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/CLK_SM_N"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/CLK_SM_P"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/FO2_INN"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/FO2_INP"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/SM_CK"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/SM_CKB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/SM_Q"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/SM_QB"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(C208-Pad2)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(C210-Pad2)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(C308-Pad2)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(C310-Pad2)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U102-OSCinM)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U102-OSCinP)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U103-Q0)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U103-Q0_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT0_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT0_P)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT1_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT1_P)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT3_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U104-OUT3_P)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U201-CLK)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U201-CLK_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U201-D)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U201-D_N)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U301-D)"
+      },
+      {
+        "netclass": "DIFF",
+        "pattern": "Net-(U301-D_N)"
       }
     ],
     "meta": {

@@ -68,7 +68,7 @@ for _name, _kw in (("U103 Q1 to the second fanout U1401", dict(start="U103", end
 def inner_line(f, mm, w, layer, er=4.4, tand=TAN_D, gap=None):
     """An In2/In3 track: S1b's field solve (sim/em_lib/lines.Library: In2/In3, 0.10-0.40 mm, with or without the
     layer's fill beside it), or the closed form below if TP.LINE_LIB is off or the grid has no point near it."""
-    if TP.LINE_LIB and layer in ("In2.Cu", "In3.Cu"):
+    if TP.LINE_LIB and layer in ("In2.Cu", "In3.Cu", "In5.Cu"):
         g = None
         if gap:
             gs = [x for x in gap if x is not None and math.isfinite(x)]
@@ -86,7 +86,10 @@ def inner_line(f, mm, w, layer, er=4.4, tand=TAN_D, gap=None):
 def _inner_closed(f, mm, w, layer, er=4.4, tand=TAN_D):
     """Asymmetric stripline on In2 (In3's fill 0.2028 mm below, In1 0.4 above) or In3 (In2 0.2028 above, In4 0.4
     below)."""
-    z, _ = rf_lines.stripline_asym_z0(w, ER.S6["prepreg_mid"], ER.S6["core"], er=er)
+    if PS.ZPL:                                      # (P31) an eight-layer board: In2/In5 between 0.2 / 0.2104 mm
+        z, _ = rf_lines.stripline8_z0(w, er=er)
+    else:
+        z, _ = rf_lines.stripline_asym_z0(w, ER.S6["prepreg_mid"], ER.S6["core"], er=er)
     rs = np.sqrt(np.pi * np.maximum(f, 1.0) * 4e-7 * np.pi / 5.8e7) * 1.3          # roughness x1.3 (assumed)
     a_c = rs / (z * w * 1e-3)                                                        # both faces of the strip, Np/m
     a_d = np.pi * f * math.sqrt(er) * tand / C0
@@ -97,12 +100,13 @@ def _inner_closed(f, mm, w, layer, er=4.4, tand=TAN_D):
 def via(f, layers):
     """A via between two layers: the barrel as a 60 ohm line at er 4.4; below an inner layer, the barrel's unused
     length down to B.Cu as an open stub."""
-    za, zb = ER.Z[layers[0]], ER.Z[layers[1]]
+    Z = PS.ZPL or ER.Z                              # (P31) the board's own planes on eight layers
+    za, zb = Z[layers[0]], Z[layers[1]]
     span = abs(za - zb)
     m = rp.tline(f, 60.0, span * 1e-3, 4.4)
     inner = [l for l in layers if l not in ("F.Cu", "B.Cu")]
     if inner:
-        stub = min(ER.Z[inner[0]] - ER.Z["B.Cu"], ER.Z["F.Cu"] - ER.Z[inner[0]])
+        stub = min(Z[inner[0]] - Z["B.Cu"], Z["F.Cu"] - Z[inner[0]])
         beta = 2 * np.pi * f * math.sqrt(4.4) / C0
         y = 1j * np.tan(beta * stub * 1e-3) / 60.0
         m = rp.cascade(m, rp.shunt(y))
@@ -174,7 +178,33 @@ def leg_abcd(f, hops, lab=False, taps=True, tand=TAN_D):
     return rp.cascade(*mats)
 
 
+# S2h, 2026-11-27: a pair's coupled copper (pair_skew.Board.pair's "coupled_mm") at its differential impedance, as the
+# odd-mode half circuit (balanced drive): inner (In2/In3, 0.20 mm legs at 0.15 mm) 86 ohm from Layout agent 9's 2D
+# solves (82-87; --zdiff-inner 82 is the corner), with the single line's propagation (stripline); outer at em_lib's
+# pair_w0.2_g0.15_p0.35_m1 (98.6 ohm).  COUPLED = False restores the legs taken alone (the models to 2026-11-27).
+COUPLED = True
+ZDIFF = {"inner": 86.0, "outer": 98.6}
+ZDIFF_INNER_8 = 100.1      # (P31; S4) an eight-layer board's inner pairs, 0.12/0.15 mm (em_lib lines_lib_JLC08161H-7628)
+
+
+def _with_z(m, z_new):
+    """The same line's ABCD (cosh/sinh of gamma l kept) at characteristic impedance z_new."""
+    a, b, c = m[0, 0], m[0, 1], m[1, 0]
+    z_old = np.sqrt(b / c)                           # the line's own Z (principal root: Re > 0)
+    sh = b / z_old                                   # sinh(gamma l), its sign kept
+    return np.array([[a, z_new * sh], [sh / z_new, a]])
+
+
 def piece(f, q, mm, tand):
+    c = q.get("coupled_mm", 0.0) if COUPLED else 0.0
+    if c > 1e-3 and q["len_mm"] > 1e-6:
+        fr = min(1.0, c / q["len_mm"])
+        zd = ZDIFF["outer" if q["layer"] in ("F.Cu", "B.Cu") else "inner"]
+        q1 = dict(q, coupled_mm=0.0)
+        parts = [_with_z(piece(f, q1, fr * mm, tand), zd / 2)]
+        if (1 - fr) * mm > 1e-6:
+            parts.append(piece(f, q1, (1 - fr) * mm, tand))
+        return rp.cascade(*parts)
     if q["layer"] in ("F.Cu", "B.Cu"):
         g = q.get("gap") or [0.3, 0.3]
         g = [x if (x is not None and math.isfinite(x)) else 2.0 for x in g]
@@ -226,11 +256,21 @@ def main():
     ap.add_argument("--rate", type=float, default=None, help="the clock, Hz (default: the board's, %.2f GHz)" % (FC / 1e9))
     ap.add_argument("--out", default=None, help="the JSON (default build/clock_paths.json)")
     ap.add_argument("--img", default=None, help="the figure (default docs/images/sim/clock_paths.png)")
+    ap.add_argument("--uncoupled", action="store_true", help="S2h: each leg alone, as the models to 2026-11-27 "
+                    "(a coupled In2/In3 pair then counts as about 107 ohm)")
+    ap.add_argument("--zdiff-inner", type=float, default=None, help="S2h: the coupled In2/In3 pair's Zdiff (default "
+                    "86 ohm, Layout agent 9's 2D solves; 82 is the corner)")
     a = ap.parse_args()
+    if a.uncoupled:
+        globals()["COUPLED"] = False
+    if a.zdiff_inner:
+        ZDIFF["inner"] = a.zdiff_inner
     if a.rate:
         FC, F = a.rate, grid(a.rate)
     OUT, IMG = a.out or OUT, a.img or IMG
     bd = PS.Board(a.board)
+    if PS.ZPL and not a.zdiff_inner:                # (P31; S4) eight layers: the 0.12/0.15 inner pair, fill 0.20 off
+        ZDIFF["inner"] = ZDIFF_INNER_8
     out = dict(board=os.path.relpath(a.board, ROOT), clock_ghz=FC / 1e9, lanes={})
     curves = {}
     VO = dict(min=0.600, typ=0.780, max=0.960)
@@ -238,7 +278,7 @@ def main():
     ROLL = dict(min=1 / math.sqrt(1 + (g / (6.2 / math.sqrt(3))) ** 2), typ=1 / math.sqrt(1 + (g / (7.0 / math.sqrt(3))) ** 2))
     for name, pair in LANES.items():
         try:
-            hp, hn = bd.leg(pair[3]), bd.leg(pair[4])
+            hp, hn = bd.pair(pair[3], pair[4])
         except ValueError as e:                             # not routed on this board
             out["lanes"][name] = dict(skipped=str(e))
             print(name, "skipped:", e, flush=True)
@@ -310,6 +350,8 @@ def crosstalk(bd):
         raise RuntimeError("clock_paths.crosstalk: no routed segments for %s (legs' nets: %s)" %
                            (missing or "any lane", sorted(nets)))
     H = {"F.Cu": 0.2104, "B.Cu": 0.2104, "In2.Cu": 0.2028, "In3.Cu": 0.2028}
+    if PS.ZPL:                                      # (P31) eight layers: In2/In5's nearer plane is 0.2 mm off
+        H = {"F.Cu": 0.2104, "B.Cu": 0.2104, "In2.Cu": 0.2, "In5.Cu": 0.2}
     acc = {}
     for i, s in enumerate(segs):
         for t in segs[i + 1:]:

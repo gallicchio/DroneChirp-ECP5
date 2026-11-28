@@ -8,7 +8,7 @@ Bare-metal C for the board's microcontroller, the FPGA's I2C slave. It drives:
 - the ADC's telemetry and the rail and temperature telemetry chips: four INA3221s, three INA226s and four TMP1075s;
 - docs/TELEMETRY.md's additions (`src/sensors.c`, the same file on the pod): the slow ADC (ADS7128; TLA2528 on the
   pod) with Vtune and two RF detectors, seven more TMP1075s, a BME688 and an LSM6DSO with a vibration RMS;
-- ALERT_N, PPS counting and the watchdog.
+- the alert latch the FPGA polls (ALERT_N's place since 2026-11-27), PPS counting and the watchdog.
 
 It is DroneChirp-TXR's pod firmware (rev B, 0.2), forked on 2026-11-25. The SYZYGY parts are gone: the DNA, R_GA and
 VIO. [`CHANGES-ecp5.md`](CHANGES-ecp5.md) lists every change and why. The contract is
@@ -27,7 +27,7 @@ make flash        # SWD, see below
 ```
 
 The Makefile names `/usr/bin/arm-none-eabi-gcc` (GCC 14) itself (`CROSS ?= /usr/bin/arm-none-eabi-`), because the
-Xilinx toolchain comes first on the PATH. Current size: **30.5 KB of 126 KB flash, 2.4 KB of 36 KB RAM**. The last
+Xilinx toolchain comes first on the PATH. Current size: **31.7 KB of 126 KB flash, 2.4 KB of 36 KB RAM**. The last
 flash page (2 KB at 0x0801F800) holds the per-board calibration.
 
 The build needs no Python: the generated headers are committed. `make gen` remakes them:
@@ -84,8 +84,8 @@ started.
 From power-up, with no host (`src/app.c`):
 
 - **Safe from the first instruction.** FF_EN_A/B are low (outputs muted). IN_SEL (REFBUF_SEL) is high-impedance:
-  an analog-mode pin, so the LMK1D1204's outputs are static and REFCLK/P2C_CLK are off. ALERT_N is released and the
-  heaters are at zero. PLL_CE stays low, and the SPI pins are parked low, until U410 (an INA3221 on the sensors'
+  an analog-mode pin, so the LMK1D1204's outputs are static and REFCLK/P2C_CLK are off. The heaters are at
+  zero. PLL_CE stays low, and the SPI pins are parked low, until U410 (an INA3221 on the sensors'
   bus) reads +3V3_PLL within 3.135-3.465 V. The LMX2572's logic inputs may not exceed VCC + 0.3 V. +3V3_PLL and
   +3V3_RF are TPS7A9401s fed from +5V with EN_UV tied to IN and a ~100 ms soft start (3.3 V × 4.7 µF / 150 µA on
   NR/SS). Only a U410 reading taken `MON_INA_FRESH_MS` (120 ms, past one 106 ms average) after +5V came into range
@@ -94,17 +94,23 @@ From power-up, with no host (`src/app.c`):
   within one telemetry cycle (250 ms). If U410 does not answer, +5V in range for 250 ms (`LDO_SETTLE_MS`) stands
   for both rails.
 - **The host's I2C.** I2C1 answers at the fixed address **0x31** (`HOST_I2C_ADDR`) from `app_init()`. The pod read
-  its address from R_GA; this board has none, and PA0 reads CC1.
+  its address from R_GA; this board has none.
 - **The power source** (`power_source()`, `src/app.c`): **drone** while the INA226 (0x44) reads the drone input above
   6.0 V (two readings in a row to enter, one to leave), otherwise **USB-only**. If the INA226 is missing, +5V_BUCK
   (U1310 ch2) above 4.5 V stands for it. Until the first telemetry cycle the source is not known and the heaters get
   nothing.
-- **USB-C** (`usb_cc()`): MON_CC1/MON_CC2 (PA0/PA1, ADC IN0/IN1, through 10 k across the 5.1 k Rd) give the source's
-  advertisement from the higher line: below 0.2 V none, 0.2-0.66 V default USB, 0.66-1.23 V 1.5 A, above 3.0 A, held
-  four scans (about 20 ms) before it is believed.
-- **The heater cap** (`apply_cap()`, `usb_limiter()`): 7.2 W on the drone. On USB-only it is 0 unless the source
+- **USB-C** (`usb_cc()`): MON_CC1/MON_CC2 (each CC through 10 k across the 5.1 k Rd) give the source's
+  advertisement from the higher line: below 0.2 V none, 0.2-0.66 V default USB, 0.66-1.23 V 1.5 A, above 3.0 A.
+  - **Since 2026-11-27 the ADS7128 U1204 reads them** (0x10 on the sensors' bus, beside J1201; AIN0, AIN1), where
+    PA0/PA1 did: the coordinator's item 4, lines off the cold slot (CHANGES-ecp5.md 9).
+  - It is read every 10 ms (`SENS_CC_PERIOD_MS`), one 4-byte transaction for both lines: its auto-sequence mode, with
+    the channel ID appended to each result.
+  - A class is believed after two readings (`CC_STABLE_READS`, about 20 ms, as the four 5 ms ADC scans before).
+  - A reading U1204 misses counts as no source. Missing or failed, it reads 8000h in CC_MV and sets SENS_FAULTS[3]
+    and STATUS[14].
+- **The heater cap** (`apply_cap()`, `usb_limiter()`): 9 W on the drone (HEATER_MAX_MW_LIMIT). On USB-only it is 0 unless the source
   advertises 3.0 A. At 3.0 A a limiter holds VBUS's current (U1309 ch1) at or below 2.7 A:
-  - each 250 ms it takes target = heater power + (2.65 A - I_VBUS) x V_VBUS, within 0-7.2 W;
+  - each 250 ms it takes target = heater power + (2.65 A - I_VBUS) x V_VBUS, within 0-9 W;
   - above 2.7 A the cap drops to the target at once;
   - below 2.6 A it rises towards the target with a 1 s time constant;
   - between the two it holds.
@@ -157,10 +163,11 @@ From power-up, with no host (`src/app.c`):
     carrier switches it with S3 (S_GNSS_EN), which the pMCU cannot see, so 0 V at 0 mA is "off" and no fault. Both
     go to the alert latch. Rev A's -3V3 check is gone with its rail; STATUS[13] is reserved and reads 0.
 - **The sensors' block** (`src/sensors.c`, `src/sensors_config.h`; CHANGES-ecp5.md 8; served at 0x4200-0x425F): every
-  second the ADS7128's eight channels (Vtune, DET_REF and DET_CLK in dBm, FTUNE, spares), the seven TMP1075s at
+  second U1407's channels (Vtune, DET_REF and DET_CLK in dBm, spares; FTUNE, ADC_MV[3], comes from the pMCU's PA6
+  since 2026-11-27, every scan), the seven TMP1075s at
   0x58-0x5E and the BME688 (forced mode, its gas heater off, the data sheet's integer compensation); every 20 ms the
   LSM6DSO's acceleration for the vibration RMS over the last second, and once a second its rate and temperature. Vtune
-  outside 0.4-2.8 V or a detector outside -30..+15 dBm: SENS_ALARM, STATUS[2], the latch and ALERT_N (CONTROL[11]).
+  outside 0.4-2.8 V or a detector outside -30..+15 dBm: SENS_ALARM, STATUS[2], and the latch if CONTROL[11] is set.
 - **Band select.** Rev B: each channel has four filter rows between two pSemi PE42540 SP4T switches
   (`gen/bank.py`, drawn by `gen/sch_bands.py`): row A 10-350 MHz, row B 200-1100 MHz, row C 900-1875 MHz and row D
   200-1875 MHz, C and D with GNSS L1 stopped in hardware. The pMCU drives the first switch's V1 and V2; the second
@@ -215,7 +222,7 @@ From power-up, with no host (`src/app.c`):
 
   The outcome per sensor is in the proposed TMP117_EEPROM register (0x58). A sensor already right is never
   written. So the cut-off works with the pMCU crashed, in reset or in the bootloader. While THERM_N is low the
-  firmware sets STATUS[12], pulls ALERT_N (not maskable) and holds its own loops off, so their integrators do not
+  firmware sets STATUS[12], latches it (not maskable) and holds its own loops off, so their integrators do not
   wind up against a heater that is not heating and no false heater fault appears.
 - **Heaters.** The four loops start (CONTROL[1] defaults to 1). The TMP117s are read every 250 ms.
 - **REFCLK.** IN_SEL is driven low (IN0) as soon as the PLL is ready, while CONTROL[2] is set; there is no VIO to
@@ -229,14 +236,19 @@ From power-up, with no host (`src/app.c`):
     low, or a sensor or heater fault; off with the heaters disabled.
   - The TX LED is not the pMCU's: TX_EN drives it through its 1 k, so it shows the FPGA's TX_EN directly (not the
     pMCU's half of the gate).
-- **ALERT_N** (PA6, open drain, 10 k to +3V3, an FPGA ball) goes low when the latch holds an enabled event:
+- **The alert latch** (ALERT_LATCH, 0x401A, cleared by writing 1s to it). **ALERT_N is gone** since 2026-11-27 (the
+  coordinator's item 4, A1): PA6 is ADC_FTUNE now, and the FPGA polls STATUS and ALERT_LATCH over I2C at 10 Hz
+  (gateware/firmware/pmcu.c). A non-empty latch is what a low ALERT_N was. The latch takes:
   - lock loss, if CONTROL[8] is set;
   - zone excursion, if CONTROL[9] is set;
   - the heaters limited by the USB source (STATUS[13]), if CONTROL[10] is set (the default);
+  - SENS_ALARM (STATUS[2]), if CONTROL[11] is set (the default);
   - always: over-temperature, a rail out of range, a sensor fault, a heater fault, THERM_N low, a telemetry chip
-    missing or failed (FAULTS[15:10] or FAULTS2), +2V8_GNSS bad with the LNAs drawing current.
+    missing or failed (FAULTS[15:10], FAULTS2 or SENS_FAULTS), +2V8_GNSS bad with the LNAs drawing current.
 
-  The latch is the proposed ALERT_LATCH register, cleared by writing 1s to it.
+  CONTROL[8]-[11] were ALERT_N's masks and keep their bits and defaults; they now gate the latch itself, which is
+  `latch AND mask` on every pass, so a cleared bit drops that event at once (as the pin rose at once). STATUS reports
+  every condition live either way.
 - **Reset by the FPGA** (PMCU_NRST): nothing depends on a long reset. The pins fall to their pulls at once (muted,
   PLL_CE low, IN_SEL open), RESET_CAUSE reads 2 (pin), and the boot starts again. REFCLK and P2C_CLK stop until the
   PLL is back, about 0.3 s after the release.
@@ -335,15 +347,22 @@ Other choices:
 
 Each of the four loops is a PI controller (`src/heater.c`):
 
-- anti-windup by conditional integration, with the integrator clamped to 0..2 W;
+- anti-windup by conditional integration, with the integrator clamped to 0..2.5 W;
 - a 200 mW/s rate limit on the way up (shutting off is immediate);
-- 2 W per group (0.403 A × the measured 5 V, capped at 2 W);
-- the HEATER_MAX_MW total (6.5 W default and maximum), shared by scaling.
+- 2.5 W per group (HEATER_GROUP_MAX_MW; 0.500 A × the measured 5 V, capped at 2.5 W);
+- the HEATER_MAX_MW total (9 W default and maximum on the drone; less on USB and under F1301's cap), shared by
+  scaling.
 
-Loop k regulates TMP117 k: U505, U506, U507, U508 at 0x48-0x4B for loops 1-4 (U508 was the PLL's logger). The
-zone is 80 × 82 mm; sim/THERMAL_LAYOUT.md found that three groups cannot hold it and four at 6.5 W hold the
-critical parts within ±0.65 °C between the lab and flight. That uses the whole 6.5 W in prop wash at 0 °C air: a
-colder flight saturates the groups.
+Loop k regulates TMP117 k: U505, U506, U507, U508 at 0x48-0x4B for loops 1-4. The groups are five 1.5 Ω 2512s and a
+BSP295 N-MOSFET each (the BCP56 until 2026-11-27): U501 (TLV9064, now on +5V_HEAT) drives each gate through 220 Ω, and the
+1 Ω source resistor carries the set point as current (docs/THERMAL.md 11.3). In prop wash the four take 6.7-7.7 W on 6 layers and 7.5-8.6 W on 8 (sim/thermal_layout.py, the cover's
+model and its h variants), under the 9 W cap; on 8 layers loops 1-2 then sit at 2.5 W.
+
+**The 1.2 Ω strings (opt-in).** `DRONECHIRP_HEATER=1r2 make` (and `make test`) builds with HEATER_STRING_1R2: five
+1.2 Ω 2512s, the divider's 7.5 k (0.599 A full scale, HEATER_FS_MA_AT_3V3 599), 3.0 W a group (HEATER_GROUP_MAX_MW
+3000), and that string's gains (both sets are in `src/gen/heater_params.h`). The same name selects the schematic
+(gen/sch_heat.py) and the thermal model (sim/). It is an option, not for release: its pass devices' junctions reach
+131 °C in the hot-day bound against 125 °C (sim/thermal_timing.py's TJ lines; docs/THERMAL.md 11).
 
 **Shutdowns.**
 
@@ -356,45 +375,48 @@ colder flight saturates the groups.
   from the command by more than 40 mA + 10 % for 3 s. Toggling CONTROL[1] clears it.
 
 **The PWM.** TIM1 CH1-CH4 on PA8-PA11 at 3.9 kHz with 12-bit resolution, each gated by THERM_N in hardware (a
-74LVC1G08; U509 for group 4). The schematic's set-point filter is 16.9 k + 1 µF + 16.9 k + 1 µF ‖ 4.7 k. That is a
-gain of 4.7/38.5, so 3.3 V gives 0.403 V across the 1 Ω sense: 0.403 A full scale (HEATER_FS_MA_AT_3V3 = 403). It
-has poles at 15.6 and 46.5 Hz. The full scale scales with the measured VDD and can be overridden per group in CAL.
-The command is power, converted to current with the measured 5 V rail. `tools/heater_design.py` computes the
-filter from the component values. It checks the 0.403 A, adds the filter's 14 ms of lag to the loop's dead time,
-and puts the 3.9 kHz ripple at 12 µA. The closed-loop test's plant runs the same ladder.
+74LVC1G08; U509 for group 4). The schematic's set-point filter (gen/sch_heat.py) is 16.9 k + 1 µF + 16.9 k + 1 µF ‖
+6.04 k. That is a gain of 6.04/39.84, so 3.3 V gives 0.500 V across the 1 Ω sense: 0.500 A full scale
+(HEATER_FS_MA_AT_3V3 = 500; the 1.2 Ω strings' 7.5 k: 0.599 A). It has poles at 14.6 and 40.0 Hz (13.6 and 35.9 Hz with
+7.5 k). The full scale scales with the measured VDD and can be overridden per group in CAL. The command is power,
+converted to current with the measured 5 V rail. `tools/heater_design.py` computes the filter from the component
+values. It checks the full scale against config.h, adds the filter's 15-16 ms of lag to the loop's dead time, and puts
+the 3.9 kHz ripple at 12 µA. The closed-loop test's plant runs the same ladder.
 
-**Gains** (`src/gen/heater_params.h`, derived in `tools/heater_design.py`):
+**Gains** (`src/gen/heater_params.h`, derived in `tools/heater_design.py` from `build/thermal_layout_ecp5_cover.json`:
+t2 #1 as placed in pl_tap4, 6 layers, on the cover's model; the 1.2 Ω strings' from the same layout re-saved for them,
+`build/thermal_layout_ecp5_cover_1r2.json`; CHANGES-ecp5.md section 6):
 
-| Loop | Kp (mW/°C) | Ki (mW/°C/s) | Ti (s) | loop gain (K/W) | dead time (s) |
-|---|---|---|---|---|---|
-| 1 | 235 | 3.69 | 64 | 9.9 | 17 |
-| 2 | 470 | 7.38 | 64 | 12.2 | 6 |
-| 3 | 274 | 4.20 | 65 | 10.4 | 13 |
-| 4 | 199 | 2.64 | 76 | 10.8 | 25 |
+| Loop | Kp (mW/°C) | Ki (mW/°C/s) | Ti (s) | loop gain (K/W) | dead time (s) | 1.2 Ω: Kp, Ki, loop gain |
+|---|---|---|---|---|---|---|
+| 1 | 719.6 | 11.92 | 60.4 | 9.8 | 5.1 | 637.7, 10.56, 11.1 |
+| 2 | 773.7 | 15.67 | 49.4 | 9.5 | 2.3 | 741.9, 15.02, 9.9 |
+| 3 | 629.3 | 11.10 | 56.7 | 11.8 | 4.2 | 644.7, 11.37, 11.5 |
+| 4 | 628.7 | 10.82 | 58.1 | 12.1 | 4.5 | 625.1, 10.76, 12.2 |
 
-1. **Steady state.** `sim/thermal_layout.py`'s plate, with `build/thermal_layout_4g.json`'s heaters and sensors
-   patched in as its `--show` does, gives each loop sensor's response to a watt in each group's five resistors and
-   in its BCP56, per case. A group's heat divides by current (the resistors take 0.4 P² per watt), so the plant is
-   not linear in P. The script solves the loops' steady state (each at 65 °C, or held at 0 or 2 W) and reproduces
-   the layout file's per-group powers in all three cases, within 0.001 W. The cases are the layout search's: the
-   lab with the cover (the calibration), prop wash at 0 °C and a 40 °C day, both covered.
+1. **Steady state.** `sim/thermal_layout.py`'s plate, with the layout file's heaters and sensors patched in as its
+   `--show` does, gives each loop sensor's response to a watt in each group's five resistors and in its BSP295, per
+   case. A group's heat divides by current (the resistors take KR P², KR = 7.5 Ω / (5 V)² = 0.30 per watt; 0.24 with
+   the 1.2 Ω strings), so the plant is not linear in P. The script solves the loops' steady state (each at 65 °C, or
+   held at 0 or the group limit) and
+   reproduces the layout file's per-group powers in all three cases. The cases are the layout file's: the lab with
+   the fan and the cover (the calibration), prop wash and the hot day, both covered.
 2. **Loop gains** are the incremental gains at the design case's operating point (prop wash, where the groups run
-   hardest): 9.9-12.2 K/W.
-3. **Dynamics.** PLAN.md section 7's 11 J/K for the first board's zone, scaled by this zone's 2.4 times its area:
-   26.4 J/K (4.0 kJ/(m² K)), split four ways. τ_k = C_k·Meq_kk ≈ 64-91 s, Meq being the response with the heat in
-   equal sixths. Each sensor's nearest heater element is 6-13 mm away; over the plate's in-plane diffusivity that
-   is 5-24 s of lag, which with the TMP117's sampling and the set-point filter gives 6-25 s of dead time.
+   hardest): 9.5-12.1 K/W (9.9-12.2 with the 1.2 Ω strings).
+3. **Dynamics.** The heat capacity scales with the zone's area (C_PER_MM2 × gen/outline.py's ZONE): 36.9 J/K
+   (4.0 kJ/(m² K)), split four ways. τ_k = C_k·Meq_kk ≈ 91-111 s, Meq being the response with the heat in equal
+   sixths. Each sensor's nearest heater element is 3-6 mm away; over the plate's in-plane diffusivity that is 1-4 s
+   of lag, which with the TMP117's sampling and the set-point filter gives 2.3-5.1 s of dead time.
 4. **Skogestad's SIMC rule** with τ_c = 10 s. On the script's nonlinear 4-node model every case settles within
-   ±0.004 °C. The hot day overshoots 1.15 °C on warm-up, because it starts only 7-12 °C below the set point and
-   the ramp runs past. In prop wash a further 10 °C drop cannot be held (the 6.5 W are already spent), and the
-   groups sit at the limit.
+   ±0.004 °C (the hot day within 0.09 °C before its step). The hot day overshoots 0.16 °C on warm-up. After a further
+   10 °C drop every case still regulates; the warm-up from cold peaks at the 9 W total. Both strings alike.
 
 ## Tests (`make test`, all on the PC)
 
 | Test | What | Result |
 |---|---|---|
 | `tools/band_table.py --check` | `test/gen/band_table.h` still matches `gen/bank.py`, and `gen/bank.py` agrees with the PE42540 data sheet | passes |
-| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 10,561 checks, 0 failures (2026-11-25, with the sensors' block; the port alone was 9,943) |
+| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 10,665 checks, 0 failures, with either heater string (2026-11-27; 2026-11-25 with the sensors' block: 10,561) |
 | `test_lmx2572_words.py` | parses `src/gen/lmx2572_regs.h`, replays the words on a register model, decodes the fields | 1,414 checks, 0 failures |
 
 `make check-gen` passes: the LMX2572 words, the heater gains (the pod's, from `tools/pod_heater_gains.json`) and the
@@ -404,20 +426,25 @@ DNA; so did the DNA tests' 6,000 or so image checks, which is most of the drop f
 What the unit tests cover:
 
 - **The host's I2C** (`test/test_slave.c`). The fixed address 0x31 from the first pass, and only there, whatever
-  PA0/PA1 read. FAULTS[8] reads 0. ID and VERSION; the DNA's sub-addresses (0x0000, 0x8000) read 0xFF. Every read
+  the CC lines read. FAULTS[8] reads 0. ID and VERSION; the DNA's sub-addresses (0x0000, 0x8000) read 0xFF. Every read
   length 1-32 from many offsets across the pod's map, the ECP5 block and past the end. Pointer continuity across
   reads (the prefetched byte), repeated START, one-byte writes, long reads past the snapshot. Writes outside the file
   dropped; the ECP5 block read-only (counted in BAD_WRITES). Handler calls per byte; no model errors.
 - **Power** (`test/test_power.c`).
-  - The CC classes: every band and either side of each threshold (0.19/0.21, 0.65/0.67, 1.22/1.24 V), on CC1 and on
-    CC2 (USB_CC[2]), the higher line winning; a 10 ms disturbance ignored, a real change taken within 25 ms.
+  - The CC classes, read by U1204: every band and either side of each threshold (0.19/0.21, 0.65/0.67, 1.22/1.24 V),
+    on CC1 and on CC2 (USB_CC[2]), the higher line winning. At every phase of U1204's 10 ms readings, a 9 ms
+    disturbance is ignored and a real change is taken within 25 ms.
+  - U1204 itself: about 100 readings a second, one transaction each, set up once. Reset mid-run, it is set up again
+    with no class change. Missing or answering wrongly: no class and so no heat on USB, CC_MV 8000h, SENS_FAULTS[3],
+    STATUS[14] and the latch, tried once a second, then recovered. Missing from boot.
   - The source: unknown (no heat) before the first cycle; the drone on the first cycle at boot; USB on one reading;
     5.9 V not the drone, 6.1 V the drone after two readings and not one; both connected; the INA226 missing (the
     +5V_BUCK fallback) and both chips missing (USB).
-  - USB below 3.0 A (none, default, 1.5 A): no heat, no false heater fault, STATUS[13], the latch, ALERT_N and its
-    CONTROL[10] mask; not set when the host has turned the heaters off.
+  - USB below 3.0 A (none, default, 1.5 A): no heat, no false heater fault, STATUS[13], and the latch while
+    CONTROL[10] is set (cleared, the latch drops it); not set when the host has turned the heaters off.
   - The limiter at 3.0 A, against a VBUS reading averaged over 106 ms:
-    - from boot, VBUS never above 2.705 A; converged at 2.675 A with the cap at 5.38 W;
+    - from boot, VBUS never above 2.705 A (2.7018 A in the model, whose I2C transactions take their own byte time:
+      CHANGES-ecp5.md 9); converged at 2.675 A with the cap at 5.38 W;
     - no movement over the next minute;
     - ±40 mA of noise every millisecond moves nothing;
     - a +300 mA load step is back under 2.7 A in 320 ms with no oscillation, and the step back down climbs slowly;
@@ -474,7 +501,7 @@ What the unit tests cover:
   - Every chip identified, both INA3221s configured; RAIL[0..5] within one 8 mV LSB; the currents within one LSB;
     +2V8_GNSS off (0 V, 0 mA), then on (2.80 V within 8 mV, 37 mA within 1); the input power; the four temperatures
     to 0.0625 °C, negative ones too; the heaters' current showing in the 5 V input and the power; STATUS[13] 0.
-  - Limits: +2V8_GNSS at 2.60 and 3.00 V with 37 mA sets STATUS[15], the latch and ALERT_N after two cycles, not
+  - Limits: +2V8_GNSS at 2.60 and 3.00 V with 37 mA sets STATUS[15] and the latch after two cycles, not
     STATUS[6] or [13]; back in range it clears, the latch holds; one bad cycle is tolerated; 2.712 and 2.888 V are
     in, 2.648 and 2.952 V out; 0 V at 0 mA and 1.2 V at 4 mA are no fault, 1.2 V at 8 mA and 0 V at 40 mA are.
     +3V3_RF failing alone: STATUS[6], the attenuators re-sent once U410 reads it back. +2V5_CML at 2.40 V in,
@@ -495,14 +522,14 @@ What the unit tests cover:
   - A sensor in alert mode with an active-high ALERT is corrected.
   - A missing sensor is reported as absent, and one whose cells will not take as failed (still locked); the rest
     carry on.
-  - THERM_N: a sensor above 85 °C cuts the heater power at once. STATUS[12] is set, and ALERT_N goes low with
+  - THERM_N: a sensor above 85 °C cuts the heater power at once. STATUS[12] is set, and the latch takes it with
     both ALERT masks off. The loops hold off with no false heater fault. THERM_N holds through 82 °C (hysteresis)
     and releases at 79 °C; the latch holds until cleared, and regulation resumes.
   - With no pMCU running and the PWMs stuck full on, programmed sensors still cut the heaters; factory ones do not.
 - **Application.**
-  - No-host behaviour: REFCLK on with the PLL, ALERT_N released, STATUS[2] 0.
-  - No VIO gating: IN_SEL driven within 1 ms of PLL ready; CONTROL[2]; REFCLK off with the lock and back; ALERT_N
-    pulled with no VIO.
+  - No-host behaviour: REFCLK on with the PLL, the alert latch empty, STATUS[2] 0.
+  - No VIO gating: IN_SEL driven within 1 ms of PLL ready; CONTROL[2]; REFCLK off with the lock and back; the lock
+    loss latched with no VIO.
   - Output gating by request, TX_EN, lock and warm-up.
   - Over-temperature trip, hysteresis and latch (on loop 4's sensor); sensor failure and recovery, including
     U508 (loop 4) now stopping group 4 and no other; heater-open faults on group 3 and group 4 (TIM1 CH4, HEAT4_I
@@ -511,16 +538,17 @@ What the unit tests cover:
     ≤ 2 ms.
 - **Heaters, closed loop.** Through the TMP117 driver, the four loops, the PWM, the set-point filter and the
   current loop into `tools/heater_design.py`'s nonlinear 4-node model (`test/gen/thermal_model.h`: each group's heat
-  split by current between its resistors and its BCP56, diffusion lags): 90 min from cold, then a 10 °C ambient
+  split by current between its resistors and its pass transistor, diffusion lags): 90 min from cold, then a 10 °C ambient
   drop for 90 min, in the lab, prop wash and hot-day cases.
-  - Overshoot 0.10 °C in the lab and 0.004 °C in prop wash; 1.15 °C on the hot day's warm-up (allowed 1.5 °C).
-    Settled within ±0.02 °C.
-  - After the drop: peak 1.4-1.5 °C and back within ±0.004 °C in the lab and on the hot day. In prop wash the model
-    says no loop can hold it, and the groups sit at the 6.5 W limit, no more.
-  - Total (6.5 W) and per-group (2 W) limits respected. At the set point every group, PWM channel 4 included,
-    carries current, HEATER_MW and HEATER_MA match the model, and all four TEMP registers read 65.00 °C.
+  - Overshoot 0.004 °C in the lab and prop wash; at most 0.13 °C on the hot day's warm-up (allowed 1.5 °C). Settled
+    within ±0.004 °C. `make test` and `DRONECHIRP_HEATER=1r2 make test` both pass (2026-11-27).
+  - After the drop: peak 0.54-0.70 °C and back within ±0.004 °C in every case.
+  - Total (9 W) and per-group (2.5 W, or 3 W with the 1.2 Ω strings) limits respected; the warm-up peaks at 9.0 W.
+    At the set point every group, PWM channel 4 included, carries current, HEATER_MW and HEATER_MA match the model,
+    and all four TEMP registers read 65.00 °C.
   - Robust with the lags ×3, or the heat capacity ×0.5 or ×2, in prop wash and in the lab.
-  - A 3 W limit is respected, and power steps stay within the 200 mW/s rate limit; HEATER_MAX_MW refuses 6501.
+  - A 3 W total (HEATER_MAX_MW 3000) is respected, and power steps stay within the 200 mW/s rate limit;
+    HEATER_MAX_MW refuses HEATER_MAX_MW_LIMIT + 1.
 - **The sensors' block** (`test/test_sensors.c`, against `test/sim_sensors.c`; both shared with the pod). Every
   reading; both ADC parts; Vtune's and the detectors' alarms at their edges, held, masked by CONTROL[11]; a CAL
   intercept; the BME688's integer compensation against the data sheet's floating-point one; the gas heater never run;
@@ -532,7 +560,7 @@ What the unit tests cover:
     +1V2_VCCA, U1310's +2V5, +5V_BUCK and +3V3_DLY, U411's whole +5V and +3V3 (10 mΩ now), each moving with its rail;
     on USB, VBUS carrying +5V's current, the drone's channels at 0 and unchecked, POWER_IN_MW from USB.
   - Every new limit just inside and just outside both ends (+1V2, +1V2_VCCA, +2V5, +3V3_DLY, +5V_BUCK, VBUS, VIN,
-    +5V): its RAIL_BAD bit, STATUS[6], the latch and ALERT_N; back in range, the bit clears and the latch holds. One
+    +5V): its RAIL_BAD bit, STATUS[6] and the latch; back in range, the bit clears and the latch holds. One
     bad cycle tolerated. +5V_BUCK and VIN not checked on USB, VBUS not without a source. RAIL_BAD[12] and [15].
   - The INA226's Die IDs 2260h and 2261h accepted, another refused (FAULTS2[2]); U1309 not answering and U1310 with
     a wrong ID (FAULTS2[0], [1], their rails 8000h, the rest unaffected, recovery after eight cycles); the INA226's
@@ -546,7 +574,7 @@ What the unit tests cover:
   quickly enough; the shunts' and dividers' tolerances (1 % shunts: about 1 % of current).
 
 - The STM32 itself: clocks, GPIO modes, the ADC (calibration, oversampling, DMA, sampling time against the
-  dividers' source impedance), TIM1/TIM2, IWDG, flash erase/program, the bootloader jump, and `hw_delay_us()`'s
+  dividers' source impedance and ADC_FTUNE's 10 k; FTUNE's reading against a meter on the node), TIM1/TIM2, IWDG, flash erase/program, the bootloader jump, and `hw_delay_us()`'s
   SysTick count (check the band change on a scope: FF_EN_x low across the V1/V2 edges, V2 40 us after V1, and
   100 us from the last edge to FF_EN_x). These compile without
   warnings against ST's headers, and the I2C bit definitions are checked against them at compile time, but none
@@ -554,7 +582,8 @@ What the unit tests cover:
 - The I2C1 slave's real timing: clock stretching against the FPGA's bit-banged master (gateware/firmware/hw_soc.c),
   which must honour SCL held low. Also the snapshot at the start of a read (32 bytes, an estimated 40 µs of stretch),
   and the I2C2 master to real TMP117s, including the general call and the EEPROM programming.
-- The CC readings with a real charger (and a PD charger's messages on CC), and VBUS's real sag at 2.7 A through a
+- U1204's auto-sequence reading on the real part: two results, one of each line, with their channel IDs. Then the
+  CC readings with a real charger (and a PD charger's messages on CC), and VBUS's real sag at 2.7 A through a
   real cable: the 0.25 V allowed in RAIL_VBUS_MIN is an assumption.
 - The INA226 and the two new INA3221s on real rails; that the drone input reads 0 V with the LM74800 off.
 - That a pMCU reset from PMCU_NRST behaves as the model says (REFCLK back about 0.3 s after release).
@@ -562,7 +591,8 @@ What the unit tests cover:
 - The real thermal time constants, and retuning the gains. HEATER_GAIN_PCT scales them without a rebuild. The
   heat capacity behind them (26.4 J/K) is PLAN.md's estimate scaled by area.
 - TIM1 CH4 on PA11 and ADC IN5 on PA5 (group 4); that the TPS7A9401s are up within LDO_SETTLE_MS of +5V; that
-  the system bootloader, whose SPI1 uses PA4-PA7, leaves PA6 (ALERT_N, its MISO) alone.
+  the system bootloader, whose SPI1 uses PA4-PA7, leaves PA6 alone. PA6 is its SPI1 MISO and now ADC_FTUNE: driven,
+  it would pull the delay chip's FTUNE node through 10 k for as long as the bootloader runs.
 - This board's own thermal time constants and gains: until its layout exists the gains are the pod's.
 - That THERM_N really cuts the heaters: heat one sensor past 85 °C with a hot-air tool and watch the heater
   currents.
@@ -585,7 +615,7 @@ These all sit in offsets 3.2 leaves unused:
 | Offset | Name | Meaning |
 |---|---|---|
 | 0x18 | HEATER_GAIN_PCT | 10-400 %, scales every loop's Kp and Ki (default 100) |
-| 0x1A | ALERT_LATCH | the events behind ALERT_N, at their STATUS bit positions ([0] lock lost, [5] zone excursion, [6] rail, [7] over-temperature, [10] sensor, [11] heater, [12] THERM_N); write 1 to clear |
+| 0x1A | ALERT_LATCH | the alert events, at their STATUS bit positions ([0] lock lost, [5] zone excursion, [6] rail, [7] over-temperature, [10] sensor, [11] heater, [12] THERM_N; on this board also [2], [13], [14], [15]); what ALERT_N showed until the pin went (2026-11-27): the FPGA polls it; write 1 to clear |
 | 0x1C | RESET_CAUSE | 1 power, 2 pin, 4 watchdog, 8 software, 16 other |
 | 0x1E | BOOT_KEY | write 0xB007: safe outputs, reset into the system bootloader |
 | 0x4A-0x4F | HEATER_MA[0..2] | measured heater currents, groups 1-3, mA (group 4's: 0x5E) |
@@ -614,8 +644,9 @@ U510-U513. ALERT_LATCH also carries [12], THERM_N. STATUS gains five bits, and [
 - [15] (rev B) +2V8_GNSS outside 2.7-2.9 V while it carries more than 5 mA.
 
 CONTROL gains [15], save CAL to flash (self-clearing). CONTROL's default is 0x0306: heaters on, REFCLK follows
-VIO, both ALERT masks on, outputs not requested. **On this board CONTROL's default is 0x0706** (CONTROL[10], ALERT_N on
-the USB limit, added; CONTROL[2] follows the PLL alone). The CAL block (0x80-0xFF) is laid out in `src/regs.h`:
+VIO, both ALERT masks on, outputs not requested. **On this board CONTROL's default is 0x0F06** (CONTROL[10] and [11],
+the latch taking the USB limit and SENS_ALARM, added; CONTROL[2] follows the PLL alone). Since 2026-11-27 CONTROL[8]-[11]
+gate what ALERT_LATCH takes, ALERT_N being gone. The CAL block (0x80-0xFF) is laid out in `src/regs.h`:
 
 - magic 0xCA1B;
 - per channel, the detector intercept (0.01 dBm) and slope (µV/dB);

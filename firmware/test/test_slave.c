@@ -25,7 +25,8 @@ static void t_fixed_address(void)
     for (int a = 0x30; a <= 0x3F; a++)
         if (a != 0x31)
             CHECK_EQ(bus_write((uint8_t)a, z, 2), -1);
-    /* whatever the ADC reads on PA0/PA1 (the pod's R_GA and VIO_MON: here the USB-C's CC lines) */
+    /* whatever the USB-C's CC lines read (on the pod PA0/PA1 were R_GA and VIO_MON; here U1204 reads the CC lines since
+     * 2026-11-27, and PA0/PA1 are unconnected) */
     static const double cc[] = { 0, 150, 420, 920, 1680, 3300 };
     for (unsigned i = 0; i < sizeof cc / sizeof cc[0]; i++) {
         sim_reset();
@@ -69,7 +70,7 @@ static void t_read_lengths(void)
     uint8_t want[0x2A0];
     for (unsigned o = 0; o < sizeof want; o++)
         want[o] = host_read_byte((uint16_t)(0x4000 + o));
-    env.i2c2_busy_polls = 1;
+    env.i2c2_busy_polls = 0;
     for (int len = 1; len <= 32; len++) {
         for (int start = 0x00; start < 0x280; start += 37) {
             uint8_t b[32];

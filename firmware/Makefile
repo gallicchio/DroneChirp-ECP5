@@ -1,7 +1,7 @@
 # DroneChirp-ECP5 pMCU firmware (STM32G071CBU6), forked from DroneChirp-TXR's (CHANGES-ecp5.md).
 #
 #   make            firmware.elf / .bin / .hex in build/, and the size
-#   make test       the host tests (gcc on this PC)
+#   make test       the host tests (gcc on this PC); DRONECHIRP_HEATER=1r2 make test: with the opt-in 1.2 ohm strings
 #   make gen        regenerate src/gen/ and test/gen/ from the data-sheet transcriptions, the thermal model (or,
 #                   until the board's thermal layout exists, the pod's gains) and the filter bank's table (gen/bank.py)
 #   make check-gen  fail if the committed generated files are stale
@@ -18,7 +18,16 @@ PYTHON   ?= python3
 HOSTCC   ?= gcc
 HOSTCXX  ?= g++
 
+# DRONECHIRP_HEATER=1r2 (the name gen/ and sim/ use): the opt-in 1.2 ohm heater strings (config.h HEATER_STRING_1R2),
+# built in build_1r2/ so the two never share objects; unset or 1r5: the default 1.5 ohm strings, in build/
+ifeq ($(DRONECHIRP_HEATER),1r2)
+EXTRA_CFLAGS += -DHEATER_STRING_1R2
+BUILD    := build_1r2
+else ifneq ($(filter-out 1r5,$(DRONECHIRP_HEATER)),)
+$(error DRONECHIRP_HEATER=$(DRONECHIRP_HEATER): expected 1r5 or 1r2)
+else
 BUILD    := build
+endif
 TARGET   := $(BUILD)/firmware
 
 PORTABLE := src/app.c src/heater.c src/lmx2572.c src/pe43711.c src/regs.c src/host_i2c_isr.c \
@@ -69,5 +78,5 @@ flash: $(TARGET).elf
 	openocd -f interface/stlink.cfg -f target/stm32g0x.cfg -c "program $(TARGET).elf verify reset exit"
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build build_1r2
 	$(MAKE) -C test clean

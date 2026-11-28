@@ -84,9 +84,22 @@ if __name__ == "__main__":
     ap.add_argument("--dxy", type=float, default=0.12)
     ap.add_argument("--threads", type=int, default=5)
     ap.add_argument("--setup-only", action="store_true")
+    ap.add_argument("--board", default=None, help="S2h: another board (a frozen copy); give it --tag too")
+    ap.add_argument("--tag", default=None, help="S2h: the runs' name, out/<tag>_p<k>.npz (default bank<ch>; no '_p'). "
+                    "bank_analyse --overlay <tag> reads it over the channel's own columns")
     a = ap.parse_args()
+    if a.board:
+        BOARD = os.path.abspath(a.board)
+        if not a.tag:
+            raise SystemExit("bank_leak: --board needs a --tag of its own, or it overwrites out/bank%s_p*.npz" % a.ch)
+        # tx_path_12g.setup copies its board over TP.COPY (default build/tx_path_12g_board.kicad_pcb, the release
+        # candidate every EM model reads): give it a working copy of its own beside the frozen board
+        TP.COPY = os.path.join(os.path.dirname(BOARD), "bank_leak_copy_%s.kicad_pcb" % a.tag)
+        for q in (TP.COPY, TP.COPY + ".pkl"):           # copy2 keeps a frozen board's read-only mode
+            if os.path.exists(q):
+                os.remove(q)
     R, meta = model(a.ch, a.dxy)
     print(json.dumps({k: v for k, v in meta.items() if k != "refs"}, default=str)[:900])
     for k in a.excite:
-        r = R.run(excite=k, threads=a.threads, tag="bank%s" % a.ch, setup_only=a.setup_only)
+        r = R.run(excite=k, threads=a.threads, tag=a.tag or "bank%s" % a.ch, setup_only=a.setup_only)
         print(r if not a.setup_only else json.dumps(r[0])[:600], flush=True)

@@ -15,3 +15,14 @@ VOID_MARGIN = 0.2         # In1 relieved this far beyond each pad's edge, mm
 LAUNCH_PAD_OD = 2.0       # the centre pad's diameter, mm (JLCPCB's drawing: 2.0; the annulus on a 1.3 mm hole is 0.35)
 LAUNCH_CLEAR = 0.9        # the top pour's clearance to the centre pad, mm: an F.Cu rule area (the line keeps its CPWG gap)
 LAUNCH_TRACE_W = 0.29     # sim/rf_lines.RF_W
+# (Layout agent 10, 2026-11-27; S4's model launch_sma e8_mmcx_v16f12_c, the coordinator's decision for every MMCX on the
+# ECP5) the BWMMCX-KE through-hole jacks: as laid, 2.7 pF on the pin (S11 -5.8 dB to 1.875 GHz); with no fill within
+# MMCX_VOID_R of the pin's centre on In1-In6 and B.Cu (the four ground legs' pads stay: they reach out past it) and the F
+# pour MMCX_F_CLEAR from it, 1.18 pF (-12.3 dB to 1.875 GHz).  The TX2 direct ports (J1003/J1004, 5 Gb/s) also take a
+# MMCX_NECK_W neck MMCX_NECK_L long from the pin pad's edge (series L: -10.6 dB to 2.5 GHz, the coordinator's fallback
+# spec), then the 50 ohm line
+MMCX_VOIDS = ("J1003", "J1004", "J1401", "J106", "J1402", "J1403", "J1404", "J1405", "J1406", "J1407", "J702", "J802")
+MMCX_VOID_R = 1.6
+MMCX_F_CLEAR = 1.2
+MMCX_NECK = ("J1003", "J1004")
+MMCX_NECK_W, MMCX_NECK_L, MMCX_PAD_OD = 0.12, 1.0, 1.52

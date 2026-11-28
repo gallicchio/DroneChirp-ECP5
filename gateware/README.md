@@ -12,7 +12,7 @@ open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 |---|---|
 | Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13 |
 | Host tool and firmware on a PC | **37/37** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board |
-| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C): **timing met** (seed 7; dp 127.3, sys 70.2 MHz, thin margin, section 11), 33,373 LUT4 (76 %), 96 of 108 BRAM (`docs/BUILDS.md`). The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
+| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity): **timing met** (seed 3 of 4, 2 pass; dp 133.9, sys 73.7 MHz, section 11), 33,654 LUT4 (77 %), 96 of 108 BRAM (`docs/BUILDS.md`). The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
 | Firmware | builds for the SoC (29 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
 | On hardware | nothing yet: section 14 lists what to check first |
 
@@ -35,6 +35,7 @@ open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 15. [The pin plan](#15-the-pin-plan)
 16. [Risks and open questions](#16-risks-and-open-questions)
 17. [The delay word over I2C (done, 2026-11-26)](#17-the-delay-word-over-i2c-done-2026-11-26)
+18. [ALERT_N and MON_SEL leave the FPGA (2026-11-27)](#18-alert_n-and-mon_sel-leave-the-fpga-2026-11-27)
 
 ## 1. Quick start
 
@@ -283,7 +284,8 @@ hence the TX data, against the flip-flops' 5 GHz clock: about 10 ps a step, 1024
 - **The expander:** a TCA6416A (U107) at **0x20 on the PMCU bus** (PMCU_SCL/SDA). It shares the bit-banged master
   with the pMCU at 0x31 (`docs/INTERFACES.md` 2).
 - **Its ports:** P00-P07 D0-D7, P10-P11 D8-D9, P12 LEN (low transparent, the rising edge latches: onsemi's data
-  sheet), P13 SETMIN, P14 SETMAX. P15 FTUNE is kept 0 (its 4.7 k is DNP); P16-P17 are spare and kept 0.
+  sheet), P13 SETMIN, P14 SETMAX. P15 FTUNE is kept 0 (its 4.7 k is DNP). **P16 is MON_SEL** since 2026-11-27, the
+  monitor's RF switch (section 18); P17 is spare and kept 0.
 - **The code:** `firmware/delay.c` implements `hw_delay_*` over `hw_i2c_write1`/`hw_i2c_read1`. These take a 1-byte
   command; libbase's `hw_i2c_write`/`read` send the pMCU's 2-byte sub-address. The SoC and the PC model compile the
   same `delay.c`.
@@ -447,7 +449,7 @@ relation to the pattern's words.
 
 **Pins** (the board's plan, 2026-11-26 02:02): REF_MON_P/N on L20/M20 (PCLKT3_1/PCLKC3_1, LVDS, the board
 terminates it; on H2/G1, bank 6, until the bank-3 replan), TRIG_OUT on A2 (to a 74LVC2G17 pair and the MMCX),
-MON_SEL on P20 (high = channel A's tap; was P1). The board's slow inputs
+MON_SEL on P20 (gone on 2026-11-27: U107's P16 now, section 18). The board's slow inputs
 (`cores/boardin.py`): **IMU_INT1/2** (A3/A4, the LSM6DSO's interrupts) are time-stamped on the 8 ns PPS timebase
 with an edge count each, and **BUCK5_PG** (M18: the drone's 5 V buck in regulation; low on USB power) is a level;
 all in STATUS. `pinmap.py` still gives a provisional free ball to any of these a plan lacks (`OPTIONAL_TELEMETRY`),
@@ -546,13 +548,16 @@ between the lanes, on the 45F; none on the 25F); the recorder's pins held safe (
 Timing and utilisation of every build (`docs/BUILDS.md`, generated from `build/*/report.json`; nextpnr-ecp5
 0.11.1-83, speed grade -8, the passing seed with the most margin kept).
 
-**The current 45F build** (2026-11-26 08:03): the delay word over I2C, the SDRAM swap, and the bank-3 replan.
-- **Timing met, with less margin than before:** dp 127.3 MHz against 137.9 on the pre-swap pins. Only 2 of 10
-  seed runs since the swap finished routing: seed 7 met timing; seed 1 missed it on dp (120.5 MHz).
-- **The runs:** 1 nextpnr thread each, 2 at a time, on a machine shared with two routing agents.
-- **The limiting path** (`dp`, 7.85 ns, 80 % routing): the 48-bit sample counter, then the start control's `armed`
-  enable, then a pulse synchroniser.
-- **The history:** section 17 has the runs; the build before the pin changes is
+(**Rebuilt 2026-11-27 08:09** without ALERT_N and MON_SEL, section 18: timing met, dp 131.2 MHz, sys 73.9; the
+paragraph below is the build before it.)
+
+**The current 45F build** (2026-11-26 17:29): the delay word over I2C, the SDRAM swap, the bank-3 replan, the
+registered mode-3 compare, the rp8 polarity and the lag checker's FSM in `dp`.
+- **Timing met on 2 of 4 seeds** (router1, 1 thread each): seed 3 kept, dp 133.9 MHz, sys 73.7; seed 1 dp 133.5,
+  sys 73.0. Seeds 2 and 4 were still routing at the 150-minute limit.
+- **dp's margin** is 7.1 %, against 1.9 % before the compare was registered (seed 7 of the 08:03 build, dp
+  127.3 MHz). The pre-swap pins gave 137.9.
+- **The history:** section 17 has every run; the build before the pin changes is
   `build/history/45F_5g_delay_on_fpga_pins.json`.
 
 | | 45F_5g |
@@ -560,27 +565,27 @@ Timing and utilisation of every build (`docs/BUILDS.md`, generated from `build/*
 | device | LFE5UM5G-45F-8BG381C |
 | line rate | 5 Gb/s = 312.5 MHz x16 |
 | pin plan | ../build/fpga_pins.json |
-| verdict | **PASS**, seed 7 (1 of 2 seeds pass) |
-| DCU recovered clock (meter, DCCA) | 901.7 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 837.5 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 837.5 MHz (needs 250.00) PASS |
-| REF_MON (10 MHz) | 413.9 MHz (needs 10.00) PASS |
-| P2C_CLK meter (local, 4-bit counter) | 862.8 MHz (needs 312.50) PASS |
-| dp (datapath, 40-bit words) | 127.3 MHz (needs 125.00) PASS |
-| RGMII RXC | 262.3 MHz (needs 125.00) PASS |
-| RGMII TX (eth_ref) | 209.9 MHz (needs 125.00) PASS |
-| dp_full (DCU TX clock, gearboxes) | 358.6 MHz (needs 250.00) PASS |
-| sys (CPU, bus, SDRAM) | 70.2 MHz (needs 62.50) PASS |
+| verdict | **PASS**, seed 3 (2 of 4 seeds pass) |
+| DCU recovered clock (meter, DCCA) | 869.6 MHz (needs 250.00) PASS |
+| DCU recovered clock (meter, DCCA) | 875.7 MHz (needs 250.00) PASS |
+| DCU recovered clock (meter, DCCA) | 892.1 MHz (needs 250.00) PASS |
+| REF_MON (10 MHz) | 460.6 MHz (needs 10.00) PASS |
+| P2C_CLK meter (local, 4-bit counter) | 737.5 MHz (needs 312.50) PASS |
+| dp (datapath, 40-bit words) | 133.8 MHz (needs 125.00) PASS |
+| RGMII RXC | 242.1 MHz (needs 125.00) PASS |
+| RGMII TX (eth_ref) | 192.8 MHz (needs 125.00) PASS |
+| dp_full (DCU TX clock, gearboxes) | 344.6 MHz (needs 250.00) PASS |
+| sys (CPU, bus, SDRAM) | 73.7 MHz (needs 62.50) PASS |
 | global clocks | 10 of 16 |
-| dp/dp_full crossings (limit 2.0 ns) | 1.23, 1.20 ns |
-| LUT4 | 33373 / 43848 (76 %) |
-| FF | 19667 / 43848 (45 %) |
+| dp/dp_full crossings (limit 2.0 ns) | 1.25, 1.00 ns |
+| LUT4 | 33654 / 43848 (77 %) |
+| FF | 19716 / 43848 (45 %) |
 | LUT RAM (RAMW) | 668 / 5481 (12 %) |
 | block RAM (DP16KD) | 96 / 108 (89 %) |
 | multipliers | 8 / 72 (11 %) |
 | I/O | 116 / 245 (47 %) |
 | BIOS | 42292 of 49152 bytes |
-| built | 2026-11-26 08:03, 133.4 min |
+| built | 2026-11-26 17:29, 229.6 min |
 | features | dcu1 snapshots, ddc, recorder pins held, etherbone, trig_out; meters clk25 dp p2c ref_mon rx0 rx1 mon_rx eth_rx |
 
 **The board is 45F only** (the coordinator, 2026-11-25).
@@ -617,11 +622,12 @@ host's retries never double a write.
 
 | Command | Does | dctx.py's equivalent |
 |---|---|---|
-| `INFO`, `STATUS` | identity, line rate, RAM depth, addresses; DCU, TX_EN, RX_SEL, ALERT_N, delay, lanes, loopback, capture; every clock in Hz against CLK25 and against PPS, REF_MON's and CLK25's ppb; DCU1; BUCK5_PG and the IMU's interrupt stamps; the pMCU's power block (0x4100, cached once a second) | `info` |
+| `INFO`, `STATUS` | identity, line rate, RAM depth, addresses; DCU, TX_EN, RX_SEL, the pMCU's alert (polled, section 18), delay, lanes, loopback, capture; every clock in Hz against CLK25 and against PPS, REF_MON's and CLK25's ppb; DCU1; BUCK5_PG and the IMU's interrupt stamps; the pMCU's power block (0x4100, cached once a second) | `info` |
 | `CLOCKS` | the clock meters' full table, and which PPS gates them (section 9) | |
 | `TRIG` | TRIG OUT's source, inversion, level and width (section 9) | |
-| `PMCU_RESET`, `ALERT_USB` | a PMCU_NRST pulse, with the delay chip held off until the PLL relocks; CONTROL[10] (ALERT_N on the USB heater limit), optionally saved | |
-| `MON_SEL`, `DCU1_TX` | the monitor's RF switch (channel A or B); DCU1 ch0 TX (the test port): zeros or either lane, electrical idle | |
+| `PMCU_RESET`, `ALERT_USB` | a PMCU_NRST pulse, with the delay chip held off until the PLL relocks; CONTROL[10] (ALERT_LATCH takes the USB heater limit), optionally saved | `alert-usb` |
+| `ALERT` | the pMCU's alerts from the 10 Hz poll of STATUS and ALERT_LATCH (section 18): the bits collected, how many began, active, seen; `clear` | `alert` |
+| `MON_SEL`, `DCU1_TX` | the monitor's RF switch (0 channel A, 1 channel B: U107's P16; `applied` reads the pin back); DCU1 ch0 TX (the test port): zeros or either lane, electrical idle | `monsel` |
 | `MON_START`, `MON_STATUS`, `MON_READ` | the in-fabric correlator (built only with `with_correlator`; section 10): window coefficients, NCO step, period, M; its record | `monitor` |
 | `PAT_BEGIN`, `PAT_DATA`, `PAT_COMMIT` | load a pattern (bytes LSB first, CRC-32 checked), pack, write, read back; optionally save to a flash slot | `pattern load` |
 | `PAT_FLASH`, `PAT_SLOTS`, `PHASE`, `LANE` | a pattern from a flash slot; list slots; the start phase; source (pattern, PRBS-7/15/31, fixed, zeros) and polarities | `pattern prbs`, `tx --txpol/--rxpol` |
@@ -809,7 +815,8 @@ ball moved.
 | P13 | SETMIN | 0 unless `DELAY setmin=1` |
 | P14 | SETMAX | 0 unless `DELAY setmax=1` |
 | P15 | FTUNE | DNP: kept 0 |
-| P16, P17 | | spare: kept 0 |
+| P16 | MON_SEL | since 2026-11-27: the monitor's switch, 0 channel A, 1 channel B (section 18) |
+| P17 | | spare: kept 0 |
 
 **Done (gateware agent 2, 20:10-; `../CLAUDE_CODE_CHAT.md`, "Gateware agent (2)"):**
 1. **Gateware:**
@@ -867,9 +874,8 @@ ball moved.
      - The plan was unchanged (rewritten at 12:37 with the same balls; the LPF still matches).
    - **Since 13:20: router2 on seeds 1 and 2** (`build.py --router router2`, the same budget and limit; log
      `build/build_45F_5g_startctl_r2.log`). The numbers land here when it finishes.
-   - **The bitstream in `build/45F_5g`** (`dronechirp.bit`, `report.json`) is still the 08:03 seed 7, built before
-     the compare was registered. The register change does not change behaviour (cycle for cycle, `run_startctl`),
-     so that bitstream still matches the sources. The netlist files beside it (`dronechirp.v`, `.json`) are newer.
+   - (`build/45F_5g` held the 08:03 seed-7 bitstream until the 17:29 build below replaced it; that one is in
+     `build/history/45F_5g_replan_seed7_before_startctl_fix.*`.)
    - **Two earlier builds were stopped**, each having read a plan that then changed:
      - 20:14, before the SDRAM swap;
      - 20:34, before the replan. Its seed 1 passed in 15 minutes (dp 131.1, sys 76.5 MHz;
@@ -913,13 +919,31 @@ ball moved.
   - **router2 trial** (13:20, on the netlist before these changes): seed 1 routed in 130 s, where router1 had
     finished none in 150 minutes, but missed timing (dp 121.1, sys 58.0 MHz). So router2 is faster here but
     weaker on timing. Stopped when the netlist changed (`build/history/build_45F_5g_startctl_router2_trial.log`).
-  - **Since 13:40:** router1 on seeds 1-4, 1 thread each, 2 at a time, at most 150 minutes, the load down to
-    about 20 (log `build/build_45F_5g_rp8.log`). The numbers land here when it finishes.
+  - **13:40-17:29: router1 on seeds 1-4**, 1 thread each, 2 at a time, at most 150 minutes (log
+    `build/build_45F_5g_rp8.log`). **This is the build in `build/45F_5g`.**
+
+    | Seed | Routed | dp (needs 125) | sys (needs 62.5) |
+    |---|---|---|---|
+    | 1 | 36 min | 133.5 MHz | 73.0 MHz |
+    | 2 | stopped at 150 min, 27,327 arcs left | - | - |
+    | 3 (kept) | 41 min | 133.9 MHz | 73.7 MHz |
+    | 4 | stopped at 150 min, 17,730 arcs left | - | - |
+
+    - Seed 3 in full: dp_full 344.6 MHz; RGMII 242.1/192.8; REF_MON 460.6; dp/dp_full crossings 1.25/1.00 ns; 10
+      global clocks.
+    - Utilisation: 33,654 LUT4 (76.8 %; +281 for the compare's register, the FSM's move and the inverters),
+      19,716 FF, 96/108 BRAM, 8 MULT, 116 I/O.
+    - The LPF matches the board's ball for ball. All 39 SDRAM pads have their registers in their I/O cells (CLK on
+      D7 in ODDRX1 mode). REF_MON is on its PCLK input, as a global; PPS_GPSDO's IDDRX1F is in L18's IOLOGIC.
+    - The firmware rebuilds against it (29.2 kB). `docs/BUILDS.md` and `docs/REGISTERS.md` are regenerated
+      (`datapath_info` [16]/[17]).
 
 **Still open:**
-- **The 45F's timing margin since the SDRAM swap:** dp had 1.9 % slack (seed 7), and only 2 of 10 seed runs
-  finished routing. Before the swap, 8 of 8 passed with dp at 137.9 MHz. More seeds or threads, once the routing
-  agents free the machine, would widen the choice.
+- **The 45F's routability since the SDRAM swap:**
+  - dp's slack is back to 7.1 % with the registered compare (the 17:29 build below), against 1.9 % before it.
+  - Routing still finishes on only some seeds within 150 minutes on one thread: 2 of 4 now, 2 of 10 before the
+    compare. Before the swap, 8 of 8 passed in 7-15 minutes.
+  - More seeds or threads, once the routing agents free the machine, would widen the choice.
   - **Done (2026-11-26, the coordinator's request): mode 3's compare is registered.** The limiting path was the
     start control's (`cores/timing.py` StartControl): the 48-bit `count == target` compare fed `armed` and `start`
     in the same cycle.
@@ -946,3 +970,80 @@ ball moved.
 - **P21, for later:** `cmd.c` reports a failed `hw_delay_set` (an I2C NAK from U107) as `ST_TIMEOUT`.
   `ST_I2C_NAK` would be the right status. The status codes are part of the host tool both boards share (PARITY
   P21), so the coordinator keeps it as `ST_TIMEOUT` for now; change it together with the pod's tool.
+
+## 18. ALERT_N and MON_SEL leave the FPGA (2026-11-27)
+
+The coordinator's item 4 (2026-11-27) takes lines off the cold slot. On the FPGA side, two balls go:
+- **ALERT_N** (U18, and its 10 k pull-up R404);
+- **MON_SEL** (P20).
+
+PMCU_NRST (P19, open drain), GNSS_EN (R20) and TRIG_OUT (A2; only its jack moves) are unchanged. The pin plan
+(`../build/fpga_pins.json`) and `dronechirp_ecp5.lpf` (`gen/lpf.py`'s) already lack both balls; every other ball is
+unchanged.
+
+**ALERT_N: polled over I2C instead (A1).**
+- **The gateware:**
+  - `pinmap.py` no longer asks for `pod.alert_n`, and `dc_platform.py` has no `alert_n` subsignal.
+  - `cores/podio.py` drops `alert_n`, `alert_seen`, `alert_count` and `control.alert_clear`.
+  - The other fields keep their offsets (status [0] tx_en_pin, [3] pwr_st), so `podio_control` and `podio_status`
+    stay at 0xf0007800/04, and no CSR address moved (`docs/REGISTERS.md`).
+- **The firmware** (`firmware/pmcu.c` `pod_alert_poll()`, from the main loop and the PC model's) reads the pMCU's
+  STATUS (0x4006) and ALERT_LATCH (0x401A) every 100 ms: two 2-byte reads, about 1.1 ms of the 100 kHz bus.
+  - The pMCU now latches exactly what ALERT_N showed. Its CONTROL[8]-[11], the pin's old masks, decide which optional
+    events the latch takes (firmware/README.md), so a non-empty latch is an alert.
+  - **The latch is cleared the way the pMCU defines:** each poll that finds bits writes them back (write 1 to clear),
+    so nothing newer is lost. The bits go into a collected set.
+  - A lasting condition is latched again at once and found by the next poll, so the alert stays "active", and the
+    count moves only when an alert begins (a poll finding bits after one that found none), as ALERT_N's falling edges
+    did.
+  - STATUS's `pod_status` keeps its bits: [1] 1 = no alert (ALERT_N high), [2] seen, [31:16] the count; plus [4],
+    the last poll was answered. `pmcu_status` is the 10 Hz poll's.
+  - **New command `ALERT`** (0x35; `dctx_ecp5.py alert [--clear]`): the last STATUS and latch, the collected bits,
+    the count, the flags and the poll's age. `clear` resets the bits and the seen flag. `hw_pod_alert_clear()` is
+    gone with the CSR.
+
+**MON_SEL: U107's P16 (M1), and the polarity fix.**
+- **The switch:** P16 drives the PE42540 U1402's V1. Its V2 is grounded, so Table 5 gives V1 0 RF1 and V1 1 RF2.
+  RF1 is channel A's post-filter tap and RF2 channel B's (`gen/sch_telem.py`).
+- **The bug:** the old ball was driven inverted (`~mon_sel`, "high channel A"), so CSR 0 selected channel B against
+  that table and docs/INTERFACES.md 6. **Now 0 = P16 low = channel A, 1 = P16 high = channel B**, for the CSR, the
+  `MON_SEL` command and `MON_START`'s `mon_sel`.
+- **The gateware:**
+  - `soc.py` no longer requests a `mon_sel` pad, and `pinmap.py` lists no MON_SEL, so no provisional ball can be given
+    to it.
+  - The CSR stays as the record of the channel asked for: `mon_ctl.sel`, or the correlator's `control[20]`.
+- **The firmware:** `hw_mon_sel()` (`hw_soc.c`; `hw_mon_config()` calls it too) writes the CSR, then
+  `mon_sel_write()` in `delay.c`, the code the SoC and the PC model share:
+  - the output register 0x03 bit 6 first, then P16 an output (0x07 bit 6 = 0): no port is ever driven with the
+    power-up 1;
+  - every 0x03 write carries the MON_SEL bit (`port1()`), so a delay set never moves the switch;
+  - **the delay word off** (`hw_delay_enable(0)`) turns every port to an input except P16 once it is driven:
+    configuration 0xFF/0xBF, so MON_SEL keeps its channel while the delay chip is undriven. U1402 is on +3V3 and U107's
+    ports on +3V3_DLY, so driving V1 cannot back-power the switch.
+  - Before the first drive (power-up), all ports are inputs and R1413 (10 k down) gives channel A, CSR 0's channel.
+  - The boot's delay enable drives P16 at 0.
+  - After U107's own power-on reset P16 is an input (channel A) until the next `MON_SEL` or enable.
+  - `MON_SEL`'s reply now has `applied`: P16 read back from the input port (0xFF if U107 does not answer). A NAK
+    returns `I2C_NAK`, and a sel above 1 returns `BAD_ARG`. `dctx_ecp5.py monsel A|B`.
+- **The mapping test:** `tools/test_dctx_ecp5.py`'s `test_mon_sel_csr_to_channel`. The PC model has U1402 behind
+  P16's pin, and the test checks:
+  - 0 -> channel A, 1 -> channel B, with the delay word driven and undriven;
+  - P16 in every port-1 write of a delay set;
+  - configuration 0xBF with the word off;
+  - the expander's reset, then re-driven;
+  - `MON_START`'s path;
+  - no glitch and no LEN race.
+- `test_alert_poll` checks the poll: a one-off event (seen, counted once, the latch cleared once), a lasting one
+  (one alert, active throughout, pod_status [1] low), its end, and the clear. `test_delay_expander_order` now expects
+  0xBF, not 0xFF, for port 1 with the word off. Host tests: 39, all pass.
+
+**The build** (2026-11-27 08:09, 45F_5g, seed 3 alone, router1, 1 thread: 55 min; `docs/BUILDS.md`, `docs/REGISTERS.md`
+regenerated) **meets timing**:
+- **dp:** 131.2 MHz against 125, a 5.0 % margin (the 2026-11-26 build's seed 3 had 133.9; placement moved with the two
+  balls gone).
+- **sys:** 73.9 MHz against 62.5.
+- **The rest:** dp_full 381.4 against 250; eth_ref 202.8 and eth_rx 236.8 against 125; the DCU meters 837.5-875.7
+  against 250; P2C_CLK 837.5 against 312.5.
+- **dp/dp_full crossings** 1.00 and 1.04 ns (limit 2.0); 10 of 16 globals.
+- **Utilisation:** 33,612 LUT4 (77 %) and 19,671 FF; I/O 114 (116 before).
+- **The firmware** builds against it: 30,024 B. `./run_tests.sh` passes all ten.

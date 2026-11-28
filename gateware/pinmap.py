@@ -49,7 +49,8 @@ NETS = {
     "pod.tx_en":        "TX_EN",                 # the pod's S lines (INTERFACES.md section 1)
     "pod.rx_sel":       "RX_SEL",
     "pod.gnss_en":      "GNSS_EN",
-    "pod.alert_n":      "ALERT_N",
+    # (ALERT_N left the FPGA on 2026-11-27, the coordinator's item 4 (A1): the firmware polls the pMCU's STATUS and
+    # ALERT_LATCH over I2C instead, firmware/pmcu.c pod_alert_poll(); U18 and its pull-up are gone)
     "pps.gpsdo":        "PPS_GPSDO",             # the GPSDO's 1PPS, buffered
     "pps.f9p":          "PPS_F9P",               # the ZED-F9P's TIMEPULSE
     # (the MC100EP196B's word, DLY_*, left the FPGA on 2026-11-25: a TCA6416A at 0x20 on PMCU_SDA/SCL drives it)
@@ -132,7 +133,9 @@ OPTIONAL_TELEMETRY = {
     "ref_mon.p":   ("REF_MON_P", "L20"),     # LTC6957-1 OUT2, the GPSDO's 10 MHz, LVDS: PCLKT3_1 (bank 3)
     "ref_mon.n":   ("REF_MON_N", "M20"),     # its complement (PCLKC3_1)
     "trig_out":    ("TRIG_OUT",  "A2"),      # the MMCX buffer (33 ohm, 3.3 V), bank 7
-    "mon_sel":     ("MON_SEL",   "P20"),     # the monitor's SPDT switch (bank 3): high channel A's tap, low B's
+    # (MON_SEL left the FPGA on 2026-11-27, the coordinator's item 4 (M1): it is U107's P16, the delay word's
+    # TCA6416A, written by the firmware (firmware/delay.c mon_sel_write()); ball P20 is gone.  Not listed here, so no
+    # provisional ball is ever given to it)
     "imu_int":     (["IMU_INT1", "IMU_INT2"], None),   # the LSM6DSO's interrupts (push-pull): timestamped
     "buck5_pg":    ("BUCK5_PG",  None),      # the drone's 5 V buck in regulation (low: on USB power)
     # Prompts 41-42 (RECORDER_PLAN.md): the microSD and the two UARTs, bank 7.  Held in a safe state until the

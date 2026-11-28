@@ -19,6 +19,17 @@
 
 static int16_t s16(uint16_t off) { return (int16_t)pod_reg16(off); }
 
+/* run until n more telemetry cycles have finished, as test_power.c's: it returns at a cycle's end, so a change made
+ * then is seen by the next whole cycle.  (A fixed CYCLE + 50 ms after a change at an arbitrary phase held only for
+ * some phases: a simulated cycle lasts about 175 ms, at about 3 ms a transaction, and the CC lines' ADC added since
+ * 2026-11-27 moved the phase) */
+static void run_cycles(int n)
+{
+    uint32_t c0 = monitor_cycles();
+    for (int t = 0; t < n * (CYCLE + 400) && monitor_cycles() - c0 < (uint32_t)n; t++)
+        sim_run_ms(1);
+}
+
 static void boot_settled(void)
 {
     sim_boot();
@@ -71,9 +82,10 @@ static void t_devices_and_readings(void)
     CHECK_NEAR(s16(REG_GNSS_MV), 0, 8);
     CHECK_NEAR(s16(REG_GNSS_MA), 0, 1);
     /* the gateware raises S3: 2.80 V (8 mV LSB) and 37 mA (40 uV through 50 mohm: 0.8 mA) */
+    run_cycles(1);
     env.gnss_mv = 2800;
     env.i_gnss_ma = 37;
-    sim_run_ms(CYCLE + 50);
+    run_cycles(1);
     CHECK_NEAR(s16(REG_GNSS_MV), 2800, 8);
     CHECK_NEAR(s16(REG_GNSS_MA), 37, 1);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_GNSS_BAD, 0);
@@ -111,7 +123,7 @@ static void t_limits(void)
     gnss(2800, 37);
     sim_run_ms(3 * CYCLE);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_GNSS_BAD, 0);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     gnss(2600, 37);
     sim_run_ms(CYCLE / 2);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_GNSS_BAD, 0);
@@ -119,7 +131,7 @@ static void t_limits(void)
     CHECK(pod_reg16(REG_STATUS) & ST_GNSS_BAD);
     CHECK_EQ(pod_reg16(REG_STATUS) & (ST_RAIL_BAD | (1u << 13)), 0);
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_GNSS_BAD);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     CHECK_NEAR(s16(REG_GNSS_MV), 2600, 8);
     CHECK_NEAR(s16(REG_GNSS_MA), 37, 1);
     /* too high is out too */
@@ -131,10 +143,10 @@ static void t_limits(void)
     gnss(2800, 37);
     sim_run_ms(3 * CYCLE);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_GNSS_BAD, 0);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
     sim_run_ms(2);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     /* one bad cycle (a switch-on caught inside one average) is tolerated */
     gnss(1400, 20);
     sim_run_ms(CYCLE);
@@ -250,12 +262,13 @@ static void t_ina_reconfigured(void)
 {
     /* an INA3221 back at its reset configuration (a supply glitch): seen and rewritten on the next cycle */
     boot_settled();
+    run_cycles(1);
     sim_ina_power_cycle(1);
     CHECK_EQ(sim_ina_config(1), 0x7127);
-    sim_run_ms(CYCLE + 50);
+    run_cycles(1);
     CHECK_EQ(monitor_ina_config_seen(1), 0x7127);
     CHECK_EQ(sim_ina_config(1), MON_INA_CONFIG);
-    sim_run_ms(CYCLE);
+    run_cycles(1);
     CHECK_EQ(monitor_ina_config_seen(1), MON_INA_CONFIG);
     CHECK_EQ(pod_reg16(REG_FAULTS) & FAULT_MONS, 0);
 }
@@ -306,7 +319,7 @@ static void t_bus_shared(void)
         CHECK(tmp117_valid(k));
     for (int k = 0; k < MON_NDEV; k++)
         CHECK(monitor_ok(k));
-    env.i2c2_busy_polls = 1;
+    env.i2c2_busy_polls = 0;                            /* the default: each transaction its own time */
     /* sensbus itself, on an idle bus (no firmware running): a second owner is turned away while the first holds
      * the bus, and the bus is free after */
     sim_reset();
@@ -367,10 +380,11 @@ static void t_new_channels(void)
     CHECK_NEAR(pod_reg16(REG_RAIL + 8), 3300, 8);
     CHECK_NEAR(s16(REG_RAIL_MA + 8), 1500, 2);
     /* every value moves with its rail (one more cycle) */
+    run_cycles(1);
     env.v1v2_mv = 1180; env.i1v2_ma = 900; env.vcca_mv = 1190; env.ivcca_ma = 300; env.v2v5aux_mv = 2480;
     env.i2v5aux_ma = 90; env.vdly_mv = 3280; env.idly_ma = 190; env.v5buck_mv = 4990; env.vin_mv = 22200;
     env.i3v3_ma = 2100; env.v2v5smp_mv = 2490; env.ismp_ma = 520; env.v5heat_mv = 4900;
-    sim_run_ms(CYCLE + 50);
+    run_cycles(1);
     CHECK_NEAR(rx_mv(RAILX_2V5_SMP), 2490, 2);
     CHECK_NEAR(rx_ma(RAILX_2V5_SMP), 520, 1);
     CHECK_NEAR(rx_mv(RAILX_5V_HEAT), 4900, 2);
@@ -447,7 +461,7 @@ static void t_new_limits(void)
             CHECK_EQ((pod_reg16(REG_STATUS) & ST_RAIL_BAD) != 0, bad || (l->rail == MRAIL_5V && (rb & RB_ADC)));
             if (bad) {
                 CHECK(pod_reg16(REG_ALERT_LATCH) & ST_RAIL_BAD);
-                CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+                CHECK_EQ(sim_alert_n(), 0);
             }
         }
         /* back to normal: the bit clears after two cycles, the latch holds until the host clears it */
@@ -457,7 +471,7 @@ static void t_new_limits(void)
         CHECK(pod_reg16(REG_ALERT_LATCH) & ST_RAIL_BAD);
         pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
         sim_run_ms(2);
-        CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+        CHECK_EQ(sim_alert_n(), 1);
     }
     /* one bad cycle is tolerated */
     boot_settled();

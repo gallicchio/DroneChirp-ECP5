@@ -9,7 +9,7 @@ below is the specification; a board that disagrees with it is the one to change.
 | F9P_A, F9P_B | JST-GH 6 (SM06B-GHS-TB) | 1 QWIIC_3V3 sense (never driven by us), 2 SDA, 3 SCL, 4 GND, 5 TIMEPULSE, 6 GND | SparkFun GPS-RTK-SMA (GPS-16481): the Qwiic JST-SH 4 (GND black, 3.3 V red, SDA blue, SCL yellow) plus a wire from its PPS pin. Twist each signal with a ground; 1 m at most; tie the SH plug down (friction lock only) |
 | TELEM | JST-GH 6, Pixhawk connector standard | 1 NC (the Cube's 5 V), 2 RX, 3 TX, 4 RTS, 5 CTS, 6 GND (3.3 V UART) | the Cube Orange's TELEM2, a 1:1 cable (its pin 2 is its TX) |
 | TRIG_OUT | MMCX | signal, shell GND; 3.3 V into 50 ohm through 33 ohm | a scope or analyser |
-| REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz, -4 to +16 dBm into 50 ohm; DC-blocked behind a 6 dB pad), shell GND | the drone's GPSDO |
+| REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz, -4 to +16 dBm into 50 ohm; a 6 dB pad to ground at the jack, the DC block behind it: no DC), shell GND | the drone's GPSDO |
 | RF_OUT_A, RF_OUT_B | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J201, J301, as the pod's) | 1 the channel's output, shell GND | the transmit antenna's feed |
 | GNSS_IN_0, GNSS_IN_1 | **SMA, edge-mount** (BWSMA-KWE-Z001, as REF_IN and RF_OUT). MMCX only if an SMA cannot fit, and then on both boards. Never U.FL (Jason, Prompt 45) | 1 the sampler's L1 input (DC-blocked: no antenna power from us), shell GND | the GNSS antennas' splitter ports |
 | power | **differs, allowed:** XT30 on the ECP5 board; the Brain-1's supply for the pod | | the drone's battery or BEC |
@@ -21,3 +21,51 @@ MMCX.
 
 The first board to write build/harness.json for REF_IN, RF_OUT and GNSS_IN sets the connector type. The other matches
 it, or the coordinator records here why it can't.
+
+## Connector labels (the label helper, 2026-11-26; Jason, Prompt 56)
+
+Every RF connector carries two short lines. Line 1 says what it is and which way the signal goes; line 2 gives the
+limit a user must respect. **R/O** marks a test point: read only, so probe it with a 50 ohm instrument and never drive
+it.
+
+- **On the board:** each board's gen/silk.py `LABELS`, laid by its silkscreen step. Each label goes where the board
+  can be read with the cover on if there is room, on the jack's own face first, beside the jack.
+- **On the cover:** the same two lines, debossed 0.4 mm in Liberation Sans Bold with 2.5 mm capitals (mech/labels.py,
+  mech/cover.scad). Each sits beside the connector's notch or port. The jacks along the jack end have theirs on the roof
+  behind the jack, or on the floor or a side wall where the roof has no room.
+
+Every limit comes from a part on the jack's own path. The pod's and the ECP5 board's paths are the same part for part
+except TRIG OUT and the test points. Every 0402 resistor named below is rated 62.5 mW (JLCPCB's parametric data for its
+LCSC code). The ESD part at every SMA is the PESD0402V05, rated 5.0 V continuous (its data sheet, "Continuous Operating
+Voltage"), which is +24 dBm of sine into 50 ohm.
+
+<!-- the functions are written in words here (RF OUT A, not RF_OUT_A): tools/doc_check.py reads any table row
+     naming a function in capitals as the harness specification above -->
+
+| connector (pod / ECP5) | label | what it is, which way | the limit, and its source |
+|---|---|---|---|
+| RF OUT A, B: J201, J301 (both) | `OUT A -17dBm` / `NO DC,<20dBm` (the ECP5: `-16dBm`) | **OUT**: the channel's 300-1500 MHz output, from the 10 dB pad (a 50 ohm source). In band at the PE43711's 0 dB: pod -16.7 dBm typical (-19.2 minimum); ECP5 -15.8 (-18.3). At 31.75 dB: -48.4 (pod), -47.5 (ECP5). Source: build/budget.json, `chain.out_inband_dbm_dsa0` and `dsamax` | **No DC.** The pad's 95.3 ohm shunt (R212 / R312, ARG02FTC95R3) sits across the jack: about 60 ohm to ground at DC with R211 and R210 behind it. 2.4 V of DC alone puts 62.5 mW in it. The PE43711's RF pins must stay at 0 V DC (pe43711.txt: "RF pins 5 and 14 must be at 0 VDC"). **At most +20 dBm into it.** From a 50 ohm source, the jack-side shunt takes 52 % of the power: 62.5 mW / 0.52 = 119 mW = +20.8 dBm. The PE43711 then sees 10 dB less, against its +23 dBm CW (pe43711.txt, Table 2). |
+| REF IN: J101 (both) | `REF IN NO DC` / `-4..+16dBm` | **IN**: the GPSDO's reference, 10-200 MHz (10 MHz the design case), sine or square, into 50 ohm | **-4 to +16 dBm.** The LTC6957-1 wants 0.2-2 Vpp (ltc6957_6957fb.txt, "Input Signal Level Range, Single-Ended"). The 6 dB pad (R101 150, R102 37.4 series, R103 37.4, into its 2 k input) halves the jack's 0.4-4 Vpp. **No DC.** The pad is at the jack, with the DC block (C101, 100 nF) behind it, so the jack is 50 ohm to ground at DC. 3.1 V puts 62.5 mW in R101. **Damage above about +20 dBm.** Each pad resistor takes a third of the power (3 x 62.5 mW: +22.7 dBm). The LTC6957's input steering diodes (10 mA absolute maximum; IN+ self-biased at 1.8-2.3 V on 3.3 V) conduct from about 3 Vpp at the pin, 6 Vpp (+19.5 dBm) at the jack. |
+| PPS IN: J402 (both; the GPSDO's PPS, not a harness row above) | `PPS IN CMOS` / `0..+5V MAX` | **IN**: 1 PPS, 3.3 V or 5 V CMOS. 100 k to ground (pod R408 / ECP5 R406), then 1 k (R409 / R407) into a 74LVC1G17 on +3V3 (U402). The 49.9 ohm termination (R407 / R405) is DNP | **0 to +5 V.** The ESD part at the jack takes 5.0 V continuous. The 74LVC1G17's input itself takes -0.5 to +6.5 V (sn74lvc1g17.txt, 5.1). |
+| GNSS IN 0, 1: J701, J801 (both) | `GNSS IN 0 L1` / `<-45dBm NO BIAS` | **IN**: GNSS L1 (the SAWs pass 1559-1606 MHz). The splitter's port carries about -72 to -65 dBm of noise in the band (gnss_timing/FRONTEND.md 2.2) | **No bias from us.** The F9P powers the antenna through the splitter's DC port. C701 / C801 (33 pF C0G, 50 V) blocks DC behind the ESD part, so up to 5 V of DC on the jack is safe and more is not. **Under -45 dBm in band.** LNA4's input is 43.4 dB above the jack (FRONTEND.md 2.3's level plan: -72.3 dBm in, -28.9 dBm after LNA3 and SAW3). The BGA524N6's RF input absolute maximum is 0 dBm (bga524n6.txt, Table 2), and LNA3 can deliver it: IP1dB -12 dBm at 2.8 V (Table 5), so about +6.6 dBm out. An in-band signal above about -43 dBm (-47 dBm with each stage at its 20.8 dB maximum gain) therefore takes LNA4 past its absolute maximum. LNA2 follows at about -17 dBm. Out of band, SAW0 (SAFFB1G56AC0F0A: +15 dBm input power; at least 25 dB of rejection anywhere, FRONTEND.md 2.3) keeps LNA1 under its 0 dBm, so the limit there is +15 dBm. |
+| TRIG OUT: pod J404 / ECP5 J1401 (MMCX) | pod `TRIG OUT 3V3` / `68R SHORT OK`; ECP5 `TRIG OUT 3V3` / `34R NO DRIVE` | **OUT**: 3.3 V CMOS. Pod: a 74LVC1G17 (U415) on +3V3 through 68 ohm (R456; 33 ohm until 2026-11-26). ECP5: a 74LVC2G17's two outputs (U1417) through 68 ohm each (R1437, R1438), 34 ohm | **Never drive it.** An output takes -0.5 V to VCC + 0.5 V (sn74lvc1g17.txt, 5.1). Pod: a short draws 3.3 V over 68 ohm plus the gate's own 12-29 ohm (VOH 2.3 V at -24 mA), 34-41 mA, inside its 50 mA continuous output current (5.1); 50 ohm gets about 1.4 V. ECP5: a short holds each output under 41 mA. |
+
+The test points (bench only; MMCX, under the cover's capped ports). On the pod, each 1 k pick-off is DC-coupled, so the
+instrument sees the line's DC through 1 k. On the ECP5 board, each is AC-coupled. A 1 k pick-off into 50 ohm is -26.4
+dB; a 470 ohm one, -20.3 dB.
+
+| board | connector | label | what it watches, and how |
+|---|---|---|---|
+| pod | J102 | `REF SQ TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P, LVPECL), 1 k (R136) |
+| pod | J103 | `CLK 3G75 TP` / `1k -26dB R/O` | the 3.75 GHz bit clock, ADCLK944 Q0+, 1 k (R137) |
+| pod | J104 | `REFCLK TP` / `LVDS+ AC R/O` | LMK1D1204 OUT2+ directly, through 100 nF (C151): an LVDS output, the - leg into 49.9 ohm |
+| pod | J202, J302 | `FF A TP` / `1k -26dB R/O` (B) | each flip-flop's output after the balun (BANK_x_IN), 1 k (R138, R139) |
+| pod | J203, J303 | `POST A TP` / `1k -26dB R/O` (B) | each filtered channel at the PE43711's input (ATTIN_x), 1 k (R140, R141) |
+| pod | J702, J802 | `SAMP 0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D, biased at 1.88 V), 1 k (R925, R926) |
+| ECP5 | J106 | `REFCLK TP` / `470 -20dB R/O` | REFBUF_OUT2_P, 470 ohm (R124) and 100 nF |
+| ECP5 | J1402 | `REF TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P), 1 k (R1439) and 100 nF |
+| ECP5 | J1403 | `CLK TP` / `470 -20dB R/O` | CLK_MON_N, 470 ohm (R1440) and 100 pF |
+| ECP5 | J1404, J1405 | `FF A TP` / `1k -26dB R/O` (B) | each flip-flop's Q (FFQ_x), 1 k (R1441, R1442) and 100 nF |
+| ECP5 | J1406, J1407 | `OUT A TP` / `1k -26dB R/O` (B) | each channel after its filters (POSTF_x), 1 k (R1443, R1444) and 100 nF |
+| ECP5 | J702, J802 | `GNSS0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D), 1 k (R719, R819) and 33 pF |
+| ECP5 | J1003, J1004 | `TX2 P TP` / `CML AC R/O` (N) | the ECP5's spare SerDes lane (DCU1 ch0 TX), directly through 100 nF (C1002, C1003): an output |

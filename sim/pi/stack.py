@@ -3,6 +3,15 @@
 JLCPCB JLC06161H-7628, as gen/board.STACKUP and sim/rf_lines.STACK6 give it (shared by both boards):
 
     F.Cu 35 um | prepreg 0.2104 | In1 15.2 um | core 0.4 | In2 | prepreg 0.2028 | In3 | core 0.4 | In4 | prepreg 0.2104 | B.Cu 35 um
+
+DroneChirp-ECP5 since 2026-11-27 (P31; simulation agent S4): JLCPCB JLC08161H-7628 (sim/em_lib/stacks.py),
+
+    F.Cu 35 um | 7628 0.2104 | In1 GND | core 0.2 | In2 sig | 7628 0.2104 | In3 GND | core 0.2 | In4 supplies
+    | 7628 0.2104 | In5 sig | core 0.2 | In6 GND | 7628 0.2104 | B.Cu 35 um
+
+The module's LAYERS, CU_T, DIEL and THICK are this repository's stack at import (the pod: six layers, unchanged) and
+follow a board's own layer list when geom.Board reads its JSON (use()), so a six-layer board is modelled on six layers
+and an eight-layer one on eight, whichever repository runs it.
 """
 import math
 
@@ -47,3 +56,37 @@ def sheet_r(layer, temp_c=20.0):
 
 
 THICK = sum(CU_T.values()) + sum(DIEL)
+STACK6 = dict(LAYERS=list(LAYERS), CU_T=dict(CU_T), DIEL=list(DIEL), name="JLC06161H-7628")
+STACK8 = dict(LAYERS=["F.Cu"] + ["In%d.Cu" % k for k in range(1, 7)] + ["B.Cu"],
+              CU_T=dict({"F.Cu": 0.035, "B.Cu": 0.035}, **{"In%d.Cu" % k: 0.0152 for k in range(1, 7)}),
+              DIEL=[0.2104, 0.2, 0.2104, 0.2, 0.2104, 0.2, 0.2104], name="JLC08161H-7628")
+NAME = STACK6["name"]
+
+
+def use(layers):
+    """Set the module's stack to the one with these copper layers (a board JSON's "layers"): six or eight."""
+    global LAYERS, CU_T, DIEL, THICK, NAME
+    st = {6: STACK6, 8: STACK8}[len(layers)]
+    if list(layers) != st["LAYERS"]:
+        raise ValueError("pi/stack: unknown layer list %s" % layers)
+    if st["name"] == NAME:
+        return
+    LAYERS, CU_T, DIEL, NAME = list(st["LAYERS"]), dict(st["CU_T"]), list(st["DIEL"]), st["name"]
+    THICK = sum(CU_T.values()) + sum(DIEL)
+
+
+def _repo_stack():
+    import importlib.util
+    import os
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "em_lib", "stacks.py")
+    try:
+        spec = importlib.util.spec_from_file_location("_pi_stacks", p)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m.name_for()
+    except Exception:
+        return STACK6["name"]
+
+
+if _repo_stack() == STACK8["name"]:
+    use(STACK8["LAYERS"])

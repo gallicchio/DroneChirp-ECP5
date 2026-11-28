@@ -284,7 +284,8 @@ class MonitorCore(LiteXModule):
 
 class Monitor(LiteXModule):
     """The monitor with its CSRs (sys).  sources: the 40-bit streams of SOURCES (dp); wraps: the two lanes' period
-    start pulses (dp).  mon_sel: the SPDT switch's pad (or None)."""
+    start pulses (dp).  mon_sel: a signal to follow control[20] (or None).  On this board the switch has no pad since
+    2026-11-27 (U107's P16, written by the firmware): control[20] only records the channel asked for."""
     def __init__(self, sources, wraps, fs, mon_sel=None, fd=150e6):
         self.submodules.core = core = MonitorCore(sources, wraps, fs, fd)
         ddc, avg = core.ddc, core.avg

@@ -261,6 +261,8 @@ Checked against the netlist's U407 (every pin) and `docs/INTERFACES.md` 3:
     676.1, 648.8, 723.1.
   - 10,624 checks pass. That is one fewer than before: loop 4 now idles at 0 W on the hot day, so that case's
     zone-ok check is skipped.
+- **2026-11-27 (Layout agent 10's heater helper): the 1.2 ohm strings, opt-in** (docs/STACK_8LAYER_PLAN.md 3 item 17): `DRONECHIRP_HEATER=1r2 make` / `make test` defines HEATER_STRING_1R2 (HEATER_GROUP_MAX_MW 3000, HEATER_FS_MA_AT_3V3 599, the divider's 7.5 k; built in build_1r2/). The default stays 1.5 ohm, 2500 / 500. heater_design.py derives both (build/thermal_layout_ecp5_cover_1r2.json for the 1.2 ohm: Kp 637.7, 741.9, 644.7, 625.1) into one header each; make test passes both ways, 10,665 checks.
+- **2026-11-27 (round 3, the coordinator's decision): the pass devices are BSP295 MOSFETs (gate 220 ohm), U501 on +5V_HEAT** (gen/sch_heat.py; docs/THERMAL.md 11.3). Nothing in the firmware changes: the heat split is the device's I (V - I R) either way, so the gains stand (heater_design.py: one header comment). The heater fault check still compares HEATn_I, now the source, with the command.
 
 ## 7. Tests
 
@@ -359,3 +361,89 @@ map are in `src/sensors_config.h`. Here, from the board agent's docs/INTERFACES.
   - the IMU's 50 Hz made the monitor's slow-bus stress cases (5 and 12 ms transactions) stretch the telemetry's
     cycles, and their checks now expect that;
   - tests that change the board's inputs after an arbitrary wait now wait for a cycle's end first.
+
+## 9. Lines off the cold slot (the coordinator's item 4, 2026-11-27)
+
+Four of the pMCU's lines crossed the board's cold slot. The approved changes (C2, A1, F1, T1) move them, and the
+firmware follows. Nothing here has run on hardware.
+
+| Pin | Was | Now |
+|---|---|---|
+| PA0 (11), PA1 (12), ADC IN0/IN1 | MON_CC1, MON_CC2 | unconnected; not scanned, left in analog mode |
+| PA6 (17) | ALERT_N, open drain to FPGA ball U18 (10 k up, R404) | **ADC_FTUNE, ADC IN6**: the MC100EP196B's FTUNE node through 10 k (R1435) |
+| U1407 (ADS7128, 0x17) AIN3, AIN4 | ADC_FTUNE, TELEM_5V_S (a DNP divider) | unconnected (AIN3 no longer read) |
+| **U1204** (ADS7128, **0x10**, by the USB-C) | | AIN0 MON_CC1, AIN1 MON_CC2 (each CC through 10 k), AIN2-AIN7 unconnected |
+
+- **ALERT_N is gone (A1).** The FPGA polls STATUS and ALERT_LATCH over I2C instead (gateware/firmware/pmcu.c, 10 Hz).
+  - **CONTROL[8]-[11] keep their bits and defaults but lose the pin.** They now say which optional events ALERT_LATCH
+    takes: [8] lock loss, [9] zone excursion, [10] the USB heater limit (STATUS[13]), [11] SENS_ALARM (STATUS[2]). The
+    latch always takes the rest.
+  - The latch is `latch AND mask` on every pass, so it holds exactly what the pin showed. A cleared mask bit drops that
+    event at once, as the pin rose at once.
+  - The difference from before: an event whose mask is off is not latched at all. The pod's latch took [2] and [13]
+    "either way". STATUS still reports it live.
+  - `PIN_ALERT_N` is gone from board.h; hw_init() puts PA0, PA1 and PA6 in analog mode.
+- **ADC_FTUNE on PA6 (F1).**
+  - The scan is IN2-IN10 plus IN13 (VREFINT): CHSELR 0x27FC, 10 channels; `ADC_FTUNE` is in config.h's enum.
+  - Sampling stays 160.5 cycles at 8 MHz (20 us) on every channel. DS12232 Table 59 allows 50 k at 4.6 us, so 10 k
+    from a node held by 100 nF settles hundreds of time constants over.
+  - **The register keeps its meaning:** ADC_MV[3] (0x4216) is still FTUNE in mV. It now comes from PA6, every scan
+    (`sensors_ext_mv()`, `SENS_ADC_CH_EXT` = 3 in sensors_config.h). U1407's AIN3 is not read (SENS_ADC_CH_MASK
+    0xF7). AIN4 is read as a spare, unconnected.
+- **The CC lines on U1204 (C2).** CC_MV (0x4108/0x410A) and USB_CC (0x4102) keep their meaning. They now come from
+  U1204, read with U1407's driver (sensors.c) every `SENS_CC_PERIOD_MS` = 10 ms.
+  - **Auto-sequence mode, so one transaction reads both lines** (SBASA82 8.4.3): AUTO_SEQ_CH_SEL = 03h, DATA_CFG
+    APPEND_STATUS = 01b (the channel ID in each result's low nibble), SEQUENCE_CFG SEQ_MODE 01b, then SEQ_START.
+  - Each reading is one 4-byte read, about 0.5 ms (5 % of the 100 kHz bus). Two manual-mode transactions would cost
+    1.3 ms, and in the simulator they starved the IMU's 50 Hz.
+  - The two results are one of each line, in either order; the IDs say which. Anything else (a reset back in manual
+    mode, with no ID) fails that reading and the set-up is written again.
+  - SYSTEM_STATUS (presence, BOR) and register 20h are read when the chip is first seen, then its status once a
+    second.
+  - **The debounce keeps its time:** CC_STABLE_SCANS (4 ADC scans of 5 ms) became `CC_STABLE_READS` = 2 readings
+    10 ms apart. A new class is taken within 25 ms in the model, at any phase; a disturbance under 10 ms is never seen
+    twice; a 3.0 A -> 1.5 A drop cuts the heaters after 11 ms.
+  - **A reading U1204 misses counts as 0 V on both lines.** Two in a row and the class is "none": no heat on USB. That
+    is the safe side.
+  - After three misses U1204 is failed: SENS_FAULTS[3] (`SF_CC`, new), STATUS[14] and the latch, CC_MV 8000h (it
+    reads 8000h until the first reading too). A failed chip is tried once a second, and eight good readings clear it.
+  - U1204 is first read after the TMP117s' boot check, as the rest of sensors.c is; the class is known before the
+    first telemetry cycle decides the source.
+- **sensors.c is shared with the pod** (tools/parity_manifest.json). Everything new in it compiles only where this
+  board's sensors_config.h defines `SENS_CC_ADDR` or `SENS_ADC_CH_EXT`. Checked against the committed sensors.h and a
+  sensors_config.h without them (host gcc with -Wmissing-prototypes, and arm-none-eabi-gcc): it builds with the
+  original API and nothing more. Its only unconditional change is the bookkeeping of whose operation is on the bus,
+  which behaves the same.
+- **Tests:**
+  - The simulator has U1204 (sim_sensors.c: a second ADS7128 model with the auto-sequencer and channel IDs, CC1/CC2
+    from `env.cc_mv`) and FTUNE on PA6 (`env.ftune_mv`). The tests read the alert as the FPGA does: `sim_alert_n()`,
+    ALERT_LATCH over the host's I2C.
+  - **New:** t_cc_adc (the rate, set-up once, a reset mid-run with no class change, missing, wrong ID and recovery,
+    missing from boot); t_cc_debounce at every phase; ADC_MV[3] following FTUNE and not U1407's AIN3.
+  - **Changed expectations:** the masked cases (CONTROL[8], [10], [11] off) expect the event not latched.
+  - **The simulator's I2C transactions take their own time on the bus** (sim.c `hw_i2c2_poll()`): 9 bits a byte at
+    100 kHz with each phase's address byte, plus 20 us.
+    - Every register read here is 0.5-1 ms, so it ends at the first poll, a pass (1 ms) after it started. None lasts
+      past its second poll, the old model's length; a test's tight loop polling with no time passing ends there too.
+    - Before, every transaction was busy at its first poll and ended at its second: 3 ms an operation with the pass's
+      gap, against 0.5-1 ms on the bus. A time-based schedule such as U1204's every 10 ms then took about six times its
+      real share of the bus.
+    - `env.i2c2_busy_polls` (default 0 now, 1 before) still sets the stress cases' minimum (3 and 10 polls: 5 and 12 ms
+      an operation, unchanged).
+    - A transaction also ends once its time has passed without a poll, as the peripheral would. Tests that read many
+      registers over the host bus advance time without the main loop, and sensbus.c's 20 ms timeout used to release
+      the bus under a transaction still in flight (an overlap was counted in t_readings).
+    - The old firmware's whole suite, on this model, still passes: 10,605 checks, 0 failures.
+  - **Phase-robust waits:** three monitor tests and t_fuse_in now wait for whole telemetry cycles instead of a fixed
+    `CYCLE + 50` from an arbitrary phase. A simulated cycle lasts about 175 ms, so the old bound held only for some
+    phases, and the boot's U1204 set-up moved the phase.
+  - **The VBUS peaks while the USB cap rises from 0 keep their +5 mA bound:** 2.7018 A from boot (t_usb_limiter) and
+    2.6774 A after the drone goes (t_drone_to_usb).
+    - On the old model they were 2.7106 and 2.7087 A: U1204's reads took the bus from the telemetry and aged the VBUS
+      reading the limiter acts on.
+    - The limiter itself is unchanged (its functions are byte-identical; a replay of 1,036 recorded limiter steps
+      through the old and the new code differs on none).
+    - Even on this model U1204 still adds to the peak: 2.6676 A without its bus traffic, 2.7018 A with it. Each
+      operation still costs at least a 1 ms pass, against about 0.5 ms on the bus. On the board U1204's reads add
+      about 1 ms to a telemetry cycle of about 25 ms.
+- **Size:** 32,408 B text + 24 B data of 126 KB flash, 2.4 KB RAM.

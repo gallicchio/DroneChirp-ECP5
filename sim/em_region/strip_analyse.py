@@ -54,7 +54,27 @@ def band_max(f, x, lo, hi):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--suffix", default="", help="read gnss<S>/gnss1<S> (strip_iso --tag), write strip_iso<S>.json")
+    ap.add_argument("--e5x", default=None, help="(S4) the ECP5's P29 runs instead: strip_iso gnss_e5x / gnss1_e5x "
+                    "tags, lane 0 first, comma-separated; the DCU TX legs are excitations 4 (P) and 5 (N), the victims "
+                    "ports 1 (jack) and 2 (first SAW), judged as the pod's lanes")
+    ap.add_argument("--json", default=None, help="(S4, with --e5x) the JSON written")
     a = ap.parse_args()
+    if a.e5x:
+        res = {}
+        for lane_, tag in enumerate(a.e5x.split(",")):
+            f, C = cols(tag)
+            if 4 in C and 5 in C:
+                r = pair(f, C, (4, 5))
+                for nm, (lo, hi) in (("L1", L1), ("L5", L5)):
+                    r[nm]["legs"] = {("P", "N")[i]: {v: round(band_max(f, C[k][j], lo, hi), 1)
+                                                     for j, v in ((0, "jack"), (1, "first SAW"))}
+                                     for i, k in enumerate((4, 5))}
+                res["lane %d (%s)" % (lane_, tag)] = r
+                print("lane %d" % lane_, json.dumps(r))
+            else:
+                print("lane %d: %s has excitations %s, not 4 and 5" % (lane_, tag, sorted(C)))
+        json.dump(res, open(a.json or os.path.join(ROOT, "build", "strip_iso_e5x.json"), "w"), indent=1)
+        return
     res = {}
     curves = np.load(os.path.join(ROOT, "build", "tx_path_12g_curves.npz"))
     pairs = {}
@@ -78,15 +98,17 @@ def main():
     json.dump(res, open(os.path.join(ROOT, "build", "strip_iso%s.json" % a.suffix), "w"), indent=1)
 
 
-def pair(f, C):
-    """Both legs of a lane (excitations 5 P, 6 N) into the jack (1) and the first SAW (2), per leg's incident wave."""
+def pair(f, C, ks=(5, 6)):
+    """Both legs of a lane (excitations 5 P, 6 N; the ECP5's 4 and 5) into the jack (1) and the first SAW (2), per
+    leg's incident wave."""
     out = {}
+    p, n = ks
     for nm, (lo, hi), req in (("L1", L1, 59), ("L5", L5, 67)):
         s = (f >= lo) & (f <= hi)
-        legs = max(float(db(C[k][v][s]).max()) for k in (5, 6) for v in (0, 1))
-        summ = max(float(db(abs(C[5][v][s]) + abs(C[6][v][s])).max()) for v in (0, 1))
-        diff = max(float(db(C[5][v][s] - C[6][v][s]).max()) for v in (0, 1))
-        com = max(float(db((C[5][v][s] + C[6][v][s]) / 2).max()) for v in (0, 1))
+        legs = max(float(db(C[k][v][s]).max()) for k in (p, n) for v in (0, 1))
+        summ = max(float(db(abs(C[p][v][s]) + abs(C[n][v][s])).max()) for v in (0, 1))
+        diff = max(float(db(C[p][v][s] - C[n][v][s]).max()) for v in (0, 1))
+        com = max(float(db((C[p][v][s] + C[n][v][s]) / 2).max()) for v in (0, 1))
         out[nm] = dict(worse_leg_db=round(legs, 1), isolation_bound_6db=round(-legs - 6, 1),
                        isolation_sum_bound_db=round(-summ, 1), isolation_balanced_diff_db=round(-diff, 1),
                        common_mode_per_leg_db=round(com, 1), required_db=req, margin_db=round(-legs - 6 - req, 1))

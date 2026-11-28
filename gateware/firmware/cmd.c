@@ -46,7 +46,7 @@ static void fill_status(struct rep_status *o)
 	memset(o, 0, sizeof(*o));
 	o->dcu_status = hw_dcu_status();
 	o->dcu_resets = hw_dcu_resets();
-	o->pod_status = hw_pod_status();
+	o->pod_status = hw_pod_status() | pod_alert_word();   /* ALERT_N's bits from the poll of ALERT_LATCH (pmcu.c) */
 	o->pod_control = hw_pod_control();
 	o->delay_value = hw_delay_value();
 	o->delay_applied = hw_delay_applied();
@@ -91,7 +91,8 @@ static void fill_status(struct rep_status *o)
 	hw_imu_events(1, &cnt, &stamp); o->imu1_count = cnt; o->imu1_stamp = stamp;
 	const struct pod_power *pw = pod_power_cache();
 	o->power_age_ms = pw->valid ? (hw_us() - pw->t_us) / 1000 : 0xffffffffu;
-	o->pmcu_status = pw->status;
+	const struct pod_alert *al = pod_alert();
+	o->pmcu_status = al->answered ? al->status : pw->status;   /* the 10 Hz poll's, the fresher */
 	/* the block's 8 words, then RAILX_MV[7] (block +0x10) and RAILX_MA[7] (+0x20): the reply's own order */
 	uint8_t *dst = (uint8_t *)o + offsetof(struct rep_status, power_source);
 	memcpy(dst, pw->raw, 16);
@@ -137,7 +138,7 @@ static int do_txen(const struct req_txen *q, struct rep_txen *o)
 	if (q->pod)                                   /* the pMCU's half of the flip-flops' enable (CONTROL[0]) */
 		st = pod_output_enable(q->on);
 	hw_pod_set(q->on ? 1 : 0, q->force ? 1 : 0, (c >> 2) & 1, (c >> 3) & 1);
-	o->pod_status = hw_pod_status();
+	o->pod_status = hw_pod_status() | pod_alert_word();
 	return st;
 }
 
@@ -462,6 +463,20 @@ uint32_t cmd_handle(const uint8_t *req, uint32_t len, cmd_send_fn send)
 		n = sizeof(*o);
 		break;
 	}
+	case CMD_ALERT: {
+		NEED(req_alert);
+		const struct req_alert *a = (const void *)q;
+		const struct pod_alert *al = pod_alert();
+		struct rep_alert *o = (void *)p;
+		memset(o, 0, sizeof(*o));
+		o->pmcu_status = al->status; o->latch = al->latch; o->bits = al->bits; o->count = al->count;
+		o->flags = (al->active ? 1 : 0) | (al->seen ? 2 : 0) | (al->answered ? 4 : 0);
+		o->age_ms = al->t_us ? (hw_us() - al->t_us) / 1000 : 0xffffffffu;
+		if (a->clear)
+			pod_alert_clear();
+		n = sizeof(*o);
+		break;
+	}
 	case CMD_CLOCKS: {
 		NEED(req_clocks);
 		const struct req_clocks *a = (const void *)q;
@@ -523,9 +538,12 @@ uint32_t cmd_handle(const uint8_t *req, uint32_t len, cmd_send_fn send)
 	case CMD_MON_SEL: {
 		NEED(req_mon_sel);
 		const struct req_mon_sel *a = (const void *)q;
-		hw_mon_sel(a->sel);
+		if (a->sel > 1) { st = ST_BAD_ARG; break; }
+		if (hw_mon_sel(a->sel))                   /* U107's P16 (delay.c) did not acknowledge */
+			st = ST_I2C_NAK;
 		struct rep_mon_sel *o = (void *)p;
-		o->sel = hw_mon_sel_get(); o->dcu1 = hw_dcu1_built(); o->pad[0] = o->pad[1] = 0;
+		int ap = mon_sel_applied();
+		o->sel = hw_mon_sel_get(); o->dcu1 = hw_dcu1_built(); o->applied = ap < 0 ? 0xFF : (uint8_t)ap; o->pad[0] = 0;
 		n = sizeof(*o);
 		break;
 	}

@@ -269,12 +269,20 @@ def main():
     ap.add_argument("--board", default=TP.COPY)
     ap.add_argument("--mc", type=int, default=0, help="Monte Carlo boards for the as-laid output and the proposed fixes")
     ap.add_argument("--pads", choices=("em", "design"), default="em")
+    ap.add_argument("--launch", default=None, help="(S4) the SMA launch, a data/launch_sma model (default "
+                    "tx_path_12g.LAUNCH_TX; an eight-layer board: JLC08161H-7628/e8_out_c)")
+    ap.add_argument("--out", default=None, help="(S4) the JSON written (default as before)")
+    ap.add_argument("--img", default=None, help="(S4) the figure written (default as before)")
     a = ap.parse_args()
+    if a.launch:
+        TP.LAUNCH_TX = a.launch
     AL.use_built_line()
     if a.pads == "em":
         AL.use_em_pads()
     AL.F = F
     bd, res, rows_file, through = setup_nocopy(a.board)
+    if not a.launch and bd.B["stack"] == "JLC08161H-7628":          # (P31; S4) the eight-layer launch
+        TP.LAUNCH_TX = "JLC08161H-7628/e8_out_c"
     out = dict(board=os.path.abspath(a.board), launch=TP.LAUNCH_TX, g_ant=G_ANT, channels={})
     curves = {}
     for ch in "AB":
@@ -305,11 +313,11 @@ def main():
                 print(ch, row, "MC", json.dumps(r["_mc"]), flush=True)
             r["_alone_at_worst"] = dict(mhz=r["as laid"]["at_mhz"], **{n: v[0] for n, v in alone(P, [r["as laid"]["at_mhz"] * 1e6]).items()})
             print(ch, row, json.dumps({n: (v["s22_max_db"] if "s22_max_db" in v else v) for n, v in r.items()}), flush=True)
-    json.dump(out, open(os.path.join(ROOT, "build", "output_match.json"), "w"), indent=1)
-    plot(curves)
+    json.dump(out, open(a.out or os.path.join(ROOT, "build", "output_match.json"), "w"), indent=1)
+    plot(curves, a.img)
 
 
-def plot(curves):
+def plot(curves, img=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -336,7 +344,7 @@ def plot(curves):
     ax.set_title("Transmit output: return loss at the jack in each row's pass band (nominal, built line, S1b's launch)")
     ax.legend(fontsize=8)
     fig.tight_layout()
-    p = os.path.join(ROOT, "docs", "images", "sim", "output_match.png")
+    p = img or os.path.join(ROOT, "docs", "images", "sim", "output_match.png")
     fig.savefig(p, dpi=110)
     print("wrote", os.path.relpath(p, ROOT))
 

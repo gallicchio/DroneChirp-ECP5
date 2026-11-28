@@ -129,7 +129,8 @@ def run_rail(B, case, h, temp, landing=False):
     sense = C.pads(*case["sense"]) if "sense" in case else None
     keep = _reach(C, src)
     sense_note = None
-    if sense is not None and not keep[np.atleast_1d(sense)].any():
+    if sense is not None and not keep[np.atleast_1d(np.asarray(sense, dtype=int))].any():
+        # (pod power helper, 2026-11-27: an int cast, so a sense part absent from the board, an empty list, lands here)
         # (S3b) the SNS pin not yet joined to the OUT pins' copper (a planned board): the drop is taken from the OUT pin
         sense, sense_note = None, "SNS pin not joined; drop from the OUT pin"
     sinks, landed = [], {}
@@ -164,6 +165,8 @@ def run_rail(B, case, h, temp, landing=False):
         res["fault_a"] = case["fault_a"]
     if sense_note:
         res["sense_note"] = sense_note
+    if case.get("waiver"):                    # (pod power helper, 2026-11-27) a recorded waiver: (note, ceiling %)
+        res["waiver"] = dict(note=case["waiver"][0], ceiling_pct=case["waiver"][1])
     return res, C
 
 
@@ -401,10 +404,17 @@ def report(out):
             continue
         worst = max((d for d in r["loads"] if d["copper_pct"] == d["copper_pct"]), key=lambda d: d["copper_pct"])
         ok = worst["copper_pct"] <= r["limit_pct"]
+        verdict = "PASS" if ok else "FAIL"
+        wv = r.get("waiver")                  # (pod power helper) over the limit but within a recorded waiver's ceiling
+        if wv and not ok and worst["copper_pct"] <= wv["ceiling_pct"]:
+            verdict = "WAIVED (%.1f %% <= %g %%; %s)" % (worst["copper_pct"], wv["ceiling_pct"], wv["note"])
+        elif wv and not ok:
+            verdict = "FAIL (past the waiver's %g %% ceiling; %s)" % (wv["ceiling_pct"], wv["note"])
+        r["verdict"] = verdict.split(" ")[0]
         if r.get("sense_note"):
             print("\n(%s: %s)" % (r["rail"], r["sense_note"]), end="")
         print("\n%s (limit %g %% copper): worst %s %.2f mV copper = %.3f %% -> %s; lumped %s" % (
-            r["rail"], r["limit_pct"], worst["load"], worst["copper_mv"], worst["copper_pct"], "PASS" if ok else "FAIL",
+            r["rail"], r["limit_pct"], worst["load"], worst["copper_mv"], worst["copper_pct"], verdict,
             ", ".join("%s %.1f mV" % (d["part"], d["mv"]) for d in r["lumped"])))
         for d in r["loads"]:
             print("   %-32s %6.1f mA  total %7.2f mV  copper %7.2f mV (%.3f %%)%s" % (

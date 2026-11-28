@@ -20,7 +20,7 @@ ADL5904 output detectors, LMX2572 lock on MUXout, heater currents, and every rai
 | 5 | **More temperatures:** TMP1075s near the clock section, the 5 V entry, and (E) the FPGA, the PHY and each buck | both | heat sources outside the zone, logged; the FPGA's has no on-die sensor reachable in the open flow |
 | 6 | **Environment:** BME280, or an equivalent stocked pressure, humidity and temperature sensor, at a board edge away from heat | both | altitude and condensation in flight, logged with the data |
 | 7 | **Motion:** a 6-axis IMU (e.g. LSM6DSO or ICM-42670-P, whichever is stocked) on I2C | both | vibration and attitude logged against the RF data, to explain any glitch |
-| 8 | **Trigger out:** a 3.3 V buffer with a 33 ohm series resistor (into 50 ohm) to an MMCX, "TRIG OUT", from an FPGA pin. **P:** a SYZYGY S line, S5. The gateware drives it: pattern start, PPS-aligned marker, or a register-selected source | both | a scope or analyser triggered on the pattern's start |
+| 8 | **Trigger out:** a 3.3 V buffer with a 68 ohm series resistor (short-proof; about 1.4 V into 50 ohm) to an MMCX, "TRIG OUT", from an FPGA pin. **P:** a SYZYGY S line, S5. The gateware drives it: pattern start, PPS-aligned marker, or a register-selected source | both | a scope or analyser triggered on the pattern's start |
 | 9 | **RF and clock test points.** MMCX (vertical SMT). U.FL only for a bench test point with really no room for an MMCX, never for a field connector (Jason, Prompt 45; docs/HARNESS.md). Each through a resistive pick-off: a series resistor R into the 50 ohm port shunts the line with R + 50 ohm, so 470 ohm picks off -20 dB and costs the line 0.41 dB; 1 k picks off -26 dB and costs 0.21 dB (corrected 2026-11-25; it had said 0.1 dB). Use the largest R whose pick-off level the instrument still reads, and carry the loss as a calibration constant | both | probe every stage without cutting traces |
 | 10 | **A fast 1-bit monitor of the transmitted, filtered signal** (E only; the Brain-1 has no spare transceiver). A fifth NB7V52M sampler, clocked by the same 5 GHz edges, takes either channel's post-filter tap (an SPDT RF switch, set by the pMCU or the FPGA) into DCU1 ch0 RX at 5 Gb/s. The gateware cross-correlates it with the pattern | E | the transmitted spectrum, line by line, in flight: each line's amplitude and phase drift through the rows, the switches and the stubs, measured instead of only held stable. This is the board's in-flight self-calibration |
 
@@ -47,6 +47,12 @@ ADL5904 output detectors, LMX2572 lock on MUXout, heater currents, and every rai
   - a stocked 1:6 to 1:8 fan-out guaranteed to at least 5.5 GHz.
 - **The board agent chooses, from stock and jitter,** and keeps all the samplers on the same stage, so they share
   edges.
+
+- **The ECP5's polarity choices (rp8, 2026-11-26):**
+  - The monitor's sampling clock CLK_SM is inverted at its DC block, so the measured ratio carries a fixed
+    -2pi f x 100 ps (36 deg at 1 GHz). It is static and calibrated with the rest; nothing assumes an absolute phase.
+  - The monitor's data (DCU1 RX2) is negated in the monitor core.
+  - TX0/TX1 are inverted at DCU0's inputs, so the flip-flops see the pattern as written (gateware README §17).
 
 ## 3. Firmware and gateware
 

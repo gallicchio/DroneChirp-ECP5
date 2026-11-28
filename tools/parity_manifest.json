@@ -117,6 +117,16 @@
   ],
   [
    "forked",
+   "docs/BRINGUP.md",
+   "each board's own bring-up steps"
+  ],
+  [
+   "home",
+   "docs/STACK_8LAYER_PLAN.md",
+   "home=DroneChirp-ECP5: the ECP5's 8-layer study; one copy"
+  ],
+  [
+   "forked",
    "docs/images/*",
    "each board's figures"
   ],
@@ -199,6 +209,11 @@
    "forked",
    "tools/trial_run.sh",
    "the ECP5 board's trial-build launcher"
+  ],
+  [
+   "forked",
+   "tools/podfix/*",
+   "the pod's RC2 rework lineage, post-pass and gate scripts (its own; docs/LAYOUT.md, RC2's recipe)"
   ],
   [
    "shared",

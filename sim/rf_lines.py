@@ -85,6 +85,7 @@ COEF = {"cpwg": {"w": [0.1, 0.15, 0.2, 0.25, 0.29, 0.35, 0.4, 0.6, 1], "s": [0.1
                        [0.004825, -0.033467, -0.038675, -0.042536, -0.050542, -0.062884, -0.095095]]},
         "microstrip": {"z": [-0.0191047, 0.0053679, 0.000914097, -0.00153253], "q": [-0.0952028, 0.0493227, -0.00656645, -0.000855764]},
         "stripline": {"z": [-0.0210777, 0.182504, 0.135116]},
+        "stripline8": {"z": [-0.107179, 0.134301, 0.127159]},
         "pair": {"z": [0.024526, 0.0339591, -0.00866188, 0.0249023, -0.053439, -0.0529647]}}
 
 
@@ -178,6 +179,56 @@ def stripline_asym_z0(w, h_near, h_far, er=ER, t=STACK6["inner_cu"]):
 # pinned as laid (the corrected formula gives about the same; as built, with In2's fill 0.2 mm off, 48.9 ohm)
 IN2_W = 0.22
 IN2_W_50 = round(solve(lambda w: stripline_asym_z0(w, STACK6["prepreg_mid"], STACK6["core"]), lo=0.05, hi=1.0), 3)
+
+# ---- The eight-layer stack (P31; simulation agent S4, 2026-11-27): DroneChirp-ECP5 on JLCPCB's JLC08161H-7628 -------
+# F.Cu 35 um, 7628 0.2104, In1 (GND), core 0.2, In2 (signals), 7628 0.2104, In3 (GND), core 0.2, In4 (supplies),
+# 7628 0.2104, In5 (signals), core 0.2, In6 (GND), 7628 0.2104, B.Cu (sim/em_lib/stacks.py's table).  The top and bottom
+# dielectrics are the six-layer stack's, so RF_W, RF_GAP, the pairs on F/B and every F/B figure above hold unchanged.
+# The inner signal layers are a near-symmetric stripline (0.2 mm one side, 0.2104 the other), In2 between solid In1 and
+# In3, In5 between In4's supply plane (an AC ground) and In6.  Which stack a board uses: stacks.BOARD_STACK (per
+# repository: the pod six layers, DroneChirp-ECP5 eight).
+STACK8 = dict(name="JLC08161H-7628", outer_cu=0.035, inner_cu=0.0152, prepreg=0.2104, core=0.20)
+
+
+def _board_stack():
+    """This repository's stack name (sim/em_lib/stacks.py name_for(), loaded by path: no numpy, no sys.path change,
+    so gen/ under KiCad's Python can import this module as before)."""
+    import importlib.util
+    import os
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "em_lib", "stacks.py")
+    try:
+        spec = importlib.util.spec_from_file_location("_rf_lines_stacks", p)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m.name_for()
+    except Exception:                        # (no em_lib beside this file: the six-layer default)
+        return STACK6["name"]
+
+
+STACK_NAME = _board_stack()
+
+
+def stripline8_z0(w, er=ER, t=STACK8["inner_cu"]):
+    """The eight-layer In2/In5 stripline (no coplanar ground within reach): (Z0, er), the IPC-2141 asymmetric form with
+    the core (0.2 mm) as h_near, corrected to the 2D field solves under rf_lines' own assumptions (rectangular copper,
+    er 4.4 throughout, quasi-static: em_lib lines.py's In2 "rfl" cases on JLC08161H-7628) by a factor in w / h_near."""
+    z, e = _stripline_ipc(w, STACK8["core"], STACK8["prepreg"], er=er, t=t)
+    return z * math.exp(_poly1(COEF["stripline8"]["z"], math.log(w / STACK8["core"]))), e
+
+
+# The inner layers' 50 ohm width on this repository's stack.  Six layers: IN2_W above (0.22, as laid).  Eight layers:
+# 0.17 mm, the 2D solve as built (50.4 ohm with the fill 0.25 mm off, 50.9 with none: em_lib data/
+# lines_lib_JLC08161H-7628.json; stacks.py's table), the width ECP5 Layout agent 10 lays.  gen/tune.py and
+# tools/launch_check.py --in2 read IN2_W.
+IN_W_8 = 0.17
+if STACK_NAME == STACK8["name"]:
+    IN2_W = IN_W_8
+# the inner differential pairs (legs, gap): six layers as laid (0.20 / 0.15, 82-87 ohm coupled: SIMULATION_PLAN 5's
+# open item); eight layers 0.12 / 0.15 (100.1 ohm with the fill 0.20 mm off, 101.1 with none)
+DIFF_INNER_6 = (0.20, 0.15)
+DIFF_INNER_8 = (0.12, 0.15)
+DIFF_INNER = DIFF_INNER_8 if STACK_NAME == STACK8["name"] else DIFF_INNER_6
+IN_W_8_50 = round(solve(lambda w: stripline8_z0(w), lo=0.05, hi=1.0), 3)
 
 # a quarter wave of CPWG at 5.8 GHz, for the -20 dB coupled-line couplers (TX MON, RX MON)
 _z, _eeff = cpwg_z0(RF_W, RF_GAP)

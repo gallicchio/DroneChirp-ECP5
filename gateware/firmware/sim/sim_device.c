@@ -52,6 +52,7 @@ int main(int argc, char **argv)
 		ssize_t n = recvfrom(sock, buf, sizeof(buf), 0, (struct sockaddr *)&peer, &peer_len);
 		if (n <= 0) continue;
 		pod_power_poll();                       /* the main loop's polls, between packets */
+		pod_alert_poll();
 		uint32_t l = cmd_handle(buf, (uint32_t)n, send_cb);
 		if (l) sendto(sock, cmd_reply(), l, 0, (struct sockaddr *)&peer, peer_len);
 		if (cmd_reboot_pending) {               /* a reboot: the firmware starts again from the flash config */

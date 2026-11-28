@@ -111,9 +111,12 @@ def chip_pin(c=0.5e-12):
 
 
 # ------------------------------------------------------------------------------------------------- the far networks
-def rx_path():
+def rx_path(y_branch=None):
     """From the HD3SS3212's far side to the receiver: ECP5, 30 mm of 50 ohm to the DCU; pod, the Brain-1 side
-    (serdes_eye.carrier: the QTH and 40 mm) to the GTP."""
+    (serdes_eye.carrier: the QTH and 40 mm) to the GTP.  y_branch (ECP5; S2h): a shunt admittance on the line
+    MUX_T_MM from the mux's pin (the 1 k bias branch's T on G?_MUX_P, mux_bias_branch)."""
+    if CFG["board"] == "ecp5" and y_branch is not None:
+        return rp.cascade(SE.mux(F), TP.line(F, MUX_T_MM, None), rp.shunt(y_branch), TP.line(F, 30.0 - MUX_T_MM, None))
     return rp.cascade(SE.mux(F), TP.line(F, 30.0, None) if CFG["board"] == "ecp5" else SE.carrier(F))
 
 
@@ -369,7 +372,87 @@ def sampler_level(planned):
     return 20 * np.log10(np.abs(vt(m, zd)))
 
 
+# S2h, 2026-11-26: G0_MUX_P's 1 k bias branch to R717.1 on the ECP5's P30 copper (trial p30b; gen/revb_plan's
+# p30_escapes): from the trunk's T (about 2 mm from U711.4), the router's F.Cu join (taken as 0.5 mm), a 0.3 mm via
+# to B.Cu, about 2.33 mm under G1_D, a 0.3 mm via back up, 0.77 mm of 0.20 mm F.Cu north into R717.1; R717.2 is on GND.
+# 3.6 mm in all.  The vias: em_lib's f2b compact fit (shunt 0.0997 pF, series 0.356 nH; S1's 0.45 mm via, so a bound
+# for the 0.3 mm ones).  The B.Cu run is taken as the F.Cu line (B.Cu over In4 mirrors F.Cu over In1).
+VIA_F2B = (0.3562e-9, 0.0997e-12)
+MUX_T_MM = 2.0
+MUX_HOP = dict(join=0.5, b=2.33, f=0.77, w=0.20)
+
+
+def via_f2b():
+    lv, cv = VIA_F2B
+    return rp.cascade(rp.shunt(1j * W * cv), rp.series(1j * W * lv))
+
+
+def mux_bias_y(kind, r=1000.0, hop=MUX_HOP):
+    """The admittance R717's branch puts on G0_MUX_P at its T: "ideal" R717.1's pad on the line; "hop" the p30b plan
+    (F join, via, B.Cu, via, F into R717.1); "f<mm>" a plain F.Cu branch of that length (the old one: f2.4)."""
+    y_r = pad() + 1 / res(r)                           # R717.1's pad, the 1 k, R717.2's pad on GND
+    if kind == "ideal":
+        return y_r
+    if kind.startswith("f"):
+        return 1 / zl_of(ln(float(kind[1:]), hop["w"]), 1 / y_r)
+    m = rp.cascade(ln(hop["join"], hop["w"]), via_f2b(), ln(hop["b"], hop["w"]), via_f2b(), ln(hop["f"], hop["w"]))
+    return 1 / zl_of(m, 1 / y_r)
+
+
+def mux_rx_h(y_branch, src_mm=10.0):
+    """V at the DCU (50 ohm || 0.3 pF) per volt open circuit of a CML leg (50 ohm) src_mm of 50 ohm before the mux
+    (a sampler's output or the loop line), the branch on the line after the mux."""
+    m = rp.cascade(rp.series(50.0 + 0j * W), TP.line(F, src_mm, None), rx_path(y_branch))
+    return vt(m, z_rx())
+
+
+def mux_bias_branch(out, curves):
+    """G0_MUX_P's R717 branch: the land spec (excess reflection, planned against R717.1's pad on the line, <= -20 dB
+    to 6 GHz) and the DCU RX eye (5 Gb/s PRBS7, 300 mV a leg; serdes_eye's DCU: 150 mV differential open over
+    0.35 UI = 70 ps), P with the branch, N with R718's pad on its line; also through the flip-flop loopback (channel
+    A's legs with their taps on the line, P27, loopback selected)."""
+    yi = mux_bias_y("ideal")
+    r = {}
+    for kind in ("hop", "f2.4", "f1.0", "f0.6"):
+        x = excess(mux_bias_y(kind), yi)
+        r[kind] = dict(excess_reflection_worst_0_6_db=worst(F, x, 0, 6e9),
+                       at_2p5ghz_db=round(float(np.interp(2.5e9, F, x)), 1),
+                       at_5ghz_db=round(float(np.interp(5e9, F, x)), 1),
+                       land_pass=bool(worst(F, x, 0, 6e9)[0] <= -20.0))
+        if kind == "hop":
+            curves["G0_MUX_P: R717 (1 k bias) by the B.Cu hop"] = (x, None)
+    ui = 1 / CFG["rate"]
+    eyes = {}
+    hn = mux_rx_h(yi)
+    for kind in ("ideal", "hop", "f2.4"):
+        h, w = eye_of(mux_rx_h(mux_bias_y(kind)), hn, vth=0.075)
+        eyes[kind] = dict(height_mV=round(1e3 * h, 1), width_ps=round(w * 1e12, 1))
+    eyes["asked"] = "150 mV differential open over 0.35 UI (%.0f ps) at the DCU" % (0.35 * ui * 1e12)
+    eyes["pass"] = bool(eyes["hop"]["width_ps"] >= 0.35 * ui * 1e12)
+    lp = {}
+    g = GEOM["ecp5"]["A"]
+    CFG["loop_mm"] = float(g["Q"].get("loop_mm", 10.0))
+    for kind in ("ideal", "hop"):
+        H = {}
+        for leg, yb in (("Q", mux_bias_y(kind)), ("Q-bar", yi)):
+            yt, tl = tree_y(g[leg]["ideal"], True)
+            vn, _ = ff_leg_h(yt, g[leg]["pre"], g[leg]["post_mm"])
+            zt = 1 / (pad() + 1 / loopback_far(True))
+            v_far = vn * tl * zt / (res(20.0) + zt)
+            m = rp.cascade(rp.series(c08()), ln(CFG["loop_mm"], 0.20), rx_path(yb))
+            H[leg] = v_far * vt(m, z_rx())
+        h, w = eye_of(H["Q"], H["Q-bar"], vth=0.075)
+        lp[kind] = dict(height_mV=round(1e3 * h, 1), width_ps=round(w * 1e12, 1))
+    lp["pass"] = bool(lp["hop"]["width_ps"] >= 0.35 * ui * 1e12)
+    nm = "G0_MUX_P: R717 (1 k bias), p30b's B.Cu hop (S2h)"
+    out["branches"][nm] = dict(geometry=dict(MUX_HOP, t_from_mux_mm=MUX_T_MM, via_f2b_nH_pF=[0.3562, 0.0997]),
+                               land=r, land_pass=r["hop"]["land_pass"], dcu_rx_eye_sampler_source=eyes,
+                               dcu_rx_eye_loopback_A=lp)
+    print(nm, json.dumps(out["branches"][nm]), flush=True)
+
+
 def ecp5_others(out, curves):
+    mux_bias_branch(out, curves)
     for nm, fn in (("CLK_MON_P: C1433 + R1429 (detector)", clkmon_p_tree), ("CLK_MON_N: R1440 (TP)", clkmon_n_tree)):
         x = excess(fn(True), fn(False))
         r = dict(excess_reflection_worst_0_6_db=worst(F, x, 0, 6e9), at_5ghz_db=round(float(np.interp(5e9, F, x)), 1),
@@ -392,6 +475,26 @@ def ecp5_others(out, curves):
     print("sampler D", json.dumps(r), flush=True)
 
 
+# (P31; S4) the ECP5 on JLC08161H-7628: its vias from em_lib's eight-layer fits (data/compact_JLC08161H-7628.json,
+# analyse.vias8): F-to-In2 with the antipad rule as gen lays it (rule8: every layer not joined 0.8 mm, In6 0.9:
+# e8_f2in2_a80), F-to-B (e8_f2b);
+# each as (series L, the shunt C of both sides), as the six-layer constants above
+VIA8 = {"L_VIA_F2IN2": "e8_f2in2_a80", "VIA_F2B": "e8_f2b"}       # rule8 as laid (F-In2 0.8, In6 0.9)
+
+
+def use_stack_vias():
+    global L_VIA_F2IN2, VIA_F2B
+    sys.path.insert(0, os.path.join(HERE, "em_lib"))
+    import stacks
+    if stacks.name_for("DroneChirp-ECP5") != "JLC08161H-7628":
+        return
+    d = json.load(open(os.path.join(HERE, "em_lib", "data", "compact_JLC08161H-7628.json")))["vias"]
+    fit = lambda c: (d[c]["fit"]["L_nH"] * 1e-9, (d[c]["fit"]["C1_pF"] + d[c]["fit"]["C2_pF"]) * 1e-12)
+    L_VIA_F2IN2, VIA_F2B = fit(VIA8["L_VIA_F2IN2"]), fit(VIA8["VIA_F2B"])
+    CFG["vias"] = {k: [c, round(globals()[k][0] * 1e9, 4), round(globals()[k][1] * 1e12, 4)] for k, c in VIA8.items()}
+    print("tap_branches: eight-layer vias", CFG["vias"], flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--board", choices=("ecp5", "pod"), default="ecp5")
@@ -400,6 +503,8 @@ def main():
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
     CFG.update(board=a.board, rate=(a.rate or (5.0 if a.board == "ecp5" else 3.75)) * 1e9)
+    if a.board == "ecp5":
+        use_stack_vias()
     AL.use_built_line()
     AL.use_em_pads()
     geom = json.load(open(a.geom)) if a.geom else copy.deepcopy(GEOM[a.board])
@@ -407,6 +512,8 @@ def main():
         raise SystemExit("no legs for %s: give --geom" % a.board)
     out = dict(board=a.board, rate_gbps=CFG["rate"] / 1e9, geom=a.geom or "GEOM[%s]" % a.board,
                note="as planned or laid against each tap's pad on its line; S2d", feed=CFG["feed"], branches={})
+    if "vias" in CFG:
+        out["vias"] = CFG["vias"]
     curves = {}
     legs(geom, out, curves)
     if a.board == "ecp5" and not a.geom:

@@ -31,11 +31,11 @@ UNIT = {"0": 1, "1": 2, "2": 3, "3": 4, "6": 5, "7": 6, "8": 7, "DCU0": 8, "DCU1
 # the nets that leave this sheet, by signal, with their shape as seen from here
 OUT = {"TX0_P", "TX0_N", "TX1_P", "TX1_N", "ETH_TXC", "ETH_TX_CTL", "ETH_TXD0", "ETH_TXD1", "ETH_TXD2", "ETH_TXD3",
        "ETH_MDC", "ETH_RST_N", "UART_TX", "TX_EN", "RX_SEL", "GNSS_EN", "PMCU_SCL", "PMCU_NRST",
-       "TRIG_OUT", "MON_SEL",
+       "TRIG_OUT",
        "SD_CLK", "SD_PWR_EN", "TELEM_TX", "TELEM_RTS", "EMMC_CLK", "EMMC_RST_N"}
 IN = {"RX0_P", "RX0_N", "RX1_P", "RX1_N", "REFCLK_P", "REFCLK_N", "REFCLK1_P", "REFCLK1_N", "P2C_CLK_P", "P2C_CLK_N",
       "ETH_RXC", "ETH_RX_CTL", "ETH_RXD0", "ETH_RXD1", "ETH_RXD2", "ETH_RXD3", "ETH_INT_N", "UART_RX", "FTDI_RTS_N",
-      "FTDI_DTR_N", "PPS_GPSDO", "PPS_F9P", "ALERT_N", "PWR_ST", "RX2_P", "RX2_N", "REF_MON_P", "REF_MON_N",
+      "FTDI_DTR_N", "PPS_GPSDO", "PPS_F9P", "PWR_ST", "RX2_P", "RX2_N", "REF_MON_P", "REF_MON_N",
       "IMU_INT1", "IMU_INT2", "BUCK5_PG", "SD_CD_N", "TELEM_RX", "TELEM_CTS",
       "PPS_F9P_B", "F9PA_READY", "F9PB_READY"}
 BIDIR = {"SD_CMD", "SD_D0", "SD_D1", "SD_D2", "SD_D3", "EMMC_CMD", "EMMC_D0", "EMMC_D1", "EMMC_D2", "EMMC_D3",

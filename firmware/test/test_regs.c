@@ -152,23 +152,25 @@ static void t_alert_latch_and_bootkey(void)
     lmx.force_unlock = 1;
     sim_run_ms(10);
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_PLL_LOCKED);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     lmx.force_unlock = 0;
     sim_run_ms(300);                                    /* re-programmed, locked again */
     CHECK_EQ(pll_locked(), 1);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);                  /* still latched */
+    CHECK_EQ(sim_alert_n(), 0);                  /* still latched */
     pod_wreg16(REG_ALERT_LATCH, ST_PLL_LOCKED);         /* write 1 to clear */
     sim_run_ms(2);
     CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_PLL_LOCKED, 0);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     CHECK_EQ(pod_reg16(REG_LOCK_LOSSES), 1);
-    /* the masked case: CONTROL[8] off, a lock loss latches but does not pull ALERT_N */
+    /* the masked case: CONTROL[8] off, a lock loss is not latched (the latch takes what ALERT_N showed; the pin is
+     * gone since 2026-11-27), though LOCK_LOSSES counts it */
     pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_LOCK);
     lmx.force_unlock = 1;
     sim_run_ms(10);
     lmx.force_unlock = 0;
-    CHECK(pod_reg16(REG_ALERT_LATCH) & ST_PLL_LOCKED);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_PLL_LOCKED, 0);
+    CHECK_EQ(pod_reg16(REG_LOCK_LOSSES), 2);
+    CHECK_EQ(sim_alert_n(), 1);
     /* boot key */
     pod_wreg16(REG_BOOT_KEY, 0x1234);
     sim_run_ms(2);

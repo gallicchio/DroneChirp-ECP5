@@ -22,7 +22,9 @@ What a layout is scored on (cases "lab, fan, cover" (the calibration), "flight, 
   * no critical part above 85 C.
 
 How a group's heat divides (--split): the circuit's (the default, "current"): the group's power is P = 5 V x I, the
-five 2 ohm resistors take I^2 x 10 ohm = 0.4 P^2 / W, the BCP56 (with its 1 ohm emitter resistor) the rest.
+five resistors take I^2 x R_STRING = KR P^2 (DroneChirp-ECP5's five 1.5 ohm: 0.30 P^2 / W, DRONECHIRP_HEATER=1r2's
+1.2 ohm: 0.24; the pod's 2 ohm: 0.4), the pass transistor (the BSP295 since 2026-11-27, the BCP56 before; with its 1 ohm
+sense resistor) the rest.
 "equal" is thermal.py's sixths.
 
 --groups 4 adds the fourth group (the TLV9064's fourth amplifier, Q504 and R543-R547) with U508 as its sensor (the
@@ -85,11 +87,12 @@ Y0 = TH.BOARD[0]
 
 # ---- the heater circuit (gen/sch_heat.py; firmware/src/config.h) ----
 V_HEAT = 5.0
-R_STRING = 7.5                   # five 1.5 ohm 2512s (DroneChirp-ECP5; the pod's five 2 ohm: 10.0)
+R_STRING = TH.R_STRING           # the string, ohm: thermal.py's, by DRONECHIRP_HEATER (default five 1.5 ohm, 7.5; "1r2"
+                                 # five 1.2 ohm, 6.0; the pod's five 2 ohm: 10.0)
 KR = R_STRING / V_HEAT ** 2      # P_resistors = KR P^2, P = V_HEAT I the group's power (the firmware's mW)
-I_MAX = 0.50                     # a group's full-scale current, A (the set point's 0-0.50 V on the 1 ohm emitter resistor;
-                                 # the pod's 0.40)
-P_GROUP_MAX = I_MAX * V_HEAT     # 2.5 W: 0.50 A x 5 V (HEATER_GROUP_MAX_MW; the pod 2.0)
+I_MAX = TH.I_MAX                 # a group's full-scale current, A (the set point on the 1 ohm emitter resistor: default
+                                 # 0.50, "1r2" 0.60 (0.599 with gen/sch_heat.py's 7.5 k); the pod's 0.40)
+P_GROUP_MAX = I_MAX * V_HEAT     # 2.5 W by default, 3.0 W with "1r2" (HEATER_GROUP_MAX_MW; the pod 2.0)
 P_TOTAL_MAX = 9.0                # HEATER_MAX_MW_DEFAULT: the heaters' own buck (DroneChirp-ECP5; the pod's 5 V budget: 5.0)
 P_MIN = 0.05                     # a margin above zero, so no loop sits on its floor
 P_CAP = P_GROUP_MAX              # the search's ceilings per group and in total (prop wash): --p-max, --p-total
@@ -338,7 +341,7 @@ def bottom_keep():
 
 
 def followers():
-    """Each group's drive resistors on the bottom (base, emitter sense: a two-pad part on one of its BCP56's nets,
+    """Each group's drive resistors on the bottom (gate/base, source/emitter sense: a two-pad part on one of its pass transistor's nets,
     other than ground or a supply): {ref: (transistor, its pin)}.  They move with the transistor."""
     PL, fps, comps, nets, place = _placement()
     out = {}
@@ -1492,7 +1495,7 @@ def draw(res, el, sensor_nodes, png, title):
         ax.set_xlabel("board x (mm)")
         ax.set_ylim(O.ZONE[3] + 4, O.ZONE[2] - 4)
     axs[0].set_ylabel("board y (mm)")
-    fig.suptitle(title + "  (groups 1 cyan, 2 green, 3 magenta, 4 orange; dashed = BCP56; squares = loop sensors; "
+    fig.suptitle(title + "  (groups 1 cyan, 2 green, 3 magenta, 4 orange; dashed = the pass transistor; squares = loop sensors; "
                  "+ = critical parts)", fontsize=9)
     fig.tight_layout()
     os.makedirs(os.path.dirname(os.path.abspath(png)), exist_ok=True)
@@ -1679,9 +1682,9 @@ def main():
     ap.add_argument("--out", help="--show: write what it found as JSON")
     ap.add_argument("--p-min", type=float, default=P_MIN, help="the least power any group may run at, W")
     ap.add_argument("--heater", metavar="R_STRING,I_MAX",
-                    help="DroneChirp-ECP5: the heater circuit, if not five 2 ohm 2512s at 0.40 A full scale (e.g. 7.5,0.5:"
-                         " five 1.5 ohm at 0.50 A); sets the hardware limit per group (I_MAX x 5 V) and the resistors' "
-                         "share of a group's power (R_STRING / 25 V^2)")
+                    help="the heater circuit, if not DRONECHIRP_HEATER's (R_STRING, I_MAX: default 7.5,0.5, five 1.5 ohm"
+                         " at 0.50 A; 1r2 6.0,0.6; the pod's 2 ohm 10,0.4); sets the hardware limit per group"
+                         " (I_MAX x 5 V) and the resistors' share of a group's power (R_STRING / 25 V^2)")
     ap.add_argument("--p-max", type=float, help="the search's ceiling per group, W (default: the hardware's, I_MAX x 5 V)")
     ap.add_argument("--p-total", type=float, default=P_TOTAL_MAX, help="the search's ceiling in prop wash, W")
     ap.add_argument("--start", nargs="+", help="start from the layouts in these saved files (with --restarts 0)")

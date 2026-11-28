@@ -357,6 +357,7 @@ STOCK = {
     "TMP117": "Sensor_Temperature:TMP102xxDRL",             # TMP117 DRV has TMP102 DRL's pins 1-6 (checked)
     "TLV9064": "Amplifier_Operational:LM2902",              # the standard quad op-amp pinout (checked)
     "BCP56": "Transistor_BJT:Q_NPN_BCE",                            # SOT-223: 1 B, 2 C (and the tab), 3 E
+    "BSP295": "Transistor_FET:Q_NMOS_GDS",                          # SOT-223: 1 G, 2 D (and the tab), 3 S: the BCP56's places
     "74LVC1G08": "74xGxx:74LVC1G08", "74LVC1G17": "74xGxx:74LVC1G17",
     "74LVC1T45": "Logic_LevelTranslator:SN74LVC1T45DCK",
     "LP5907MFX-2.8": "Regulator_Linear:LP5907MFX-2.8",       # TI's SOT-23-5 pins: IN 1, GND 2, EN 3, NC 4, OUT 5 (checked)

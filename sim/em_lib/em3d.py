@@ -49,6 +49,32 @@ ZPL = dict(LS.ZPL)
 ER = LS.ER
 MASK_T = LS.MASK_T
 ORDER = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
+# a line port's reference plane by its layer (the nearer plane), per stack
+LINE_REF = {"F.Cu": "In1.Cu", "B.Cu": "In4.Cu", "In2.Cu": "In3.Cu", "In3.Cu": "In4.Cu"}
+STACK_NAME = LS.STACK6
+
+
+def set_stack(name):
+    """Model on another stacks.py stack (P31; S4): launch_sma's planes and slabs, this module's layer order, its
+    results in data/em3d/<name>/.  JLC06161H-7628 is the default and unchanged."""
+    global Z, ZF0, ZF1, ZB0, ZB1, ZPL, ORDER, LINE_REF, STACK_NAME, OUT
+    LS.set_stack(name)
+    if name == STACK_NAME:
+        return
+    import stacks
+    Z = LS.Z
+    ZF0, ZF1, ZB0, ZB1 = LS.ZF0, LS.ZF1, LS.ZB0, LS.ZB1
+    ZPL = dict(LS.ZPL)
+    ORDER = tuple(stacks.copper(name))
+    LINE_REF = {"F.Cu": "In1.Cu", "B.Cu": ORDER[-2]}
+    if name == "JLC08161H-7628":         # the nearer plane: In2 0.2 mm (core) to In1, In5 0.2 mm (core) to In6
+        LINE_REF.update({"In2.Cu": "In1.Cu", "In5.Cu": "In6.Cu"})
+    STACK_NAME = name
+    OUT = os.path.join(HERE, "data", "em3d") if name == LS.STACK6 else os.path.join(HERE, "data", "em3d", name)
+
+
+if LS.STACK_NAME != STACK_NAME:          # this repository's stack (launch_sma set it: DroneChirp-ECP5 eight layers)
+    set_stack(LS.STACK_NAME)
 # part bodies (L x W x H mm, end-cap length): EIA 0402 and 0603
 BODY = {"0402": (1.0, 0.5, 0.45, 0.25), "0603": (1.6, 0.8, 0.6, 0.35)}
 
@@ -71,8 +97,13 @@ def polys(g):
 
 
 class Model:
-    def __init__(self, B, rect, z_floor=None, z_ceiling=None, layers=ORDER, mask=True, res_fine=0.05, res_mid=0.15,
+    def __init__(self, B, rect, z_floor=None, z_ceiling=None, layers=None, mask=True, res_fine=0.05, res_mid=0.15,
                  res_far=0.4, air=1.0, lossless=True, f_er=6e9, focus=None, nets_only=None):
+        cu = tuple(getattr(B, "cu", ORDER))
+        if len(cu) != len(ORDER):                 # the board's own stack (P31): a six- or eight-layer board
+            import stacks
+            set_stack(stacks.BY_N_CU[len(cu)])
+        layers = layers or ORDER
         self.B, self.rect = B, rect
         self.W = B.window(*rect)
         self.z_floor, self.z_ceiling = z_floor, z_ceiling
@@ -88,7 +119,7 @@ class Model:
     def _in_span(self, l):
         i = ORDER.index(l)
         lo = ORDER.index(self.z_ceiling) if self.z_ceiling else 0
-        hi = ORDER.index(self.z_floor) if self.z_floor else 5
+        hi = ORDER.index(self.z_floor) if self.z_floor else len(ORDER) - 1
         return lo <= i <= hi
 
     # ---- parts and ports ----------------------------------------------------------------------------------------
@@ -119,7 +150,7 @@ class Model:
         axis = "x" if edge in ("x0", "x1") else "y"
         if axis == "x" and abs(ya - yb) > 1e-3 or axis == "y" and abs(xa - xb) > 1e-3:
             raise ValueError("%s: the track at edge %s is not perpendicular to it" % (net, edge))
-        ref = ref_layer or {"F.Cu": "In1.Cu", "B.Cu": "In4.Cu", "In2.Cu": "In3.Cu", "In3.Cu": "In4.Cu"}[l]
+        ref = ref_layer or LINE_REF[l]
         # the port's plane and its probes must sit on the uniform line, short of any pad (S1b: LFCV's plane had fallen
         # inside FL2401's pad, 0.73 mm of line before it, and the port measured a negative Z)
         pc = {"x0": (x0 + length, cy), "x1": (x1 - length, cy), "y0": (cx, y0 + length), "y1": (cx, y1 - length)}[edge]

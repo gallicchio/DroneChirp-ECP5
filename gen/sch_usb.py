@@ -42,7 +42,7 @@ def build(S):
     g.row()
     two(g, "R 10k", "R1205", "USB_CC1", "MON_CC1")
     two(g, "R 10k", "R1206", "USB_CC2", "MON_CC2")
-    for net in ("VBUS", "MON_CC1", "MON_CC2"):
+    for net in ("VBUS",):                           # (MON_CC1/MON_CC2 stay on this sheet since 2026-11-27: the ADC below)
         x, y = g.at()
         U.W((x - 10.16, y), (x + 5.08, y))
         U.label(x - 10.16, y, net)
@@ -50,7 +50,7 @@ def build(S):
     g.row()
     note(30.48, max(g.bottom(), 150) + 2, "USB-C: a device (5.1 k Rd on CC1 and CC2), USB 2.0 full/high speed.  Its VBUS goes to the "
          "power sheet's ideal-diode mux, which takes it only when the drone input is absent.  CC1 and CC2 reach the pMCU's "
-         "ADC through 10 k (MON_CC1, MON_CC2): the source's current limit (0.2-0.66 V default USB, 0.66-1.23 V 1.5 A, "
+         "ADC through 10 k (MON_CC1, MON_CC2: since 2026-11-27 an ADS7128 beside the connector, 0x10 on the pMCU's sensors bus): the source's current limit (0.2-0.66 V default USB, 0.66-1.23 V 1.5 A, "
          "above 3 A, across the 5.1 k Rd), so the heaters stay within it on the bench.  ESD: USBLC6-2SC6, D+ through "
          "I/O1 (pins 1 to 6), D- through I/O2 (pins 3 to 4): the channels chosen so both pairs run straight on the "
          "board (USB cannot be inverted).", cols=70)
@@ -131,3 +131,38 @@ def build(S):
          "12 k 1 % on REF; RESET# 10 k up, on a test pad (ground it to free JTAG for an external programmer on the "
          "Tag-Connect).  EEPROM: optional (a blank 93LC56 enumerates; ftdi_eeprom names the board).  33 ohm at each "
          "driven line.", cols=90)
+    # ---- (the long-nets helper, 2026-11-27: the coordinator's item 4, C2) the CC lines' ADC at the connector ----
+    # MON_CC1/MON_CC2 crossed the board (175/194 mm, the cold slot) to the pMCU's PA0/PA1.  An ADS7128 (U1407's part)
+    # here reads them instead, on the sensors bus the pMCU already runs to this end (SNS_SCL/SNS_SDA); R1205/R1206 stand
+    # by the connector with it.  ADDR open (R1 and R2 both DNP in its Table 2): 0x10, free on the bus (U1407 is 0x17).
+    # Drawn last so no reference above renumbers.
+    g2 = Grid(30.48, 190.5, 4)
+    x, y = g2.at(2)
+    adc = part("ADS7128", U.nref("U"), x, y, value="ADS7128")
+    U.pins_to_bars(adc, "ADS7128", {"AIN0": "MON_CC1", "AIN1": "MON_CC2", "AIN2": "NC", "AIN3": "NC", "AIN4": "NC",
+                                     "AIN5": "NC", "AIN6": "NC", "AIN7": "NC", "AVDD": "+3V3", "DVDD": "+3V3",
+                                     "DECAP": "CC_ADC_DECAP", "ADDR": "NC", "GND": "GND", "PAD": "GND",
+                                     "SCL": "SNS_SCL", "SDA": "SNS_SDA", "ALERT": "NC"}, rail_len=20.32)
+    two(g2, "C 1uF", U.nref("C"), "+3V3", "GND")
+    two(g2, "C 1uF", U.nref("C"), "CC_ADC_DECAP", "GND")
+    g2.row()
+    two(g2, "C 100nF", U.nref("C"), "+3V3", "GND")
+    for net, shape in (("SNS_SCL", "input"), ("SNS_SDA", "bidirectional")):
+        x, y = g2.at()
+        U.W((x - 10.16, y), (x + 5.08, y))
+        U.label(x - 10.16, y, net)
+        U.S.hlabel(x + 5.08, y, net, shape=shape, rot=0)
+    g2.row()
+    note(30.48, g2.bottom() + 2, "The CC lines' ADC (2026-11-27): an ADS7128 at 0x10 on the pMCU's sensors bus (SNS), AVDD = "
+         "+3V3 its reference.  AIN0 MON_CC1, AIN1 MON_CC2, each CC through 10 k (R1205, R1206, beside J1201); AIN2-AIN7 "
+         "unused.  The pMCU reads them as it read PA0/PA1 before (docs/INTERFACES.md 3, 4).", cols=70)
+    # ---- (2026-11-27, the coordinator's item 4 addendum) ESD on CC1/CC2 at the connector, drawn last as above ----
+    g3 = Grid(30.48, g2.bottom() + 30.48, 4)
+    x, y = g3.at(2)
+    tvs = part("TPD2E2U06", U.nref("U"), x, y, value="TPD2E2U06")
+    for n, net in (("3", "USB_CC1"), ("5", "USB_CC2"), ("4", "GND"), ("1", "NC"), ("2", "NC")):
+        pin_to(tvs, n, net)
+    g3.row()
+    note(30.48, g3.bottom() + 2, "CC1/CC2 ESD (2026-11-27): a TPD2E2U06 at the USB-C, 5.5 V working (CC can sit at up to "
+         "5.5 V), 1.5 pF; channels on pins 3 and 5, ground on 4.  The CC lines' 5.1 k Rd and 10 k to U1204 stand beside "
+         "it.", cols=70)

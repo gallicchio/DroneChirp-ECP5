@@ -172,8 +172,8 @@ PREF.update({'F9PA_SDA': ['K5'], 'F9PA_SCL': ['J1'], 'F9PB_SDA': ['J5'], 'F9PB_S
 # bank is LVCMOS33 at +3V3, REF_MON keeps a true/complement PCLK pair (PCLKT3_1/PCLKC3_1, L20/M20: LVDS in), PPS_GPSDO a
 # GR_PCLK ball (GR_PCLK3_1, L18).  build/fpga_pins_before_replan.json has the old balls.
 PREF.update({'REF_MON_P': ['L20'], 'PPS_GPSDO': ['L18'],
-             'MON_SEL': ['P20'], 'GNSS_EN': ['R20'], 'RX_SEL': ['T20'], 'TX_EN': ['U20'],
-             'PMCU_NRST': ['P19'], 'PMCU_SDA': ['T19'], 'PMCU_SCL': ['U19'], 'ALERT_N': ['U18']})
+             'GNSS_EN': ['R20'], 'RX_SEL': ['T20'], 'TX_EN': ['U20'],
+             'PMCU_NRST': ['P19'], 'PMCU_SDA': ['T19'], 'PMCU_SCL': ['U19']})
 
 # The SDRAM's balls in the order its pins meet a line from the north face (the routing agent, 2026-11-25; the
 # coordinator approved a swap within banks 0 and 1): each bank keeps its own balls, I/O standard and signals; only which
@@ -206,10 +206,11 @@ PLAN = [
     # direction; see PREF above)
     ("REFMON", 3, ["REF_MON_P"]),                # the LTC6957-1's OUT2 (docs/TELEMETRY.md item 1): a PCLK pair
     ("PPS_Z", 3, ["PPS_GPSDO"]),
-    ("MONITOR", 3, ["MON_SEL"]),                 # the fifth sampler's PE4259 (item 10)
+    # (MON_SEL, the monitor switch's V1, left the FPGA on 2026-11-27: U107's P16 drives it from the pMCU bus, the
+    # coordinator's item 4, so it no longer crosses the cold slot.  ALERT_N went the same day: the FPGA polls the pMCU)
     # (the MC100EP196B's word, latch, limits and FTUNE had 14 balls here; since 2026-11-25 a TCA6416A beside it in the
     # zone drives them from the pMCU bus: the coordinator, to take the word off the cold slot's bridges)
-    ("POD", 3, ["TX_EN", "RX_SEL", "GNSS_EN", "ALERT_N", "PMCU_SCL", "PMCU_SDA", "PMCU_NRST"]),
+    ("POD", 3, ["TX_EN", "RX_SEL", "GNSS_EN", "PMCU_SCL", "PMCU_SDA", "PMCU_NRST"]),
     # banks 3 and 7: spare balls to test pads (one each, probe or wire)
     ("POWER", 3, ["PWR_ST", "BUCK5_PG"]),        # the TPS2121's status; the LM76005's power good
     ("TELEM", 7, ["TRIG_OUT", "IMU_INT1", "IMU_INT2"]),   # TRIG OUT (item 8), the IMU's interrupts (item 7)
@@ -232,7 +233,7 @@ for s in _bus("SDRAM_DQ", 16) + ["ETH_MDIO", "PMCU_SDA", "FLASH_IO0", "FLASH_IO1
           ["F9PA_SDA", "F9PA_SCL", "F9PB_SDA", "F9PB_SCL"]:
     DIRECTION[s] = "inout"
 for s in ["CLK25", "ETH_RXC", "ETH_RX_CTL", "ETH_RXD0", "ETH_RXD1", "ETH_RXD2", "ETH_RXD3", "ETH_INT_N", "UART_RX",
-          "FTDI_RTS_N", "FTDI_DTR_N", "PPS_GPSDO", "PPS_F9P", "ALERT_N", "PWR_ST", "BUCK5_PG", "IMU_INT1", "IMU_INT2", "SD_CD_N",
+          "FTDI_RTS_N", "FTDI_DTR_N", "PPS_GPSDO", "PPS_F9P", "PWR_ST", "BUCK5_PG", "IMU_INT1", "IMU_INT2", "SD_CD_N",
           "TELEM_RX", "TELEM_CTS", "PPS_F9P_B", "F9PA_READY", "F9PB_READY", "SPARE3_0", "SPARE3_1", "SPARE7_0", "SPARE7_1"]:
     DIRECTION[s] = "in"
 DIRECTION["P2C_CLK_P"] = "diff_in"

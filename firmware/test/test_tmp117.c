@@ -114,14 +114,14 @@ static void t_therm_n(void)
     sim_run_ms(3000);
     CHECK_EQ(sim_therm_n(), 1);
     CHECK(sim_pwm(0) > 0 && sim_heater_mw(0) > 0);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_THERM, 0);
     env.temp_c[2] = 85.5;                           /* above THigh: the sensor pulls THERM_N */
     sim_run_ms(2);
     CHECK_EQ(sim_therm_n(), 0);
     CHECK_EQ(sim_heater_mw(0) + sim_heater_mw(1) + sim_heater_mw(2) + sim_heater_mw(3), 0);   /* cut in hardware */
     CHECK(pod_reg16(REG_STATUS) & ST_THERM);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);              /* not maskable */
+    CHECK_EQ(sim_alert_n(), 0);              /* not maskable */
     sim_run_ms(5000);
     CHECK_EQ(sim_pwm(0) | sim_pwm(1) | sim_pwm(2) | sim_pwm(3), 0);   /* the loops are held off as well */
     CHECK_EQ(pod_reg16(REG_FAULTS) & 0x70, 0);      /* and no false heater fault from the missing current */
@@ -133,10 +133,10 @@ static void t_therm_n(void)
     CHECK_EQ(sim_therm_n(), 1);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_THERM, 0);
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_THERM);   /* latched for the host */
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 0);
+    CHECK_EQ(sim_alert_n(), 0);
     pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
     sim_run_ms(2);
-    CHECK_EQ(sim_pin(PIN_ALERT_N), 1);
+    CHECK_EQ(sim_alert_n(), 1);
     CHECK(sim_pwm(0) > 0 || sim_pwm(1) > 0 || sim_pwm(2) > 0);   /* regulating again */
 }
 

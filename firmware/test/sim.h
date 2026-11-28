@@ -2,8 +2,8 @@
  * talks to.
  *
  *   time           sim_us advances only when a test asks; app_poll() runs once per simulated millisecond
- *   ADC            pin voltages from `env` (rails, the USB-C's CC lines, detectors, heater currents from the PWM
- *                  duties)
+ *   ADC            pin voltages from `env` (rails, FTUNE on PA6, detectors, heater currents from the PWM duties);
+ *                  the USB-C's CC lines are U1204's (sim_sensors.c, its second ADS7128 model, from env.cc_mv)
  *   LMX2572        decodes every 24-bit SPI word, resets on R0 RESET, calibrates on R0 FCAL_EN, locks if the
  *                  programmed fVCO is in 3.2-6.4 GHz for the reference in env.ref_hz; MUXout = lock detect;
  *                  counts logic pins driven high while its 3V3_PLL rail is off (abs max VCC + 0.3 V)
@@ -29,7 +29,9 @@
 #include "board.h"
 
 typedef struct {
-    double cc_mv[2];                /* the USB-C's CC1 and CC2 (the source's Rp across the board's 5.1 k Rd): 0 none */
+    double cc_mv[2];                /* the USB-C's CC1 and CC2 (the source's Rp across the board's 5.1 k Rd): 0 none; read
+                                     * by U1204 (0x10), the sensors' bus's second ADS7128 (sim_sensors.c) */
+    double ftune_mv;                /* the MC100EP196B's FTUNE node (PA6, IN6, through 10 k): 1650 */
     double vin_mv;                  /* the drone input as the INA226 reads it (0: no drone) */
     double v5buck_mv;               /* the drone buck's output while the drone input is up */
     double vbus_mv;                 /* USB-C VBUS after its shunt (VBUS_S): 0 with no USB */
@@ -59,7 +61,8 @@ typedef struct {
     double tx_temp_c[4];                    /* TMP1075 U510-U513 */
     int mon_nak[11];                        /* 1: the chip does not answer */
     int mon_wrong_id[11];                   /* 1: its ID registers read something else */
-    int i2c2_busy_polls;                    /* polls an I2C2 transaction reads busy before it ends (default 1) */
+    int i2c2_busy_polls;                    /* polls an I2C2 transaction reads busy at least, beyond its own time on
+                                             * the bus at 100 kHz (default 0: hw_i2c2_poll) */
 } sim_env_t;
 
 typedef struct {
@@ -182,6 +185,10 @@ int pod_wreg32(uint16_t off, uint32_t v);
 /* what test/test_sensors.c (shared with DroneChirp-TXR) needs for ALERT_N to work: nothing on this board (the pod
  * needs its VIO up) */
 #define SIM_BOARD_UP() ((void)0)
+/* ALERT_N's place since 2026-11-27 (the pin is gone): what the FPGA's poll sees, read over the host's I2C: 0 while
+ * ALERT_LATCH holds an event (as the pin was low), 1 when it is empty.  (The pod's sim.h would define it as its pin:
+ * sim_pin(PIN_ALERT_N).) */
+int sim_alert_n(void);
 
 /* the I2C1 peripheral model (i2c_slave_model.c) */
 void i2cs_model_reset(void);

@@ -149,6 +149,48 @@ int pod_reset(uint32_t *relock_ms)
 	return ST_OK;
 }
 
+/* the alerts, at 10 Hz (pmcu.h) */
+static struct pod_alert alert;
+void pod_alert_poll(void)
+{
+	static uint32_t t_last;
+	static int polled;
+	uint32_t now = hw_us();
+	if (polled && now - t_last < POD_ALERT_POLL_US)
+		return;
+	polled = 1;
+	t_last = now;
+	uint16_t st, latch;
+	if (pod_read16(POD_STATUS, &st) != ST_OK || pod_read16(POD_ALERT_LATCH, &latch) != ST_OK) {
+		alert.answered = 0;               /* the pMCU silent (in reset, or its bootloader): what it showed stands */
+		return;
+	}
+	alert.answered = 1;
+	alert.status = st;
+	alert.latch = latch;
+	alert.t_us = now;
+	if (latch) {
+		if (!alert.active)
+			alert.count++;                /* an alert begins */
+		alert.active = 1;
+		alert.seen = 1;
+		alert.bits |= latch;
+		pod_write16(POD_ALERT_LATCH, latch);   /* write 1 to clear: what was read, nothing newer */
+	} else
+		alert.active = 0;
+}
+const struct pod_alert *pod_alert(void) { return &alert; }
+uint32_t pod_alert_word(void)
+{
+	return (alert.active ? 0u : 1u << 1) | (alert.seen ? 1u << 2 : 0u) | (alert.answered ? 1u << 4 : 0u) |
+	       (uint32_t)alert.count << 16;
+}
+void pod_alert_clear(void)
+{
+	alert.bits = 0;
+	alert.seen = 0;
+}
+
 int pod_alert_usb_limit(int on)
 {
 	uint16_t c;

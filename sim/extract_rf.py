@@ -79,11 +79,40 @@ def rot(px, py, deg):
     return px * c + py * s, -px * s + py * c
 
 
+def _stack_keys(path, d):
+    """(P31; S4) the board's own stack, added after the cache (whose content is unchanged): d["cu"], its copper layers
+    top-down; d["zplanes"], each copper layer's z (em_region's frame) on an eight-layer board, None on six (the
+    callers keep em_region.Z there, exactly as before)."""
+    sys.path.insert(0, os.path.join(HERE, "em_lib"))
+    import stacks
+    name = stacks.for_board(path)
+    if name == "JLC06161H-7628":
+        d["cu"], d["zplanes"] = NetGraph.LAYERS, None
+    else:
+        d["cu"], d["zplanes"] = tuple(stacks.copper(name)), stacks.inner_planes_z(name)
+    d["stack"] = name
+    return d
+
+
 def load(path):
     """Footprints, pads, F.Cu/other segments, vias and zone fills; cached next to the file."""
+    return _stack_keys(path, _load(path))
+
+
+def _load(path):
     cache = path + ".pkl"
-    if os.path.exists(cache) and os.path.getmtime(cache) > os.path.getmtime(path):
-        return pickle.load(open(cache, "rb"))
+    # S2h: the cache is keyed on the board's size and mtime, not "the cache is newer": shutil.copy2 (as_laid_rows',
+    # tx_path_12g's working copies) keeps the source's older mtime, so a copy of another board onto a path whose cache
+    # was newer read that other board's cache
+    st = os.stat(path)
+    stamp = (st.st_size, st.st_mtime_ns)
+    if os.path.exists(cache):
+        try:
+            c = pickle.load(open(cache, "rb"))
+            if isinstance(c, tuple) and len(c) == 2 and c[0] == stamp:
+                return c[1]
+        except Exception:
+            pass
     root = parse(open(path, encoding="utf-8").read())[0]
     fps, pads, segs, vias, fills = {}, {}, [], [], []
     for fp in kids(root, "footprint"):
@@ -125,7 +154,7 @@ def load(path):
     edge = [_xy(kid(g, "start")) for g in kids(root, "gr_line") + kids(root, "gr_rect") if val(kid(g, "layer"), 1) == "Edge.Cuts"]
     out = dict(fps=fps, pads=pads, segs=segs, vias=vias, fills=fills,
                origin=(min(p[0] for p in edge), min(p[1] for p in edge)) if edge else (0.0, 0.0))
-    pickle.dump(out, open(cache, "wb"))
+    pickle.dump((stamp, out), open(cache, "wb"))
     return out
 
 
@@ -248,6 +277,7 @@ class NetGraph:
     LAYERS = ("F.Cu", "In1.Cu", "In2.Cu", "In3.Cu", "In4.Cu", "B.Cu")
 
     def __init__(self, B, net, fills):
+        self.LAYERS = tuple(B.get("cu") or NetGraph.LAYERS)     # P31: an eight-layer board's own layers
         self.B, self.net = B, net
         self.segs = [dict(s) for s in B["segs"] if s["net"] == net]
         self.pads = sorted(k for k, p in B["pads"].items() if p["net"] == net)
@@ -511,7 +541,7 @@ class NetGraph:
 class Board:
     def __init__(self, path):
         self.B = load(path)
-        self.fills = {lay: Fill(self.B["fills"], lay) for lay in NetGraph.LAYERS}
+        self.fills = {lay: Fill(self.B["fills"], lay) for lay in (self.B.get("cu") or NetGraph.LAYERS)}
         self.F = self.fills["F.Cu"]
         self.of = {}
         for key, p in self.B["pads"].items():
@@ -840,6 +870,8 @@ def main():
     st = os.stat(a.board)
     out = dict(board=os.path.relpath(a.board, ROOT), board_mtime=st.st_mtime, board_bytes=st.st_size,
                origin=bd.B["origin"], paths={}, segments={}, nets={}, summary={})
+    if bd.B["stack"] != "JLC06161H-7628":                  # (P31; S4) an eight-layer board (six: unchanged output)
+        out["stack"] = bd.B["stack"]
     try:
         import filters_bank as FBk
         fb_rows = {b: FBk.row_lines(b, 21.5, FBk.ladder_length(FBk.BANDS[b]["steps"], FBk.sizes_of(FBk.BANDS[b])))

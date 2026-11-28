@@ -22,6 +22,14 @@ def _load_ma(budget, name):
     raise KeyError(name)
 
 
+# (pod power helper, 2026-11-26/27) U406 (+2V5_CML) senses remotely (gen/sch_control.ldo sense=): its SNS pin's own net
+# runs to 100 ohm at the load (R481 on flip-flop B's pin-12 via, where the CML stem meets the bar), with 1 uF from SNS
+# to OUT at the regulator (C480: the split sense, remote below 1.6 kHz), so the regulator holds the rail there at DC and
+# the drop is taken from that resistor's rail pad.  U404 (+3V3_PLL) senses locally for RC2 (no route for its sense
+# line); its 1 % stays the limit here and the excess is waived in SIMULATION_PLAN 5.  A board without
+# them (before 2026-11-27) gives an empty sense node, and dc.py then measures from the OUT pin as it says.
+
+
 def cases(root):
     b = json.load(open(os.path.join(root, "build", "budget.json")))
     ldo = {d["rail"]: d for d in b["power"]["ldos"].values()}
@@ -37,7 +45,7 @@ def cases(root):
     out = []
     out.append(dict(
         rail="+2V5_CML", v=2.517, limit_pct=1.0, precision=True,
-        nets=["ISNS_CML", "+2V5_CML"], source=("U406", ["9", "10"]), sense=("U406", ["8"]), lumped=[(("R496", "1"), ("R496", "2"), 0.05, "R496 shunt")],
+        nets=["ISNS_CML", "+2V5_CML"], source=("U406", ["9", "10"]), sense=("R481", ["1"]), lumped=[(("R496", "1"), ("R496", "2"), 0.05, "R496 shunt")],
         sinks=[("U103", ["8", "13"], adclk, "ADCLK944 fanout")] +
               [(u, ["12"], nb_icc, "NB7V52M %s ICC" % u) for u in ("U201", "U301", "U710", "U810")] +
               [(l, ["1"], nb_out / 2, "output feed") for l in ("L288", "L291", "L388", "L391")] +
@@ -46,6 +54,8 @@ def cases(root):
               [(u, ["5"], 0.0005, "LVC1G08") for u in ("U202", "U302")]))
     out.append(dict(
         rail="+3V3_PLL", v=3.290, limit_pct=1.0, precision=True,
+        # (pod power helper, 2026-11-27) local sense for RC2 (no route for a sense line): over 1 % is waived up to 2.5 %
+        waiver=("SIMULATION_PLAN 5 rule (b), RC2", 2.5),
         nets=["ISNS_PLL", "+3V3_PLL"], source=("U404", ["9", "10"]), sense=("U404", ["8"]), lumped=[(("R494", "1"), ("R494", "2"), 0.05, "R494 shunt")],
         sinks=[("U102", ["7", "11", "15", "21", "26", "37"], lmx, "LMX2572")]))
     out.append(dict(

@@ -8,8 +8,11 @@
  *     are outputs and LEN has latched it; D = 0 while the ports are inputs): 20 steps a bit (200 ps / 10 ps), lane 0
  *     centred at 505, lane 1 at 508, clean within +-7 steps, a few errors one step further, not locked beyond; the
  *     lag moves by one bit from one eye to the next (the flip-flop takes the neighbouring bit);
+ *   - the monitor's RF switch behind U107's P16 (since 2026-11-27): the PE42540 U1402 with V2 grounded, V1 = P16's pin
+ *     (an input reads 0: R1413's 10 k down), Table 5's V1 0 RF1 (channel A's tap), V1 1 RF2 (channel B's);
  *   - the pMCU: ID "DCHR", CONTROL, BAND -> BAND_DRIVEN after 1 ms, a count of every write (to prove a repeated
- *     request is not acted on twice);
+ *     request is not acted on twice), ALERT_LATCH write-1-to-clear (an event set by a test hook, 0x9F000108, latched
+ *     again by the "pMCU" while the hook's condition 0x9F00010C holds);
  *   - a 16 MB flash (erase to 0xFF, program ANDs), a 32 MB SDRAM, a capture that fills it at once with
  *     byte i of lane L = (i * 7 + L * 101) & 0xff. */
 #include <stdio.h>
@@ -17,6 +20,7 @@
 #include <string.h>
 #include "../hw.h"
 #include "../proto.h"
+#include "../pmcu.h"
 
 #define DEPTH 10240
 static uint64_t vt_us;                       /* virtual time */
@@ -32,6 +36,8 @@ static uint8_t sdram[32 << 20];
 static uint64_t band_written_us;
 static uint16_t band_pending;
 uint32_t sim_pod_writes;                     /* exported for the test hooks */
+static uint16_t sim_alert_cond;              /* a lasting condition behind ALERT_LATCH (hook 0x9F00010C) */
+static uint32_t sim_alert_clears;            /* writes to ALERT_LATCH */
 uint32_t sim_band_a_writes, sim_atten_max_writes, sim_unguarded_tx;
 static uint8_t podreg[0x130];      /* 0x4000 + offset; 0x100-0x12D the ECP5 board's power block */
 static int pod_band_now(void) { return podreg[0x5C] | podreg[0x5D] << 8; }       /* BAND_DRIVEN */
@@ -50,6 +56,7 @@ uint32_t sim_tca_glitches, sim_tca_races, sim_tca_writes, sim_tca_misuse;
 static uint32_t tca_log[64];
 static uint8_t tca_pins(int p) { return tca_out[p] & (uint8_t)~tca_cfg[p]; }    /* inputs read 0: pulled low */
 static unsigned ep_d(void) { return tca_pins(0) | (tca_pins(1) & 3u) << 8; }
+static int mon_channel(void) { return (tca_pins(1) >> 6) & 1; }    /* U1402: V1 = P16; 0 RF1 = A, 1 RF2 = B */
 static int ep_len(void) { return (tca_pins(1) >> 2) & 1; }
 static unsigned ep_word(void)                       /* the word the MC100EP196B applies */
 {
@@ -248,8 +255,7 @@ void hw_pod_set(int tx_en, int force, int rx_sel, int gnss_en)
 	pod_ctl = (tx_en & 1) | (force & 1) << 1 | (rx_sel & 1) << 2 | (gnss_en & 1) << 3;
 }
 uint32_t hw_pod_control(void) { return pod_ctl; }
-uint32_t hw_pod_status(void) { return ((pod_ctl & 1) && txready) | 2; }
-void hw_pod_alert_clear(void) {}
+uint32_t hw_pod_status(void) { return (pod_ctl & 1) && txready; }   /* [0] TX_EN (ALERT_N: pmcu.c's poll) */
 
 /* hw_delay_*: the firmware's own delay.c, over hw_i2c_write1/hw_i2c_read1 and the TCA6416A model above */
 uint32_t hw_freq_dp(void) { return 125000000; }
@@ -272,7 +278,15 @@ int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n)
 {
 	if (addr7 == HW_DELAY_I2C_ADDR) { sim_tca_misuse++; return -1; }
 	if (addr7 != 0x31 || sub < 0x4000 || sub + n > 0x4100) return -1;     /* the 0x41xx block is read-only */
+	uint16_t latch = podreg[0x1A] | podreg[0x1B] << 8;
 	memcpy(podreg + (sub - 0x4000), buf, n);
+	if (sub <= 0x401A && sub + n >= 0x401C) {                   /* ALERT_LATCH: write 1 to clear */
+		uint16_t w = podreg[0x1A] | podreg[0x1B] << 8;
+		latch &= (uint16_t)~w;
+		latch |= sim_alert_cond;                                /* a condition that lasts is latched again */
+		podreg[0x1A] = latch & 0xff; podreg[0x1B] = latch >> 8;
+		sim_alert_clears++;
+	}
 	if (sub == 0x4000 + 0x5A) {
 		band_pending = buf[0] | (n > 1 ? buf[1] << 8 : 0); band_written_us = vt_us;
 		if (band_pending == 0) sim_band_a_writes++;
@@ -351,6 +365,9 @@ uint32_t hw_bus_read(uint32_t a)
 	if (a == 0x9F00020Cu) return sim_tca_races;
 	if (a == 0x9F000210u) return sim_tca_writes;
 	if (a == 0x9F000214u) return sim_tca_misuse;
+	if (a == 0x9F000218u) return mon_channel();      /* the monitor switch's channel: 0 A (RF1), 1 B (RF2) */
+	if (a == 0x9F000110u) return sim_alert_clears;   /* writes to the pMCU's ALERT_LATCH */
+	if (a == 0x9F000114u) return podreg[0x1A] | podreg[0x1B] << 8;
 	if ((a & 0xFFFFFF00u) == 0x9F000300u) return tca_log[(a >> 2) & 63];
 	if ((a & 0xF0000000u) == 0x90000000u) {          /* debug window on the pattern RAMs */
 		int lane = (a >> 20) & 1;
@@ -365,10 +382,18 @@ void hw_bus_write(uint32_t a, uint32_t v)
 {
 	if (a == 0x9F000104u)                            /* test hook: the expander's power-on reset (+3V3_DLY cycled) */
 		tca_por();
+	if (a == 0x9F000108u) {                          /* test hook: the pMCU latches events v (STATUS positions) */
+		podreg[0x1A] |= v & 0xff; podreg[0x1B] |= (v >> 8) & 0xff;
+	}
+	if (a == 0x9F00010Cu) {                          /* test hook: a lasting condition, latched again after a clear */
+		sim_alert_cond = (uint16_t)v;
+		podreg[0x1A] |= v & 0xff; podreg[0x1B] |= (v >> 8) & 0xff;
+	}
 	if (a == 0x9F000100u)                            /* test hook: let v us of virtual time pass, the main loop's */
 		for (uint32_t t = 0; t < v; t += 100000) {  /* clock poll running every 100 ms of it */
 			vt_us += v - t < 100000 ? v - t : 100000;
 			clocks_poll();
+			pod_alert_poll();                    /* and the pMCU's alerts (pmcu.c), every 100 ms too */
 		}
 }
 
@@ -424,9 +449,10 @@ void hw_mon_rom(unsigned g, unsigned e, int v) { if (g < 40 && e < 16) mon_rom_v
 void hw_mon_config(unsigned source, unsigned invert, unsigned lane, unsigned shift, unsigned mon_sel,
                    uint32_t period_words, uint32_t periods, uint32_t dtheta, int csum_i, int csum_q)
 {
-	(void)invert; (void)shift; (void)mon_sel; (void)csum_i; (void)csum_q;
+	(void)invert; (void)shift; (void)csum_i; (void)csum_q;
 	mon_src = source; mon_lane = lane; mon_P = period_words; mon_M = periods; mon_dth = dtheta;
 	mon_done_f = 0;
+	hw_mon_sel(mon_sel);                     /* as the SoC's: the switch is U107's P16 */
 }
 static int pat_bit(int lane, uint32_t n) { return (int)((ram[lane][n / 40] >> (n % 40)) & 1); }
 void hw_mon_start(void)
@@ -462,8 +488,8 @@ int hw_mon_read(unsigned k, int64_t *i, int64_t *q)
 }
 uint32_t hw_dcu1_status(void) { return 0x3; }
 int hw_dcu1_built(void) { return 1; }
-static unsigned sim_mon_sel;
-void hw_mon_sel(unsigned sel) { sim_mon_sel = sel & 1; }
+static unsigned sim_mon_sel;                 /* the CSR's record of the request, as on the SoC */
+int hw_mon_sel(unsigned sel) { sim_mon_sel = sel & 1; return mon_sel_write(sim_mon_sel); }   /* delay.c, U107 P16 */
 unsigned hw_mon_sel_get(void) { return sim_mon_sel; }
 uint32_t hw_board_levels(void) { return 1u | 1u << 8 | 1u << 9; }      /* BUCK5_PG high; both inputs built */
 int hw_imu_events(int n, uint32_t *count, uint64_t *stamp)

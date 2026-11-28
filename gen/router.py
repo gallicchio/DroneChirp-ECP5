@@ -16,9 +16,14 @@ import heapq, math
 from array import array
 
 PITCH = 0.1
-LAYERS = ["F.Cu", "In2.Cu", "B.Cu", "In3.Cu"]    # In1.Cu and In4.Cu are the ground planes; In3 last, so the
-                                                 # pod's indices (0 F, 1 In2, 2 B) keep their meaning
+# (Layout agent 10, 2026-11-27, P31) the layers from gen/stack.py: on 8 layers (the default) F, In2, B, In5, In4 (In1,
+# In3, In6 the ground planes; In4 the supplies, index 4, where a signal pays stack.IN4_SIG_COST a step unless its
+# layer-cost table names it); on 6, F, In2, B, In3 (In1 and In4 the planes).  The pod's indices (0 F, 1 In2, 2 B) keep
+# their meaning; index 3 is the second inner signal layer
+import stack as _ST
+LAYERS = list(_ST.ROUTER)
 NL = len(LAYERS)
+LC_DEFAULT = list(_ST.LC_DEFAULT)              # a layer's step-cost multiplier where a search's table leaves it out
 CLEAR = 0.16                                   # rules ask 0.15; the grid rounds
 # half widths: fine 0.127 mm, thin 0.15, mid 0.2, wide 0.4, via 0.45 mm pad
 # half widths: fine 0.127 mm, thin 0.15, mid 0.2, mid2 0.3, wide 0.4, fat 0.8 (a track wider than its
@@ -30,6 +35,15 @@ CLASSES = {"fine": 0.0635, "thin": 0.075, "mid": 0.1, "mid2": 0.15, "wide": 0.2,
 CLS = ["fine", "thin", "mid", "mid2", "wide", "fat", "vin", "via", "svia"]
 # ("svia": the 0.3/0.15 mm via, the rules' minimum and the BGA's, for the signals' own vias where the router lays them:
 #  the routing agent, 2026-11-25, routing.Router.via_kind)
+# (Layout agent 7's pair-router helper, 2026-11-26, from the pod) "pair": gen/pairs.py's coupled centreline, wide enough
+# for both legs of the widest pair (In2's 0.22 mm legs 0.151 mm apart: 0.1855 + 0.11 + 0.0145 for a mitred corner);
+# never a track's own class (width_class).  Only with DRONECHIRP_PAIR_ROUTER=pairs: every obstacle is stamped once more
+import os as _os
+if _os.environ.get("DRONECHIRP_PAIR_ROUTER", "") == "pairs":
+    CLASSES["pair"] = 0.31
+    CLS.append("pair")
+VIA_SPACING = _os.environ.get("DRONECHIRP_VIA_SPACING", "1") == "1"   # (layout agent 8: route()'s last-via rule)
+VIA_DRILL = {"via": 0.25, "svia": 0.15}       # the via classes' drills (routing.VIA, SMALL_VIA)
 REGION = 40000                                 # a walled-in search smaller than this keeps its cells (rip-up)
 VIA_COST = 40.0                                # about 4 mm of track
 TURN_COST = 2.0
@@ -37,7 +51,7 @@ HUG = 0.3                                      # a step along a pair's first leg
                                                # pod's pair router, ported by the pair-skew helper 2026-11-26)
 # per layer, the cost multiplier of (horizontal, vertical) steps: F.Cu free,
 # In2 and B.Cu nudged toward one direction each so they cross cleanly
-DIR_PENALTY = {0: (1.0, 1.0), 1: (1.0, 1.3), 2: (1.3, 1.0), 3: (1.3, 1.0)}   # In3 across In2, as B.Cu
+DIR_PENALTY = dict(_ST.DIR_PENALTY)            # In3 / In5 across In2, as B.Cu; In4 (8 layers) free
 
 
 def width_class(w):
@@ -195,7 +209,8 @@ class Grid:
             i0, j0, i1, j1 = bbox
         grid = [self.g[(L, cls)] for L in range(NL)]
         vg = [self.g[(L, via_cls)] for L in range(NL)]
-        vg0, vg1, vg2, vg3 = vg                       # a via needs its cell free on all four routing layers
+        vg0, vg1, vg2, vg3 = vg[:4]                   # a via needs its cell free on every routing layer
+        vg4 = vg[4] if NL > 4 else vg3                # (8 layers: In4's too)
         keep = self.keep
         zone = self.zone
         novia = self.novia
@@ -207,8 +222,16 @@ class Grid:
             self._stamp = array("i", bytes(4 * NL * n))
             self._par = array("i", bytes(4 * NL * n))
             self._gen = 0
+        if getattr(self, "_lastv", None) is None or len(self._lastv) != NL * n:
+            self._lastv = array("i", bytes(4 * NL * n))
         self._gen += 1
         gen, best, stamp, par = self._gen, self._best, self._stamp, self._par
+        # (layout agent 8, 2026-11-27) the cell of the last layer change on each state's best path: a path's next via
+        # stands at least the hole-to-hole rule from it (0.25 mm between drills), or two vias of one path came out 0.2 mm
+        # apart (a power hop F -> In2 -> B) or at one spot (two layer changes in one cell: duplicate vias, la7_c4 s3)
+        lastv = self._lastv
+        vd = VIA_DRILL.get(via_cls, 0.25)
+        vneed2 = ((vd + 0.25 + 0.005) / PITCH) ** 2 if VIA_SPACING else -1.0
         goal = {L * n + k for (L, k) in goals}
         # the heuristic: the octile distance to the nearest of at most 24 representatives
         # of the goal (one a millimetre square), less what a representative may lie beyond
@@ -241,6 +264,7 @@ class Grid:
             if L not in use:
                 continue
             best[st], stamp[st], par[st] = 0.0, gen, -1
+            lastv[st] = -1
             push(pq, (h(k % nx, k // nx), 0.0, st, -1))
         NB = [(1, 0, 1.0, 0), (-1, 0, 1.0, 0), (0, 1, 1.0, 1), (0, -1, 1.0, 1),
               (1, 1, 1.414, 2), (1, -1, 1.414, 3), (-1, 1, 1.414, 3), (-1, -1, 1.414, 2)]
@@ -248,7 +272,7 @@ class Grid:
         cost = {}
         for L in range(NL):
             ph, pv = DIR_PENALTY[L]
-            lc = layer_cost.get(L, 1.0) if layer_cost else 1.0
+            lc = layer_cost.get(L, LC_DEFAULT[L]) if layer_cost else LC_DEFAULT[L]
             cost[L] = (ph * lc, pv * lc, (ph + pv) * lc / 2.0)
         pops, found = 0, -1
         seen = self.last_region = []          # where a search that walls in went (rip-up)
@@ -295,8 +319,12 @@ class Grid:
                 ng = gc + cc
                 if stamp[s2] != gen or ng < best[s2]:
                     best[s2], stamp[s2], par[s2] = ng, gen, st
+                    lastv[s2] = lastv[st]
                     push(pq, (ng + h(ii, jj), ng, s2, nd))
-            if allow_via and not novia[k] and not vg0[k] and not vg1[k] and not vg2[k] and not vg3[k]:   # (In3's too)
+            lv = lastv[st]
+            if lv >= 0 and vneed2 > 0 and ((lv % nx) - i) ** 2 + ((lv // nx) - j) ** 2 < vneed2:
+                pass                                  # (layout agent 8) too near this path's last via
+            elif allow_via and not novia[k] and not vg0[k] and not vg1[k] and not vg2[k] and not vg3[k] and not vg4[k]:
                 hv = None
                 for LL in use:
                     if LL == L:
@@ -312,6 +340,7 @@ class Grid:
                     ng = gc + via_cost
                     if stamp[s2] != gen or ng < best[s2]:
                         best[s2], stamp[s2], par[s2] = ng, gen, st
+                        lastv[s2] = k
                         if hv is None:
                             hv = h(i, j)
                         push(pq, (ng + hv, ng, s2, -1))

@@ -105,7 +105,7 @@ def _pair(bd, row, notes):
     stand-in on one leg against copper on the other would make a skew that isn't there.  A stand-in has no series
     parts (the row's blocks, a loopback's tap), so a loopback through one is a placeholder."""
     try:
-        return bd.leg(row[3]), bd.leg(row[4])
+        return bd.pair(row[3], row[4])
     except ValueError as e:
         if UNROUTED_MM is None:
             raise
@@ -274,11 +274,21 @@ def main():
     ap.add_argument("--unrouted-mm", type=float, default=None, help="walk an unrouted row as this many mm of CPWG")
     ap.add_argument("--out", default=None)
     ap.add_argument("--img", default=None)
+    ap.add_argument("--uncoupled", action="store_true", help="S2h: each leg alone, as the models to 2026-11-27 "
+                    "(a coupled In2/In3 pair then counts as about 107 ohm)")
+    ap.add_argument("--zdiff-inner", type=float, default=None, help="S2h: the coupled In2/In3 pair's Zdiff (default "
+                    "86 ohm, Layout agent 9's 2D solves; 82 is the corner)")
     a = ap.parse_args()
+    if a.uncoupled:
+        CP.COUPLED = False
+    if a.zdiff_inner:
+        CP.ZDIFF["inner"] = a.zdiff_inner
     apply_profile(a.driver)
     UNROUTED_MM = a.unrouted_mm
     OUT, IMG = a.out or OUT, a.img or IMG
     bd = PS.Board(a.board)
+    if PS.ZPL and not a.zdiff_inner:                # (P31; S4) eight layers: the 0.12/0.15 inner pair
+        CP.ZDIFF["inner"] = CP.ZDIFF_INNER_8
     f = np.linspace(1e6, 20e9, 2000)
     pats = {"PRBS7": np.tile(prbs7(127), 8)}
     for r in "ABCD":

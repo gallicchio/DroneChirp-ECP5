@@ -15,6 +15,12 @@ vias as shorts, the open edges as magnetic walls):
 Flag: a mode within +-5 % of a clock harmonic that a fast via drives at more than 30 % of its peak.
 
     python3 sim/pi/cavity.py --board pod [--h 0.25]
+
+--supply (S4, P31: the ECP5's In4 supply plane on eight layers) adds, for the record, the cavities between a ground
+layer and a facing supply zone (In3-In4 and In4-In6 there), one per rail.  They are solved with no shorts: a decoupling
+capacitor's 0.4-1 nH is j13-63 ohm at 5-10 GHz, so the supply plane's edges and its capacitors are taken as open
+(conservative).  They are reported under "supply_cavities" and not judged by the ground-cavity flag (S3's spec (f)).
+--plots DIR and --json PATH send the figures and the JSON elsewhere (defaults as before).
 """
 import argparse
 import json
@@ -56,6 +62,34 @@ def cavities(B, g):
     return out
 
 
+def supply_cavities(B, g):
+    """[(ground layer, supply layer, region mask, net)]: each non-GND zone against the nearest ground layer above and
+    below it with no copper zone between (S4)."""
+    gnd = {l: B.mask(g, "GND", l, pads=False, vias=False) for l in S.LAYERS}
+    zone = {}
+    anyz = {l: np.zeros((g.ny, g.nx), bool) for l in S.LAYERS}
+    for (net, l), polys in B.zones.items():
+        m = B.raster_polys(g, polys)
+        anyz[l] |= m
+        if net != "GND":
+            zone[(net, l)] = zone.get((net, l), np.zeros((g.ny, g.nx), bool)) | m
+    out = []
+    for (net, l), zm in sorted(zone.items()):
+        i = S.LAYERS.index(l)
+        for step in (-1, 1):
+            k = i + step
+            between = np.zeros_like(zm)
+            while 0 <= k < len(S.LAYERS):
+                lg = S.LAYERS[k]
+                m = zm & gnd[lg] & ~between
+                if m.sum() > 50:
+                    out.append((lg, l, m, net) if k < i else (l, lg, m, net))
+                    break
+                between |= anyz[lg]
+                k += step
+    return out
+
+
 def shorts(B, g, la, lb, region):
     """Cells of the region holding a ground via or plated ground pin that spans both layers."""
     s = np.zeros_like(region)
@@ -81,10 +115,10 @@ def fast_vias(B, la, lb):
     return out
 
 
-def solve_cavity(B, g, la, lb, region, clocks, freqs):
+def solve_cavity(B, g, la, lb, region, clocks, freqs, no_shorts=False):
     d = S.gap(la, lb) * 1e-3
     h = g.h * 1e-3
-    sh = shorts(B, g, la, lb, region)
+    sh = shorts(B, g, la, lb, region) if not no_shorts else np.zeros(region.shape, bool)
     live = region & ~sh
     idx = -np.ones(region.shape, np.int64)
     n = int(live.sum())
@@ -172,7 +206,7 @@ def solve_cavity(B, g, la, lb, region, clocks, freqs):
     return res
 
 
-def plot_mode(B, g, r, m, root, board):
+def plot_mode(B, g, r, m, root, board, plots=None):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -189,8 +223,9 @@ def plot_mode(B, g, r, m, root, board):
     ax.set_xlim(x0, x1)
     ax.set_ylim(y1, y0)
     ax.set_title("%s mode %.3f GHz (near %.2f)" % (r["cavity"], m["f_ghz"], m["near_ghz"]), fontsize=8)
-    out = os.path.join(root, "docs", "images", "sim" if board.split("_")[0] == "pod" else "ecp5/sim",
-                       "pi_cavity_%s_%s_%.2fGHz.png" % (board, r["cavity"].replace(".Cu", ""), m["f_ghz"]))
+    out = os.path.join(plots or os.path.join(root, "docs", "images", "sim" if board.split("_")[0] == "pod" else "ecp5/sim"),
+                       "pi_cavity_%s_%s_%.2fGHz.png" % (board, r["cavity"].replace(".Cu", "").replace(":", "_"),
+                                                        m["f_ghz"]))
     fig.tight_layout()
     fig.savefig(out, dpi=140)
     plt.close(fig)
@@ -203,6 +238,9 @@ def main():
     ap.add_argument("--h", type=float, default=0.25)
     ap.add_argument("--pcb-json", default=None, help="the board's JSON (default build/pi/<board>.json)")
     ap.add_argument("--tag", default="", help="(S3b) named into the plots and JSON: <board>_<tag>")
+    ap.add_argument("--supply", action="store_true", help="(S4) also the ground-to-supply-zone cavities, no shorts")
+    ap.add_argument("--plots", default=None, help="(S4) the flagged modes' figures here (default docs/images/...)")
+    ap.add_argument("--json", default=None, help="(S4) the JSON here (default build/pi/cavity_<board>[_tag].json)")
     a = ap.parse_args()
     lab = a.board + ("_" + a.tag if a.tag else "")
     root = os.path.dirname(os.path.dirname(HERE))
@@ -216,14 +254,27 @@ def main():
         print("%s: d %.3f mm, %.0f mm2, %d ground-via cells, %d fast vias; %d modes near clocks, %d flagged" % (
             r["cavity"], r["d_mm"], r["area_mm2"], r["ground_vias"], r["fast_vias"], len(r["modes"]), len(r["flags"])))
         for m in r["flags"]:
-            plot_mode(B, g, r, m, root, lab)
+            plot_mode(B, g, r, m, root, lab, a.plots)
             print("   FLAG", m)
         for nm, z in r["driven"].items():
             zz = np.array(z)
             k = int(np.argmax(zz))
             print("   via %-18s |Z| max %.2f ohm at %.2f GHz; at the clocks %s" % (
                 nm, zz[k], freqs[k] / 1e9, ", ".join("%.2f" % np.interp(fc, freqs, zz) for fc in CLOCKS[a.board])))
-    dst = os.path.join(root, "build", "pi", "cavity_%s.json" % lab)
+    if a.supply:
+        out["supply_cavities"] = []
+        for la, lb, region, net in supply_cavities(B, g):
+            r = solve_cavity(B, g, la, lb, region, CLOCKS[a.board], freqs, no_shorts=True)
+            r["cavity"] = "%s-%s:%s" % (la, lb, net.split("/")[-1])
+            r["supply_net"] = net
+            for m in r["flags"]:
+                m.pop("_img", None)
+            out["supply_cavities"].append(r)
+            zmax = max((max(z) for z in r["driven"].values()), default=0.0)
+            print("supply %s: d %.3f mm, %.0f mm2, %d fast vias; %d modes near clocks, %d driven > 30 %% within 5 %%; "
+                  "worst driven |Z| %.2f ohm" % (r["cavity"], r["d_mm"], r["area_mm2"], r["fast_vias"],
+                                                 len(r["modes"]), len(r["flags"]), zmax))
+    dst = a.json or os.path.join(root, "build", "pi", "cavity_%s.json" % lab)
     json.dump(out, open(dst, "w"))
     print("->", dst)
 

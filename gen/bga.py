@@ -60,7 +60,9 @@ CLR = 0.1                       # copper to copper inside the ball field
 BALL_R = 0.2                    # the 0.4 mm ball land
 VIA = (0.3, 0.15)               # in the pad
 F, IN2, B, IN3 = 0, 1, 2, 3
-LAYER_NAME = {F: "F.Cu", IN2: "In2.Cu", B: "B.Cu", IN3: "In3.Cu"}
+# (Layout agent 10, 2026-11-27, P31) index 3 is the second inner signal layer: In5 on 8 layers (gen/stack.py), In3 on 6
+import stack as _ST
+LAYER_NAME = {F: "F.Cu", IN2: "In2.Cu", B: "B.Cu", IN3: _ST.L3_NAME}
 LAYER_ORDER = [F, IN2, IN3, B]
 SIDE_OF_BANK = {"0": "N", "1": "N", "2": "E", "3": "E", "6": "W", "7": "W", "8": "W", "40": "W"}   # 40: JTAG
 DIR = {"N": (-1, 0), "S": (1, 0), "W": (0, -1), "E": (0, 1)}

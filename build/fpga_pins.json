@@ -4,7 +4,6 @@
  "source": "datasheets/lattice/ECP5UM5G-45Pinout.csv; Trellis iodb.json agrees on all 203 user I/O balls",
  "also_fits": "LFE5UM5G-25F-8BG381C (DCU1 and balls A15, C9, D10, E10, M5, T16 unconnected; none used here)",
  "assign": {
-  "ALERT_N": "U18",
   "BUCK5_PG": "M18",
   "CFG0": "U4",
   "CFG1": "T4",
@@ -68,7 +67,6 @@
   "LED1": "A8",
   "LED2": "B8",
   "LED3": "C8",
-  "MON_SEL": "P20",
   "P2C_CLK_N": "F1",
   "P2C_CLK_P": "G2",
   "PMCU_NRST": "P19",
@@ -159,14 +157,6 @@
   "UART_TX": "G20"
  },
  "signals": {
-  "ALERT_N": {
-   "ball": "U18",
-   "bank": "3",
-   "pad": "PR68A",
-   "dual": "-",
-   "diff": "True_OF_PR68B",
-   "direction": "in"
-  },
   "BUCK5_PG": {
    "ball": "M18",
    "bank": "3",
@@ -669,14 +659,6 @@
    "pad": "PT15A",
    "dual": "-",
    "diff": "True_OF_PT15B",
-   "direction": "out"
-  },
-  "MON_SEL": {
-   "ball": "P20",
-   "bank": "3",
-   "pad": "PR62A",
-   "dual": "-",
-   "diff": "True_OF_PR62B",
    "direction": "out"
   },
   "P2C_CLK_N": {
