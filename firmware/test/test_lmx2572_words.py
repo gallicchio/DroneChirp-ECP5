@@ -59,8 +59,9 @@ def f(regs, name):
 def main():
     plans = parse_header()
     vec = json.load(open(os.path.join(HERE, "gen", "lmx2572_vectors.json")))
-    check(len(plans) == 4, "four plans")
-    check({p["ref"] for p in plans} == {10_000_000, 25_000_000, 50_000_000, 100_000_000}, "10/25/50/100 MHz")
+    check(len(plans) == 5, "five plans")
+    check([p["ref"] for p in plans] == [10_000_000, 25_000_000, 50_000_000, 100_000_000, 125_000_000],
+          "10/25/50/100/125 MHz, 125 last (the plan indices of the others unchanged)")
     for p in plans:
         name = "%d MHz" % (p["ref"] // 1_000_000)
         seq = p["seq"]

@@ -405,7 +405,7 @@ def clocks(pin):
     t("Net-(U103-Q2)", [p_q, (p_q[0], vq[1]), vq], W_CLK); v("Net-(U103-Q2)", vq)
     t("Net-(U103-Q2_N)", [n_q, (n_q[0], vn[1]), vn], W_CLK); v("Net-(U103-Q2_N)", vn)
     if _ST.L8:                                   # (Layout agent 10: a 0.3/0.15 via, the only size that fits there)
-        cu.append(("via", "GND", vv0["Q2_GND"], (0.3, 0.15)))
+        cu.append(("via", "GND", vv0["Q2_GND"], SMALL_VIA))   # (DRONECHIRP_SVIA; was (0.3, 0.15))
     else:
         v("GND", vv0["Q2_GND"])
     # (2026-11-25) and its first stretch of In2: north from the vias past U1401's right side, then east over the monitor
@@ -565,7 +565,7 @@ FO2_C5_DOWN, FO2_C6_UP = 0.43, 0.20      # (the clock-skew helper, pl_tap5) C140
 # R814 and C823 (g1_clock_legs): their courtyards had left 0.87 mm, an 0402's is 0.94
 D_ROW_NORTH = {0: (0.0, 0.0), 1: (0.05, 0.09)}
 R0402_PITCH = 1.02                       # an 0402 resistor's pad centres (this library's R_0402_1005Metric)
-SMALL_VIA = (0.3, 0.15)                  # gen/routing.SMALL_VIA: a planned via's optional size
+SMALL_VIA = tuple(float(v) for v in __import__("os").environ.get("DRONECHIRP_SVIA", "0.3,0.15").split(","))   # gen/routing.SMALL_VIA (DRONECHIRP_SVIA): a planned via's optional size
 
 
 def fo2_lanes(pin):

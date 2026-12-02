@@ -150,12 +150,16 @@ def clock_paths():
     REFCLK, OUT1 to P2C_CLK, OUT3 to DCU1's REFCLK, all 100 nF a leg, OUT2 to the REFCLK TP.  The LTC6957-1's OUT2 to
     REF_MON.  The delay chip's word, latch and overrides from the FPGA, each through its resistor (PLAN.md 7)."""
     out = {
-        "reference": [("J101", "1"), ("U101", "3"), ("U101", "11"), ("U102", "8"), ("U102", "9"), ("U101", "10")],
-        "reference detector (DET_REF)": [("U101", "3"), ("U1404", "1"), ("U1404", "10"), ("U1407", "=AIN1")],
-        "REF TP": [("U101", "11"), ("J1402", "1", r"^R\d+ 1k$")],
+        # (rp17, no squarer) U101 not fitted: REF IN through R180 to OSCinP, OSCinM to AC ground through R181 and IN-'s
+        # 100 nF; R182 takes the same node on to REF_MON
+        "reference (the bypass)": [("J101", "1"), ("C101", "2"), ("R180", "2"), ("U102", "8", r"^C\d+ 100nF$")],
+        "reference, OSCinM at AC ground (R181)": [("U102", "9"), ("C106", "1"), ("R181", "1"), ("=NET", "GND", r"^C102 100nF$")],
+        "reference detector (DET_REF)": [("C101", "2"), ("U1404", "1"), ("U1404", "10"), ("U1407", "=AIN1")],
+        "REF TP": [("R180", "2"), ("J1402", "1", r"^R\d+ 1k$")],
         # (layout agent 7's swap helper, 2026-11-26, rp8) REF_MON crossed at its blocks' exits (OUT2+ to REF_MON_N);
         # U105's pairs both swapped (RFoutB+ into IN-bar, Q-bar out to IN0_P); the monitor clock crossed at its blocks
-        "REF_MON": [("U101", "8"), fb("REF_MON_N", DC), fb("REF_MON_P"), ("U101", "9", DC)],
+        "REF_MON from the bypass (R182)": [("R180", "2"), ("R182", "2"), fb("REF_MON_P", DC)],
+        "REF_MON_N at the bias, AC-grounded": [fb("REF_MON_N"), ("C1425", "1"), ("=NET", "GND", r"^R1419 150$")],
         "bit clock": [("U102", "23"), ("U103", "1"), ("U103", "4"), ("U102", "22")],
         "second fan-out": [("U103", "12"), ("U1401", "1"), ("U1401", "4"), ("U103", "11")],
         "clock detector (DET_CLK)": [("U103", "7"), ("U1405", "1"), ("U1405", "10"), ("U1407", "=AIN2")],
@@ -410,9 +414,9 @@ def rp13_paths():
     out["HEAT_ARM to THERM_N's pull-up"] = [("U407", "12"), ("R536", "1"), ("R536", "2"), ("U502", "2"), ("U505", "3"), ("U407", "23")]
     out["HEAT_ARM pull-down"] = [("U407", "12"), ("=NET", "GND", r"^R552 1k$")]
     # the LTC6957-1's bypass: IN+ to OUT1+ through R180, IN- (its 100 nF to ground) to OUT1- through R181, both DNP
-    out["LTC6957-1 bypass, + leg (R180, DNP)"] = [("U101", "3"), ("R180", "1"), ("R180", "2"), ("U101", "11")]
-    out["LTC6957-1 bypass, - leg (R181, DNP)"] = [("U101", "4"), ("R181", "1"), ("R181", "2"), ("U101", "10")]
-    DNP_OK.update(("LTC6957-1 bypass, + leg (R180, DNP)", "LTC6957-1 bypass, - leg (R181, DNP)"))
+    # (rp17) the links fitted, U101 not
+    out["LTC6957-1 bypass, + leg (R180)"] = [("C101", "2"), ("R180", "1"), ("R180", "2"), ("C105", "1")]
+    out["LTC6957-1 bypass, - leg (R181)"] = [("C102", "1"), ("R181", "1"), ("R181", "2"), ("C106", "1")]
     out["LTC6957-1 IN- at AC ground"] = [("U101", "4"), ("=NET", "GND", r"^C\d+ 100nF$")]
     # the configuration watchdog
     out["watchdog kick"] = [fb("WDT_KICK"), ("U1004", "1"), ("=NET", "GND", r"^R1026 10k$")]

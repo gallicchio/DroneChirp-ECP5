@@ -94,7 +94,53 @@ def cases(root):
                3: ["R533", "R532", "R531", "R530", "R529", "Q503"], 4: ["R547", "R546", "R545", "R544", "R543", "Q504"]}
     out.append(dict(rail="heaters", strings=strings, sense={1: "R505", 2: "R516", 3: "R527", 4: "R541"},
                     amps=HEATER_A, v=5.0, limit_pct=3.0, precision=False))
+    if RC3:
+        _rc3(out, adl, pe)
     return out
+
+
+# ---- RC3 (DRONECHIRP_REV=rc3, gen/rev.py's switch; Pod layout agent 11, 2026-12-01) ---------------------------------
+# The netlist rc3_6 (build/rc3/frozen_hw_rc3_6) against RC2.1:
+#   - the heaters: 1.5 ohm strings at 0.50 A a group (sim/thermal_layout.I_GROUP), strings 2-4 on +5V through the
+#     high-side switch U516 (+5V_HEAT); string 1 (five 0.56 ohm) at 0.75 A (2.5 W at 3.3 V) on its own path from J1.40,
+#     the net tie NT401 (+3V3_HEAT), the switch U517 (+3V3_HTR), sharing no copper with +3V3 past J1's pin;
+#   - U501.4 (the TLV9064 and the heaters' gate drive) on +5V, not +3V3; U404 and U405 fed ahead of F401 (+5V_SZG);
+#   - +2V5_CML with remote sense: U406 pin 8 on SNS_CML, R481 100 ohm from +2V5_CML at the fanout; set point 2.505 V
+#     there (R418 16.7 k); no waiver on any precision rail (docs/RC3_PLAN.md section 7);
+#   - no squarer: U101 DNP (its 3.3 V load gone); the two ADS112C04 converters, the two HD3SS3212 tap switches and the
+#     INA3221 on +3V3_RF.
+RC3 = os.environ.get("DRONECHIRP_REV", "") == "rc3"
+RC3_GROUP_A = 0.50                  # a 5 V group's design current (1.5 ohm strings, 2.5 W)
+RC3_GROUP1_A = 0.75                 # the 3.3 V group (2.5 W at 3.3 V)
+TPS22975_RON = 0.023                # TPS22975N on-resistance, ohm: 16 mohm typical at 5 V, the high-temperature maximum
+NETTIE_R = 0.001                    # NT401's copper (a 0.5 mm pad pair): a token, so the solve sees a part
+
+
+def _rc3(out, adl, pe):
+    by = {c["rail"]: c for c in out}
+    for r in ("+2V5_CML", "+3V3_PLL", "+3V3_RF"):
+        by[r].pop("waiver", None)
+    cml = by["+2V5_CML"]
+    cml.update(v=2.505, sense=("R481", ["2"]))
+    rf = by["+3V3_RF"]
+    rf["sinks"] = [s for s in rf["sinks"] if s[0] != "U101"] + \
+        [(u, ["1", "10", "11", "16"], 0.002, "ADS112C04 %s (with its IDACs)" % u) for u in ("U416", "U417")] + \
+        [(u, ["6"], 0.001, "HD3SS3212 tap switch " + u) for u in ("U712", "U812")] + \
+        [("U410", ["14"], 0.00035, "INA3221 U410")]
+    v33 = by["+3V3"]
+    v33["nets"] = ["+3V3_SZG", "ISNS_3V3", "+3V3", "+3V3_HEAT", "+3V3_HTR"]
+    v33["lumped"] = v33["lumped"] + [(("NT401", "1"), ("NT401", "2"), NETTIE_R, "NT401 net tie"),
+                                     (("U517", "1"), ("U517", "8"), TPS22975_RON, "U517 high-side switch")]
+    v33["sinks"] = [s for s in v33["sinks"] if s[0] != "U501"] + [("R511", ["2"], RC3_GROUP1_A, "heater string R511 (3.3 V)")]
+    v5 = by["+5V"]
+    v5["nets"] = ["+5V_SZG", "ISNS_5V", "+5V", "+5V_HEAT"]
+    v5["lumped"] = v5["lumped"] + [(("U516", "1"), ("U516", "8"), TPS22975_RON, "U516 high-side switch")]
+    v5["sinks"] = [s for s in v5["sinks"] if not s[3].startswith("heater string")] + \
+        [("U501", ["4"], 0.0166, "TLV9064 and the heaters' gate drive")] + \
+        [(r, ["2"], RC3_GROUP_A, "heater string " + r) for r in ("R522", "R533", "R547")]
+    h = by["heaters"]
+    h["amps"] = {1: RC3_GROUP1_A, 2: RC3_GROUP_A, 3: RC3_GROUP_A, 4: RC3_GROUP_A}
+    h["v"] = {1: 3.3, 2: 5.0, 3: 5.0, 4: 5.0}
 
 
 # ---- the PDN model's sources, series parts and targets (pdn.py) -------------------------------------------------

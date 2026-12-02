@@ -321,8 +321,8 @@ class DroneChirpSoC(SoCCore):
             self.cd_refmon = ClockDomain("refmon", reset_less=True)
             rm = platform.request("ref_mon")
             self.comb += self.cd_refmon.clk.eq(rm)
-            platform.add_period_constraint(rm, 1e9 / 10e6)
-            meters.append(("ref_mon", "gray", "refmon", 10e6))
+            platform.add_period_constraint(rm, 1e9 / 125e6)    # the drone's LBE-1421 at 125 MHz (2026-12-01)
+            meters.append(("ref_mon", "gray", "refmon", 125e6))  # (a lab 10 MHz: firmware/clocks.c picks the nominal)
         # The DCU's recovered clocks (FF_RX_PCLK) reach the fabric only through the global network: a local route
         # from the DCU fails in nextpnr's router, and with four loads nextpnr does not promote them by itself.  So
         # each goes through an explicit DCCA (a global buffer) to its 4-bit prescaler.

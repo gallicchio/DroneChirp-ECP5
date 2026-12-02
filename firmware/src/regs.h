@@ -12,7 +12,7 @@
 #define REG_VERSION         0x04    /* 16 R   major << 8 | minor */
 #define REG_STATUS          0x06    /* 16 R */
 #define REG_CONTROL         0x08    /* 16 RW */
-#define REG_REF_HZ          0x0A    /* 32 RW  10/25/50/100 MHz; writing re-programs the PLL */
+#define REG_REF_HZ          0x0A    /* 32 RW  10/25/50/100/125 MHz (125 the default, the drone's GPSDO); writing re-programs the PLL */
 #define REG_SYSREF_DELAY    0x0E    /* 16 RW  0-200 (the pod's SYSREF delay; on this board RFoutB is CHDIV 16 and the
                                      *         FPGA's MC100EP196B aligns the data, so it has no effect on the clocks) */
 #define REG_ATTEN_A         0x10    /* 16 RW  0-127, 0.25 dB */
@@ -231,6 +231,10 @@ enum { BAND_ROW_A = 0, BAND_ROW_B = 1, BAND_ROW_C = 2, BAND_ROW_D = 3 };   /* 10
 #define CAL_SETPOINT         0x24   /* int16, 0.01 C: the set point taken at power-up, if inside the limits */
 #define CAL_AT_SETPOINT      0x26   /* int16, 0.01 C: the set point this block's calibration was taken at; outside the
                                      * limits (an erased FFFFh is): none recorded */
+#define CAL_REF_MHZ          0x2A   /* uint16, MHz: the reference the PLL tries first at power-up, if a plan has it (10,
+                                     * 25, 50, 100, 125); anything else, an erased FFFFh included: 125 MHz, the drone's
+                                     * GPSDO.  For a lab reference autodetect does not try (config.h PLL_AUTO_REFS).
+                                     * The same offset on both boards */
 #define CAL_WDT_ARM          0x28   /* uint16: 0001h = the FPGA's watchdog armed at power-up (CONTROL[13] set; rp15);
                                      * anything else, an erased FFFFh included: off.  Bring-up sets it once a production
                                      * bitstream with the kicker is in the flash */

@@ -176,13 +176,16 @@ def build(S):
          "calibration owns; Q drives RX2_N, so the gateware negates the sampled bits.", cols=80)
     # --------------------------------------------------------------------------------------------------- REF_MON
     x0 = 420.0                                                     # the second column
-    g = block(x0, 50.8, "REF_MON (item 1): the LTC6957-1's OUT2, on (SD2 low), into an FPGA PCLK pair")
+    g = block(x0, 50.8, "REF_MON (item 1): the reference from REF IN's bypass node (rp17; the LTC6957-1's OUT2 before), into an FPGA PCLK pair")
     for leg, other in (("P", "N"), ("N", "P")):
-        two(g, "R 150", U.nref("R"), "SQ2_" + leg, "GND")         # the LVPECL output's DC path, at the pins
+        # (rp17, no squarer) SQ2_N carries the reference from R182 (signal sheet): its pull-down (R1421) is not fitted
+        two(g, "R 150", U.nref("R"), "SQ2_" + leg, "GND", dnp=leg == "N")   # the LVPECL output's DC path, at the pins
         # (layout agent 7's swap helper, 2026-11-26, rp8: the twist check) the legs cross at the blocks' exits (OUT2+ to
         # REF_MON_N, the M20 ball), so the pair runs straight: an edge counter, so the inversion does not matter
         two(g, "C 100nF", U.nref("C"), "SQ2_" + leg, "REF_MON_" + other)
-        two(g, "R 49.9", U.nref("R"), "REF_MON_" + leg, "REFMON_BIAS")
+        # (rp17) REF_MON_P's bias through 1 k, not 49.9 ohm: it no longer terminates a line, and 1 k keeps it off the
+        # reference's node (R1420)
+        two(g, "R 49.9" if leg == "N" else "R 1k", U.nref("R"), "REF_MON_" + leg, "REFMON_BIAS")
     two(g, "R 20k", U.nref("R"), "+3V3", "REFMON_BIAS")
     two(g, "R 10k", U.nref("R"), "REFMON_BIAS", "GND")
     two(g, "C 100nF", U.nref("C"), "REFMON_BIAS", "GND")
@@ -190,9 +193,11 @@ def build(S):
     for net, shape in (("SQ2_P", "input"), ("SQ2_N", "input"), ("REF_MON_P", "output"), ("REF_MON_N", "output")):
         hl(g, net, shape)
     g.row()
-    note(x0, g.bottom() + 2, "OUT2 as OUT1: 150 ohm to ground on each leg at the squarer (its data sheet's AC-coupled "
-         "termination), 100 nF a leg, then at the FPGA 2 x 49.9 ohm across the pair with its centre at 1.1 V (20 k / 10 k), "
-         "as P2C_CLK.  The gateware counts it against CLK25 and against each PPS: the GPSDO's presence, frequency and "
+    note(x0, g.bottom() + 2, "From rp17 (no squarer): SQ2_N takes REF IN's bypass node through R182 (signal sheet), 100 nF "
+         "into REF_MON_P, biased at 1.1 V (20 k / 10 k) through 1 k; REF_MON_N sits at the bias, AC-grounded through its "
+         "100 nF and SQ2_P's 150 ohm: a square wave of 0.5-1.7 V p-p about 1.1 V across the FPGA's differential input.  "
+         "With the LTC6957-1 fitted (R182 off, R1421 fitted, R1420 49.9 ohm) this was its OUT2: 150 ohm to ground on each "
+         "leg, 100 nF a leg, 2 x 49.9 ohm across the pair, as P2C_CLK.  The gateware counts it against CLK25 and against each PPS: the GPSDO's presence, frequency and "
          "phase in flight.  The legs cross at the 100 nF blocks' exits (OUT2+ to REF_MON_N) so the pair runs straight on "
          "the board: REF_MON is inverted, which an edge counter does not see.", cols=80)
     # -------------------------------------------------------------------------------------------------- detectors

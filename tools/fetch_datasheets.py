@@ -16,7 +16,7 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "datasheets")
 sys.path.insert(0, HERE)
 
-UA = "Mozilla/5.0 (X11; Linux x86_64) GPiBridge-datasheets/1.0"
+UA = "DroneChirp-tools/1.0 (python-urllib; plain client)"    # a plain client: never a browser's identity (house rule)
 
 # (file name, source: a URL or an LCSC code, what it is)
 SHEETS = [
@@ -69,7 +69,7 @@ def fetch_urls(urls, path):
     err = "no URL"
     for u in urls:
         try:
-            req = urllib.request.Request(u, headers={"User-Agent": UA, "Accept": "*/*", "Referer": "https://jlcpcb.com/"})
+            req = urllib.request.Request(u, headers={"User-Agent": UA, "Accept": "*/*"})
             with urllib.request.urlopen(req, timeout=90) as r:
                 data = r.read()
             if data[:4] == b"%PDF":

@@ -2,7 +2,7 @@
 
 **A drone-borne calibration transmitter for radio telescopes, on one board.** A Lattice ECP5-5G FPGA
 (LFE5UM5G-45F) plays designed one-bit patterns from its SerDes at 5 Gb/s. Two NB7V52M flip-flops retime every bit on a
-5.000 GHz clock (an LMX2572 locked to a GPSDO's 10 MHz), so the FPGA decides only which bit comes next. Each channel
+5.000 GHz clock (an LMX2572 locked to a GPSDO's 125 MHz), so the FPGA decides only which bit comes next. Each channel
 then runs through one of four switched filter rows (10 MHz-1.875 GHz), a stub section, a level monitor, a step
 attenuator and a 10 dB pad to an SMA. Two GNSS front ends sample in one bit on the transmit clock's own edges, which
 ties each chirp's emission time to GNSS time. A fifth one-bit sampler watches either output in flight. Everything that
@@ -96,12 +96,12 @@ Targets are the approved specs ([docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.m
 
 <table>
 <tr><td width="50%"><img src="docs/images/ecp5/readme/closeup_clock_ff.png" alt="clock and retiming corner"></td>
-<td><b>The 5 GHz corner, as placed.</b> The LMX2572 (centre) makes 5.000 GHz from the GPSDO's 10 MHz, squared by
-the LTC6957 below it. Above it the ADCLK944 fans the clock out to the two NB7V52M flip-flops and their baluns (upper
+<td><b>The 5 GHz corner, as placed.</b> The LMX2572 (centre) makes 5.000 GHz from the GPSDO's 125 MHz (10 MHz in the
+lab). The LTC6957 below it is DNP from netlist rp17: 0 ohm links carry REF IN round it. Above the LMX2572 the ADCLK944 fans the clock out to the two NB7V52M flip-flops and their baluns (upper
 left and right) and to the GNSS samplers between them; each channel's PE42540 band switch starts its filter rows.
 The layout rules here: a ground via within 1 mm of every fast via, and pairs matched in delay, not length.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/sch_clock.png" alt="clock chain schematic"></td>
-<td><b>The clock chain (schematic).</b> REF IN, the LTC6957 squarer, the LMX2572 (VCO direct at 5 GHz, and CHDIV 16 for
+<td><b>The clock chain (schematic).</b> REF IN, the LTC6957 squarer (DNP from rp17, bypassed), the LMX2572 (VCO direct at 5 GHz, and CHDIV 16 for
 the DCU's 312.5 MHz reference), the ADCLK944 fan-out and the LMK1D1204 reference buffer. An MC100EP196B delay line
 (10 ps steps) places the SerDes data in the flip-flops' 200 ps eye; the FPGA sweeps it against a loopback tap.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/closeup_ff_legs_a.png" alt="flip-flop legs"><br>

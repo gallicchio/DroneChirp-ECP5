@@ -346,7 +346,8 @@ def ref_input(S, y):
     """REF IN on row y (OSCinP's row: the squarer's input and OUT1 share it): the SMA, ESD, a 6 dB pad (so a
     +16 dBm source still meets the LTC6957's 2 Vpp), 100 nF, the LTC6957-1 (rev B: 0.15 ps/C against the -2's 1.8;
     LVPECL out).  Returns the squarer."""
-    j = U.part("SMA", "J101", 30.48, y, value="REF IN", mirror="y")
+    j = U.part("SMA", "J101", 30.48, y, value="REF IN: 10-200 MHz, square, or sine +4 to +16 dBm", mirror="y",
+               val_at=(12.7, y - 12.7), justify="left")
     gnd(*j.pin("2"))
     xs, ys = j.pin("1")
     xe = chain(xs, ys, [("W", 5.08), ("P", "ESD", None), ("W", 7.62), ("P", "R 150", None), ("S", "R 37.4", None), ("P", "R 37.4", None),
@@ -354,7 +355,10 @@ def ref_input(S, y):
     # The pad is 150 / 37.4 / 37.4 ohm for the LTC6957's high-impedance (2 k) input: 150 || 74.8 = 50 ohm in, and -6 dB.
     # Until 2026-11-24 its output arm was 150 ohm, a 50 ohm pad's: into 2 k that gave 81 ohm in and no attenuation at all
     # (docs/gnss_timing/GPSDO_LESSONS.md section 2).
-    sq = U.part_at_pin("LTC6957_1", "U101", "3", xe + 12.7, ys)
+    # (netlist rp17, the coordinator on S6's study, sim/PATH_MODEL.md 11.17.9) no squarer: the flight GPSDO (an LBE-1421)
+    # gives 3.3 V CMOS with fast edges, and the LTC6957-1 is in its last-time buy.  U101 stays drawn on its footprint,
+    # not fitted (DNP), and the bypass links R180 / R181 are fitted
+    sq = U.part_at_pin("LTC6957_1", "U101", "3", xe + 12.7, ys, dnp=True)
     W((xe, ys), sq.pin("3"))
     U.S.label(xe + 1.27, ys, "REF_SQIN", size=0.8)       # the squarer's input node: the REF detector's tap
     nx, ny = sq.pin("4")                 # IN-: the single-ended input's AC ground
@@ -393,20 +397,21 @@ def ref_input(S, y):
     # through the two 100 nF and OSCinM is at AC ground through its own; with U101 on, a link fitted by mistake only
     # latches the squarer (no output is shorted to a rail)
     ox, oy = sq.pin("11")
-    for k, (ref, a_, b_) in enumerate((("R180", "REF_SQIN", "SQ_P"), ("R181", "REF_INM", "SQ_N"))):
-        U.series_net("R 0", ref, ox + 38.1, oy + 20.32 + 10.16 * k, a_, b_, dnp=True)
-    note(ox + 22, oy + 44, "Bypass for the LTC6957-1 (end of life): leave U101 off and fit R180 and R181 (0 ohm, unfitted "
-         "here).  The reference then goes from the pad's 100 nF straight on to OSCinP's 100 nF, and OSCinM is at AC "
-         "ground through its 100 nF and IN-'s.  The pad sees 49 ohm there (150 || 100 || the detector's 270), so OSCinP "
-         "gets 0.33 x the source's 50 ohm voltage: 0.55 V p-p from a 3.3 V CMOS output through 50 ohm.  The LMX2572 "
-         "takes 0.15-1.0 V p-p in its differential mode (R5 as now: -3 to +13.6 dBm at REF IN) and 0.3-3.6 V in its "
-         "single-ended mode (IPBUF_TYPE = 1: +3 to +16 dBm).  Use a square wave: a slow sine edge costs phase noise.  "
-         "REF_MON (OUT2) is then silent.", cols=46)
-    note(xs, ys + 25, "REF IN takes the GPSDO's reference (10 MHz design case; 10-200 MHz, sine or square), -4 to +16 dBm "
-         "into 50 ohm: the 6 dB pad keeps the LTC6957's input within 0.2-2 Vpp.  FILTA / FILTB set its input bandwidth "
-         "(both high, the default through 10 k: 50 MHz, the lowest noise for a 10 MHz sine; FILTA low, from the pMCU, for 100 MHz "
-         "and up; FILTB stays high), "
-         "set by the pMCU.  OUT2 is on (SD2 low): REF_MON to the FPGA, the telemetry sheet.", cols=46)
+    # (rp17) R180 and R181 fitted (U101 off); R182 carries the same node on to REF_MON (the telemetry sheet), which
+    # OUT2 fed: into SQ2_N, the leg whose 100 nF reaches REF_MON_P, its 150 ohm pull-down unfitted (R1421) and REF_MON_P's
+    # bias resistor 1 k (R1420), so the monitor does not load the reference
+    for k, (ref, a_, b_) in enumerate((("R180", "REF_SQIN", "SQ_P"), ("R181", "REF_INM", "SQ_N"), ("R182", "SQ_P", "SQ2_N"))):
+        U.series_net("R 0", ref, ox + 38.1, oy + 20.32 + 10.16 * k, a_, b_)
+    note(ox + 22, oy + 54, "No squarer (rp17): U101 is not fitted and R180 and R181 (0 ohm) carry the reference round it.  "
+         "It goes from the pad's 100 nF straight on to OSCinP's 100 nF, and OSCinM is at AC ground through its 100 nF and "
+         "IN-'s.  The pad sees 49 ohm there (150 || 100 || the detector's 270), so OSCinP gets 0.33 x the source's 50 ohm "
+         "voltage: 0.55 V p-p from a 3.3 V CMOS output through 50 ohm.  The LMX2572 takes 0.15-1.0 V p-p in its "
+         "differential mode (R5 as now) and 0.3-3.6 V in its single-ended mode (IPBUF_TYPE = 1).  R182 takes the same node "
+         "to REF_MON (AC-coupled, biased at 1.1 V through 1 k: the FPGA's counter).  To fit the LTC6957-1 again: remove "
+         "R180, R181 and R182, fit R1421, and R1420 back to 49.9 ohm.", cols=46)
+    note(xs, ys + 25, "REF IN takes the GPSDO's reference (10 MHz design case): 10-200 MHz, a square wave (the flight "
+         "LBE-1421's 3.3 V CMOS), or a sine of +4 to +16 dBm into 50 ohm, through the 6 dB pad.  FILTA / FILTB, the "
+         "squarer's input bandwidth, are idle while U101 is not fitted (rp17).", cols=46)
     return sq
 
 

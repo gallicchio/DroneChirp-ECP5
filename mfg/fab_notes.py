@@ -43,6 +43,8 @@ import board_info as BI
 from sexp import parse, kids, kid, val
 
 FORM_DATE = "2026-10-09"
+FORM_ORDER_DATE = "2026-12-01"           # the field order below was last checked against Jason's screenshot of the
+                                         # 8-layer (High Precision) form of this day
 WIDTH = 160                              # the notes' lines; a longer reason continues under its own column
 
 # The board's own choices and their defaults (gen/board_info.ORDER overrides any of them).  None: decided from the board.
@@ -88,12 +90,16 @@ FORM = [
     ("PCB Specifications", "Gold Thickness", "<gold>", "appears under ENIG; 2 U\" is for gold fingers and wearing contacts"),
     ("High-spec Options", "Outer Copper Weight", "<outer>", "<copper_why>"),
     ("High-spec Options", "Inner Copper Weight", "<inner>", "<copper_why>"),
-    ("High-spec Options", "Specify Layer Sequence", "No", "the Gerber file names give the order (.gtl, .g1 ... .gbl)"),
-    ("High-spec Options", "Specify Stackup", "<stackup>", "<stackup_why>"),
+    ("High-spec Options", "Specify Layer Sequence (only if the form shows it)", "No", "the Gerber file names give the "
+     "order (.gtl, .g1 ... .gbl); the 8-layer form of 2026-12-01 has no such row"),
+    ("High-spec Options", "Specify Stackup", "<specify_stackup>", "<specify_stackup_why>"),
+    ("High-spec Options", "Layer Stackup", "<stackup>", "<stackup_why>"),
     ("High-spec Options", "  then its Reminder dialog", "<reminder>", "<reminder_why>"),
     ("High-spec Options", "Impedance Control", "<impedance>", "<impedance_why>"),
+    ("High-spec Options", "Impedance Test Report", "No", "a test coupon's report; the order binds the widths already"),
     ("High-spec Options", "Via Covering", "<covering>", "<covering_why>"),
     ("High-spec Options", "Min via hole size/diameter", "<minvia>", "<minvia_why>"),
+    ("High-spec Options", "  then its notice", "<kelvin>", "<kelvin_why>"),
     ("High-spec Options", "Board Outline Tolerance", "+-0.2mm (Regular)", ""),
     ("High-spec Options", "Confirm Production file", "Yes", "about $1: JLCPCB's production Gerbers come back to be "
      "compared with this release before they make it"),
@@ -1236,7 +1242,14 @@ def write(release=None, board=None, label=None, out=print):
             len(R["cpl_refs"]), " on two sides" if both else "", ", %d of them through-hole" % n_th if n_th else ""),
         "<gold>": o["gold_thickness"], "<outer>": o["outer_copper"], "<inner>": o["inner_copper"],
         "<copper_why>": "the stack-up's" if stack_name != "No" else "",
-        "<stackup>": ("Yes: " + stack_name) if stack_name != "No" else "No",
+        "<specify_stackup>": "Yes" if stack_name != "No" else "No",
+        "<specify_stackup_why>": "the Layer Stackup row appears below it" if stack_name != "No" else "",
+        "<stackup>": stack_name if stack_name != "No" else "No requirement",
+        "<kelvin>": ("'4-Wire Kelvin Test' is selected by the form itself" if small and small[1] <= 0.15 + 1e-6 else
+                     "none (only 0.15 mm holes raise it)"),
+        "<kelvin_why>": ("High-precision PCBs with 0.15 mm holes get it automatically (about $17.79 on the 8-layer quote of "
+                         "2026-12-01, on top of about $37.76 for the hole size); holes of 0.2 mm or more avoid both"
+                         if small and small[1] <= 0.15 + 1e-6 else ""),
         "<stackup_why>": "" if stack_name == "No" else "%sif the form does not offer it, STOP and ask.  A 'special stackup': "
                          "Standard PCBA only" % ("every line of the impedance table is drawn for its %s mm of prepreg under "
                                                  "each outer layer; " % g(prepreg) if prepreg else ""),
@@ -1339,7 +1352,7 @@ def write(release=None, board=None, label=None, out=print):
          "Written %s by mfg/fab_notes.py from %s (md5 %s) and this folder's files." % (
              datetime.date.today().isoformat(), os.path.relpath(B["path"], ROOT), B["md5"][:12]),
          "Nothing is ordered or uploaded.", "",
-         "JLCPCB ORDER FORM -- set it top to bottom; the fields are in the form's own order (as it was on %s)." % FORM_DATE,
+         "JLCPCB ORDER FORM -- set it top to bottom; the fields are in the form's own order (as it was on %s)." % FORM_ORDER_DATE,
          "A line marked >> is NOT JLCPCB's default: change it, and do not leave the default named on its right.",
          "A line marked !! waits on a person: see the end of these notes.  An indented field is a dialog the form raises there.",
          "%d fields differ from JLCPCB's defaults%s." % (n_change, "; %d wait on a person" % n_owner if n_owner else ""), ""]

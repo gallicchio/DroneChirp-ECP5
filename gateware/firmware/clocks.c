@@ -60,6 +60,12 @@ void clocks_poll(void)
 		ring_n++;
 }
 
+/* REF_MON's nominal rate: the drone's 125 MHz, or a lab reference's 10 MHz, whichever the count is nearer */
+static uint64_t ref_mon_nominal(uint64_t per_s)
+{
+	return per_s > 67500000ull ? 125000000ull : 10000000ull;
+}
+
 int32_t clocks_ref_mon_ppb(uint32_t *window_s)
 {
 	*window_s = 0;
@@ -69,7 +75,7 @@ int32_t clocks_ref_mon_ppb(uint32_t *window_s)
 	uint32_t n = (uint32_t)ring_n - 1;
 	uint32_t d = ring_total[newest] - ring_total[oldest];
 	*window_s = n;
-	return ppb_of(d, 10000000ull * n);
+	return ppb_of(d, ref_mon_nominal(d / n) * n);
 }
 
 uint32_t clocks_present_word(const struct hw_clocks *c)

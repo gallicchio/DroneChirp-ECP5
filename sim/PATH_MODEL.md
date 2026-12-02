@@ -3668,6 +3668,34 @@ the sweep on the adopted set (BUK98150, 0.5 ohm sense, full scale raised), SYZYG
   (pod group 1), all >= 45; peaking up to 2.4 dB at 0.75 x (harmless behind the set point's 10 Hz filter). Acceptable,
   but it saves no line while the RF injection blocks keep the C0G code: no change recommended.
 
+### 11.17.9 Replacing the LTC6957-1 (Last Time Buy): ADCLK905/907/925 or no squarer (the coordinator, 2026-12-01 20:30; compact)
+
+- **REF IN as built** (rc3_5; HARNESS.md; PRIOR_WORK.md): 10 MHz design case (10-200 MHz), -4 to +16 dBm into 50 ohm; a
+  6 dB pad (R101 150 shunt, R102 37.4 series, R103 37.4 shunt) and C101 into U101's IN+ (IN- AC-grounded by C102): 0.2-2
+  Vpp at the pin, which for a 10 MHz sine is 0.006-0.063 V/ns. **The flight GPSDO is not a sine:** the LBE-1421 gives
+  3.3 V CMOS into 50 ohm (about 1.65 Vpp, ns edges), programmable 1 Hz-800 MHz. A slow sine is the lab case (a
+  rubidium).
+- **The LMX2572** (lmx2572.txt): OSCin 0.3-3.6 V single-ended, 0.15-1 V differential, 5-250 MHz; PLL floor -232 dBc/Hz
+  and flicker -123.5 dBc/Hz "measured with a clean OSCin signal with a high slew rate"; 8.1.2 says only that a low slew
+  rate can cost spurs and phase noise (no curve). In-band floor at 3.75 GHz from a 10 MHz PFD: -232 + 20 log 375 + 70 =
+  **-110.5 dBc/Hz** (ECP5, 5 GHz, N 500: -108 dBc/Hz); from a 125 MHz reference (N 30): -121.5 dBc/Hz.
+- **The LTC6957-1** (6957fb): its additive floor is about -157 to -161 dBc/Hz at 100-300 MHz inputs (45-123 fs); scaled to
+  a 10 MHz carrier and multiplied by 375 it is of the same order as the PLL's own floor, so with a square input it buys
+  nothing; its value is only with slow sines (its filtered input stage).
+- **ADCLK905/907/925:** the data sheet could not be had (analog.com closed the HTTP/2 stream to curl; a retry was refused
+  by the permission system and not pursued; docs/TO_FETCH.md). From JLC's listing: broadband 7.5 GHz ECL/LVPECL buffers,
+  2.375-3.63 V, LFCSP-16 3 x 3 mm (not the LTC6957-1's footprint); no slow-input filtering is advertised, so at 0.006-0.06
+  V/ns nothing suggests they beat the LMX2572's own buffer. **JLC stock (jlc_api.py, 20:35): ADCLK905 7 (C1545804, $22),
+  ADCLK907 1, ADCLK925 0;** the LTC6957IMS-1 53 (C689884).
+- **The no-squarer path exists** (rc3_5: U101 DNP, R143 and R144 fitted): REF IN reaches OSCinP through C101 and C105,
+  loaded by R106 150 ohm || R136 1 k; OSCinM is AC-grounded through R144 and C102. About 0.42 x the jack's voltage at
+  OSCinP: the LBE-1421's square gives about 0.7 Vpp with ns edges (inside OSCin's range, the high-slew case); a sine
+  needs about +4 dBm or more at the jack to clear OSCin's 0.3 V (+16 dBm gives 1.7 Vpp).
+- **Recommendation (sent 20:40):** no squarer: U101 DNP and the links fitted on both boards as the build, REF IN restated
+  for a square (or a sine of +4 to +16 dBm, slow-sine noise unspecified); the ADCLKs not adopted (no slow-input benefit
+  shown, effectively out of stock, a new footprint). Optional: run the LBE-1421 at 25-125 MHz (integer N) for 6-11 dB less
+  in-band floor and harmonics off L1 (FRONTEND 408).
+
 ### 11.17.5 S6's state (kept current; last update 2026-12-01 19:58, at S6's hand-back)
 
 - **Done:** job 2 (11.17.1, 11.17.3, 11.17.7: adopted; RC3 rev 4 carries it with TPS22975N switches, every group at its

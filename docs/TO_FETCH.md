@@ -30,7 +30,7 @@ Each item: what, where it goes, what it unblocks. Items that block work now are 
 
 ## Layout agent 4 (2026-11-26)
 
-1. **JLCPCB's 8-layer 1.6 mm impedance stack-up table** (the JLC08161H-* names and every layer's copper and dielectric
+1. **DONE 2026-12-01 (owner's screenshots, docs/images/jlc/; STACK_8LAYER_PLAN 1.1).** **JLCPCB's 8-layer 1.6 mm impedance stack-up table** (the JLC08161H-* names and every layer's copper and dielectric
    thickness, with a 7628 0.2104 mm L1-L2 prepreg if one exists) -> `docs/research/JLC_8LAYER_STACK.md` (or a screenshot
    in `datasheets/jlcpcb/`).
    - **Where:** JLCPCB's order page with 8 layers and impedance control selected shows the stack-up choices, or ask
@@ -42,7 +42,7 @@ Each item: what, where it goes, what it unblocks. Items that block work now are 
 
 ## 8-layer scoping agent (2026-11-27)
 
-1. **JLCPCB's cart for this board on 8 layers, and the Layer Stackup dialog of JLC08161H-7628** -> a screenshot in
+1. **Stack-up dialog DONE 2026-12-01 (docs/images/jlc/); the price is still open, with mfg/price_check_8layer/.** **JLCPCB's cart for this board on 8 layers, and the Layer Stackup dialog of JLC08161H-7628** -> a screenshot in
    `datasheets/jlcpcb/` and the figures in docs/STACK_8LAYER_PLAN.md §1.1 and §3 item 14.
    - **What:** 8 layers, 1.6 mm, impedance control, JLC08161H-7628, 80 x 235.5 mm, ENIG, 5 pcs: the price, the build
      time, and the template's surcharge (its record's fee fields read 330 / 55 with no units). Then the same order with 6

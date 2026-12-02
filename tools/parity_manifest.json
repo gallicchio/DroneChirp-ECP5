@@ -127,6 +127,16 @@
   ],
   [
    "home",
+   "docs/BENCH_LANE_SKEW.md",
+   "home=DroneChirp-TXR: the Brain-1 GTP lane-skew bench test; one copy"
+  ],
+  [
+   "home",
+   "mfg/price_check_8layer/*",
+   "home=DroneChirp-ECP5: the 8-layer price check and JLCPCB's quote; one copy"
+  ],
+  [
+   "home",
    "docs/RECOVERY.md",
    "home=DroneChirp-ECP5: the ECP5's golden image, watchdog and pMCU recovery; one copy"
   ],

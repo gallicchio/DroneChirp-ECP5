@@ -103,7 +103,7 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | Telemetry (docs/TELEMETRY.md) | `IMU_INT1` | A3 | 7 | PL14C | in | the LSM6DSO's INT1 (push-pull, active high by default): data ready, to time-stamp against PPS |
 | Telemetry (docs/TELEMETRY.md) | `IMU_INT2` | A4 | 7 | PL11A/ULC_GPLL0T_IN | in | the LSM6DSO's INT2 |
 | Telemetry (docs/TELEMETRY.md) | `REF_MON_N` | M20 | 3 | PR35B/PCLKC3_1 | out |  |
-| Telemetry (docs/TELEMETRY.md) | `REF_MON_P` | L20 | 3 | PR35A/PCLKT3_1 | diff_in | the LTC6957-1's OUT2: the GPSDO reference (10 MHz), LVPECL AC-coupled, 2 x 49.9 ohm at 1.1 V on the board; count it (item 1) |
+| Telemetry (docs/TELEMETRY.md) | `REF_MON_P` | L20 | 3 | PR35A/PCLKT3_1 | diff_in | the GPSDO reference (125 MHz in flight, the drone's LBE-1421; 10 MHz in the lab) from REF IN's bypass node through R182 (netlist rp17: no squarer; the LTC6957-1's OUT2 before), AC-coupled, biased at 1.1 V through 1 k (REF_MON_N at the bias); count it (item 1) |
 | Telemetry (docs/TELEMETRY.md) | `TRIG_OUT` | A2 | 7 | PL23A | out | TRIG OUT (item 8): through a 74LVC2G17 and 2 x 68 ohm to an MMCX; 10 k down |
 | Storage and links (docs/TELEMETRY.md 11-13) | `EMMC_CLK` | D2 | 7 | PL26C | out | eMMC CLK, 52 MHz (HS52): 33 ohm at the FPGA |
 | Storage and links (docs/TELEMETRY.md 11-13) | `EMMC_CMD` | D3 | 7 | PL17D | inout | eMMC CMD: 22 ohm, 10 k up |
@@ -188,7 +188,7 @@ chip's 75 k pull-downs; 2.2 k on the ECL three), so the delay is transparent at 
 
 | Clock | Frequency | From | To |
 |---|---|---|---|
-| reference in | 10-200 MHz (the GPSDO's) | REF IN SMA | LTC6957-1, AC-coupled to the LMX2572's OSCin (the pod's) |
+| reference in | 10-200 MHz: square, or sine +4 to +16 dBm. In flight **125 MHz**, the LBE-1421's OUT2 (the owner, 2026-12-01; docs/HARNESS.md); 10 MHz stays a lab reference | REF IN SMA | from netlist rp17 the LTC6957-1 (U101) is DNP and R180/R181 (0 ohm) carry REF IN round it to the LMX2572's OSCin; the plan is fPD 31.25 MHz, N 80 (firmware/README.md) |
 | bit clock | **5.000 GHz** | LMX2572 RFoutA (VCO direct) | ADCLK944 U103: Q0 flip-flop A, Q2 flip-flop B, **Q1 the second fan-out**, **Q3 the monitor output** (5 GHz detector, CLK TP) |
 | sampler clock | 5.000 GHz | U103 Q1 | **ADCLK944 U1401** (telemetry sheet, +2V5_SMP): Q0 GNSS sampler 0, Q1 GNSS sampler 1, Q2 the fifth (monitor) sampler; every sampler on this stage (docs/TELEMETRY.md item 10) |
 | transceiver reference | **312.5 MHz** = 5000 / 16 | LMX2572 RFoutB, CHDIV 16, made deterministic by SYNC (`PLL_SYNC`, the pMCU's) | **MC100EP196B** (U105, 2.4 ns + D x 10 ps), AC-coupled in and out, then the LMK1D1204's IN0 |
@@ -196,7 +196,7 @@ chip's 75 k pull-downs; 2.2 k on the ECL three), so the delay is transparent at 
 | fabric clock | 312.5 MHz | LMK1D1204 OUT1 (AC-coupled) | `P2C_CLK` on G2/F1 (PCLKT6_1/PCLKC6_1), LVDS, terminated 2 x 49.9 ohm at 1.1 V |
 | DCU1 REFCLK | 312.5 MHz | LMK1D1204 OUT3 (AC-coupled) | REFCLKP/N_D1 (Y19/W20): DCU1 can run from its own reference as well as DCU0's |
 | test point | 312.5 MHz | LMK1D1204 OUT2 (100 ohm across it) | MMCX J106 (REFCLK TP) through 470 ohm and 100 nF (a pick-off and a DC block) |
-| reference monitor | 10 MHz (the reference) | LTC6957-1 OUT2 (on: SD2 low), 150 ohm pull-downs, 100 nF a leg | `REF_MON` on L20/M20 (PCLKT3_1/PCLKC3_1), LVDS, terminated 2 x 49.9 ohm at 1.1 V on the board: count it against CLK25 and PPS (item 1) |
+| reference monitor | the reference: 125 MHz in flight, 10 MHz in the lab | REF IN's bypass node through R182 (rp17: no squarer), 100 nF a leg | `REF_MON` on L20/M20 (PCLKT3_1/PCLKC3_1), LVDS, AC-coupled, biased at 1.1 V (1 k on P, 49.9 ohm on N), about 0.5-1.7 V p-p: count it against CLK25 and PPS (item 1) |
 | system clock | 25 MHz | oscillator X1001 | `CLK25` on B11 (PCLKT0_0): LiteX's PLL (sys about 62.5 MHz) |
 | Ethernet | 125 MHz (RGMII RXC) | RTL8211FI | `ETH_RXC` on J20 (PCLKT2_0); the PHY's own 25 MHz crystal |
 | USB | 12 MHz | crystal on the FT2232H | |
@@ -440,7 +440,7 @@ reference of its own and a reference input. The two are wired alike. The pMCU's 
 - **PMCU_NRST open drain** (OPENDRAIN=ON in the LPF); **TX_EN low** until the pattern player runs.
 - **SDRAM:** its clock half a cycle off the command lines; **RGMII:** both delays are in the PHY (straps).
 - **PWR_ST** (the TPS2121's status) reads which source feeds +5V; with USB alone, ask the pMCU to cap the heaters.
-- **REF_MON** (L20/M20): LVDS input, the board terminates it (no on-chip 100 ohm), as P2C_CLK. Count it against CLK25
+- **REF_MON** (L20/M20): LVDS input (no on-chip 100 ohm); from netlist rp17 it carries REF IN's own signal (no squarer), AC-coupled and biased at 1.1 V on the board: 125 MHz in flight (the gateware's constraint and nominal since 2026-12-01; `gateware/firmware/clocks.c` takes a lab 10 MHz too). Count it against CLK25
   and against each PPS edge.
 - **WDT_KICK** (V1, bank 8's D4/IO4: a user I/O once configured): toggle it at 1 Hz or faster, from logic for the
   first seconds and then only while the CPU reports itself alive (section 7). Done (2026-12-01, `gateware/cores/wdt.py`):

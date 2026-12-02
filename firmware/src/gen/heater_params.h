@@ -10,23 +10,23 @@
 /*
  * five 1.2 ohm 2512s, 0.60 A full scale, 3.0 W a group (HEATER_STRING_1R2, opt-in): this board's build/thermal_layout_ecp5_cover_1r2.json,
  * layout 'placed (build/placement.json)'.
- * Design case "flight, prop wash, cover": loop gains G_kk 11.07, 9.94, 11.49, 12.18 K/W; C_k 9.22 J/K;
- * tau_k = C_k Meq_kk 106.6, 91.1, 105.0, 110.5 s;
+ * Design case "flight, prop wash, cover": loop gains G_kk 11.07, 9.93, 11.48, 12.17 K/W; C_k 9.22 J/K;
+ * tau_k = C_k Meq_kk 106.6, 91.0, 104.8, 110.5 s;
  * diffusion lags 3.9, 1.1, 3.0, 3.3 s; dead time 5.1, 2.3, 4.2, 4.5 s.
  */
-#define HEATER_KP_MW_PER_C   { 637.7f, 741.9f, 644.7f, 625.1f }
-#define HEATER_KI_MW_PER_CS  { 10.5610f, 15.0213f, 11.3658f, 10.7603f }
+#define HEATER_KP_MW_PER_C   { 637.6f, 742.2f, 644.2f, 625.1f }
+#define HEATER_KI_MW_PER_CS  { 10.5592f, 15.0266f, 11.3583f, 10.7599f }
 #define HEATER_TI_S          { 60.4f, 49.4f, 56.7f, 58.1f }
 #else
 /*
  * five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default): this board's build/thermal_layout_ecp5_cover.json,
  * layout 'placed (build/placement.json)'.
- * Design case "flight, prop wash, cover": loop gains G_kk 9.81, 9.54, 11.77, 12.11 K/W; C_k 9.22 J/K;
- * tau_k = C_k Meq_kk 106.6, 91.1, 105.0, 110.5 s;
+ * Design case "flight, prop wash, cover": loop gains G_kk 9.81, 9.53, 11.77, 12.11 K/W; C_k 9.22 J/K;
+ * tau_k = C_k Meq_kk 106.6, 91.0, 104.8, 110.5 s;
  * diffusion lags 3.9, 1.1, 3.0, 3.3 s; dead time 5.1, 2.3, 4.2, 4.5 s.
  */
-#define HEATER_KP_MW_PER_C   { 719.6f, 773.6f, 629.3f, 628.7f }
-#define HEATER_KI_MW_PER_CS  { 11.9171f, 15.6637f, 11.0951f, 10.8221f }
+#define HEATER_KP_MW_PER_C   { 719.3f, 773.6f, 628.5f, 628.6f }
+#define HEATER_KI_MW_PER_CS  { 11.9128f, 15.6635f, 11.0817f, 10.8217f }
 #define HEATER_TI_S          { 60.4f, 49.4f, 56.7f, 58.1f }
 #endif
 #define HEATER_RATE_MW_PER_S 200.0f

@@ -74,6 +74,11 @@ def load(pads, log=print):
         return _plan
     d = json.load(open(FILE))
     _plan["file"] = FILE
+    # (rails helper 2) a table drawn round the lanes (v6) names the lane guard it was drawn for ("lane_guard": "carve");
+    # DRONECHIRP_LANE_GUARD in the environment still wins
+    global LANE_GUARD
+    if d.get("lane_guard") and "DRONECHIRP_LANE_GUARD" not in os.environ:
+        LANE_GUARD = d["lane_guard"]
     refused = 0
     for p in d.get("polys", []):
         why = []
@@ -156,6 +161,12 @@ def lane_guard_before(R, log=print, own_pads=()):
     L5, L4 = _l5(), ST.IN4
     if not ON or LANE_GUARD == "off" or L5 is None or L4 is None:
         return None
+    if LANE_GUARD == "carve":
+        # (ECP5 layout agent 12, rails helper 2) carve: the lanes lay as they would with no rail plan (nothing barred);
+        # the table's polygons are drawn clear of the fast lanes instead (table v6, cut_table.py), and after the lane
+        # pass In4 over every lane is given to GND as in clear (lane_guard_after)
+        log("copper: LANE GUARD (carve): nothing barred for the lanes; In4 over them goes to GND after")
+        return (None, len(R.items), [])
     g = R.g
     zl = g.zone[L4]
     gnd = R.nid("GND")
@@ -222,7 +233,8 @@ def lane_guard_after(R, held, log=print):
     saved, n0, nv = held
     L5, L4 = _l5(), ST.IN4
     g = R.g
-    g.zone[L5][:] = saved
+    if saved is not None:
+        g.zone[L5][:] = saved
     for k in nv:
         g.novia[k] = 0
     for i in range(n0, len(R.items)):              # the lanes' own vias' bans, as Router.via laid them
@@ -232,9 +244,20 @@ def lane_guard_after(R, held, log=print):
     zl = g.zone[L4]
     gnd = R.nid("GND")
     got = clash = 0
+    by = {}
+    # (rails helper 2) carve: only the pair lanes (the fast and clock nets) keep their In4 reference whole; a slow lane
+    # (PMCU_SCL/SDA, PPS_GPSDO, TX_EN, RX_SEL, GNSS_EN) may cross a split (the owner's rule), so it is not carved and a
+    # spine may cross it (north of the centre bridge GNSS_EN, PPS_GPSDO, TX_EN and RX_SEL run down to y 21-22)
+    fast_ = None
+    if LANE_GUARD == "carve" and os.environ.get("DRONECHIRP_LANE_CARVE", "fast") == "fast":
+        lf = os.environ.get("DRONECHIRP_LANES_FILE", os.path.join(HERE, "lanes.json"))
+        if os.path.exists(lf):
+            fast_ = {_short(n) for l in json.load(open(lf)).get("lanes", []) for n in l.get("pair", [])}
     for i in range(n0, len(R.items)):
         it = R.items[i]
         if it.what != "track" or not it.seg or it.seg[0] != L5:
+            continue
+        if fast_ is not None and _short(it.net) not in fast_:
             continue
         L, a, b, w = it.seg
         for k in g.shape_cells(("seg", a[0], a[1], b[0], b[1], w / 2), LANE_GAP):
@@ -242,11 +265,13 @@ def lane_guard_after(R, held, log=print):
                 continue
             if zl[k]:
                 clash += 1
+                by[_short(it.net)] = by.get(_short(it.net), 0) + 1
                 continue
             zl[k] = gnd
             got += 1
     log("copper: LANE GUARD: %d In4 cells over the In5 lanes kept for GND (no rail or other track may cross them); "
-        "%d already a rail's pour" % (got, clash))
+        "%d already a rail's pour%s" % (got, clash, (" (%s)" % " ".join("%s:%d" % kv for kv in sorted(by.items())))
+                                        if by else ""))
 
 
 # ---- one planned search, laid ------------------------------------------------------------------------------------------
@@ -260,10 +285,12 @@ def _leg(R, net, src_ids, goal_cells, width, layers, cost, corridor=None, allow_
     why = "no cell to start or end on"
     try:
         starts = R.fit_cells(src_ids, layers, cls)
+        goals = set()
         if goal_ids is not None:
             goals = R.fit_cells(goal_ids, layers, cls)
-        else:
-            goals = {(L, k) for (L, k) in goal_cells if not R.g.g[(L, cls)][k] and not R.g.keep[L][k]}
+        if goal_cells is not None and (goal_ids is None or goal_cells):
+            # (rails helper 2) both may be given: a jumper's goal is its polygon's In4 cells and the rail's pads there
+            goals |= {(L, k) for (L, k) in goal_cells if not R.g.g[(L, cls)][k] and not R.g.keep[L][k]}
         if starts and goals:
             guard = R.own_via_guard(net)
             try:
@@ -339,7 +366,16 @@ def spines(R, pads, log=print):
         cor, prev_free = None, False
         for k_, pt in enumerate(s["pts"]):
             x, y = pt[0], pt[1]
+            # (rails helper 2) a point may end with {"w": mm}: the widest track for the leg to it (a 0.8 mm crossing of the
+            # centre bridge keeps the "fat" class: any track over 0.8 mm takes the "vin" class's 1.6 mm room)
+            opt = pt[-1] if isinstance(pt[-1], dict) else {}
+            pt = [v for v in pt if not isinstance(v, dict)]
+            wl = float(opt.get("w", w))
             free = len(pt) > 2 and pt[2] == "free"   # a point outside the polygons (the bridge's lane): any In4 cell
+            # (ECP5 layout agent 12, rails helper 2) "hop": the leg to this point (in a polygon) may leave In4 for B.Cu
+            # (and F.Cu at 1.5 a step) over a fast lane's band, which In4 may not cross (table v6: the polygons are cut
+            # clear of the lanes); searched inside the box round the leg's two points, pt[3] mm (default 4) larger
+            hop = len(pt) > 2 and pt[2] == "hop"
             # from the spine's own copper so far (the first leg: from the shunt's pad and what is joined to it): the
             # polygon it has reached is one piece with it by then, and a search from the whole piece starts at its goal
             src = ids_all if ids_all else _group_of(R, net, ref, str(num))
@@ -354,12 +390,45 @@ def spines(R, pads, log=print):
             # a "free" point (the bridge's lane) stays on In4; a leg between two points of the rail's polygons stays on
             # In4 inside them
             ids, why = None, "?"
-            for ww in (w, 1.0, 0.8, 0.6, 0.4):
-                if ww > w + 1e-9:
+            for ww in (wl, 1.0, 0.8, 0.6, 0.4):
+                if ww > wl + 1e-9:
                     continue
                 if k_ == 0:
                     Lp = pads.layer.get(ref, 0)
-                    ids, why = _leg(R, net, src, goal, ww, (Lp, L4) if Lp != L4 else (L4,), {Lp: 1.5, L4: 1.0},
+                    cor0 = None
+                    if s.get("box0"):
+                        # (rails helper 2) "box0": the first leg kept inside this box (la12q_park2: DLY's leg from R179 ran
+                        # along the slot's edge across the whole centre bridge on In4 and took PLL's and SMP's places)
+                        # (a box, or a list of boxes: their union)
+                        cor0 = set()
+                        for bx0, by0, bx1, by1 in (s["box0"] if isinstance(s["box0"][0], list) else [s["box0"]]):
+                            i0_, j0_ = R.g.cell(bx0, by0)
+                            i1_, j1_ = R.g.cell(bx1, by1)
+                            cor0 |= {L * R.g.n + j * R.g.nx + i for L in range(RR.NL)
+                                     for j in range(max(0, j0_), min(R.g.ny - 1, j1_) + 1)
+                                     for i in range(max(0, i0_), min(R.g.nx - 1, i1_) + 1)}
+                    if s.get("layers0"):
+                        # (ECP5 layout agent 12, rails helper 2) "layers0": the first leg's layers (with "cost0" by
+                        # name, default 1.5 a step, In4 1.0).  +2V5_CML's shunt R496 stands north of its LDO, and on F
+                        # and In4 alone its leg to the x 62-69 bridge found no way through the digital region's +3V3
+                        # plane: 369 mm round the board on the frozen placement (la12q_park1), 51 mm on la12r_f4;
+                        # with B.Cu, 16 mm (F 0.6, B 10.2, In4 5.1, 2 vias)
+                        lz = sorted({RT.LIDX[ST.pcb_layer(l)] for l in s["layers0"]} | {Lp, L4})
+                        cz = {L: float(s.get("cost0", {}).get(RR.LAYERS[L], 1.0 if L == L4 else 1.5)) for L in lz}
+                        ids, why = _leg(R, net, src, goal, ww, tuple(lz), cz, corridor=cor0, max_pop=900000)
+                    else:
+                        ids, why = _leg(R, net, src, goal, ww, (Lp, L4) if Lp != L4 else (L4,), {Lp: 1.5, L4: 1.0},
+                                        corridor=cor0, max_pop=900000)
+                elif hop:
+                    m_ = float(pt[3]) if len(pt) > 3 else 4.0
+                    q0 = [v for v in s["pts"][k_ - 1] if not isinstance(v, dict)]
+                    lB, lF = RT.LIDX[ST.pcb_layer("B.Cu")], RT.LIDX[ST.pcb_layer("F.Cu")]
+                    i0_, j0_ = R.g.cell(min(q0[0], x) - m_, min(q0[1], y) - m_)
+                    i1_, j1_ = R.g.cell(max(q0[0], x) + m_, max(q0[1], y) + m_)
+                    hb = [j * R.g.nx + i for j in range(max(0, j0_), min(R.g.ny - 1, j1_) + 1)
+                          for i in range(max(0, i0_), min(R.g.nx - 1, i1_) + 1)]
+                    hcor = {L * R.g.n + k for L in (L4, lB, lF) for k in hb}
+                    ids, why = _leg(R, net, src, goal, ww, (L4, lB, lF), {L4: 1.0, lB: 1.0, lF: 1.5}, corridor=hcor,
                                     max_pop=900000)
                 elif free or prev_free:
                     ids, why = _leg(R, net, src, goal, ww, (L4,), {L4: 1.0}, allow_via=False, max_pop=900000)
@@ -422,12 +491,14 @@ def _jumper(R, pads, plan, s, net, log=print):
     L4 = ST.IN4
     n = R.g.n
     ca, cb = _poly_cells(R, net, pa["pts"]), _poly_cells(R, net, pb["pts"])
-    if not ca or not cb:
+    if (not ca and not s.get("from_pads")) or (not cb and not s.get("to_pads")):
+        log("   IN4 JUMPER %s (%s): NOT LAID: no pour cells in %s or %s" % (name, s["rail"], s["from_poly"], s["to_poly"]))
         return ["spine %s: no %s pour cells in %s or %s" % (name, s["rail"], s["from_poly"], s["to_poly"])]
     sa = set(ca)
     src = [i for i in R.by_net.get(net, []) if R.items[i].what == "zone" and L4 in R.items[i].cells
            and sa & R.items[i].cells[L4]]
-    if not src:
+    if not src and not s.get("from_pads"):
+        log("   IN4 JUMPER %s (%s): NOT LAID: no pour item in %s" % (name, s["rail"], s["from_poly"]))
         return ["spine %s: no pour item in %s" % (name, s["from_poly"])]
     if s.get("pts"):
         r = float(s.get("r", 1.5))
@@ -439,6 +510,26 @@ def _jumper(R, pads, plan, s, net, log=print):
         goal = {(L4, k) for k in cb}
     lays = [ST.pcb_layer(l) for l in s.get("layers", ["B.Cu"])]
     lidx = [RT.LIDX[l] for l in lays]
+    # (ECP5 layout agent 12, rails helper 2) "to_pads" / "from_pads": the rail's own pads inside to_poly / from_poly on
+    # the jumper's layers are goals / starts too (U103's decouplers C126-C129 stand on B.Cu over CML-C, where no via
+    # from B.Cu down to the In4 pour fits: la12r_f4's "walled in" jumpers); "ws": the widths to try, widest first
+    def _pads_in(poly):
+        out = []
+        for i in R.by_net.get(net, []):
+            it = R.items[i]
+            sh = getattr(it, "shape", None)
+            if "." not in it.what or not sh or sh[0] not in ("rect", "disc") or not any(L in it.cells for L in lidx):
+                continue
+            if _inside(sh[1], sh[2], poly["pts"]):
+                out.append(i)
+        return out
+    if s.get("from_pads"):
+        src = src + _pads_in(pa)
+    goal_ids = _pads_in(pb) if s.get("to_pads") else None
+    if not src or (not goal and not goal_ids):
+        log("   IN4 JUMPER %s (%s): NOT LAID: nothing to start from or to reach (%d starts, %d goal cells, %d goal pads)"
+            % (name, s["rail"], len(src), len(goal), len(goal_ids or [])))
+        return ["spine %s: nothing to start from or reach" % name]
     x0, y0, x1, y1 = s.get("box", [-1e9, -1e9, 1e9, 1e9])
     box = []
     i0, j0 = R.g.cell(x0, y0)
@@ -452,10 +543,11 @@ def _jumper(R, pads, plan, s, net, log=print):
         cost[L] = float(s.get("cost", {}).get(l, 1.0))
     w = min(float(s.get("w", 1.5)), 2 * RR.CLASSES["vin"])   # the router's widest class (1.6 mm)
     ids, why = None, "?"
-    for ww in (w, 1.5, 1.2, 1.0):
+    for ww in [float(v) for v in s.get("ws", [])] or (w, 1.5, 1.2, 1.0):
         if ww > w + 1e-9:
             continue
-        ids, why = _leg(R, net, src, goal, ww, tuple([L4] + lidx), cost, corridor=cor, max_pop=1500000)
+        ids, why = _leg(R, net, src, goal, ww, tuple([L4] + lidx), cost, corridor=cor, max_pop=int(s.get("pop", 1500000)),
+                        goal_ids=goal_ids)
         if ids is not None:
             break
     if ids is None:

@@ -8464,6 +8464,12 @@
    -11.54,
    180.0,
    "B"
+  ],
+  "R182": [
+   37.775,
+   82.55,
+   180.0,
+   "B"
   ]
  },
  "report": [
@@ -8555,7 +8561,8 @@
   "tools/make_placement.py step sma_spacing: the rules audit (2026-12-01): SMA jacks 14 mm apart centre to centre (a wrench between them); J101 (REF IN) and J402 (PPS IN) each 1 mm outward, from 12 to 14 mm; the SMA slot's two middle bridges move with them (gen/outline.py); D101 (its ESD diode) and R101 (its 150 ohm) one above the other in the strip west of it, clear of the jack, H3 and the SMA slot",
   "tools/make_placement.py step planned_via_room: R181 (rp13's unfitted link round the LTC6957-1, on the bottom) stood on the planned REF_SQIN via 1.2 mm past U101 pin 3 (gen/revb_plan.ref_sqin_via): 0.6 mm east and south, its pads 0.5 mm clear of the via",
   "tools/make_placement.py step rp16_parts: netlist rp16 (Schematic agent 4, 2026-12-01; build/frozen_hw_rp16): C298 / C398 at U202 / U302 pin 5 (the TX gates' own 100 nF); the heater-supply cut at the heaters' mux, U1314 (THERM_N to HEAT_OFF) with C1366 at its pin 5, D1304 by R1342 pad 1 (HMUX_OV2, the OV2 divider at U1311 pin 4), R1351 on HEAT_OFF",
-  "tools/make_placement.py step planned_copper_room_2: the frozen board's planned build refused two planned items on parts this freeze placed: C832 (U811's +3V3 decoupler, step decap_at_pins) stood on lane G1_MUX's planned F.Cu line south of U811, now on the bottom beside C833, 1.25 mm from U811 pin 6; R552 (rp14's HEAT_ARM 1 k) stood on R150.2's planned escape (DLY_VBB), now 0.4 mm north of it, still at R536 pad 1"
+  "tools/make_placement.py step planned_copper_room_2: the frozen board's planned build refused two planned items on parts this freeze placed: C832 (U811's +3V3 decoupler, step decap_at_pins) stood on lane G1_MUX's planned F.Cu line south of U811, now on the bottom beside C833, 1.25 mm from U811 pin 6; R552 (rp14's HEAT_ARM 1 k) stood on R150.2's planned escape (DLY_VBB), now 0.4 mm north of it, still at R536 pad 1",
+  "tools/make_placement.py step rp17_parts: netlist rp17 (Schematic agent 4, 2026-12-01: the squarer U101 unfitted, REF IN's bypass through R180 / R181 / R182): R182 (0 ohm, SQ_P to SQ2_N) at U101 pin 11 beside R180, clear of the planned REF_SQIN via"
  ],
  "chain_parts": [
   "C101",

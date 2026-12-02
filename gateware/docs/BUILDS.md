@@ -6,26 +6,26 @@
 | line rate | 5 Gb/s = 312.5 MHz x16 |
 | pin plan | ../build/fpga_pins.json |
 | verdict | **PASS**, seed 3 (1 of 1 seeds pass) |
-| DCU recovered clock (meter, DCCA) | 837.5 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 837.5 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 875.7 MHz (needs 250.00) PASS |
+| DCU recovered clock (meter, DCCA) | 869.6 MHz (needs 250.00) PASS |
+| DCU recovered clock (meter, DCCA) | 869.6 MHz (needs 250.00) PASS |
+| DCU recovered clock (meter, DCCA) | 871.8 MHz (needs 250.00) PASS |
 | REF_MON (10 MHz) | 460.6 MHz (needs 10.00) PASS |
 | P2C_CLK meter (local, 4-bit counter) | 837.5 MHz (needs 312.50) PASS |
-| dp (datapath, 40-bit words) | 131.2 MHz (needs 125.00) PASS |
-| RGMII RXC | 236.8 MHz (needs 125.00) PASS |
-| RGMII TX (eth_ref) | 202.8 MHz (needs 125.00) PASS |
-| dp_full (DCU TX clock, gearboxes) | 381.4 MHz (needs 250.00) PASS |
-| sys (CPU, bus, SDRAM) | 73.9 MHz (needs 62.50) PASS |
+| dp (datapath, 40-bit words) | 133.8 MHz (needs 125.00) PASS |
+| RGMII RXC | 191.6 MHz (needs 125.00) PASS |
+| RGMII TX (eth_ref) | 197.1 MHz (needs 125.00) PASS |
+| dp_full (DCU TX clock, gearboxes) | 344.2 MHz (needs 250.00) PASS |
+| sys (CPU, bus, SDRAM) | 70.3 MHz (needs 62.50) PASS |
 | global clocks | 10 of 16 |
-| dp/dp_full crossings (limit 2.0 ns) | 1.00, 1.04 ns |
-| LUT4 | 33612 / 43848 (77 %) |
-| FF | 19671 / 43848 (45 %) |
+| dp/dp_full crossings (limit 2.0 ns) | 1.28, 1.05 ns |
+| LUT4 | 33631 / 43848 (77 %) |
+| FF | 19820 / 43848 (45 %) |
 | LUT RAM (RAMW) | 668 / 5481 (12 %) |
 | block RAM (DP16KD) | 96 / 108 (89 %) |
 | multipliers | 8 / 72 (11 %) |
-| I/O | 114 / 245 (47 %) |
-| BIOS | 42292 of 49152 bytes |
-| built | 2026-11-27 08:09, 55.2 min |
+| I/O | 116 / 245 (47 %) |
+| BIOS | 42028 of 49152 bytes |
+| built | 2026-12-01 20:45, 37.7 min |
 | features | dcu1 snapshots, ddc, recorder pins held, etherbone, trig_out; meters clk25 dp p2c ref_mon rx0 rx1 mon_rx eth_rx |
 
 **The board is 45F only** (the coordinator, 2026-11-25).

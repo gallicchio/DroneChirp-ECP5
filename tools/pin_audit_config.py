@@ -259,7 +259,8 @@ DNP = {}
 # netlist rp13: the two links that carry the reference round the LTC6957-1 are fitted together (with U101 left off).
 # A variant can only add parts, so this checks them fitted with U101 still on, the mistake: IN+ on OUT1+ and IN- on
 # OUT1- latch the squarer, and no pin is tied to a rail (the - leg ends on IN-'s 100 nF, not on ground)
-VARIANTS = {'LTC6957-1 bypass (R180 + R181)': ['R180', 'R181']}
+# (rp17) the links are fitted and U101 is not: refitting U101 alone is the variant the DNP loop checks by itself
+VARIANTS = {}
 PASSTHRU = {'USBLC6-2SC6': {'1': '6', '6': '1', '3': '4', '4': '3'}, '100': {'1': '1', '2': '2'}}
 F, FF_A, FF_B, MUX0, MUX1, LMK, PLL, DLY = 'U1001', 'U201', 'U301', 'U711', 'U811', 'U104', 'U102', 'U105'
 PAIRS = [
@@ -332,6 +333,9 @@ PAIRS = [
     # hop lands straight or swapped; the end-to-end polarities the gateware needs are composed in the comments.
     # The reference in: the REF IN jack to the squarer's IN+ (IN- is AC-grounded: one leg, nothing to swap)
     ('REF IN J101 -> U101 IN+', ('J101', '1'), ('U101', r'^IN\+'), ('U101', r'^IN-')),
+    # (rp17, no squarer: U101 not fitted) REF IN through R180 to OSCinP, and through R182 to REF_MON_P (L20)
+    ('REF IN J101 -> U102 OSCinP (bypass, R180)', ('J101', '1'), (PLL, r'^OSCinP'), (PLL, r'^OSCinM')),
+    ('REF_MON_P L20 <- REF IN (bypass, R182)', (F, 'L20'), ('J101', r'^In'), None),
     # CLK_MON: the first fan-out's Q3 to the clock detector's RFIN, its Q3_N to the CLK TP jack (two single-ended uses)
     ('U103 Q3 -> U1405 RFIN (CLK_MON_P, the detector)', ('U103', '7'), ('U1405', r'^RFIN'), ('J1403', r'^In')),
     ('U103 Q3_N -> J1403 CLK TP (CLK_MON_N)', ('U103', '6'), ('J1403', r'^In'), ('U1405', r'^RFIN')),

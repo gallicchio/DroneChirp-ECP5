@@ -287,6 +287,12 @@ void app_init(void)
         regs_set16(REG_CONTROL, (uint16_t)(regs_get16(REG_CONTROL) | CTL_WDT_EN));
     if (setpoint_ok(cal16(CAL_SETPOINT)))
         regs_set16(REG_SETPOINT, (uint16_t)cal16(CAL_SETPOINT));
+    {
+        /* a stored lab reference (CAL_REF_MHZ) is tried first; autodetect still runs */
+        uint32_t ref = (uint32_t)(uint16_t)cal16(CAL_REF_MHZ) * 1000000u;
+        if (pll_has_plan(ref))
+            pll_request(ref, 1);
+    }
     heaters_were_on = (uint8_t)((regs_get16(REG_CONTROL) & CTL_HEATERS_ON) != 0);   /* the warm-up runs from here */
     regs_set16(REG_RESET_CAUSE, hw_reset_cause());
     v.i2c_addr = HOST_I2C_ADDR;

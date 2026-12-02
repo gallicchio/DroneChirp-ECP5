@@ -407,7 +407,7 @@ was already in the PPS registers (section 6).
 | `clk25` | CLK25 (through the sys PLL, x 5/2) | the sys counter | sys cycles |
 | `dp` | the DCU's TX clock / 2 (125 MHz at 5 Gb/s) | gray counter in `dp` | edges |
 | `p2c` | P2C_CLK (LMK1D1204 OUT1, 312.5 MHz); in `5gpll` the fabric PLL's 250 MHz | 4-bit prescaler off the global network | edges / 16 |
-| `ref_mon` | REF_MON, the GPSDO's 10 MHz (LTC6957-1 OUT2, LVDS) | gray counter in its own domain | edges |
+| `ref_mon` | REF_MON, the GPSDO's reference: 125 MHz in flight (the drone's LBE-1421, 2026-12-01; `soc.py` constrains it at 125 MHz), 10 MHz in the lab. From netlist rp17 REF IN's bypass node (no squarer; the LTC6957-1's OUT2 before), LVDS | gray counter in its own domain | edges |
 | `rx0`, `rx1` | DCU0's recovered clocks, 250 MHz (45F) | prescaler on a global (a DCU clock output has no local route to the fabric: nextpnr fails to route it) | edges / 16 |
 | `mon_rx` | DCU1 ch0's recovered clock (the monitor sampler), 45F only | prescaler on a global | edges / 16 |
 | `eth_rx` | RGMII RXC, 125 MHz | gray counter in `eth_rx` | edges |
@@ -416,9 +416,11 @@ was already in the PPS registers (section 6).
   no IMU stamps (BUCK5_PG only) and no TRIG OUT pin (`meters="light"`).
 - **Present:** a meter that counted about 1000 or more in the last gate; a PPS with an edge in the last 1.5 s.
 - **Resolution:** the PPS reaches sys through a synchroniser, so each PPS gate has +-1 sys cycle (16 ns) of jitter.
-  - A single second of REF_MON reads to +-1 count, 100 ppb.
+  - A single second of REF_MON reads to +-1 count. At 125 MHz one count is 8 ppb, and the gate's 16 ns is 2 counts
+    more, so about +-24 ppb; at a lab 10 MHz, 100 ppb.
   - The firmware keeps REF_MON's running count at each of the last 17 PPS edges (`firmware/clocks.c`, polled from
-    the main loop) and reports the ppb over the longest unbroken run: 100 / 16 = 6 ppb.
+    the main loop) and reports the ppb over the longest unbroken run: about 24 / 16 = 1.5 ppb at 125 MHz, 100 / 16 =
+    6 ppb at 10 MHz. Its nominal is whichever of 125 and 10 MHz the count is nearer (`ref_mon_nominal()`).
   - The DCU clock against the F9P's TIMEPULSE reads to 2 ns a second (2 ppb) from the PPS interval registers.
 - **Reported:**
   - STATUS: every clock's Hz against CLK25 and against PPS, the present and built bits, REF_MON's ppb and CLK25's ppb
@@ -447,6 +449,8 @@ relation to the pattern's words.
 - **What it adds:** `rtl/refmon_trig.v`.
   - REF_MON on S4 (P2, not clock-capable) is sampled in FCLK0 and counted against the FREQ gate (`FREQ_REFMON`,
     0x038) and between PPS edges (`PPS_REFMON` 0x330, `PPS_REFMON_TOTAL` 0x334), with STATUS[10] for present.
+    Written for 10 MHz: FCLK0 is 125 MHz, so it cannot count the flight's 125 MHz reference (the pod's
+    gateware/README.md, S4).
   - TRIG OUT on S5 (R4) runs from lane 0's TX clock (`TRIG_CTRL` 0x034): a level, the pattern start, the PPS, or
     the eye search.
   - Version 2. Also `dctx.py info` and `trig`, the README's tables, and the pin constraints.
@@ -1117,4 +1121,4 @@ never with SRL, never touching QE; `FLASH` / `dctx_ecp5.py flash` reports it. Tw
 
 **Firmware:** builds for the SoC (`make SOC=../build/45F_5g`: 38,968 bytes, was 29 kB).
 
-**Bitstream:** one seed (3) of the 45F 5 Gb/s build started 2026-12-01 20:07 (`build.py --seed-list 3 --parallel 1 --threads 4`, nice 15; log `build/build_45F_5g_wdt.log`, pgid in `build/build_45F_5g_wdt.pid`); its result is `build/45F_5g/report.txt` when it finishes. The build before it: `build/history/45F_5g_before_wdt_2026-12-01.txt`.
+**Bitstream (2026-12-01 20:45, seed 3, 4 threads, nice 15, 37.7 min): timing met.** dp 133.82 MHz (needs 125), sys 70.33 (62.5), dp_full 344.2 (250), RGMII RX 191.6 and TX 197.1 (125); 10 of 16 globals; dp/dp_full crossings 1.28 and 1.05 ns (limit 2.0). 33,631 LUT4 (76.7 %), 19,820 FF (45.2 %), 96 of 108 block RAMs, 116 of 245 I/O (WDT_KICK and PMCU_BOOT0 added). BIOS 42,028 of 49,152 bytes. Against the build before (`build/history/45F_5g_before_wdt_2026-12-01.txt`): +19 LUT4, +149 FF, dp +2.6 MHz, sys -3.6 MHz (still 12.5 % over). `build/45F_5g/gateware/dronechirp.bit`; the firmware `firmware/build/45F_5g/firmware.fbi` (38,968 bytes).

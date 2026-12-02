@@ -4,6 +4,10 @@
 `tools/jlc_api.py` (answers cached in `tools/jlc_cache.json` with per-query timestamps).
 Stock and price are a snapshot from that moment. "$ @10" is JLCPCB's unit price at quantity 10, in USD.
 
+**Since 2026-12-01** the flight reference is 125 MHz (the drone's LBE-1421; docs/HARNESS.md) and the LTC6957-1 is
+DNP on both boards (the pod's docs/review/DECISIONS.md). This survey's "10 MHz" rows are the design case it was written for;
+10 MHz stays a lab reference.
+
 **How to read the tables**
 
 - Lib: `Basic` = no setup fee. `Preferred` = Extended part that JLCPCB treats like Basic for the fee.

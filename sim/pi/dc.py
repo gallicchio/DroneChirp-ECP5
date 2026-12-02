@@ -274,9 +274,11 @@ def run_heaters(B, case, h, temp):
                 pb = [x for x in B.pads_by_ref[q] if x["net"] == net]
                 na = C.pad_cells(p, [x["num"] for x in pa])
                 nb = C.pad_cells(q, [x["num"] for x in pb])
-                fake = dict(v=case["v"], limit_pct=case["limit_pct"])
+                # (Pod layout agent 11, 2026-12-01) amps and v may be per string ({string: value}): RC3's 3.3 V group
+                amps, v = (case[k][s] if isinstance(case[k], dict) else case[k] for k in ("amps", "v"))
+                fake = dict(v=v, limit_pct=case["limit_pct"])
                 try:
-                    r = analyse(C, fake, na, [(nb, case["amps"], "%s -> %s" % (p, q))],
+                    r = analyse(C, fake, na, [(nb, amps, "%s -> %s" % (p, q))],
                                 "heater %d %s" % (s, net.split("/")[-1]))
                 except RuntimeError as e:
                     r = dict(rail="heater %d %s" % (s, net.split("/")[-1]), error=str(e),

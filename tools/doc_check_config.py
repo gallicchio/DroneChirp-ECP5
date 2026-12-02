@@ -669,8 +669,10 @@ CLAIMS = [
     ("the REFCLK test point", r"MMCX (J\d+) \(REFCLK TP\) through (\d+) ohm and (\d+) nF", ["docs/INTERFACES.md"],
      (lambda j: [j, g([v for r, v, o in across(net_at("U104", "OUT2_P")) if r.startswith("R") and not B.rail(o) and o != net_at("U104", "OUT2_N")][0]),
                  g([v for r, v, o in across(B.pin_net[(j, "1")]) if r.startswith("C")][0] * 1e9)])(sorted(jacks_from(net_at("U104", "OUT2_P")))[0])),
-    ("REF_MON's pull-downs and DC blocks", r"LTC6957-1 OUT2 \(on: SD2 low\), (\d+) ohm pull-downs, (\d+) nF a leg", ["docs/INTERFACES.md"],
-     [g(min(pulls(net_at("U101", "OUT2+"))["down"])), g([v for r, v, o in across(net_at("U101", "OUT2+")) if r.startswith("C")][0] * 1e9)]),
+    # (netlist rp17, no squarer) REF_MON fed from REF IN's bypass node: the link from SQ_P and the leg's DC block
+    ("REF_MON's feed and DC blocks", r"REF IN's bypass node through (R\d+) \(rp17: no squarer\), (\d+) nF a leg", ["docs/INTERFACES.md"],
+     [[r for r, v, o in across(B.pin_net[("R180", "2")]) if r.startswith("R") and o == B.pin_net[("C1426", "1")]][0],
+      g([v for r, v, o in across(B.pin_net[("C1426", "1")]) if r.startswith("C")][0] * 1e9)]),
     ("the delay chip's ECL inputs", r"each reaches its expander port through ([\d.]+) k with\s+([\d.]+) k down", ["PLAN.md"],
      (lambda s, p: [g(s[0] / 1e3), g(min(p["down"]) / 1e3)])(*dly_divider())),
     ("the delay chip's D lines, straight from the expander", r"(?s)D0-D9 take LVCMOS .{0,80}?(straight) from the expander's ports",

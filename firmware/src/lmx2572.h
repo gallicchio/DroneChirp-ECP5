@@ -18,6 +18,7 @@ void pll_init(void);
 void pll_poll(uint32_t now_ms, int rail_ok);
 /* program for ref_hz (one of the plans); autodetect: on no lock, try the other plans in turn */
 void pll_request(uint32_t ref_hz, int autodetect);
+int pll_has_plan(uint32_t ref_hz);
 void pll_set_sysref_delay(uint16_t step);
 void pll_sync_pulse(void);
 

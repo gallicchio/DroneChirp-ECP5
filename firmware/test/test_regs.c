@@ -24,7 +24,7 @@ static void t_defaults(void)
     CHECK(memcmp(id, "RHCD", 4) == 0);                  /* little-endian "DCHR" */
     CHECK_EQ(pod_reg16(REG_VERSION), 0x0100);         /* 1.0: DroneChirp-ECP5 */
     CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_RUN);
-    CHECK_EQ(pod_reg32(REG_REF_HZ), 10000000);
+    CHECK_EQ(pod_reg32(REG_REF_HZ), REF_HZ_DEFAULT);   /* 125 MHz: the drone's GPSDO */
     CHECK_EQ(pod_reg16(REG_SYSREF_DELAY), 100);
     CHECK_EQ(pod_reg16(REG_ATTEN_A), 127);
     CHECK_EQ(pod_reg16(REG_ATTEN_B), 127);

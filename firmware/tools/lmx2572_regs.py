@@ -350,6 +350,13 @@ PLANS = [
     dict(ref_hz=25_000_000, r_pre=1, r=1),
     dict(ref_hz=50_000_000, r_pre=1, r=1),
     dict(ref_hz=100_000_000, r_pre=1, r=2),
+    # 125 MHz, the drone's LBE-1421 (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9: the in-band floor 6-11 dB lower
+    # and the reference's harmonics out of L1), last so the other plans keep their indices.  At 5 GHz fPD 62.5 MHz
+    # (N 40) would need 954 uA of charge pump to keep the pod's loop gain, between Table 2's 625 and 1250 (31 % off:
+    # 130 kHz, 55.6 deg against 108 kHz, 59 deg); fPD 31.25 MHz (R 4, N' 160, N 80) needs 1907 uA, CPG 3's 1875.
+    # That costs 3 dB of the in-band floor against fPD 62.5 (10 log fPD + 20 log N') and still gains 5 dB on the
+    # 10 MHz plan.  The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz.
+    dict(ref_hz=125_000_000, r_pre=1, r=4),
 ]
 
 

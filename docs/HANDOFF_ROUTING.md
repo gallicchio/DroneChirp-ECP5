@@ -3418,10 +3418,8 @@ The method is §18.0's, unchanged. Log bullets: CLAUDE_CODE_CHAT.md, "ECP5 layou
   lanes v11, In4 table v5, every rail fix; from its tree build/la12/rails/tree) and that build's queued gate
   (CAVITY=1, waiter pgid in build/la12/rails/gate_la12r_f4.pid, results build/la12/rails/gates_la12r_f4/summary.txt)
   are mine now. Its next steps are in its 19.r "Next".
-- **la12_m3** (from 20:21; replaced la12_f2, la12_f3, la12_m1, la12_m2): the full planned board from a frozen copy of
-  live (build/la12/m3tree): rp16, placement step 9 (md5 6d3bda5c), lanes v11 with the symmetric REFCLK cross, the rail
-  plan (DRONECHIRP_RAILS_PLANNED=1, In4 table v5), every helper fold, the lane guard's own-pad exemption. The gates
-  helper gates it (route_gates_planned.sh, rails_gate.sh with cavity). It decides step 4 and is S6's board.
+- **la12_m3** (20:21-21:35, stopped): the full planned board on table v5 with the old lane guard (16 of 20 lanes);
+  superseded by rails helper 2's la12q_v6h (table v6, guard "carve": 20 of 20 lanes, every spine, both CML jumpers).
 - **Rails helper 2** (agent, from 20:12; §19.r2; tree build/la12/rails2/tree, builds la12q_*): +2V5_CML's dc, the PLL
   spine, dc and cavity on the planned board.
 - Inherited and left to finish at nice 15: la11l_rp5, la11_pl5; la11_lanesrv2 parked (to stop).
@@ -3449,6 +3447,9 @@ The method is §18.0's, unchanged. Log bullets: CLAUDE_CODE_CHAT.md, "ECP5 layou
   build/la12/gates/scripts/pin_via_why.py): U1202.7, U1311.11, U1304.11 are boxed in by their own chip's neighbouring
   pins and passives within 1.3 mm (the router takes them); R814.1 by C1410, R1406 and R813 (a nudge or a longer stub, if
   the router can't).
+
+- **Step 10, rp17_parts (20:57):** rp17 (build/frozen_hw_rp17; the squarer unfitted) adds R182 at (37.78, 82.55) B by
+  U101.11: base + 10 steps, 1,411 parts, md5 3b6e701f; the three placement rules PASS.
 
 ### 19.2b Lanes on the frozen board (lane server build/trials/la12_lanesrv, tables build/la12/lanesrv/)
 - v9 on the frozen board: 16 of 17 laid; GNSS_EN refused ("walled in (607112 steps) from R902.1: no region"); it laid
@@ -3478,6 +3479,20 @@ The method is §18.0's, unchanged. Log bullets: CLAUDE_CODE_CHAT.md, "ECP5 layou
   autoroute for the rest. tools/route_rework.sh NAME SRC NETS [VAR=value] (TREE= a frozen tree) runs one step at nice
   15 into build/rework/NAME and appends it to tools/route_rework_recipe.json; `--record NAME` writes its result.
   At most 15 nets a step (pairs once).
+
+### 19.2e The owner's guidance (the coordinator, 20:25) and where each item stands
+- **Spend:** one helper at a time (rails helper 2); machine runs over agent turns; step 4 waits for +2V5_CML's dc.
+- **Via in pad** allowed (Epoxy Filled & Capped): rules_check via_in_pad lists them for the order. JLCPCB's pages: Epoxy
+  Filled & Capped "0.15 to 0.55 mm"; the free POFV upgrade "Via hole size: 0.2 to 0.5 mm"; the impedance page "Min. Via
+  0.2mm". The ball field's 0.30/0.15 is 10.7:1 with a 0.075 mm ring. Trial la12_sv40 (DRONECHIRP_SVIA=0.40,0.20)
+  against la12_sv30: the escape plan is the same at both (327 segments, 226 vias, 0 conflicts); the escape routing's
+  outcome decides whether the ball field goes to 0.40/0.20.
+- **JLCPCB's multilayer guide, as rules_check rules (pushed; gated on the ECP5):** spacing_3w, acid_trap, stitch,
+  in5_split (19.2e's numbers on la10_k2/s2 are in the chat log, 20:31-20:40); fiducials (three a side) was there.
+  To act on before or in step 4: the digital region's In4 +3V3 pour edge under the SDRAM / SD lines on In5 (in5_split);
+  right-angle corners (a miter post-pass in the refill: not written yet); DRONECHIRP_SPACING_HS (off by default) for a
+  3W trial seed.
+- **FR4 TG170** in mfg/fab_notes.py (pushed by the release agent).
 
 ### 19.3 Rules decided today (docs/SIMULATION_PLAN.md §5, shared)
 - The fast single-ended class's return vias (1.5 mm where the reference plane changes; BGA ground-ball vias count).
@@ -3645,17 +3660,141 @@ reproduces with patch, compiles, and carries the same lines as diffs/. New file 
 - **Net classes:** the router needs no change for Schematic agent 4's classes (rails "pwr" like +3V3, VBUS/VBUS_S and
   ISNS_* "pwr5" at 0.3-0.8 mm, heater strings "heat"); the eMMC's EMMC_* nets are in no class (agent 12 asked for HS).
 
-### 19.r2 Rails helper 2 (ECP5 layout agent 12's; from 2026-12-01 20:14; logs "(ECP5 layout agent 12, rails helper 2)")
+### 19.r2 Rails helper 2 (ECP5 layout agent 12's; 2026-12-01 20:14-21:40, paused for spend at agent 12's request; logs "(ECP5 layout agent 12, rails helper 2)")
 
-Tree: build/la12/rails2/tree, made from live at 20:14 (live = build/la12/m1tree). Pristine copies of the files I edit
-are in build/la12/rails2/base/. Builds are named la12q_*; gates go to build/la12/rails/gates_NAME.
+Tree: build/la12/rails2/tree. It was made from live at 20:14 and rebased on live at 20:57: all of gen/ and tools/
+match live except gen/railplan.py, which carries my edits. Pristine copies of live's files are in
+build/la12/rails2/base/ (railplan.py there = live's, unchanged since 20:21). Builds are la12q_*; gates go to
+build/la12/rails/gates_NAME. Scripts: build/la12/rails2/scripts/. Tables: build/la12/rails2/v6/.
 
-**Running:**
-- la12q_park1: step 9 (6d3bda5c), rp16, table v5, parked before the spines. PGID in build/trials/la12q_park1/pid;
-  requests go to build/la12/rails2/park1/.
-- la12r_f4 and its gate waiter (§19.r).
+**Running at the pause (21:40):**
+- la12q_v6h (PGID in build/trials/la12q_v6h/pid): step 10 (3b6e701f), rp17, my tree, table v6
+  (tree/gen/in4_plan_v6.json = v6/v6h.json), DRONECHIRP_LANE_GUARD=carve.
+- Its gate waiter (PGID in build/la12/rails2/gate_la12q_v6h.pid): CAVITY=1, results in
+  build/la12/rails/gates_la12q_v6h/summary.txt.
+- la12r_f4's gate (§19.r's waiter), finishing its cavity solve.
+- Stopped: la12q_park1-5 (each by its PGID).
 
-**Found so far:**
-- la12r_f4 (table v5): the B.Cu jumpers were NOT LAID even at spine time (CML-C link walled in after 31,096 steps,
-  CML-W link after 707). The PLL spine laid 0 of 7 legs. Lanes OUT3, OUT0 and REF_MON were refused once the lane guard
-  was on.
+**For the fold (verified with patch against live's gen/railplan.py at 21:30):**
+- build/la12/rails2/fold/railplan.diff: live gen/railplan.py -> my tree's.
+- build/la12/rails2/v6/v6h2.json -> gen/in4_plan_v6.json. It is v6h plus "lane_guard": "carve", which railplan.load
+  now reads, so no environment variable is needed.
+- build/la12/rails2/scripts/make_v6.py (em python, shapely) and dump_lanes.py: the table's maker, to rerun when the
+  lanes change (tools/ candidates).
+
+**What the diff does (gen/railplan.py):**
+1. **Spines.**
+   - "layers0" / "cost0": the first leg's layers and their costs.
+   - "box0": a box, or a list of boxes, the first leg stays in.
+   - A point [x, y, "hop", m]: the leg to it may cross a lane's band on B.Cu or F.Cu, inside the box of its two points
+     grown by m.
+   - A trailing {"w": mm} on a point: that leg's widest track. A 0.8 mm bridge crossing keeps the "fat" class; anything
+     over 0.8 mm takes the "vin" class's 1.6 mm room.
+2. **Jumpers.**
+   - "to_pads" / "from_pads": the rail's own B/F pads inside the polygon count as ends.
+   - "ws": the widths to try.
+   - A piece with no pour cells is allowed when it has pads.
+   - Every NOT LAID case is logged.
+3. **DRONECHIRP_LANE_GUARD=carve (or the table's "lane_guard").**
+   - Nothing is barred for the lane pass.
+   - Afterwards, In4 over the pair lanes' In5 copper (± 0.5 mm) goes to GND in the owner map. Slow lanes may cross a
+     split, per the owner's rule (DRONECHIRP_LANE_CARVE=all carves every lane as before).
+   - The "already a rail's pour" count is given per net.
+
+**Findings and numbers:**
+- **Lanes.**
+  - "clear" (agent 12's guard) refused 4 of 20 on la12_m3 and on my la12q_park2.
+  - "carve" lays 20 of 20 on la12q_park3, park4, park5 and v6h.
+  - The carve lanes differ from v11d (the lane server's copy). They are identical with v5 or v6 polygons and on step
+    9 or step 10, so the lanes do not depend on the table.
+  - In the zone: OUT1 runs down x 35 from the slot, REF_MON down x 38 from y 31, OUT0 SE from (40.4, 30), OUT3 down
+    x 47.4; then all four turn SE towards U104.
+- **Pair lanes under a rail pour with v6:** none in the zone (v6h: 1,865 cells). All of them are in the digital region:
+  - OUT0, OUT1 and REF_MON cross the In4 +3V3 pour's edge at y 13.5-14.4 (x 27-41);
+  - REF_MON_N crosses +1V2 at (50.6-53.3, -13.8 to -11.7).
+
+  Those are digital-region planes, not the table's: they are for agent 12.
+- **Why the spines failed on f4 and m3 (v5).**
+  - DLY's first leg ran along the slot edge across the whole centre bridge on In4, and took PLL's and SMP's bridge
+    points ("no cell to start or end on").
+  - CML's first leg, on F and In4 only, cannot get from R496 (north of its LDO) through the digital +3V3 plane: 51 mm on
+    f4, 369 mm round the board on park1, 22 mm with B.Cu allowed.
+  - In v6 the bridge order is DLY 30.9 and PLL 32.0 (both 0.8 mm across the bridge), SMP 38.3 (1.5), RF 49.4 (1.2).
+    The first legs are kept in boxes, and PLL's first leg prefers B.Cu (In4 cost 3).
+  - The centre bridge's void rule area (x 30-50, y 21-30, routes.bridge_void_rects) holds no pour cells, so spine
+    points must sit at y > 30 or x < 30 there.
+- **+2V5_CML attempts:**
+  - v1-v3 (pl_tap19): searched In4 hop round the PLL strip, 1.19 / 1.61 / 1.78 %.
+  - v5 jumpers (B.Cu, In4 pour to pour): NOT LAID on f4 and m3. No via fits from B.Cu into CML-C's In4 under U103,
+    whose decouplers C126-C129 sit on B there.
+  - la12r_f4 (v5, old code): U201 2.105 %, U103 2.08 %, U301 1.21 %, all FAIL. The bridge spine's In4 0.8 mm × 29 mm
+    alone costs 18.3 mV.
+  - v6:
+    - the bridge spine over F/B/In4 at 1.5 mm, 22.2 mm (B 10.2);
+    - CML-E to CML-W direct over B.Cu at 0.8 mm, 36.1 mm;
+    - CML-E to U103's east decouplers (to_pads), B.Cu 0.8 mm, 32.4 mm.
+
+    Both jumpers lay on every park and on v6h. My estimate is U201 about 16-17 mV (0.65 %); the gate will tell.
+- **Other dc on f4:** +3V3_PLL NOT SOLVED (its spine laid 0 legs, so the rail was open); +5V_HEAT NOT SOLVED (ISNS_HEAT
+  open, older). All the rest passed: +1V2 0.32 %, +1V2_VCCA 0.61, +2V5 0.35, +3V3_RF 0.43, +3V3_DLY 0.42, +2V5_SMP
+  0.53, +5V 1.19 (3 % limit), +3V3 0.22.
+- **v6 jumpers that find no via spot (the rail pass joins those pads instead):**
+  - SMP-N-3 and SMP-N-2: U810's two sides, cut by OUT0 at x 47.8;
+  - RF-A-3 and RF-A-2: U1405's side of RF-A, cut by REF_MON and OUT0.
+
+  Few via spots exist in the zone between the In2 lines' via bans.
+
+**Next:**
+1. Read gates_la12q_v6h/summary.txt: dc per rail (+2V5_CML first), cavity flags (f4's base had 10), lanes 20/20,
+   lane_ref (pair lanes: 0 cuts in the zone expected), via roles, drain pours.
+2. If +2V5_SMP or +3V3_RF fails at U810 or U1405 (the unjoined pieces), give those pieces' loads a planned link from
+   a pad (from_pads / to_pads with a box over B) or merge the pieces back and accept the lane under the pour only where
+   the lane is slow.
+3. Fold railplan.diff, gen/in4_plan_v6.json (v6h2) and the two scripts. When the lanes change, rerun dump_lanes.py on a
+   carve park and make_v6.py.
+
+### 19.9 State at the pause (ECP5 layout agent 12, 2026-12-01 about 22:30; the ECP5 is paused until the pod's RC3 is upload-ready)
+**Where the method stands:** steps 1 (placement frozen) and 3 (20 planned lanes) done; step 2 (In4 split plane, dc and
+cavity on the planned board) at its gate on la12q_v6h (19.r2); step 4 (one router run, local nets only) not started;
+step 5's tool (gen/rework.py, tools/route_rework.sh) ported, not yet run.
+
+**Inputs, all tracked or frozen:**
+- Netlist rp17: build/frozen_hw_rp17 (md5 282cd7d1; 1,411 parts, 1,118 nets).
+- Placement: hardware/placement.json = hardware/placement_base.json + 10 STEPS in tools/make_placement.py (md5 3b6e701f;
+  `--check` passes). rules_check decap / choke_bypass / jack_spacing PASS. T2's thermal gate passes it (step 8).
+- Lanes: gen/lanes.json = v11 (20 lanes; 20 of 20 laid with no rail plan, and with rails helper 2's table v6 and
+  DRONECHIRP_LANE_GUARD=carve on la12q_v6h).
+- In4 table: gen/in4_plan_v6.json (rails helper 2; drawn round v11's lanes; names its guard "carve").
+
+**Live gen/ and tools/ hold everything** (no tree holds unfolded work): Layout agent 11's m1 (lanes, the lane match in
+the refill), the gates helper's work (fast-via rules, via roles, se_return_vias, gates), both rails helpers' folds (the
+rail plan, lane guard modes, table v6), the rework port, LANE_CROSS (the symmetric REFCLK cross), DRONECHIRP_SVIA (the
+small via, default 0.30/0.15), DRONECHIRP_SPACING_HS (off). Shared tools pushed: launch_check.py, rules_check.py
+(spacing_3w, acid_trap, stitch, in5_split with split_planes, drill_ar), docs/SIMULATION_PLAN.md §5 (via roles, fast
+single-ended return vias).
+
+**To resume, in order:**
+1. Read la12q_v6h's gate (build/la12/rails/gates_la12q_v6h/summary.txt; 19.r2): dc all PASS and cavity with no new flags
+   closes step 2. If +2V5_CML or +3V3_PLL still fail, 19.r2's notes say what was tried.
+2. The small via (19.2e): the @bga escape trial leaves la12_sv30 (0.30/0.15) 20 escape nets in pieces, la12_sv40
+   (0.40/0.20) 58, **la12_sv35 (0.35/0.20) 22** (731 vias at 0.20, one 0.30/0.15 left: revb_plan's planned Q2 ground
+   via at U103, a literal since fixed to follow the knob; on 8 layers its comment says 0.3/0.15 is the only size that
+   fits there, so check it lays at 0.35/0.20), **la12_sv45 (0.45/0.20, JLCPCB's charge-free 0.2 mm hole) 63.** So
+   0.35/0.20 keeps the escape and every via on the board can have a 0.20 mm drill; its price (JLCPCB: a hole under
+   0.3 mm with a diameter of 0.4 mm or less draws a charge, amount not yet priced, and whether it still forces the
+   4-wire test) is the owner's to check in the order form before step 4 runs with DRONECHIRP_SVIA=0.35,0.20. A 0.15 mm hole anywhere costs about $55 an order (mfg/price_check_8layer/README.md); 0.45/0.20 is
+   JLCPCB's charge-free 0.2 mm hole. Decide with the coordinator before step 4; DRONECHIRP_SVIA sets every small via.
+3. Before step 4: the digital region's In4 +3V3 edge crosses under fast lanes (OUT0, OUT1, REF_MON at y 13.5-14.4;
+   REF_MON_N over +1V2 near (52, -13)) and under SDRAM / SD lines on In5 (rules_check in5_split; s2 had 45 crossings
+   near y -29.6): shape the digital In4 pours round them or keep those nets off In5 there.
+4. Step 4: `HW=$PWD/build/frozen_hw_rp17 DRONECHIRP_RAILS_PLANNED=1 DRONECHIRP_IN4_PLAN=<tree>/gen/in4_plan_v6.json
+   nice -n 15 tools/route_campaign8.sh la12_s4 hardware/placement.json 4 5` (it makes a frozen tree from live; seed 5
+   could carry DRONECHIRP_SPACING_HS=0.25 as the 3W trial). Gate with tools/route_gates.sh (rules gate, lane via
+   counts, label_check: J101's label is longer since rp17).
+5. Step 5: tools/route_rework.sh NAME SRC NETS (15 nets or fewer a step), recorded in tools/route_rework_recipe.json.
+6. After closure: B14's via grow (tools/route_grow_vias.py), a miter pass for right-angle corners (rules_check acid_trap),
+   the BGA land-pair list for the order notes, hardware/ gets the routed board (docs/LAYOUT.md and the README say work in
+   progress), S6 gets it for P29, P30 from the outputs, the REFCLK level and the 5 Gb/s TX window.
+
+**Nothing of mine runs after the hand-back** except trials finishing on their own (la12_sv35, la12_sv45: logs only; the
+19.r2 builds as rails helper 2 lists them).

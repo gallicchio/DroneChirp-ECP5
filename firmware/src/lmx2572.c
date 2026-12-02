@@ -32,6 +32,28 @@ static int pending_program;
 static int sync_high;
 static uint32_t t_sync;
 
+/* the next plan after `from`, in table order, whose reference autodetect tries (config.h PLL_AUTO_REFS) */
+static const uint32_t auto_refs[] = PLL_AUTO_REFS;
+#define N_AUTO_REFS ((int)(sizeof auto_refs / sizeof auto_refs[0]))
+static int next_auto_plan(int from)
+{
+    for (int k = 1; k <= LMX2572_NUM_PLANS; k++) {
+        int i = (from + k) % LMX2572_NUM_PLANS;
+        for (int a = 0; a < N_AUTO_REFS; a++)
+            if (lmx2572_plans[i].ref_hz == auto_refs[a])
+                return i;
+    }
+    return from;
+}
+
+int pll_has_plan(uint32_t ref_hz)
+{
+    for (int i = 0; i < LMX2572_NUM_PLANS; i++)
+        if (lmx2572_plans[i].ref_hz == ref_hz)
+            return 1;
+    return 0;
+}
+
 static int plan_for(uint32_t ref_hz)
 {
     for (int i = 0; i < LMX2572_NUM_PLANS; i++)
@@ -214,7 +236,7 @@ void pll_poll(uint32_t now, int rail_ok)
             /* autodetect moves to the next plan, except that a plan which has locked (the reference was there and
              * then went away) gets PLL_SAME_PLAN_TRIES more attempts first */
             if (autodetect && (!plan_has_locked || ++same_plan_tries >= PLL_SAME_PLAN_TRIES)) {
-                plan = (plan + 1) % LMX2572_NUM_PLANS;
+                plan = next_auto_plan(plan);
                 plan_has_locked = 0;
                 same_plan_tries = 0;
                 tries_in_cycle++;
@@ -224,8 +246,8 @@ void pll_poll(uint32_t now, int rail_ok)
         break;
     case PLL_RETRY_WAIT:
         /* after a whole cycle of plans without lock (or between retries of one plan), wait before trying again */
-        if (pending_program || now - t_state >= ((tries_in_cycle >= LMX2572_NUM_PLANS || !autodetect) ? 1000u : 1u)) {
-            if (tries_in_cycle >= LMX2572_NUM_PLANS)
+        if (pending_program || now - t_state >= ((tries_in_cycle >= N_AUTO_REFS || !autodetect) ? 1000u : 1u)) {
+            if (tries_in_cycle >= N_AUTO_REFS)
                 tries_in_cycle = 0;
             program(now);
         }

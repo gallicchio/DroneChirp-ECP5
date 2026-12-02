@@ -120,14 +120,20 @@ From power-up, with no host (`src/app.c`):
   - Details in CHANGES-ecp5.md 3.
 - **PLL.** Raise CE, wait (data sheet 7.5.1.1), write R0 with RESET = 1, then R125 … R1, R0. MUXout is lock detect.
   SysRefReq rises 2 ms after lock, which starts the continuous 117.1875 MHz SYSREF. The PLL is programmed for
-  REF_HZ (10 MHz). If it does not lock in 100 ms, the firmware tries 25, 50 and 100 MHz in turn, so it finds the
-  reference by itself; the four plans' VCO frequencies are at least 2:1 apart, so a wrong plan cannot lock. A plan
-  that has locked before gets 5 retries before the search moves on. A host write to REF_HZ fixes the plan. After a
-  lock loss the firmware waits 200 ms for relock, then re-programs.
+  REF_HZ, **125 MHz by default: the drone's LBE-1421** (the owner, 2026-12-01; `REF_HZ_DEFAULT` in config.h). If it
+  does not lock in 100 ms, autodetect tries 10 MHz (a lab reference), then 125 MHz again (`PLL_AUTO_REFS`), so it
+  finds either by itself: with one plan's input on the other's plan the VCO would sit at 400 MHz or 62.5 GHz, so a
+  wrong plan cannot lock. 25, 50 and 100 MHz are not tried: a host writes REF_HZ, or stores the reference as
+  `CAL_REF_MHZ` (CAL+0x2A, in MHz), which the firmware tries first at power-up (autodetect still runs). **A 100 MHz lab
+  reference must be stored:** the 125 MHz plan (R 4, N' 160) would lock a 100 MHz input with the VCO at 4.0 GHz, the
+  wrong frequency. Clear a stored 100 MHz before flight: the 100 MHz plan would lock a 125 MHz input at 6.25 GHz. A
+  plan that has locked before gets 5 retries before the search moves on. A host write to REF_HZ fixes the plan. After
+  a lock loss the firmware waits 200 ms for relock, then re-programs.
 - **LTC6957-1 input filter.** REF_FILTA on PC6 (rev B's squarer is the LVPECL -1; the filter pins are rev A's):
   low for references of 100 MHz and up, otherwise high (its pull-up's state). FILTB is strapped high on the board
   (PC7 is now BAND_B_V2), so the filter is 50 MHz (H/H) or 160 MHz (FILTB/FILTA H/L); REF_FILT bit 1 always reads 1
-  and a written bit 1 is ignored.
+  and a written bit 1 is ignored. From netlist rp17 the LTC6957-1 is DNP (R180 and R181 carry REF IN round it), so
+  FILTA drives nothing; the rule stays for a board that fits it.
 - **Attenuators.** Both are set from ATTEN_A/B (31.75 dB at power-up) whenever +3V3_RF comes (back) up, by the same
   rule from U410's channel 2 (or, without U410, +5V in range for 250 ms), and again on every write.
 - **Telemetry** (`src/monitor.c`, table-driven, sharing the sensors' I2C bus with the TMP117s through `src/sensbus.c`:
@@ -294,6 +300,16 @@ SYNC mode for CHDIV's phase. At 5 GHz every reference gives an even N' at its ow
 | 25 MHz | 25 MHz | 200 | 100 | 4 (2.5 mA) | 108 kHz, 59°, 155 fs |
 | 50 MHz | 50 MHz | 100 | 50 | 2 (1.25 mA) | 108 kHz, 59°, 151 fs |
 | 100 MHz | 50 MHz (R = 2) | 100 | 50 | 2 | 108 kHz, 59°, 151 fs |
+| **125 MHz, the default** (the drone's LBE-1421) | **31.25 MHz** (R = 4) | 160 | 80 | 3 (1.875 mA; 1.907 wanted) | 102 kHz, 60°, 151 fs |
+
+**125 MHz, the flight reference** (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9), at fPD 31.25 MHz rather than
+62.5 MHz. At fPD 62.5 MHz (R 2, N' 80, N 40) the designed loop gain needs 954 µA of charge pump, between Table 2's
+625 and 1250 µA steps; 1250 µA gives 130 kHz and 55.6°. fPD 31.25 MHz needs 1907 µA, and CPG 3's 1875 µA is within
+2 %. The PLL's in-band floor, -232 + 20 log N' + 10 log fPD, is then -113.0 dBc/Hz at 5 GHz: 3 dB above fPD 62.5 MHz's
+-116.0, and 5 dB below the 10 MHz plan's -108.0. The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz. The jitter column
+is the model's: it scales the LBE-1421's measured 10 MHz phase noise to the carrier; the LBE-1421's own noise at
+125 MHz is not measured. This row's loop figures come from the pod's `sim/pll_loop.py` functions with its fitted
+filter at this VCO's 64.6 MHz/V, as the rows above (2026-12-01).
 
 The SYSREF_DELAY register and its table are kept for the code's interface and do nothing here. The rest of this
 section is the pod's (3.75 GHz, SYSREF on RFoutB), kept because the register-level findings carry over.
@@ -667,6 +683,9 @@ gate what ALERT_LATCH takes, ALERT_N being gone. The CAL block (0x80-0xFF) is la
 - the slow ADC's two detectors (0x9A-0xA1);
 - CAL_HEAT_AUTO (0xA2), CAL_SETPOINT (0xA4: the set point at power-up, 2500-7000), CAL_AT_SETPOINT (0xA6: the
   calibration's set point), CAL_WDT_ARM (0xA8: the FPGA's watchdog armed at power-up);
+- CAL_REF_MHZ (0xAA, CAL+0x2A, 2026-12-01; the same offset on both boards): a lab reference in MHz (10, 25, 50, 100
+  or 125) that the PLL tries first at power-up, autodetect still running. Anything else, erased 0xFFFF included: the
+  default, 125 MHz. A 100 MHz lab reference must be stored here; clear it before flight;
 - a CRC-16 at 0xFE.
 
 `tools/swd_regs.py` reads the register image over SWD with no FPGA: it finds regs.c's `img` by its ELF symbol and

@@ -37,7 +37,7 @@ for the Brain-1 (`docs/research/SYZYGY_TXR_FACTS.md` section 2).
 
 | Clock | Frequency | From | To |
 |---|---|---|---|
-| reference in | 10-200 MHz (the LBE-1421's OUT2; 10 MHz is the design case) | REF IN SMA | LTC6957-1 (rev B), LVPECL with 150 ohm pull-downs, AC-coupled to the LMX2572's OSCin (100 ohm across it, R108; IPBUF_TERM = 0) |
+| reference in | 10-200 MHz (the LBE-1421's OUT2; 10 MHz was the design case at the fork. **2026-12-01:** 125 MHz in flight, 10 MHz a lab reference; square, or sine +4 to +16 dBm, the LTC6957-1 DNP on both boards) | REF IN SMA | LTC6957-1 (rev B), LVPECL with 150 ohm pull-downs, AC-coupled to the LMX2572's OSCin (100 ohm across it, R108; IPBUF_TERM = 0) |
 | bit clock | 3.75 GHz | LMX2572 RFoutA (VCO direct) | ADCLK944: Q0 flip-flop A, Q2 flip-flop B; rev B: Q1 GNSS sampler 0 (U710), Q3 GNSS sampler 1 (U810), the same edges as the transmit flip-flops (docs/gnss_timing/FRONTEND.md I5); each output has a 100 ohm pull-down at the driver |
 | transceiver reference | 117.1875 MHz = 3750 / (4 x 2 x 4) | LMX2572 RFoutB in SYSREF continuous mode, delay 0-200 steps of ~5 ps | LMK1D1204: OUT0 `REFCLK`, OUT1 `P2C_CLK`, OUT2 and OUT3 unused (100 ohm across each, its data sheet) |
 | GTP PLL | 1.875 GHz = 117.1875 MHz x 16 (N1 = 4, N2 = 4, M = 1), D = 1 | | 3.75 Gb/s, `TXUSRCLK2` = 187.5 MHz for a 20-bit word |
@@ -93,7 +93,7 @@ and re-acquires: clear its counters after a band change (3.7).  The PE42540's VD
 | 0x04 | `VERSION` | 16 | firmware version (major.minor) |
 | 0x06 | `STATUS` | 16 | [0] PLL locked, [1] reference present, [2] VIO good, [3] REFCLK enabled, [4] outputs enabled (both enables), [5] zone at set point (all four loops within 0.2 C), [6] a rail out of range (+5V, +3V3_PLL, +3V3_RF, +2V5_CML or the 3.3 V input: the ADC's check and the INA3221s', 3.6), [7] over-temperature (any sensor > 85 C: heaters off, outputs muted), [8] TX_EN from the FPGA, [9] warm-up in progress |
 | 0x08 | `CONTROL` | 16 | [0] output enable request (the pMCU's half of the flip-flop enable), [1] heaters on, [2] REFCLK enable override (1 = follow VIO-good, the default), [3] PLL re-program, [4] PLL SYNC pulse, [8] ALERT_N on lock loss, [9] ALERT_N on zone excursion |
-| 0x0A | `REF_HZ` | 32 | the reference frequency the PLL is programmed for (10000000 default); writing re-programs it |
+| 0x0A | `REF_HZ` | 32 | the reference frequency the PLL is programmed for (125000000 default since 2026-12-01, the drone's LBE-1421; 10000000 before); writing re-programs it |
 | 0x0E | `SYSREF_DELAY` | 16 | 0-200: the transceiver reference's delay, ~5 ps a step (the eye search writes this) |
 | 0x10 | `ATTEN_A` | 16 | channel A's attenuation in 0.25 dB steps, 0-127; power-up 127 |
 | 0x12 | `ATTEN_B` | 16 | channel B's, the same |
@@ -235,7 +235,8 @@ STATUS gains [10] sensor fault, [11] heater fault, [12] THERM_N low, [13] reserv
 0), [14] a telemetry chip missing or failed, [15] (rev B) +2V8_GNSS out of range with the LNAs drawing current.  All
 of [6], [7], [10]-[12], [14] and [15] are always in the alert latch (two 2-bit rows would not have fitted in
 STATUS: hence `BAND_DRIVEN`).  CONTROL [15] saves the calibration to flash; CONTROL resets to 0x0306.  REF_HZ
-accepts 10, 25, 50 and 100 MHz.  The PLL in SYSREF (SYNC) mode halves N: a 10 MHz reference compares at 5 MHz
+accepts 10, 25, 50 and 100 MHz (and 125 MHz, the default, since 2026-12-01: the pod's fPD 62.5 MHz, N 30; this
+board's own plans are in firmware/README.md).  The PLL in SYSREF (SYNC) mode halves N: a 10 MHz reference compares at 5 MHz
 (N = 375 at the doubled rate; the loop narrows to 56 kHz, 65 deg, ~180 fs); 25-100 MHz references compare at
 25 MHz (firmware/README.md).
 

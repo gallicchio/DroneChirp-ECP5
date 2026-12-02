@@ -11,6 +11,8 @@
 #include "app.h"
 #include "regs.h"
 #include "config.h"
+/* REF_FILT at the default reference: FILTB (bit 1) always 1, FILTA by config.h's rule (low from 100 MHz: 125 MHz) */
+#define REF_FILT_AT_DEFAULT (2u | (REF_HZ_DEFAULT >= REF_FILTA_LOW_FROM_HZ ? 0u : 1u))
 
 _Static_assert(BAND_SETTLE_US >= SIM_BAND_SETTLE_MIN_US, "the band wait must cover the PE42540's 45 us settling");
 _Static_assert(BAND_EDGE_GAP_US >= SIM_BAND_EDGE_GAP_MIN_US, "V1 to V2 must respect the PE42540's 25 kHz");
@@ -173,7 +175,7 @@ static void t_every_code(void)
     CHECK_EQ(sim_band_switches[0] + sim_band_switches[1], sw0);
     CHECK_EQ(pod_reg16(REG_BAD_WRITES), 0);
     CHECK_EQ(pod_reg16(REG_TMP117_EEPROM) & 0xF, 1);             /* the neighbours are untouched */
-    CHECK_EQ(pod_reg16(REG_REF_FILT), 3);
+    CHECK_EQ(pod_reg16(REG_REF_FILT), REF_FILT_AT_DEFAULT);
     CHECK_EQ(sim_band_fast_edges, 0);
 }
 
@@ -361,8 +363,8 @@ static void t_led_tx_and_filtb_gone(void)
     CHECK_EQ(pod_reg16(REG_REF_FILT), REF_FILT_MANUAL | REF_FILT_FILTB);
     pod_wreg16(REG_REF_FILT, 0);
     sim_run_ms(2);
-    CHECK_EQ(pod_reg16(REG_REF_FILT), 3);
-    CHECK_EQ(sim_pin(PIN_REF_FILTA), 1);
+    CHECK_EQ(pod_reg16(REG_REF_FILT), REF_FILT_AT_DEFAULT);
+    CHECK_EQ(sim_pin(PIN_REF_FILTA), REF_FILT_AT_DEFAULT & 1);
     CHECK_EQ(pod_reg16(REG_BAD_WRITES), bad0);                  /* a written FILTB bit is ignored, not counted */
     CHECK_EQ(band_edges(0) + band_edges(1), 0);
     check_bands(BAND_PAIR(BAND_ROW_B, BAND_ROW_D));

@@ -55,6 +55,14 @@ not edit the manifest.
 
 ### 1.1 JLCPCB's 8-layer 1.6 mm templates (1 oz outer, 0.5 oz inner)
 
+**Confirmed by JLCPCB itself, 2026-12-01.** The owner's screenshots of the order form's Layer Stackup dialog (8
+layers, 1.6 mm, 1 oz outer, 0.5 oz inner) are in docs/images/jlc/. JLC08161H-7628 is offered, and its layers are
+exactly as used here: F 0.035, 7628 0.21040, L2 0.0152, core 0.2, L3, 7628 0.21040, L4, core 0.2, L5, 7628 0.21040,
+L6, core 0.2, L7, 7628 0.21040, B 0.035, for 1.6028 mm. The dialog marks it (and JLC08161H-3313) "a special stackup,
+and it doesn't support economic PCB assembly": the order uses Standard PCBA, which a two-sided board with a BGA and
+consigned parts needs anyway. The "No requirement" default (2116 under the outer layers, 0.3 mm cores, 1080 pairs)
+has no impedance control. Item B10 is closed. The price is still to be read.
+
 **Source.** CostasLink-FMC docs/research/JLC_8LAYER_STACK.md (read 2026-11-26). It comes from
 github.com/kornilovvp/jlcpcb-altium-stackup, `data/jlc_8L_1.6mm_outer1oz_inner0.5oz_templates.json`, a third party's
 copy of JLCPCB's impedance calculator.

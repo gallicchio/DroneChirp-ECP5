@@ -224,7 +224,14 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 #define PLL_SYSREFREQ_DELAY_MS 2        /* after lock, before SysRefReq rises */
 #define PLL_SYNC_PULSE_MS 2
 #define PLL_SAME_PLAN_TRIES 5          /* autodetect: retries of a plan that has locked before moving on */
-#define REF_HZ_DEFAULT 10000000u
+/* The reference: 125 MHz, the drone's LBE-1421 GPSDO (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9: the LMX2572's
+ * in-band floor 6-11 dB lower than at 10 MHz, and no reference harmonic in L1), straight into OSCin (the LTC6957-1 is
+ * DNP and its bypass links fitted).  10 MHz stays for a lab reference: autodetect tries PLL_AUTO_REFS in turn, and a
+ * host can write REF_HZ for any plan (25, 50 and 100 MHz too, which autodetect skips: with a 125 MHz input this
+ * board's 100 MHz plan (R 2, N 50) would lock the VCO at 6.25 GHz, and with a 100 MHz input the 125 MHz plan (R 4,
+ * N 80) at 4.0 GHz: wrong frequencies reported as lock.  A 100 MHz lab reference is stored in CAL_REF_MHZ) */
+#define REF_HZ_DEFAULT 125000000u
+#define PLL_AUTO_REFS { 125000000u, 10000000u }
 
 /* ---- the LMK1D1204's IN_SEL when driven: RFoutB is on IN0, so REFBUF_SEL is driven low ------------------------ */
 #define REFBUF_INPUT 0
@@ -232,7 +239,9 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 /* ---- the LTC6957-1's input filter (data sheet Table 2/3: FILTB/FILTA H/H 50 MHz, H/L 160 MHz, L/H 500 MHz, L/L
  * 1200 MHz bandwidth).  FILTB is strapped high by its 10 k pull-up, so only 50 and 160 MHz remain.  Automatic rule:
  * FILTA low for references of 100 MHz and up, else high (its pull-up's reset state); REF_FILT can override it. ---- */
-#define REF_FILTA_LOW_FROM_HZ 100000000u
+#define REF_FILTA_LOW_FROM_HZ 100000000u  /* (2026-12-01: the LTC6957-1 is DNP and REF IN reaches OSCin through its
+                                          * bypass links, so FILTA drives nothing; the rule is kept for a board that
+                                          * fits it.  At 125 MHz it reads low) */
 
 /* ---- band select (INTERFACES_POD 3.3 pins 3, 22, 24, 31; gen/bank.py).  Each channel has four filter rows between
  * two pSemi PE42540 SP4T switches: row A 10-350 MHz, row B 200-1100 MHz, row C 900-1875 MHz and row D 200-1875 MHz

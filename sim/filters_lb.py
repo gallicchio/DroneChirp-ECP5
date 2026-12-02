@@ -100,7 +100,7 @@ def fetch_sparams():
     import urllib.request
     import zipfile
     os.makedirs(SP_DIR, exist_ok=True)
-    req = urllib.request.Request(SP_URL, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)", "Accept": "*/*"})
+    req = urllib.request.Request(SP_URL, headers={"User-Agent": "DroneChirp-tools/1.0 (python-urllib; plain client)", "Accept": "*/*"})
     try:
         data = urllib.request.urlopen(req, timeout=60).read()
     except Exception as e:

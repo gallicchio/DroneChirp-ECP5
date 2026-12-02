@@ -844,7 +844,7 @@ void sim_reset(void)
     ldo_in_ok = 0;                                          /* power-up: the LDOs' soft start begins now */
     ldo_tick();
     env.det_mv[0] = env.det_mv[1] = 628;                    /* the ADL5904 at -18 dBm: 36.5 x (-18 + 35.2) mV */
-    env.ref_hz = 10e6;
+    env.ref_hz = 125e6;                                     /* the drone's LBE-1421 (10 MHz: a lab reference) */
     for (int k = 0; k < 4; k++)
         env.temp_c[k] = 25.0;
     env.reset_cause = RESET_CAUSE_POWER;

@@ -9,7 +9,7 @@ below is the specification; a board that disagrees with it is the one to change.
 | F9P_A, F9P_B | JST-GH 6 (SM06B-GHS-TB) | 1 QWIIC_3V3 sense (never driven by us), 2 SDA, 3 SCL, 4 GND, 5 TIMEPULSE, 6 GND | SparkFun GPS-RTK-SMA (GPS-16481): the Qwiic JST-SH 4 (GND black, 3.3 V red, SDA blue, SCL yellow) plus a wire from its PPS pin. Twist each signal with a ground; 1 m at most; tie the SH plug down (friction lock only) |
 | TELEM | JST-GH 6, Pixhawk connector standard | 1 NC (the Cube's 5 V), 2 RX, 3 TX, 4 RTS, 5 CTS, 6 GND (3.3 V UART) | the Cube Orange's TELEM2, a 1:1 cable (its pin 2 is its TX) |
 | TRIG_OUT | MMCX | signal, shell GND; 3.3 V CMOS through a series resistor (pod 68 ohm, ECP5 34 ohm: the label table below) | a scope or analyser |
-| REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz, -4 to +16 dBm into 50 ohm; a 6 dB pad to ground at the jack, the DC block behind it: no DC), shell GND | the drone's GPSDO |
+| REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz: square, or sine +4 to +16 dBm, into 50 ohm; a 6 dB pad to ground at the jack, the DC block behind it: no DC), shell GND | the drone's GPSDO, an LBE-1421: OUT2 at 125 MHz (below) |
 | RF_OUT_A, RF_OUT_B | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J201, J301, as the pod's) | 1 the channel's output, shell GND | the transmit antenna's feed |
 | GNSS_IN_0, GNSS_IN_1 | **SMA, edge-mount** (BWSMA-KWE-Z001, as REF_IN and RF_OUT). MMCX only if an SMA cannot fit, and then on both boards. Never U.FL (Jason, Prompt 45) | 1 the sampler's L1 input (DC-blocked: no antenna power from us), shell GND | the GNSS antennas' splitter ports |
 | power | **differs, allowed:** XT30 on the ECP5 board; the Brain-1's supply for the pod | | the drone's battery or BEC |
@@ -21,6 +21,62 @@ MMCX.
 
 The first board to write build/harness.json for REF_IN, RF_OUT and GNSS_IN sets the connector type. The other matches
 it, or the coordinator records here why it can't.
+
+## The drone's GPSDO: a Leo Bodnar LBE-1421 set to 125 MHz (2026-12-01)
+
+The drone carries one GPSDO, a Leo Bodnar LBE-1421, for either board. **OUT2 feeds REF IN at 125 MHz** (the owner's
+decision of 2026-12-01, after sim/PATH_MODEL.md 11.17.9: the LMX2572's in-band floor 6-11 dB lower than at 10 MHz, and
+the reference's harmonics out of GNSS L1). OUT1 gives the 1 PPS for PPS IN. The unit ships set to 10 MHz, so set it
+once before it flies.
+
+**What the LBE-1421 gives** (its data sheet, V1.0 of 2025-07-15, and its product page, leobodnar.com, products_id=399):
+- OUT1 1 Hz-800 MHz, or 1 PPS (a 100 ms pulse); OUT2 1 Hz-1.4 GHz; 1 µHz resolution; both SMA.
+- 3.3 V CMOS square waves from 50 ohm: 1.65 V into 50 ohm, 3.3 V into a high impedance. Below 400 MHz, +11 dBm, or
+  +6 dBm in Low Power Mode.
+- "All settings are stored inside the device and maintain values when off." USB is needed only to change them.
+
+**What the board needs:** REF IN takes 10-200 MHz, a square wave or a sine of +4 to +16 dBm (the label table below).
+At normal power the LBE-1421's square gives about 0.7 V p-p at the LMX2572's OSCinP, inside its 0.3-3.6 V
+single-ended range, with fast edges. Low Power Mode's +6 dBm leaves about 0.4 V p-p there, close to the 0.3 V minimum.
+**So use normal power.** PPS IN takes 0 to +5 V; it is high-impedance (100 k, the 49.9 ohm termination DNP), so OUT1's
+PPS arrives at 3.3 V.
+
+**Setting it up**, once, with the LBE-1421 on a computer's USB:
+1. Run Leo Bodnar's own configuration tool:
+   - Windows: "LBE-1421 Configuration Software" v1.09 (leobodnar.com/files/LBE-1421-Configuration-v1.09.exe);
+   - macOS: "GPS Locked Clock Source config" on the App Store (Leo Bodnar Electronics; it handles the LBE-1420, 1421,
+     1423 and 1425; PPS and power levels since its version 2.3).
+   - Linux: the vendor's page links a community tool, github.com/simontheu/lbe-1420. It sets OUT1 only, not OUT2. The
+     community tool github.com/bvernoux/lbe-142x (MIT, Linux and Windows) sets both outputs. It needs access to the
+     unit's hidraw device; its README gives a udev rule.
+2. Set **OUT2 to 125 000 000 Hz, saved**. bvernoux's `--f2` saves to flash; `--f2t` sets a temporary frequency, not saved.
+3. Set **OUT1 to 1 PPS**.
+4. Set **both outputs to normal power, not Low Power Mode**, and enable them.
+5. Read it back, power-cycle it, and read it again. It must show 125000000 Hz on OUT2, 1 PPS on OUT1, normal power,
+   the outputs on, and GPS lock once it has sky.
+
+With bvernoux's tool (the LBE-1421's USB product ID is 0x2444):
+
+```
+lbe-142x --pid 0x2444 --f2 125000000        # OUT2: 125 MHz, saved to flash
+lbe-142x --pid 0x2444 --pps 1               # OUT1: 1 PPS
+lbe-142x --pid 0x2444 --pwr1 0 --pwr2 0     # both outputs at normal power (1 = Low Power Mode)
+lbe-142x --pid 0x2444 --status              # OUT2 Frequency: 125000000 Hz, 1PPS on OUT1: Enabled, Power Level: Normal
+```
+
+The tool also has `--out` (outputs on or off) and `--pll` (0 PLL, 1 FLL). Its README does not say which `--out` value
+means on, so read `--status` (`Output(s) Enabled: Yes`) rather than set it blind. Leave the loop mode at PLL
+(`Mode: PLL`).
+
+**On the board:** each pMCU's firmware tries 125 MHz at power-up, then 10 MHz, so either is found by itself. For a lab
+reference at 25, 50 or 100 MHz, write REF_HZ (0x0A) or store the reference as `CAL_REF_MHZ` (CAL+0x2A, register 0xAA,
+in MHz; CONTROL[15] saves it). A 100 MHz lab reference must be stored: autodetect does not try it, and the ECP5's
+125 MHz plan would lock a 100 MHz input at 4.0 GHz, the wrong frequency (the pod's would not lock at all). Put
+`CAL_REF_MHZ` back (125, or erased) before flight: a stored 100 MHz plan locks a 125 MHz input at the wrong frequency
+too (4.6875 GHz on the pod, 6.25 GHz on the ECP5).
+
+Set this way the drone's LBE-1421 has no 10 MHz output (OUT1 is the PPS). A bench instrument that wants a 10 MHz
+reference (a VNA, a spectrum analyser) takes it from another GPSDO or the bench's own standard.
 
 ## Connector labels (the label helper, 2026-11-26; Jason, Prompt 56)
 
@@ -46,7 +102,7 @@ Voltage"), which is +24 dBm of sine into 50 ohm.
 | connector (pod / ECP5) | label | what it is, which way | the limit, and its source |
 |---|---|---|---|
 | RF OUT A, B: J201, J301 (both) | `OUT A -17dBm` / `NO DC,<20dBm` (the ECP5: `-16dBm`) | **OUT**: the channel's 300-1500 MHz output, from the 10 dB pad (a 50 ohm source). In band at the PE43711's 0 dB: pod -16.7 dBm typical (-19.2 minimum); ECP5 -15.8 (-18.3). At 31.75 dB: -48.4 (pod), -47.5 (ECP5). Source: build/budget.json, `chain.out_inband_dbm_dsa0` and `dsamax` | **No DC.** The pad's 95.3 ohm shunt (R212 / R312, ARG02FTC95R3) sits across the jack: about 60 ohm to ground at DC with R211 and R210 behind it. 2.4 V of DC alone puts 62.5 mW in it. The PE43711's RF pins must stay at 0 V DC (pe43711.txt: "RF pins 5 and 14 must be at 0 VDC"). **At most +20 dBm into it.** From a 50 ohm source, the jack-side shunt takes 52 % of the power: 62.5 mW / 0.52 = 119 mW = +20.8 dBm. The PE43711 then sees 10 dB less, against its +23 dBm CW (pe43711.txt, Table 2). |
-| REF IN: J101 (both) | `REF IN NO DC` / `-4..+16dBm` | **IN**: the GPSDO's reference, 10-200 MHz (10 MHz the design case), sine or square, into 50 ohm | **-4 to +16 dBm.** The LTC6957-1 wants 0.2-2 Vpp (ltc6957_6957fb.txt, "Input Signal Level Range, Single-Ended"). The 6 dB pad (R101 150, R102 37.4 series, R103 37.4, into its 2 k input) halves the jack's 0.4-4 Vpp. **No DC.** The pad is at the jack, with the DC block (C101, 100 nF) behind it, so the jack is 50 ohm to ground at DC. 3.1 V puts 62.5 mW in R101. **Damage above about +20 dBm.** Each pad resistor takes a third of the power (3 x 62.5 mW: +22.7 dBm). The LTC6957's input steering diodes (10 mA absolute maximum; IN+ self-biased at 1.8-2.3 V on 3.3 V) conduct from about 3 Vpp at the pin, 6 Vpp (+19.5 dBm) at the jack. |
+| REF IN: J101 (both) | pod `REF IN NO DC` / `-4..+16dBm`; ECP5 (rp17) `REF IN 10-200MHz` / `SQR/SINE+4..16dBm` | **IN**: the GPSDO's reference, 10-200 MHz, into 50 ohm. **In flight 125 MHz** from the LBE-1421's OUT2, a 3.3 V CMOS square (the section below); 10 MHz stays a lab reference | **Square, or sine +4 to +16 dBm** (2026-12-01, no squarer: the LTC6957-1 is DNP on RC3 and the ECP5, and REF IN reaches the LMX2572's OSCin through bypass links at about 0.42 of the jack's voltage. OSCin takes 0.3-3.6 V single-ended, so a sine needs +4 dBm or more; the LBE-1421's square at normal power gives about 0.7 V p-p there; sim/PATH_MODEL.md 11.17.9). The pod's silk, `-4..+16dBm`, is still RC2.1's squarer range (gen/silk.py). RC2.1, with the squarer fitted: -4 to +16 dBm. The LTC6957-1 wants 0.2-2 Vpp (ltc6957_6957fb.txt, "Input Signal Level Range, Single-Ended"). The 6 dB pad (R101 150, R102 37.4 series, R103 37.4, into its 2 k input) halves the jack's 0.4-4 Vpp. **No DC.** The pad is at the jack, with the DC block (C101, 100 nF) behind it, so the jack is 50 ohm to ground at DC. 3.1 V puts 62.5 mW in R101. **Damage above about +20 dBm.** Each pad resistor takes a third of the power (3 x 62.5 mW: +22.7 dBm). The LTC6957's input steering diodes (10 mA absolute maximum; IN+ self-biased at 1.8-2.3 V on 3.3 V) conduct from about 3 Vpp at the pin, 6 Vpp (+19.5 dBm) at the jack. |
 | PPS IN: J402 (both; the GPSDO's PPS, not a harness row above) | `PPS IN CMOS` / `0..+5V MAX` | **IN**: 1 PPS, 3.3 V or 5 V CMOS. 100 k to ground (pod R408 / ECP5 R406), then 1 k (R409 / R407) into a 74LVC1G17 on +3V3 (U402). The 49.9 ohm termination (R407 / R405) is DNP | **0 to +5 V.** The ESD part at the jack takes 5.0 V continuous. The 74LVC1G17's input itself takes -0.5 to +6.5 V (sn74lvc1g17.txt, 5.1). |
 | GNSS IN 0, 1: J701, J801 (both) | `GNSS IN 0 L1` / `<-45dBm NO BIAS` | **IN**: GNSS L1 (the SAWs pass 1559-1606 MHz). The splitter's port carries about -72 to -65 dBm of noise in the band (gnss_timing/FRONTEND.md 2.2) | **No bias from us.** The F9P powers the antenna through the splitter's DC port. C701 / C801 (33 pF C0G, 50 V) blocks DC behind the ESD part, so up to 5 V of DC on the jack is safe and more is not. **Under -45 dBm in band.** LNA4's input is 43.4 dB above the jack (FRONTEND.md 2.3's level plan: -72.3 dBm in, -28.9 dBm after LNA3 and SAW3). The BGA524N6's RF input absolute maximum is 0 dBm (bga524n6.txt, Table 2), and LNA3 can deliver it: IP1dB -12 dBm at 2.8 V (Table 5), so about +6.6 dBm out. An in-band signal above about -43 dBm (-47 dBm with each stage at its 20.8 dB maximum gain) therefore takes LNA4 past its absolute maximum. LNA2 follows at about -17 dBm. Out of band, SAW0 (SAFFB1G56AC0F0A: +15 dBm input power; at least 25 dB of rejection anywhere, FRONTEND.md 2.3) keeps LNA1 under its 0 dBm, so the limit there is +15 dBm. |
 | TRIG OUT: pod J404 / ECP5 J1401 (MMCX) | pod `TRIG OUT 3V3` / `68R SHORT OK`; ECP5 `TRIG OUT 3V3` / `34R NO DRIVE` | **OUT**: 3.3 V CMOS. Pod: a 74LVC1G17 (U415) on +3V3 through 68 ohm (R456; 33 ohm until 2026-11-26). ECP5: a 74LVC2G17's two outputs (U1417) through 68 ohm each (R1437, R1438), 34 ohm | **Never drive it.** An output takes -0.5 V to VCC + 0.5 V (sn74lvc1g17.txt, 5.1). Pod: a short draws 3.3 V over 68 ohm plus the gate's own 12-29 ohm (VOH 2.3 V at -24 mA), 34-41 mA, inside its 50 mA continuous output current (5.1); 50 ohm gets about 1.4 V. ECP5: a short holds each output under 41 mA. |

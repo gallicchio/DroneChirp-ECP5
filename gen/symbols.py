@@ -251,15 +251,30 @@ def stub_sym():
 # ----------------------------------------------------------------------------------------------------------------------
 # Rev B (2026-11-23, docs/research/REVB_PARTS.md).
 
-# PE42540 (pSemi, LGA-32): RFC on the left, the four throws on the right (RF1-RF4 top to bottom: the band sheet joins
-# them by label), VDD on top, the controls, VSS_EXT (grounded: the internal negative generator) and 24 grounds below.
+# PE42540 (pSemi, LGA-32): RFC on the left, the four throws on the right, VDD on top, the controls, VSS_EXT (grounded:
+# the internal negative generator) and 24 grounds below.
+# Two body styles of the one symbol (KiCad's alternate style; the same part, pin numbers and names):
+#   style 1  the throws RF1, RF3, RF4, RF2 top to bottom, the order they go round the package (pins 18, 23, 2, 7);
+#   style 2  the reverse, RF2, RF4, RF3, RF1.
+# Each row of a bank meets its two switches on throws whose order is reversed (gen/bank.py: V1 inverted), so the band
+# sheet draws one switch of a channel in style 1 and the other in style 2 and no row's wire crosses another's.  A
+# second symbol (as PE4259_R was) would do the same but change two parts' library names in the netlist.
 _PE42540_GND = [p["num"] for p in PT.PINS["PE42540"]["pins"] if p["name"] == "GND"]
 
 
 def pe42540():
-    return table_symbol("PE42540", "PE42540", [None, None, None, "13"], ["18", None, "7", None, "23", None, "2"], ["27"],
-                        ["29", "30", "31"] + _PE42540_GND, 71.12,
-                        "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5", bottom_pitch=2.54)
+    def one(right):
+        return table_symbol("PE42540", "PE42540", [None, None, None, "13"], right, ["27"],
+                            ["29", "30", "31"] + _PE42540_GND, 71.12,
+                            "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5", bottom_pitch=2.54)
+    # (two empty rows under the throws: the 25 ground pins' names stand along the bottom edge, and the lowest throw's
+    # name ran into the nearest one)
+    t1, info = one(["18", None, "23", None, "2", None, "7", None, None])
+    t2, _ = one(["7", None, "2", None, "23", None, "18", None, None])
+    alt = t2[t2.index('(symbol "PE42540_0_1"'):t2.rindex('(embedded_fonts no)')]
+    alt = alt.replace('"PE42540_0_1"', '"PE42540_0_2"').replace('"PE42540_1_1"', '"PE42540_1_2"')
+    k = t1.rindex('(embedded_fonts no)')
+    return t1[:k] + alt + t1[k:], info
 
 
 # ADL5904 (ADI, LFCSP-16): RF in on the left, VRMS and the comparator's outputs on the right, VPOS on top; enable,

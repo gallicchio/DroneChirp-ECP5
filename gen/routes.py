@@ -7192,6 +7192,7 @@ def se_return_vias(R, reach=None):
 # went round the jacks on the outer layers instead.  Inside a window the inner layers' band is lifted for this lane's
 # two nets (the jack's 5 mm disc, the via ban and the outer layers' band stay): the window is drawn where the lane
 # meets the input at 60 degrees or more, which tools/launch_check.py --gnss-keepout then checks on the copper.
+SPACING_HS = float(os.environ.get("DRONECHIRP_SPACING_HS", "0"))   # (ECP5 layout agent 12: see build())
 LANES_FILE = os.environ.get("DRONECHIRP_LANES_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lanes.json"))
 LANES_ON = os.environ.get("DRONECHIRP_LANES", "1") == "1"
 LANE_S = float(os.environ.get("DRONECHIRP_LANE_S", "180"))
@@ -8076,6 +8077,17 @@ def build(board, fps, netinfo, P, B, planned_only=False, rework=None):
     R = RT.Router(board, P, B, PL.BOARD["w"], PL.BOARD["h"] - _O.DIG_Y0, x0=0.0, y0=_O.DIG_Y0)
     R.gnd_spot_ok = lambda x, y: gnd_halo_ok(R, x, y)        # (the gates helper: Router.fanout's ground vias, FAST_HALO)
     R.net_clear = {n: 0.2 for n in R.nets if VIN_RE.search(n)}     # Power_VIN's clearance (gen/project.py), pads too
+    # (ECP5 layout agent 12, 2026-12-01; the owner's JLCPCB multilayer guide, "3W spacing applied to all clocks and data
+    # strobes"; rules_check spacing_3w) DRONECHIRP_SPACING_HS=<mm>: the HS class's single-ended nets (SDRAM, RGMII, SD,
+    # eMMC: 0.127 mm, so 3W centre to centre is 0.25 mm edge to edge) keep this from other nets.  Off by default (0): a
+    # router trial first.  Not for pairs: a net's clearance applies to its partner leg too.
+    if SPACING_HS > 0:
+        import fnmatch as _fn, project as _PJ
+        hs_pats = [p_ for c_, p_ in _PJ.PATTERNS if c_ == "HS"]
+        for n in R.nets:
+            if any(_fn.fnmatchcase(n, p_) for p_ in hs_pats):
+                R.net_clear[n] = max(R.net_clear.get(n, 0.0), SPACING_HS)
+        print("copper: SPACING_HS %.2f mm on %d HS nets" % (SPACING_HS, sum(1 for n in R.net_clear if R.net_clear[n] == SPACING_HS)), flush=True)
     R.load_pads()
     pads = Pads(board, B)
     R.pads = pads

@@ -108,8 +108,7 @@ STRIPS = {"C2337": "2.54 mm 1x40 male strip, snapped", "C29952": "2.54 mm 2x40 m
 CACHE = os.path.join(HERE, "jlc_footprint_cache.json")
 URL = "https://easyeda.com/api/products/%s/svgs"
 MAX_AGE_H = 24 * 30           # land patterns do not move the way stock does
-UA = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
-      "Chrome/120.0.0.0 Safari/537.36")
+UA = "DroneChirp-tools/1.0 (python-urllib; plain client)"    # a plain client: never a browser's identity (house rule)
 
 UNIT = 0.254                  # EasyEDA canvas unit: 10 mil, in mm
 ORIGIN = 4000.0, 3000.0       # and its footprint origin, always this

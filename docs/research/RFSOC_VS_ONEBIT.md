@@ -673,7 +673,8 @@ answer matter far less. **Measure it on the airframe in either case.**
    - the NB7V52M's swing.
 4. **Deeper pattern notches in hardware.** If 30,000-bit noise-shaped patterns hold -25 to -35 dB on the bench (static
    DCD ≤ 2 ps), C and D need no consigned notch parts at typical isolation.
-5. **Sampler A demonstrated:** λ steady for hours and Δt within 15-30 ps of the 10 MHz truth (GATEWARE phases 2-3).
+5. **Sampler A demonstrated:** λ steady for hours and Δt within 15-30 ps of the reference truth (GATEWARE phases 2-3;
+   the GPSDOs' recorded references, the drone's at 125 MHz since 2026-12-01).
 
 Without (3) and (5), the pod's two distinctive advantages, stability and same-edge timing, are paper advantages. The
 RFSoC can buy both with a loopback and a regulated chain.
@@ -688,7 +689,7 @@ RFSoC can buy both with a loopback and a regulated chain.
 | 2 | DAC-to-ADC latency over 20 power cycles and MTS runs, with LMK SYNC on and a fixed Target_Latency | the per-boot integer-sample offsets (2.3) | RFSoC |
 | 3 | The band-D chirp with the GNSS groups zeroed on a spectrum analyzer, at 20 and 32 mA, 4 and 8 GS/s, before and after an LFCG-1800+ | the -63 dB notch (NSD, clock noise, dynamic distortion) and the image levels (1.1, 1.3) | RFSoC |
 | 4 | An F9P beside the running RFSoC on the drone: DAC off, then chirping; then with the pod | the RFSoC's own emissions near L2 (DDR4 at 1.2 GHz), and the isolation on the airframe (5) | both |
-| 5 | GNSS baseband on the RFSoC ADC against an F9P on the same antenna; then the two-board test with both 10 MHz recorded as truth | Scheme 4 itself: under 30 ps over 30 minutes (PCS's own criterion) | RFSoC |
+| 5 | GNSS baseband on the RFSoC ADC against an F9P on the same antenna; then the two-board test with both GPSDOs' references recorded as truth (the drone's LBE-1421 at 125 MHz since 2026-12-01) | Scheme 4 itself: under 30 ps over 30 minutes (PCS's own criterion) | RFSoC |
 | 6 | The temperatures of the die, the LMX2594s and the balun through a flight (SYSMON plus a few sensors) | the ±15-20 °C assumption (2.2) | RFSoC |
 | 7 | Weigh the RFSoC payload and log its supply power in flight | the SWaP row (6) | RFSoC |
 | 8 | Board 1: the NB7V52M's static DCD and its drift against the zone set point and +2V5_CML; the LMX2572's delay coefficient; the 30,000-bit pattern's notches at the jack | the pod's notch floor (1.1), its white-in-delay term (Jacobs row 4), and the 1.4° | pod |

@@ -7633,3 +7633,400 @@ props and lugs.
   - **The lane guard still refuses 4 of 20 lanes** on la12_m3 (OUT0, REF_MON, DLY_OUT, RX_SEL): it bars In5 under every
     table-rail pour. The rule is the other way round (the In4 polygons keep clear of the lanes; no fast lane crosses an
     In4 split), so rails helper 2 redraws the table (v6) round v11's lanes, which lay 20 of 20 with no rail plan.
+- **Committed and pushed at 20:35** on the owner's word ("commit and push at milestones this week"): pod 3e680e4, ECP5
+  e86db5b.
+- **The coordinator's further actions for Prompt 62:**
+  - **8-layer price check:** ~/pcbs/DroneChirp-ECP5/mfg/price_check_8layer/DroneChirp-ECP5_8layer_price_check.zip, the
+    la10_k2/s2 board's Gerbers, for pricing and the stack-up dialog only, with a README of the form's fields.
+  - **docs/BENCH_LANE_SKEW.md (pod):** the bench procedure for BRINGUP 1.1/1.2 on the two Brain-1s with the 54855A,
+    driven over GPIB through a GPiBridge (Prologix-compatible). VXI-11 over LAN is to be tried first.
+  - **The LTC6957-1 is in Last Time Buy** (ADI EngineerZone; final orders reportedly 2024-08-17). S6 is evaluating ADI's
+    ADCLK905/907/925 and the no-squarer option.
+  - **NTC coupling:** TH201/TH301's low end becomes a net tie to the flip-flop's exposed-pad ground, Kelvin-sensed, in
+    the next netlist revision of each board.
+  - **Spend:** Schematic agent 4 finishes the sheets in progress and hands back; S6 hands back after P30 and the squarer
+    study; FG2 has handed back; the layout agents keep at most one helper each.
+  - **Memory:** commit permission, spend, via in pad, schematic style, RC2.1 not produced.
+- **S6, the squarer study:**
+  - analog.com closed the plain fetch of the ADCLK905/907/925 data sheet;
+  - S6's one retry through the Wayback Machine was denied by the permission system, so it stopped, as the house rule
+    says, and put the data sheet on TO_FETCH;
+  - the study goes on from local data (LMX2572, LTC6957-1, JLC stock), with the ADCLK figures marked unverified.
+  - **Coordinator:** the denial is surfaced to the owner, with the data sheet's link, for a person to fetch.
+
+## Prompt 63 (2026-12-01)
+
+> Is this suite of tools useful to us here: https://github.com/riehlies/kisi/tree/main ? If so, add that to
+> CLAUDE_PCB.md as something that might be useful in the future. If not, ignore this.
+
+**Coordinator:** yes. kisi reads a KiCad board, locally with nothing uploaded, and gives an independent fast check of:
+- impedance, by a 2D field solver, against net-class targets;
+- loss, TDR, vias, crosstalk, pair skew and a linear eye;
+- DC drop, PDN impedance and a temperature estimate.
+
+That overlaps our em_lib, pair_skew, dc, pdn, cavity and thermal tools, so it's useful as a second opinion, not as a
+release gate (linear and 2D, no IBIS, no jitter). The note is in ~/OpticsPCBs/CLAUDE_PCB.md section 10, before "Gates
+added on DroneChirp", with a first use proposed on a routed DroneChirp board.
+- (Schematic agent 4) **20:55, eth, usb and io redrawn (helper h_eth) and merged into my copy:** with the bands, top and
+  heat changes, IDENTICAL to rp16, ERC 0, pin audit PASS, net_check 271 of 271. Nets joined by name: eth 47 -> 0, usb
+  42 -> 0, io 69 -> 0; labels 105 -> 31, 100 -> 28, 200 -> 36; paper A1 -> A3, A1 -> A2, A0 -> A2. Crossings left on
+  purpose (pin orders): eth 1 (the jack's LEDs), usb 6 (the USB pair through the USBLC6; the Tag-Connect's pin order),
+  io 6. Symbol fixes wanted later (not made: the library is shared): RTL8211F's and the eMMC's top pin names print
+  over their side pins; 74LVC2G17's GND and VCC names meet; a second Tag-Connect body style would remove 4 crossings.
+  The coordinator (the owner asks for fewer agents): no new helpers; finish bands, eth/usb/io, power/telem and hand
+  back with signal, gnss, control and fpga still to redraw.
+- (ECP5 layout agent 12) **20:31-20:40, the owner's JLCPCB multilayer guide as rules** (tools/rules_check.py, pushed;
+  gated where BOARDS sets gate_jlc_layout, the ECP5; reported on the pod, whose gated count stays 11 in a copied mirror):
+  - **spacing_3w:** another net's track nearer than 3W (HS) or 4W (DIFF, RF) centre to centre, not within 1.5 mm of a pad
+    of either net, not in a ball field, the pair partner excepted. la10_k2/s2: 826 track pairs on 93 nets.
+  - **acid_trap:** junctions of one net's tracks under 89 degrees, and right angles (90 +- 1; flagged on every net, "miter
+    it" on RF / DIFF / HS), not at a pad or via. s2: 31 acid traps (many of them In4 spines' 45 degree branches), 900
+    right angles.
+  - **stitch:** a ground via within 3.0 mm of every point of an RF / DIFF / HS track (lambda/10 at 5 GHz), ball fields
+    excepted: gated. The board at large, a ground via within 6 mm on a 2 mm grid: reported (the dump has no fill
+    polygons; fill islands are DRC's isolated-copper check). s2: 116 nets short, 471 grid points.
+  - **in5_split:** RF / DIFF / HS tracks on In5 crossing an In4 zone's edge (the dump now carries In4's zone outlines and
+    priorities; the cache tag is "v2-"). s2: 45 crossings on 19 nets, mostly SDRAM / SD lines crossing the digital
+    region's +3V3 / GND edge in In4 near y -29.6: the digital In4 pour must be shaped round them (or they kept off In5).
+  - Via in pad: via_in_pad lists them for the order (the gates helper's change). JLCPCB's pages disagree on the hole:
+    "0.15 to 0.55 mm" (Epoxy Filled & Capped), "0.2 to 0.5 mm" (the free POFV upgrade), "Min. Via 0.2mm" (the impedance
+    page). Trials la12_sv40 / la12_sv30 run the BGA escape plan with 0.40/0.20 (DRONECHIRP_SVIA) and 0.30/0.15: the
+    plan itself is the same, 327 segments, 226 vias, 0 conflicts, at both sizes; the escapes' routing is still running.
+  - **Router knob DRONECHIRP_SPACING_HS=<mm>** (off by default): the HS class's nets keep that clearance from other nets
+    (3W for 0.127 mm lines is 0.25 mm edge to edge). Not for pairs (a net's clearance applies to its partner too).
+- **(Simulation agent S6, 2026-12-01, 20:05-20:42; sim/PATH_MODEL.md 11.17.8-11.17.9)**
+  - **rc3_5's Basic-parts questions:**
+    - C298/C398/C734/C834 X7R -> X5R: electrically acceptable, but keep the X7R (85 C rating beside the zone's hottest
+      parts; saves one line);
+    - the heater loops' 1 nF C0G -> X7R: acceptable (phase margin 49.2-52.5 deg from 0.75 to 1.25 nF), but it saves
+      nothing.
+  - **The LTC6957-1 (Last Time Buy): recommend no squarer on both boards** (U101 DNP, the bypass links fitted).
+    - The flight LBE-1421 is a 3.3 V CMOS square, the LMX2572's high-slew case; the LTC6957-1 buys nothing with it.
+    - The ADCLK905/907/925 are not adopted: no slow-input benefit shown, JLC stock 7/1/0, a new footprint. Their data
+      sheet fetch was refused (analog.com, then the permission system); it is on docs/TO_FETCH.md.
+    - REF IN with the bypass takes a square, or a sine of +4 to +16 dBm.
+  - **S6 hands back (20:42)** to keep spend down. Running: only S5's P30 queue (about 02:00, then the seam); its
+    verdicts are judged when S6 is resumed.
+- **S6, the LTC6957-1 study:** no squarer.
+  - The flight GPSDO (LBE-1421) is 3.3 V CMOS with fast edges, the high-slew case the LMX2572's noise is specified in.
+    The LTC6957-1 adds nothing there; it helps only a slow lab sine.
+  - ADCLK905/907/925: new LFCSP footprints, 7/1/0 in stock, no slow-input advantage shown (their data sheet couldn't
+    be fetched).
+  - The bypass path already exists (pod R143/R144; ECP5 R180/R181). A sine then needs +4 dBm or more at REF IN.
+  - Optional: run the LBE-1421 at 25-125 MHz. That lowers the in-band floor by 6-11 dB and, at 125 MHz, takes the
+    reference's harmonics out of L1.
+  - **Coordinator:** adopted (DECISIONS updated). The LTC6957-1 becomes DNP with the links fitted, and REF IN is
+    labelled "10-200 MHz: square, or sine +4 to +16 dBm". The changes go in with the NTC tie: rc3_6 (Schematic agent 3
+    resumed) and rp17 (Schematic agent 4). The 125 MHz reference goes to the owner as a recommendation.
+
+## Prompt 64 (2026-12-01)
+
+> Here are some screen shots from 8 layer stackups. [three screenshots of JLCPCB's Layer Stackup dialog: 8 layers,
+> 1.6 mm, 1 oz / 0.5 oz; "No requirement", JLC08161H-7628 and JLC08161H-3313]
+
+**Coordinator:** saved to ~/pcbs/DroneChirp-ECP5/docs/images/jlc/.
+- **JLC08161H-7628 is offered** and matches the ECP5's design layer for layer: 7628 0.2104 mm under each outer layer
+  and between the inner pairs, 0.2 mm cores, 1.6028 mm in all.
+- **Review B's B10 is closed** (DECISIONS, STACK_8LAYER_PLAN 1.1, TO_FETCH).
+- **The dialog marks 7628 and 3313 as "special" stack-ups that don't support economic PCBA.** The ECP5 needs Standard
+  PCBA anyway (two sides, a BGA, consigned parts).
+- The price is still open (mfg/price_check_8layer/).
+- **Owner: "Save the relevant stackup screenshots in datasheets".** Done: the three screenshots are in each repo's
+  datasheets/jlcpcb/ (git-ignored, as datasheets/ is), and also in the ECP5's docs/images/jlc/.
+- **Schematic agent 3, before rc3_6:**
+  - **rc3_5 still had the squarer fitted** (U101 fitted, the links DNP). S6 had misread it.
+  - **U101's OUT2 also drives REF_MON's LVDS receiver,** which would go dead. Coordinator: approved its six-part
+    re-bias network from the bypass node.
+  - **The NTC ground tie would force the ADS112C04's PGA off** (15 mK a code instead of 1.24 mK). Coordinator: no tie
+    (option b); the NTCs stay mid-chain, coupled by placement beside the via field.
+  - Schematic agent 4 and Pod layout agent 10 are told.
+- **Pod layout agent 10 stopped** (context spent).
+  - **r4 on the complete netlist, rails only:** +2V5_CML 0.967 %, +3V3_PLL 0.649 % and +3V3_RF 0.487 %, all passing
+    with no waivers.
+  - **The router couldn't fit the heater bus,** so +3V3, +3V3_RF and +5V were left in pieces. The bus becomes planned
+    rows, and cases_pod.py needs RC3's loads.
+  - **Schematic agent 3 froze rc3_6** (913 parts): U101 DNP, R143/R144 fitted, the REF_MON re-bias network, J101's
+    value.
+  - **Coordinator:** Pod layout agent 11 continues RC3 from LAYOUT.md's state, with the lanes helper reporting to it.
+- **FG2: the ECP5 bitstream with the watchdog kicker passes timing** (seed 3, 37.7 min).
+  - **Clocks:** dp 133.8 MHz against 125; sys 70.3 against 62.5; dp_full 344 against 250.
+  - **Size:** 76.7 % of LUTs; 96 of 108 block RAMs.
+  - README §19 and docs/BUILDS.md are updated.
+- **20:45, FG2 helper A's ECP5 bitstream with the watchdog kicker finished and passes** (seed 3, 37.7 min):
+  - dp 133.8 MHz (needs 125), sys 70.3 MHz (62.5), dp_full 344 MHz (250); 10 of 16 global clocks;
+  - dp/dp_full crossings 1.28 and 1.05 ns, under the 2.0 ns limit;
+  - 33,631 LUT4 (76.7 %, +19), 96 of 108 block RAMs;
+  - outputs: gateware/build/45F_5g/gateware/dronechirp.bit and report.txt; gateware/README.md section 19 and
+    docs/BUILDS.md are updated;
+  - the build process has exited; FG2 told the coordinator.
+- **The RC3 lanes helper handed back** (to Pod layout agent 11). 8 of 12 lanes lay as planned copper, and the lane
+  match passes at 0.1 ps against the 5 ps gate.
+  - **Open, for agent 11:**
+    - INJ0/INJ1 need R285/R385 moved, which touches the P27/P28 boxes;
+    - REFCLK and P2C_CLK need room past Q501's bottom-side pads;
+    - four planned vias lack a ground via within 1 mm;
+    - one via is 0.07 mm inside CLK_Q2's ground-under clearance.
+
+## Prompt 65 (2026-12-01)
+
+> I added ADCLK905_907_925.pdf to the datasheets. Here is a screenshot of the price_check 8-layer board. Save this
+> information here or in CLAUDE_PCB.md for future.
+
+**Coordinator:**
+- **The quote is saved:**
+  - ECP5 mfg/price_check_8layer/README.md has the breakdown;
+  - the screenshot is in the ECP5's docs/images/jlc/ and both datasheets/jlcpcb/;
+  - ~/OpticsPCBs/CLAUDE_PCB.md section 8 has a general entry, before "Reading JLCPCB's Confirm Production file".
+- **The quote:** $277.57 for 5 bare boards (7-8 days), plus $30.40 UPS DDP.
+  - Engineering $99.00, stack-up $50.40, 0.15 mm holes $37.76, impedance $33.08, ENIG $18.80, 4-wire Kelvin test
+    $17.79, board $15.60, TG170 $4.09, production file $1.05; filled-and-capped vias free.
+  - ECP5 layout agent 12 is told: 0.2 mm or larger holes would save about $55 an order.
+- **The ADCLK data sheet:** its jitter-against-slew figure covers only about 0.5-8 V/ns, rising to about 300 fs at the
+  slow end. REF IN's sine is 0.006-0.06 V/ns, so these buffers are built for fast edges. The no-squarer decision stands
+  (DECISIONS updated).
+- (Schematic agent 4) **20:40, power redrawn (helper h_pwr) and merged,** with rp16's heater cut added to its drawing
+  (heat_cut(): OV1 down its own column, the OV2 node down through D1304, the HEAT_OFF row under the mux, THERM_N in
+  from the right); labels 232 -> 55, nets joined by name 61 -> 1 (ISNS_5V_BUCK, its reason in the module), A0 -> A1.
+  The telem sheet was not started (the helper's context ran out). Live tree after the merge: IDENTICAL to rp16, ERC 0,
+  pin audit PASS, net_check 271 of 271.
+- (Schematic agent 4) **20:58, ECP5 netlist rp17 frozen (no squarer):** build/frozen_hw_rp17 (md5 282cd7d1; 1,411 parts,
+  1,118 nets). U101 not fitted; R180/R181 fitted. The squarer's OUT2 fed REF_MON (the FPGA's reference counter), so
+  R182 (0 ohm, new) takes the bypass node to SQ2_N and REF_MON_P, R1421 unfitted, R1420 49.9 ohm -> 1 k: the monitor no
+  longer loads the reference; REF_MON_N sits at the 1.1 V bias. REF TP (J1402) taps SQ_P and still sees the
+  reference; DET_REF taps the input node, unchanged. J101's value and silk: 10-200 MHz, square, or sine +4 to +16 dBm.
+  ERC 0, pin audit PASS, net_check 273 of 273, doc_check 0 stale (INTERFACES.md's REF_MON rows and their claim updated).
+  The NTC tie was withdrawn before it was drawn (a ground on AIN1 forces the ADS112C04's PGA off).
+- (Schematic agent 4) **21:00, handing back.** Renders: docs/images/sch/*.png and the PDF (the sheets as they stand);
+  docs/images/sch/before/ the rp16 sheets before this redraw. Still to redraw: signal, gnss, control, fpga, telem (the
+  coordinator resumes them later). The private copies are deleted.
+
+## Prompt 66 (2026-12-01)
+
+> Also helpful would be to present the ordering options in exactly the order that JLCPCB presents them here. This will
+> minimize error.
+
+**Coordinator:** mfg/fab_notes.py's FORM table now follows the 8-layer form of the owner's screenshot. It was already
+in form order from 2026-10-09; the changes:
+- "Specify Stackup" (Yes) is now separate from a new "Layer Stackup" row (the template's name);
+- "Impedance Test Report" (No) is added after Impedance Control;
+- a "then its notice" row after Min via says whether the form will auto-select the 4-Wire Kelvin Test (0.15 mm holes
+  only);
+- "Specify Layer Sequence" is marked "only if the form shows it" (the 8-layer form has none);
+- the notes' header now cites FORM_ORDER_DATE 2026-12-01.
+Tested on the pod's board in scratch, then pushed to the ECP5 (parity PASS). CLAUDE_PCB.md section 8 records the
+form's order and the rule to re-read it from each screenshot.
+- **Schematic agent 4 handed back (about 21:00).**
+  - **Netlists:** rp15, rp16 and rp17 are frozen. rp17 is the no-squarer change: U101 DNP, R180/R181 fitted, R182 0
+    ohm from the bypass node into REF_MON_P, R1420 to 1 k, and J101's value.
+  - **Pair polarity:** all 56 pairs are walked and coverage is gated (ECP5). The pod has 37 of 45, ungated.
+  - **The redraw:** 7 of 12 sheets done (top, bands, eth, usb, io, power, heat), with nets joined by name at 0 or 1.
+    Signal, gnss, control, fpga and telem remain; helper briefs are in the scratchpad.
+  - **Its report also flagged three shared tools still sending browser-style User-Agents** (mfg/footprint_check.py,
+    sim/filters_lb.py, tools/fetch_datasheets.py, the last also with a jlcpcb.com Referer). It had already fixed
+    jlc_api.py.
+- **Coordinator:**
+  - the three tools now send a plain client identity, with the Referer removed, pushed to the ECP5;
+  - home rules added for docs/BENCH_LANE_SKEW.md (pod) and mfg/price_check_8layer/* (ECP5);
+  - parity is down to Pod layout agent 11's two files in progress (cases_pod.py, dc.py).
+- (ECP5 layout agent 12) **20:40-20:58:**
+  - **The coordinator on the 0.15 mm hole:** at JLCPCB it costs $37.76 an order and forces the 4-wire Kelvin test
+    ($17.79), about $55 of a $277.57 order of 5, and it applies to the whole order if any via has it. So every via on the
+    board must go to a 0.20 mm drill, not just the ball field's. DRONECHIRP_SVIA now also sets gen/clu8.SMALL_VIA,
+    fastvia.SV and revb_plan.SMALL_VIA (with bga.VIA, router's svia class, routing / routes SMALL_VIA): one knob for every
+    small via. Trials la12_sv40 (0.40/0.20; started before the last three followed the knob), la12_sv35 (0.35/0.20) and
+    la12_sv30 (0.30/0.15, the baseline) run the BGA escape trial; a background job counts each board's drills.
+  - **Netlist rp17** (Schematic agent 4: the squarer U101 unfitted, R180 / R181 fitted, R1421 unfitted, R1420 1 k, and
+    one new part, R182 at U101 pin 11): step 10, rp17_parts, places R182 at (37.78, 82.55) B. hardware/placement.json =
+    base + 10 steps, 1,411 parts, md5 3b6e701f; decap, choke_bypass, jack_spacing PASS. J101's label is longer now
+    (gen/silk.py, Schematic agent 4's edit): label_check on the next board.
+- (ECP5 layout agent 12, rails helper 2) **21:12, In4 table v6 and the carve guard; la12q_v6h running.**
+  - **The guard.** With DRONECHIRP_LANE_GUARD=carve, all 20 lanes of v11 lay (la12q_park3/4/5). Nothing is barred for
+    the lane pass. Afterwards In4 over the pair lanes only goes to GND; slow lanes may cross a split.
+  - **The lanes moved.** The carve builds lay them differently from v11d's lane server: OUT1 runs down x 35, REF_MON
+    down x 38, OUT0 SE from (40.4, 30), OUT3 down x 47.4, then all four turn SE towards U104. The geometry is the same
+    on step 9 and on step 10/rp17, and it does not depend on the polygons.
+  - **The table.** v6 is v5 redrawn and cut clear of those lanes' In5 copper by half width + 0.55 mm
+    (build/la12/rails2/scripts/make_v6.py):
+    - PLL moved west of OUT1, with a 0.8 mm neck over the bridge;
+    - DLY's bar shortened;
+    - SMP between REF_MON and OUT0, with a B.Cu hop into the samplers' block;
+    - B/F jumpers join the pieces;
+    - +2V5_CML gets B.Cu jumpers from CML-E to CML-W direct and to U103's east decouplers.
+  - **Fast lanes under a rail pour after the cut: none.** What is left is the digital region's own In4 +3V3 edge at
+    y 13.5-14.4, which OUT0, OUT1 and REF_MON cross, and +1V2 under REF_MON_N at (51-53, -14 to -12).
+  - **Spines (park5 test).** All five lay. On f4 and m3, PLL and SMP had laid 0 legs. CML's bridge spine is now 22 mm,
+    down from 51-369 mm.
+  - **Jumpers (park5 test).** Both CML jumpers lay at 0.8 mm. Four small ones (U810's and U1405's pieces) find no via
+    spot; the rail pass joins those pads.
+  - **Running:** full build la12q_v6h (step 10, rp17, v6, carve) with its gate queued (CAVITY=1, waiter PGID in
+    build/la12/rails2/gate_la12q_v6h.pid).
+- **Pod layout agent 11:**
+  - the heater bus lays as planned rows with no refusals (placement 6b): the +5V trunk on In3 at 1.2-1.8 mm with via
+    pairs, the switch pins on pours, and Q501's pour at 134 mm² drawn;
+  - checks.py reads the run's own netlist, so drain_pour passes at 125.4 mm²;
+  - the JLC guide checks run on the planned board (rules_check, pushed);
+  - cases_pod.py and dc.py are pushed;
+  - lanes on rc3_6: lane match 0.13 ps; 6 return-via findings left for the stitch step.
+  - **Coordinator:**
+    - no capacitor on the TPS22975 VOUT;
+    - place the decoupling by Schematic agent 3's pairing;
+    - only truly unpaired chips (and U407's bulk capacitor, if r5 still misses) go into a batched rc3_7;
+    - agent 11 updates pair_skew's RC3 rows itself.
+- (ECP5 layout agent 12) **21:16-21:34:**
+  - **The small via (the 0.15 mm hole's $55 an order):** the BGA escape trial (@bga: the planned board, then the 24
+    baseband pairs and ~141 escape nets in autoroute's order, no negotiation): **0.30/0.15 leaves 20 escape nets in
+    pieces; 0.40/0.20 leaves 58** (SD, Ethernet, eMMC and SDRAM lines among them). la12_sv40's board still had 23 vias at
+    0.30/0.15 (clu8, fastvia, revb_plan followed the knob only after it started); la12_sv35 (0.35/0.20) and la12_sv45
+    (0.45/0.20, JLCPCB's charge-free 0.2 mm hole: "if the via diameter>=0.45mm, the 0.2mm hole is also without an extra
+    charge"; under 0.3 mm with a diameter of 0.4 mm or less draws a charge) are running.
+  - **rules_check (pushed 21:17):** in5_split takes a per-board map (split_planes; the ECP5 In5 under In4); new rule
+    drill_ar (aspect ratio over 10:1, rings under JLCPCB's 0.05 mm, holes under the board's min_hole 0.2 gated; the
+    small-via charge and the guide's 0.15 mm ring reported). s2: 1,462 holes under 0.2 mm. Pod layout agent 11 set the
+    pod's own entry (split_planes In3 under In2, min_hole 0.2) and pushed at 21:30.
+
+## Prompt 67 (2026-12-01, evening)
+
+> I think we can run the GPSDO at 125 MHz instead of 10 MHz. If this is the only board that uses the GPSDO on the
+> drone, which I think it will be, it should be run at 125 MHz.
+>
+> I'd rather not reserve the parts until we are closer to ordering. We are still changing too many things.
+>
+> I guess I'm ok with the ECP5's eMMC switch. I want to wait for both boards to settle, but it sounds like I
+
+(The message ends there.)
+
+**Coordinator:**
+- **125 MHz is adopted** (DECISIONS). FG2 is resumed for a small job:
+  - the LMX2572 words with 125 MHz the default (N 30 or 40, integer) and 10 MHz a lab option;
+  - the documents and the LBE-1421 set-up;
+  - a check that nothing else assumed 10 MHz.
+- **No reservations until the boards are closer to ordering.**
+- **The Foresee eMMC stands.**
+- **The owner's last sentence was cut off.** It's to be asked in the morning, not guessed.
+- **The owner finished the sentence:** "...sounds like I'll order the Syzygy board first and test that as much as
+  possible."
+  - **Coordinator:** the pod's RC3 is the pathfinder and has priority (DECISIONS: B, sequence, decided). The ECP5
+    continues at a lower pace, its order waiting on the pod's measurements.
+- (ECP5 layout agent 12) **21:35, from the coordinator:** the owner orders the pod (RC3) first and tests it before the
+  ECP5; the ECP5 goes on at a steady, lower pace (the planned board's dc and cavity, then the router step; one helper).
+  Owner decisions: the drone's GPSDO runs at 125 MHz (N = 40 for 5 GHz; FG2 changes the PLL words; no board change, REF
+  IN stays 10-200 MHz); no parts are reserved yet.
+
+## Prompt 68 (2026-12-01, evening)
+
+> The main reason to order the ECP5 board is if my collaborators preferred it or it ended up being significantly
+> better for some reason.
+
+**Coordinator:** recorded (DECISIONS: B, sequence). The ECP5 is optional. ECP5 layout agent 12 stops at its next
+checkpoint (the planned board's gates, or its first router result), writes its state and hands back. ECP5 work resumes
+after RC3 is upload-ready, so that the boards can be compared or the collaborators can choose. The pod's RC3 has the
+budget meanwhile.
+- (ECP5 layout agent 12) **21:35-21:40, pausing (the coordinator: the ECP5 waits until the pod's RC3 is upload-ready):**
+  rails helper 2's fold kit is in live (gen/railplan.py: the lane guard mode "carve", a table naming its own guard;
+  gen/in4_plan_v6.json, drawn round lane table v11). Its la12q_v6h (step 10 placement, rp17, table v6) laid 20 of 20
+  lanes, every spine and both +2V5_CML B.Cu jumpers; its dc and cavity gate is the checkpoint (about 22:30). la12r_f4
+  (table v5): +2V5_CML FAIL (U201 2.105 %), +3V3_PLL not solved (its spine laid 0 legs). la12_m3 (table v5, old guard)
+  stopped. HANDOFF §19.9 holds the state for a successor. Finished trial boards and unused trees deleted.
+- **About 21:15-21:40, FG2: the 125 MHz flight reference (the owner's decision; the coordinator's job).**
+  - **LMX2572 words (both generators):** a fifth plan, 125 MHz, added last so the other plans keep their indices.
+    - The pod (3.75 GHz) runs it at fPD 62.5 MHz, N 30, CPG 1250 uA: 115 kHz, 57.9 deg, 161 fs.
+    - The ECP5 (5 GHz) runs it at fPD 31.25 MHz (R 4), N 80, CPG 1875 uA: 102 kHz, 59.9 deg, 151 fs. fPD 62.5 MHz (N 40,
+      as first asked) would need 954 uA to keep the loop gain, between the chip's 625 and 1250 uA, and fails the word
+      test's 15 % bound (1250 uA: 130 kHz, 55.6 deg). The bound is kept; that costs 3 dB of floor against fPD 62.5 and
+      still gains about 5 dB on the 10 MHz plan.
+    - RFoutB is unchanged on both boards.
+    - test_lmx2572_words.py checks five plans; check-gen is regenerated.
+  - **pMCU (both boards):**
+    - REF_HZ_DEFAULT is 125 MHz, and autodetect tries only 125 and 10 MHz (config.h PLL_AUTO_REFS). With a 125 MHz input
+      the 100 MHz plan locks the VCO at 4.6875 GHz, and the ECP5's 125 MHz plan locks a 100 MHz input at 4.0 GHz: wrong
+      frequencies reported as lock.
+    - 25, 50 and 100 MHz are set by REF_HZ, or stored as CAL_REF_MHZ (CAL+0x2A, register 0xAA), which power-up tries
+      first.
+    - t_autodetect is rewritten to that design: 35 checks.
+    - The sim's reference is 125 MHz.
+    - The default-reference tests follow REF_HZ_DEFAULT and the FILTA rule. The LTC6957-1 is DNP, so FILTA drives nothing.
+  - **REF_MON:**
+    - The ECP5 constrains and meters it at 125 MHz; firmware/clocks.c picks 125 or 10 MHz as the nominal from the
+      count. That takes effect at the next bitstream.
+    - The pod's dctx.py picks the nominal the same way.
+    - **On the pod REF_MON was the LTC6957-1's OUT2: with it DNP, RC2.1 has no REF_MON source** (helper C checks RC3).
+  - **Documents:** helper C is sweeping both repos (the LBE-1421's 125 MHz set-up, doc_check). BRINGUP's steps go to
+    Pod release agent 2.
+- **Pod layout agent 11: r5's planned-board gates** (rc3_6, placement 6b, heater bus as planned rows).
+  - **dc with no waivers:** +5V 2.28 %, +3V3 2.02 %, +2V5_CML 0.098 %, +3V3_PLL 0.90 %, +3V3_RF 0.37 %.
+  - **Tj:** both lines pass; Q501's pour is 126.4 mm².
+  - **Cavities:** clean.
+  - **PDN misses:** U407 3.2 dB at 3.5 kHz; U501.4 3.0 dB at 4 MHz.
+  - **The Kelvin taps join the plane** through a rail via.
+  - The decoupling pairing is placed (28 capacitors moved to their pins; placement 6c).
+  - **Coordinator:**
+    - Kelvin by a filled-and-capped via in pin 12's pad, with an In2 antipad;
+    - rc3_7 adds 10 µF at U407 and 1 µF at U501.4 (Schematic agent 3);
+    - +2V8_GNSS becomes a planned row;
+    - the seed campaign runs once, after rc3_7 and the Kelvin vias pass the planned-board gates.
+- **Schematic agent 3: rc3_7 is frozen** (915 parts).
+  - C448, 10 µF X5R 25 V 0603 (C96446, Basic), at U407's VDD.
+  - C542, 1 µF X7R 16 V 0603 (C106248), at U501.4.
+  - All gates pass; the delta went to Pod layout agent 11.
+- **About 22:00, FG2 helper C (the documents for the 125 MHz reference) handed back, and FG2 closed the job.**
+  - **Documents corrected in both repos:** README, PLAN, DETAILS, INTERFACES (with INTERFACES_POD), firmware/ and
+    gateware/README, FRONTEND, GATEWARE, GPSDO_LESSONS, THERMAL (the LTC6957-1 DNP); shared HARNESS, TELEMETRY and two
+    research notes, pushed. REF IN's range is kept.
+  - **New HARNESS section:** setting the LBE-1421 to 125 MHz (OUT2 at 125000000 Hz, saved; OUT1 PPS; normal power,
+    about 0.7 V p-p at OSCin; Low Power Mode leaves about 0.4 V; settings persist). Sources: Leo Bodnar's page and data
+    sheet V1.0, and the bvernoux/lbe-142x tool for Linux.
+  - **doc_check:** pod 39 claims, ECP5 67 claims, 0 stale; neither held a 10 MHz flight claim.
+  - **Two REF_MON problems on the pod at 125 MHz:**
+    - its gateware samples S4 in FCLK0, also 125 MHz, so it can't count it;
+    - RC3's network (rc3_6, C153/R149 into U105) rolls off near 8 MHz (an estimate of 10-40 mV at 125 MHz against
+      U105's 100 mV); sent to Schematic agent 3.
+    - RC2.1 as released keeps U101 and works; with U101 DNP it needs a rework.
+    - The ECP5's REF_MON (rp17, L20) is fine.
+  - **BRINGUP's changes** (4.1-4.5, 6.8, 10.3, 10.5, the instruments, the failure table) sent to Pod release agent 2.
+  - **Firmware:** the ECP5's config.h comment now gives its own wrong-lock frequencies (6.25 GHz, 4.0 GHz).
+  - **Final suites:**
+    - pod RC2.1 18,802, RC3 21,152, words 1,584, smartvio 0, swd_regs 0, pin_modes 0, check-gen clean;
+    - ECP5 rp16 15,804, rp13 13,443, words 1,564, swd_regs 0, pin_modes 0;
+    - ECP5 tools/test_dctx_ecp5.py 51/51; pod sw/test_sw.py 46/46 and test_podi2c.py 4/4.
+- **Schematic agent 3, after FG2's check:** rc3_6/7's REF_MON feed has a pole near 8 MHz (4.7 k || 10 k into U105's
+  5.8 pF), so a 125 MHz reference wouldn't reach the LVDS receiver.
+  - **Coordinator:** rc3_8 adds a 12 pF C0G across R149 (a compensated divider, flat past 200 MHz). Schematic agent
+    3 checks it in ngspice itself: the OSCin and U105 swings for the flight square at 125 MHz and +4 dBm sines at 10
+    and 125 MHz. If the 125 MHz sine is marginal, J101's sine figure rises.
+  - FG2 makes the gateware count a 125 MHz REF_MON (its own clock domain or an IOB divider), and checks the ECP5's
+    rp17 REF_MON path (R182/R1420) for the same bandwidth issue.
+- **FG2: the 125 MHz reference is done on both boards; every suite passes** (pod RC3 21,152 checks, ECP5 rp16 15,804).
+  - **Pod:** fPD 62.5 MHz, N 30, 161 fs. **ECP5:** fPD 31.25 MHz, N 80 (the charge-pump steps rule out N 40 within
+    the word test's 15 % bound), 151 fs.
+  - 10 MHz is autodetected, and other references are stored.
+  - The LBE-1421's 125 MHz set-up is in HARNESS; the documents are corrected (doc_check 0 stale).
+  - **Found:**
+    - the pod gateware can't count a 125 MHz REF_MON (it samples at 125 MHz);
+    - the ECP5's lpf.py still says 10 MHz;
+    - the phase detector's harmonic at 1562.5 MHz lies in BeiDou B1I.
+  - **Coordinator:**
+    - accepted, and DECISIONS corrected;
+    - FG2 checks whether fPD 125 MHz fits each board (harmonics then outside L1/B1I), else adds a bring-up spur
+      measurement;
+    - the REF_MON counter RTL and lpf.py go on the open list.
+- **Pod release agent 2 (follow-up):** BRINGUP.md now carries the 125 MHz reference (4.1-4.5, 6.8's harmonic lines,
+  10.3, 10.5, a dead-on-arrival row for a wrong stored reference).
+  - Step 4.2 uses a lab 10 MHz until the pod gateware can count REF_MON at 125 MHz.
+  - 4.1's DET_REF number is to be re-derived at 125 MHz.
+  - doc_check 0 stale; parity PASS.
+- **ECP5 layout agent 12, the BGA via trials** (escape nets left in pieces of about 141):
+  - 0.30/0.15: 20;
+  - 0.35/0.20: 22;
+  - 0.40/0.20: 58;
+  - 0.45/0.20: 63.
+  So 0.35/0.20 works board-wide (aspect ratio 8:1). JLCPCB charges extra below 0.3 mm holes with pads of 0.4 mm or
+  less, so the owner is asked to price the "0.2mm/(0.3/0.35mm)" option and see whether it forces the 4-wire Kelvin
+  test. The agent pauses after rails helper 2's last gate (about 22:30); its state is in HANDOFF_ROUTING §19.9.
+- **ECP5 layout agent 12 handed back, paused (22:03); its state is in HANDOFF_ROUTING §19.9.**
+  - **Placement:** frozen on rp17 (10 tracked steps); decoupling failures 29 -> 0; T2 passes it thermally.
+  - **Done:** the cover rebuilt; B12 marks in; all 20 planned lanes laid with equal vias per leg.
+  - **Step 2** (the In4 split plane's dc and cavity) waits on rails helper 2's last gate (la12q_v6h, about 22:30).
+  - **Before the router:** the 0.20 mm via price (owner), shaping In4's +3V3 pour round the fast lanes, and a miter
+    pass.
+  - The ECP5 resumes after RC3 is upload-ready.
+- **Coordinator:** the ECP5 repo is committed and pushed at this checkpoint.

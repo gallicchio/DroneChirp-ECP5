@@ -14,7 +14,7 @@ Every entry is keyed on build/pl_tap19.json (or later) by its own parts' pads, s
 Board mm in the placement's frame, y grows south.  Placements: build/la10/clu/make_pl_tap19.py.
 """
 
-SMALL_VIA = (0.3, 0.15)          # routing.SMALL_VIA
+SMALL_VIA = tuple(float(v) for v in __import__("os").environ.get("DRONECHIRP_SVIA", "0.3,0.15").split(","))   # routing.SMALL_VIA (DRONECHIRP_SVIA)
 VIA = (0.45, 0.25)               # routing.VIA
 
 

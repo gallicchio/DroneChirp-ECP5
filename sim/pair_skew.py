@@ -298,6 +298,23 @@ ECP5_PAIRS = [
 ]
 # the pod's pairs (above) and the ECP5 board's by each repository's name
 PAIRS_BY_BOARD = {"DroneChirp-TXR": PAIRS, "DroneChirp-ECP5": ECP5_PAIRS}
+# (Pod layout agent 11, 2026-12-01) the pod from netlist rc3_6 on has no squarer (U101 DNP on its land, the bypass links
+# R143/R144 fitted; docs/review/DECISIONS.md "No squarer"): the OSCin pair runs from the links, and REF_OUT2 is no longer a
+# pair (REF_OUT2P is fed from SQ_P through C153 and R149, REF_OUT2N is held at REF_MON_BIAS by R153).  A board with R149
+# placed takes these rows instead of the two squarer rows.
+POD_NO_SQUARER = {
+    "reference squarer to PLL OSCin (200 MHz, the top of REF IN's range)":
+        ("bypass links R143/R144 to PLL OSCin (200 MHz, the top of REF IN's range)", "clock", 200e6,
+         ("SQ_P", "R143", ["C105"], "U102"), ("SQ_N", "R144", ["C106"], "U102")),
+    "REF_OUT2 to the LVDS receiver (200 MHz)": None,
+}
+
+
+def pairs_for(board_name, bd):
+    rows = PAIRS_BY_BOARD.get(board_name, [])
+    if board_name == "DroneChirp-TXR" and any(k[0] == "R149" for k in bd.B["pads"]):
+        rows = [POD_NO_SQUARER.get(r[0], r) for r in rows if POD_NO_SQUARER.get(r[0], r) is not None]
+    return rows
 # the paths into the GTP through each RX mux (the HD3SS3212 passes P to P): each sum's skew against the data limit
 THROUGH = {"DroneChirp-TXR": [
     ("loopback 0 + RX0 (U201 Q to J1 through U712, U711)", "data", 3.75e9,
@@ -433,7 +450,7 @@ def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
     """measure()'s rows, and the per-pair table {name: (row, skew by corner, mean delay by corner, mean delay)}."""
     bd = Board(path)
     rows, by = [], {}
-    for name, kind, f, P, N in PAIRS_BY_BOARD.get(board_name, []):
+    for name, kind, f, P, N in pairs_for(board_name, bd):
         try:
             hp, hn = bd.pair(P, N)
         except (ValueError, KeyError, StopIteration) as e:

@@ -80,7 +80,7 @@ THIN_STOCK = 5          # stock under this many times the need is thin
 THIN_FLOOR = 100        # ... or under this many pieces
 
 GATED = ("decap", "choke_bypass", "ep_vias", "via_in_pad", "fast_via_gnd", "fast_se_via", "via_size", "launch_void", "jack_spacing",
-         "float_ctl", "netclass", "fiducials", "layer_marks", "edge")
+         "float_ctl", "netclass", "fiducials", "layer_marks", "edge", "spacing_3w", "acid_trap", "stitch", "in5_split", "drill_ar")
 RATING_W = {"0201": 0.05, "0402": 0.0625, "0603": 0.1, "0805": 0.125, "1206": 0.25, "1210": 0.5, "2010": 0.75, "2512": 1.0}
 
 # ---- what differs between the boards -------------------------------------------------------------------------------
@@ -92,6 +92,10 @@ _COMMON = dict(
     fast_se_names=(),                                # ... and nets by name (fnmatch on the full name, as KiCad's patterns)
     gnd_planes={},                                   # {copper layer count: the GND plane layers}: fast_se_via's reference map
     gate_via_size=False,                             # via_size gated (FAIL) or reported (info): on for a board that adopts the roles
+    gate_jlc_layout=False,                           # spacing_3w, acid_trap, stitch, in5_split, drill_ar gated, or reported (info)
+    split_planes={},                                 # in5_split: {signal layer: the split plane beside it}
+    thickness=1.6,                                   # drill_ar: the finished board, mm
+    min_hole=0.0,                                    # drill_ar: gated smallest hole (the order's price step; 0: not gated)
     power_budget=None,                               # via_size: the supply-plan table (sim/power_budget.py's JSON, from ROOT)
     amps_by_pattern=(),                              # via_size: (pattern, amps) for nets the table does not name
     power_classes=("Power", "Power_5V", "Power_VIN", "Power_Heat", "Heater", "Core", "GND"),
@@ -116,10 +120,18 @@ BOARDS = {
                             fast_se_names=("*/EMMC_CLK*", "*/EMMC_CMD*", "*/EMMC_D[0-7]", "*/EMMC_D[0-7]_J", "*/EMMC_DS"),
                             # via_size's currents: sim/power_budget.py's table; the drone input and USB as gen/routes.power_amps
                             # has them (3.5 A, 3 A); a heater string 0.6 A (the 1.2 ohm option)
-                            power_budget="build/power_budget.json", gate_via_size=True,
+                            power_budget="build/power_budget.json", gate_via_size=True, gate_jlc_layout=True,
+                            # in5_split: In5 lies between In4 (the zone's split supply plane) and In6 (GND); drill_ar: the
+                            # stack's 1.6028 mm, and every hole 0.2 mm or more (a 0.15 mm hole adds $37.76 and the forced
+                            # 4-wire test $17.79 to an order: mfg/price_check_8layer/README.md)
+                            split_planes={"In5.Cu": "In4.Cu"}, thickness=1.6028, min_hole=0.2,
                             amps_by_pattern=(("+VIN*", 3.5), ("*/VIN_F", 3.5), ("*/VIN_CD", 3.5), ("*/VIN_DVDT", 3.5), ("*/VIN_RAW", 3.5),
                                              ("*/VBUS", 3.0), ("*/VBUS_S", 3.0), ("*/HEAT?_S?", 0.6), ("*/HEAT?_I", 0.6))),
-    "DroneChirp-TXR": dict(_COMMON, netlist="hardware/checks/netlist.net", controllers=("U407",), bga=()),
+    # (Pod layout agent 11, 2026-12-01) RC3's gate: JLC06161H-7628 (In1 and In4 ground, In2 the split supply layer beside
+    # In3, the inner signal layer), 1.6 mm, holes 0.25 mm and up (gen/routes: 0.45/0.25 vias; trunks 0.60/0.30)
+    "DroneChirp-TXR": dict(_COMMON, netlist="hardware/checks/netlist.net", controllers=("U407",), bga=(), gate_jlc_layout=True,
+                           gnd_planes={6: ("In1.Cu", "In4.Cu")}, split_planes={"In3.Cu": "In2.Cu"}, thickness=1.6,
+                           min_hole=0.2),
 }
 
 
@@ -162,6 +174,11 @@ def _zone_dump(pcbnew, b, z, ox, oy, ref=""):
          "name": z.GetZoneName(),
          "no": [bool(z.GetDoNotAllowTracks()), bool(z.GetDoNotAllowVias()), bool(z.GetDoNotAllowZoneFills())] if rule else [],
          "bb": [round(mm(bb.GetLeft()) - ox, 3), round(mm(bb.GetTop()) - oy, 3), round(mm(bb.GetRight()) - ox, 3), round(mm(bb.GetBottom()) - oy, 3)]}
+    if not rule and any(l.startswith("In") and l.endswith(".Cu") for l in d["layers"]):   # (in5_split) inner zones' outlines
+        ol = z.Outline()
+        d["prio"] = z.GetAssignedPriority()
+        d["pts"] = [[[round(mm(o.CPoint(i).x) - ox, 3), round(mm(o.CPoint(i).y) - oy, 3)] for i in range(o.PointCount())]
+                    for o in (ol.Outline(k) for k in range(ol.OutlineCount()))]
     return d
 
 
@@ -1448,6 +1465,307 @@ def r_pair_planes(N, G, cfg, board=None, name=None):
     return res(1 if pr.returncode else 0, "tools/pair_planes.py --gate: exit %d; %s" % (pr.returncode, (lines[-1] if lines else pr.stderr.strip()[-200:])[:200]), rows)
 
 
+# ---- JLCPCB's multilayer guide (the owner's copy, 2026-12-01, "Multilayer PCB Stack-up and Layout Best Practices"; the
+# coordinator's list (b)-(e); ECP5 layout agent 12).  Gated where cfg "gate_jlc_layout", reported elsewhere.
+SPACING_K = {"HS": 3.0, "DIFF": 4.0, "RF": 4.0}    # centre to centre to another net's track, in the track's own widths
+SPACING_PAD_MM = 1.5                               # ... not counted within this of a pad of either net (a pin's escape)
+STITCH_FAST_MM, STITCH_MM, STITCH_STEP = 3.0, 6.0, 0.5   # lambda/10 at 5 GHz on FR-4 near fast and RF nets; elsewhere
+ACID_DEG, RIGHT_TOL = 89.0, 1.0                    # a junction under 89 degrees is an acid trap; 90 +- 1 a right angle
+SPLIT_STEP = 0.2                                   # in5_split's sample step along a track
+
+
+def _seg_closest(a, b):
+    """(distance, (x, y) on a) between segments a and b, each (x0, y0, x1, y1)."""
+    def pt_seg(px, py, s):
+        x0, y0, x1, y1 = s
+        dx, dy = x1 - x0, y1 - y0
+        L = dx * dx + dy * dy
+        t = 0.0 if L == 0 else max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / L))
+        qx, qy = x0 + t * dx, y0 + t * dy
+        return math.hypot(px - qx, py - qy), (qx, qy)
+    best = None
+    for (px, py) in ((a[0], a[1]), (a[2], a[3])):
+        d, q = pt_seg(px, py, b)
+        if best is None or d < best[0]:
+            best = (d, (px, py))
+    for (px, py) in ((b[0], b[1]), (b[2], b[3])):
+        d, q = pt_seg(px, py, a)
+        if d < best[0]:
+            best = (d, q)
+    # crossing segments
+    def ccw(p, q, r):
+        return (r[1] - p[1]) * (q[0] - p[0]) - (q[1] - p[1]) * (r[0] - p[0])
+    A, B, C, D = (a[0], a[1]), (a[2], a[3]), (b[0], b[1]), (b[2], b[3])
+    if ccw(A, C, D) * ccw(B, C, D) < 0 and ccw(A, B, C) * ccw(A, B, D) < 0:
+        return 0.0, best[1]
+    return best
+
+
+def _partner(n):
+    """The other leg's name candidates: X_P / X_N, XP / XN (G0_INJP), and X / X_N (Net-(U103-Q2) / Net-(U103-Q2_N))."""
+    out = set()
+    t = n[:-1] if n.endswith(")") else n
+    close = ")" if n.endswith(")") else ""
+    for a, b in (("_P", "_N"), ("_N", "_P"), ("P", "N"), ("N", "P")):
+        if t.endswith(a):
+            out.add(t[:-len(a)] + b + close)
+    out.add(t + "_N" + close)
+    if t.endswith("_N"):
+        out.add(t[:-2] + close)
+    return out
+
+
+def _in_field(G, cfg, x, y, m=0.0):
+    for ref in cfg.get("bga", ()):
+        f = G.fps.get(ref)
+        if f and "cy" in f and d_box(f["cy"], x, y) <= m:
+            return True
+    return False
+
+
+def _seg_grid(segs, cell=1.0):
+    g = collections.defaultdict(list)
+    for i, t in enumerate(segs):
+        for cx in range(int(min(t[0], t[2]) // cell), int(max(t[0], t[2]) // cell) + 1):
+            for cy in range(int(min(t[1], t[3]) // cell), int(max(t[1], t[3]) // cell) + 1):
+                g[(t[5], cx, cy)].append(i)
+    return g
+
+
+def r_spacing_3w(N, G, cfg, pro=None):
+    of, classes, _ = net_classes(G, pro)
+    if of is None:
+        return res(0, "no .kicad_pro beside the board", [], info=True)
+    segs = G.tracks
+    grid = _seg_grid(segs)
+    padxy = collections.defaultdict(list)
+    for p in G.pads:
+        if p["net"]:
+            padxy[p["net"]].append(p["xy"])
+    near_pad = lambda n, x, y: any(math.hypot(x - q[0], y - q[1]) <= SPACING_PAD_MM for q in padxy.get(n, ()))
+    hits, per_net = set(), collections.defaultdict(lambda: [0, 9e9, None])
+    for i, s in enumerate(segs):
+        k = SPACING_K.get(of.get(s[6]))
+        if not k or s[4] <= 0:
+            continue
+        need = k * s[4]
+        part = _partner(s[6])
+        seen = set()
+        r = need + 1.0
+        for cx in range(int((min(s[0], s[2]) - r) // 1.0), int((max(s[0], s[2]) + r) // 1.0) + 1):
+            for cy in range(int((min(s[1], s[3]) - r) // 1.0), int((max(s[1], s[3]) + r) // 1.0) + 1):
+                for j in grid.get((s[5], cx, cy), ()):
+                    if j in seen or j == i:
+                        continue
+                    seen.add(j)
+                    t = segs[j]
+                    if t[6] == s[6] or t[6] in part or not t[6]:
+                        continue
+                    d, (x, y) = _seg_closest(s[:4], t[:4])
+                    if d >= need - 1e-3 or _in_field(G, cfg, x, y, 0.5) or near_pad(s[6], x, y) or near_pad(t[6], x, y):
+                        continue
+                    key = (min(i, j), max(i, j))
+                    if key in hits:
+                        continue
+                    hits.add(key)
+                    rec = per_net[s[6]]
+                    rec[0] += 1
+                    if d / s[4] < rec[1]:
+                        rec[1], rec[2] = d / s[4], (round(x, 2), round(y, 2), s[5], t[6])
+    rows = [{"what": n, "class": of.get(n), "pairs": v[0], "worst_x_w": round(v[1], 2), "at": list(v[2][:2]), "layer": v[2][2],
+             "beside": v[2][3]} for n, v in sorted(per_net.items(), key=lambda kv: -kv[1][0])]
+    return res(len(hits), "%d track pairs closer than %s widths centre to centre (HS 3W, DIFF / RF 4W; not within %.1f mm of a "
+               "pad of either net, nor in a ball field) on %d nets" % (len(hits), "3-4", SPACING_PAD_MM, len(per_net)), rows,
+               info=not cfg.get("gate_jlc_layout"))
+
+
+def r_acid_trap(N, G, cfg, pro=None):
+    of, classes, _ = net_classes(G, pro)
+    fast = {"RF", "DIFF", "HS"}
+    ends = collections.defaultdict(list)
+    for t in G.tracks:
+        if math.hypot(t[2] - t[0], t[3] - t[1]) < 1e-4:
+            continue
+        for (x, y), (ox_, oy_) in (((t[0], t[1]), (t[2], t[3])), ((t[2], t[3]), (t[0], t[1]))):
+            ends[(t[6], t[5], round(x, 3), round(y, 3))].append(math.atan2(oy_ - y, ox_ - x))
+    pads = collections.defaultdict(list)
+    for p in G.pads:
+        pads[p["net"]].append(p["bb"])
+    vias = collections.defaultdict(list)
+    for v in G.vias:
+        vias[v[2]].append((v[0], v[1], v[3] / 2))
+    acute, right = [], []
+    for (net, L, x, y), angs in ends.items():
+        if len(angs) < 2:
+            continue
+        if any(bb[0] - 0.01 <= x <= bb[2] + 0.01 and bb[1] - 0.01 <= y <= bb[3] + 0.01 for bb in pads.get(net, ())) or \
+                any(math.hypot(x - vx, y - vy) <= vr for vx, vy, vr in vias.get(net, ())):
+            continue                                 # a pad or a via fills the corner
+        for a in range(len(angs)):
+            for b in range(a + 1, len(angs)):
+                d = abs(math.degrees(angs[a] - angs[b])) % 360
+                d = min(d, 360 - d)
+                if d < 1.0:
+                    continue                         # two tracks on one line (an overlap), not a corner
+                if d < ACID_DEG:
+                    acute.append({"what": net, "layer": L, "at": [round(x, 2), round(y, 2)], "deg": round(d, 1), "why": "acid trap"})
+                elif d <= 90.0 + RIGHT_TOL:
+                    right.append({"what": net, "layer": L, "at": [round(x, 2), round(y, 2)], "deg": round(d, 1),
+                                  "why": "right angle" + (" on a fast net (miter it)" if of and of.get(net) in fast else "")})
+    rows = acute + right
+    return res(len(rows), "%d acid traps (junctions under %.0f degrees), %d right-angle corners (none at a pad or via)" % (
+        len(acute), ACID_DEG, len(right)), rows, info=not cfg.get("gate_jlc_layout"))
+
+
+def r_stitch(N, G, cfg, pro=None):
+    of, classes, _ = net_classes(G, pro)
+    gnd = set(cfg["gnd"])
+    gv = [v for v in G.vias if v[2] in gnd]
+    cell = collections.defaultdict(list)
+    for v in gv:
+        cell[(int(v[0] // 3), int(v[1] // 3))].append(v)
+    def nearest(x, y, r):
+        best = 9e9
+        for i in range(int((x - r) // 3), int((x + r) // 3) + 1):
+            for j in range(int((y - r) // 3), int((y + r) // 3) + 1):
+                for v in cell.get((i, j), ()):
+                    best = min(best, math.hypot(v[0] - x, v[1] - y))
+        return best
+    fast = {"RF", "DIFF", "HS"}
+    miss = collections.defaultdict(lambda: [0, 0.0, None])
+    for t in G.tracks:
+        if not of or of.get(t[6]) not in fast:
+            continue
+        L = math.hypot(t[2] - t[0], t[3] - t[1])
+        n = max(1, int(L / STITCH_STEP))
+        for k in range(n + 1):
+            x, y = t[0] + (t[2] - t[0]) * k / n, t[1] + (t[3] - t[1]) * k / n
+            if _in_field(G, cfg, x, y, 0.5):
+                continue
+            d = nearest(x, y, STITCH_FAST_MM + 0.5)
+            if d > STITCH_FAST_MM:
+                m = miss[t[6]]
+                m[0] += 1
+                if d > m[1]:
+                    m[1], m[2] = d, [round(x, 2), round(y, 2), t[5]]
+    # the board at large: a ground via within STITCH_MM of every point 1.5 mm or more inside the outline (reported)
+    xs = [e["a"][0] for e in G.d.get("edges", [])] + [e["b"][0] for e in G.d.get("edges", [])]
+    ys = [e["a"][1] for e in G.d.get("edges", [])] + [e["b"][1] for e in G.d.get("edges", [])]
+    far = 0
+    if xs:
+        x0, x1, y0, y1 = min(xs) + 1.5, max(xs) - 1.5, min(ys) + 1.5, max(ys) - 1.5
+        y = y0
+        while y <= y1:
+            x = x0
+            while x <= x1:
+                if nearest(x, y, STITCH_MM + 0.5) > STITCH_MM:
+                    far += 1
+                x += 2.0
+            y += 2.0
+    rows = [{"what": n, "class": of.get(n) if of else None, "points": v[0],
+             "worst_mm": round(v[1], 2) if v[1] < 1e6 else "none within %.1f" % (STITCH_FAST_MM + 0.5), "at": v[2]}
+            for n, v in sorted(miss.items(), key=lambda kv: -kv[1][0])]
+    rows.append({"what": "board", "points_2mm_grid_over_%.0f_mm" % STITCH_MM: far, "info": True})
+    return res(len(miss), "%d fast / RF nets with points over %.1f mm from a ground via (sampled every %.1f mm; ball fields "
+               "excepted); board grid: %d points over %.0f mm (reported; fill islands are DRC's isolated-copper check)" % (
+                   len(miss), STITCH_FAST_MM, STITCH_STEP, far, STITCH_MM), rows, info=not cfg.get("gate_jlc_layout"))
+
+
+def _in_poly(x, y, pts):
+    inside = False
+    n = len(pts)
+    j = n - 1
+    for i in range(n):
+        xi, yi = pts[i]; xj, yj = pts[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def r_in5_split(N, G, cfg, pro=None):
+    """Fast tracks (RF, DIFF, HS) on a signal layer crossing a zone edge of the split plane beside it (cfg split_planes,
+    {signal layer: plane layer}; the ECP5: In5 over In4)."""
+    sp = cfg.get("split_planes") or {}
+    if not sp:
+        return res(0, "no split plane named for this board (BOARDS split_planes)", [], info=True)
+    of, classes, _ = net_classes(G, pro)
+    fast = {"RF", "DIFF", "HS"}
+    rows, have = [], False
+    for sig, plane in sp.items():
+        zs = sorted([z for z in G.d.get("zones", []) if "pts" in z and plane in z["layers"]], key=lambda z: -z.get("prio", 0))
+        if not zs or sig not in G.layers:
+            continue
+        have = True
+        def under(x, y):
+            for z in zs:
+                bb = z["bb"]
+                if bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] and any(_in_poly(x, y, o) for o in z["pts"]):
+                    return z["net"]
+            return None
+        for t in G.tracks:
+            if t[5] != sig or not of or of.get(t[6]) not in fast:
+                continue
+            L = math.hypot(t[2] - t[0], t[3] - t[1])
+            n = max(1, int(L / SPLIT_STEP))
+            prev = under(t[0], t[1])
+            for k in range(1, n + 1):
+                x, y = t[0] + (t[2] - t[0]) * k / n, t[1] + (t[3] - t[1]) * k / n
+                cur = under(x, y)
+                if cur != prev:
+                    rows.append({"what": t[6], "class": of.get(t[6]), "layer": sig, "plane": plane, "at": [round(x, 2), round(y, 2)],
+                                 "from": prev or "(no copper)", "to": cur or "(no copper)"})
+                prev = cur
+    if not have:
+        return res(0, "no zone outlines on %s in the dump (an old cache: rerun on a fresh dump), or no such layer" %
+                   ", ".join(sp.values()), [], info=True)
+    nets = {r["what"] for r in rows}
+    return res(len(rows), "%d crossings of a split plane's zone edge by fast tracks (RF, DIFF, HS; %s), on %d nets" % (
+        len(rows), ", ".join("%s under %s" % kv for kv in sp.items()), len(nets)), rows, info=not cfg.get("gate_jlc_layout"))
+
+
+# JLCPCB: "Additional charges will apply when the via hole<0.3mm and the via diameter<=0.4mm"; "For multi-layer boards,
+# if the via diameter>=0.45mm, the 0.2mm hole is also without an extra charge" (mfg/fab_notes.JLC_SAID, read 2026-12-01).
+# The multilayer guide: aspect ratio 10:1 or less, annular ring 0.15 mm (its checklist); JLCPCB's own via, 0.3 hole in a
+# 0.4-0.45 pad, has 0.05-0.075 mm, so the guide's figure is reported and JLCPCB's capability (RING_JLC) gated.
+AR_MAX, RING_JLC, RING_GUIDE = 10.0, 0.05, 0.15
+
+
+def r_drill_ar(N, G, cfg, pro=None):
+    """Every via and plated hole: aspect ratio (board thickness / finished drill), annular ring, and the order's price
+    steps (a hole under cfg min_hole; JLCPCB's small-via charge)."""
+    th = cfg.get("thickness", 1.6)
+    holes = [("via", v[2], v[0], v[1], v[3], v[4]) for v in G.vias]
+    for p in G.pads:
+        if p.get("drill", 0) > 0 and not p.get("np"):
+            holes.append(("pad %s.%s" % (p["ref"], p["n"]), p["net"], p["xy"][0], p["xy"][1], min(p["size"]), p["drill"]))
+    sizes = collections.Counter()
+    rows, ar_bad, ring_bad, small, charge, guide = [], 0, 0, 0, 0, 0
+    for what, net, x, y, dia, drill in holes:
+        if drill <= 0:
+            continue
+        sizes["%.2f/%.2f" % (dia, drill)] += 1
+        ar, ring = th / drill, (dia - drill) / 2
+        bad = []
+        if ar > AR_MAX + 1e-6:
+            ar_bad += 1; bad.append("aspect %.1f:1" % ar)
+        if ring < RING_JLC - 1e-6:
+            ring_bad += 1; bad.append("ring %.3f" % ring)
+        if cfg.get("min_hole") and drill < cfg["min_hole"] - 1e-6:
+            small += 1; bad.append("hole %.2f under %.2f" % (drill, cfg["min_hole"]))
+        if what == "via" and drill < 0.3 - 1e-6 and not (dia >= 0.45 - 1e-6 and drill >= 0.2 - 1e-6):
+            charge += 1
+        if ring < RING_GUIDE - 1e-6:
+            guide += 1
+        if bad and len(rows) < 400:
+            rows.append({"what": what, "net": net, "at": [round(x, 2), round(y, 2)], "size": "%.2f/%.2f" % (dia, drill), "why": ", ".join(bad)})
+    fails = ar_bad + ring_bad + small
+    rows.append({"what": "sizes", "count": dict(sizes.most_common(8)), "info": True})
+    return res(fails, "%d holes: %d over %.0f:1 (on %.3f mm), %d with a ring under %.2f mm, %d under the %.2f mm hole; "
+               "reported: %d vias drawing JLCPCB's small-via charge, %d rings under the guide's %.2f mm" % (
+                   len(holes), ar_bad, AR_MAX, th, ring_bad, RING_JLC, small, cfg.get("min_hole") or 0, charge, guide, RING_GUIDE),
+               rows, len(holes), info=not cfg.get("gate_jlc_layout"))
+
 RULES = [  # name, needs, function
     ("decap", "P", r_decap), ("choke_bypass", "N", r_choke_bypass), ("jack_dc", "N", r_jack_dc), ("r_power", "N", r_r_power),
     ("float_ctl", "N", r_float_ctl), ("bom", "N", r_bom), ("jack_spacing", "P", r_jack_spacing), ("fiducials", "P", r_fiducials),
@@ -1455,6 +1773,8 @@ RULES = [  # name, needs, function
     ("gnd_pad_via", "C", r_gnd_pad_via),
     ("via_size", "C", r_via_size), ("netclass", "C", r_netclass), ("launch_void", "C", r_launch_void), ("edge", "C", r_edge),
     ("layer_marks", "C", r_layer_marks), ("pair_planes", "C", r_pair_planes),
+    ("spacing_3w", "C", r_spacing_3w), ("acid_trap", "C", r_acid_trap), ("stitch", "C", r_stitch), ("in5_split", "C", r_in5_split),
+    ("drill_ar", "C", r_drill_ar),
 ]
 
 
@@ -1474,7 +1794,7 @@ def kicad_python():
 def cached_dump(args, cache):
     src = args[-2] if args[0] == "--dump-placement" else args[1]
     st = os.stat(src)
-    tag = "%s-%s-%d-%d" % (os.path.basename(os.path.dirname(os.path.abspath(src)))[:24], os.path.basename(src).split(".")[0][:24], int(st.st_mtime), st.st_size)
+    tag = "v3-%s-%s-%d-%d" % (os.path.basename(os.path.dirname(os.path.abspath(src)))[:24], os.path.basename(src).split(".")[0][:24], int(st.st_mtime), st.st_size)
     if args[0] == "--dump-placement":
         src = args[1]; st = os.stat(src)
         tag = "pl-%s-%s-%d-%d" % (os.path.basename(args[2].rstrip("/")), os.path.basename(src).split(".")[0][:24], int(st.st_mtime), st.st_size)
@@ -1541,7 +1861,7 @@ def main(argv):
         kw = {}
         if rname in ("netclass",):
             kw = {"pro": pro, "dru": dru}
-        if rname in ("fast_via_gnd", "fast_se_via", "via_size"):
+        if rname in ("fast_via_gnd", "fast_se_via", "via_size", "spacing_3w", "acid_trap", "stitch", "in5_split", "drill_ar"):
             kw = {"pro": pro}
         if rname == "pair_planes":
             kw = {"board": board, "name": name}

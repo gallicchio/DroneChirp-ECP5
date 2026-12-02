@@ -116,16 +116,42 @@ static void t_each_reference(void)
 
 static void t_autodetect(void)
 {
-    static const double refs[3] = { 25e6, 50e6, 100e6 };
-    for (int i = 0; i < 3; i++) {
+    /* the drone's GPSDO (125 MHz) and a lab reference (10 MHz) are found by themselves (config.h PLL_AUTO_REFS) */
+    static const double found[2] = { 125e6, 10e6 };
+    for (int i = 0; i < 2; i++) {
         sim_reset();
-        env.ref_hz = refs[i];
+        env.ref_hz = found[i];
         app_init();
-        sim_run_ms(1000);
+        sim_run_ms(1500);
         CHECK_EQ(pll_locked(), 1);
         CHECK_NEAR(lmx.fvco, BOARD_FVCO, 1);
-        CHECK_EQ(pod_reg32(REG_REF_HZ), (uint32_t)refs[i]);
+        CHECK_EQ(pod_reg32(REG_REF_HZ), (uint32_t)found[i]);
         CHECK(pod_reg16(REG_STATUS) & ST_REF_PRESENT);
+    }
+    /* 25, 50 and 100 MHz are not tried by autodetect: never locked at the board's VCO frequency by themselves (the
+     * ECP5's 125 MHz plan does lock a 100 MHz input, at 4.0 GHz: the reason a lab reference other than 10 MHz is set
+     * by hand or stored); written to REF_HZ, or stored in CAL_REF_MHZ, each locks at the right frequency */
+    static const double asked[3] = { 25e6, 50e6, 100e6 };
+    for (int i = 0; i < 3; i++) {
+        sim_reset();
+        env.ref_hz = asked[i];
+        app_init();
+        sim_run_ms(3000);
+        CHECK(!pll_locked() || fabs(lmx.fvco - BOARD_FVCO) > 1e6);
+        pod_wreg32(REG_REF_HZ, (uint32_t)asked[i]);
+        sim_run_ms(1500);
+        CHECK_EQ(pll_locked(), 1);
+        CHECK_NEAR(lmx.fvco, BOARD_FVCO, 1);
+        CHECK_EQ(pod_reg32(REG_REF_HZ), (uint32_t)asked[i]);
+        /* stored: the next power-up starts with it */
+        pod_wreg16(REG_CAL + CAL_REF_MHZ, (uint16_t)(asked[i] / 1e6));
+        pod_wreg16(REG_CONTROL, (uint16_t)(pod_reg16(REG_CONTROL) | CTL_CAL_SAVE));
+        sim_run_ms(50);
+        sim_mcu_reset(RESET_CAUSE_POWER);
+        sim_run_ms(1500);
+        CHECK_EQ(pll_locked(), 1);
+        CHECK_NEAR(lmx.fvco, BOARD_FVCO, 1);
+        CHECK_EQ(pod_reg32(REG_REF_HZ), (uint32_t)asked[i]);
     }
     /* no reference at all: never locks, keeps trying, slowly */
     sim_reset();

@@ -41,7 +41,7 @@ X1, Y0, Y1 = 80.0, -80.0, 155.5                       # the outline (gen/outline
 FROZEN_PREFIX = ("SH",)
 FROZEN = {"R717", "R718", "R817", "R818", "U712", "U812"}
 
-# The freeze (ECP5 layout agent 12, 2026-12-01, netlist rp15; step rp16_parts for rp16): T1's heater re-rank, the slow ADC group, rp14's and
+# The freeze (ECP5 layout agent 12, 2026-12-01, netlist rp15; steps rp16_parts and rp17_parts for rp16 / rp17): T1's heater re-rank, the slow ADC group, rp14's and
 # rp15's parts, the rules audit's decoupling and SMA spacing, the room for a planned via.  Every later change is a
 # further step at the end (docs/HANDOFF_ROUTING.md §19).
 STEPS = [{'name': 't1_heaters',
@@ -410,7 +410,12 @@ STEPS = [{'name': 't1_heaters',
          "beside C833, 1.25 mm from U811 pin 6; R552 (rp14's HEAT_ARM 1 k) stood on R150.2's planned escape "
          '(DLY_VBB), now 0.4 mm north of it, still at R536 pad 1',
   'moves': {'C832': [[54.75, 54.75, 0.0, 'F'], [54.25, 56.0, 0.0, 'B']],
-            'R552': [[47.75, 123.195, 0.0, 'B'], [47.25, 122.25, 90.0, 'B']]}}]
+            'R552': [[47.75, 123.195, 0.0, 'B'], [47.25, 122.25, 90.0, 'B']]}},
+ {'name': 'rp17_parts',
+  'why': "netlist rp17 (Schematic agent 4, 2026-12-01: the squarer U101 unfitted, REF IN's bypass through R180 / "
+         'R181 / R182): R182 (0 ohm, SQ_P to SQ2_N) at U101 pin 11 beside R180, clear of the planned REF_SQIN via',
+  'add': {'R182': [37.775, 82.55, 180.0, 'B']},
+  'courts': {'R182': [-0.955, -0.495, 0.955, 0.495]}}]
 
 
 # ---- courtyards (Layout agent 9's cyck.py) ---------------------------------------------------------------------------

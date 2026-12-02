@@ -328,17 +328,22 @@ def build(S):
          "resistor sits at the set point: 0-%s A, which the drain pulls from +5V_HEAT through five %s ohm 2512 "
          "resistors.  Those are the heater: 0-%s W a group.  Linear, not switched: no heater edges near the RF.  "
          "1 nF and 1 k close the loop round the op amp." % (ST["div_k"], ST["fs"], ST["fs"], ST["ohm"], ST["p_str"]),
-         cols=64, size=1.27)
+         cols=84, size=1.27)
     note(xn, Y_LOOP[1] - 14, "Each loop holds HEATn_I (V across 1 ohm) at its set point.  The pMCU closes the temperature loop "
          "(65 C, firmware/heater.c) by moving the set points; HEATER_MAX_MW caps the sum (9 W, firmware/src/config.h: "
          "the four groups' prop-wash need with margin, docs/LAYOUT.md; at most 2.0 A of +5V_HEAT in all at 4.5 V, the "
          "heaters' own buck and mux, docs/POWER_BUDGET.md).  The MOSFET dissipates up to %s (its drain pour is "
          "heater area too).  With the gate's output low the %s k holds the set point at 0 V and the heater is off."
-         % (ST["q"], ST["div_k"]), cols=64, size=1.27)
+         % (ST["q"], ST["div_k"]), cols=84, size=1.27)
     note(xn, Y_LOOP[2] - 14, "Off without firmware.  100 k holds each set line low at its gate while the pMCU's pin floats.  The "
          "pMCU's ROM bootloader drives PA9 (HEAT2_SET) high and pulls PA10 (HEAT3_SET) up (AN2606 Table 108), so the "
          "set lines are not the protection: the arm line is.  THERM_N's 2.2 k pull-up comes from HEAT_ARM (the "
          "pMCU's PA1, 1 k to ground): blank, in reset or in the bootloader the pin is high-impedance, THERM_N is "
          "low and every gate is shut.  The firmware raises HEAT_ARM once it runs and has checked each TMP117's "
          "limits (therm mode, 85 C / 80 C, kept in their EEPROM).  Armed, any sensor over 85 C pulls THERM_N low "
-         "and cuts every heater at the gates, with no firmware involved.  The pMCU reads THERM_N too.", cols=64, size=1.27)
+         "and cuts every heater at the gates, with no firmware involved.  The pMCU reads THERM_N too.", cols=84, size=1.27)
+    note(xn, Y_LOOP[3] - 14, "THERM_N low also takes +5V_HEAT away (rp16, the power sheet): U1314 inverts it onto the heaters' "
+         "TPS2121 mux's OV1 and OV2, so both of its inputs turn off and the strings have no supply at all.  A shorted pass "
+         "device then cannot run on: the 85 C parts settle at 77-80 C on the TMP117s' 85 / 80 C limits (thermal agent T2, "
+         "docs/THERMAL.md section 15).  While the pMCU is blank or disarmed, THERM_N is low and the supply is off.",
+         cols=84, size=1.27)

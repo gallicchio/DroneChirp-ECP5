@@ -30666,7 +30666,7 @@
 		(in_bom yes)
 		(on_board yes)
 		(property "Reference" "U"
-			(at 0 16.51 0)
+			(at 0 19.05 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30674,7 +30674,7 @@
 			)
 		)
 		(property "Value" "PE42540"
-			(at 0 -16.51 0)
+			(at 0 -19.05 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30710,8 +30710,8 @@
 		)
 		(symbol "PE42540_0_1"
 			(rectangle
-				(start -35.56 10.16)
-				(end 35.56 -10.16)
+				(start -35.56 12.70)
+				(end 35.56 -12.70)
 				(stroke
 					(width 0.254)
 					(type default)
@@ -30723,7 +30723,7 @@
 		)
 		(symbol "PE42540_1_1"
 			(pin passive line
-				(at -40.64 0.00 0)
+				(at -40.64 2.54 0)
 				(length 5.08)
 				(name "RFC"
 					(effects
@@ -30741,7 +30741,7 @@
 				)
 			)
 			(pin passive line
-				(at 40.64 7.62 180)
+				(at 40.64 10.16 180)
 				(length 5.08)
 				(name "RF1"
 					(effects
@@ -30759,25 +30759,7 @@
 				)
 			)
 			(pin passive line
-				(at 40.64 2.54 180)
-				(length 5.08)
-				(name "RF2"
-					(effects
-						(font
-							(size 1.02 1.02)
-						)
-					)
-				)
-				(number "7"
-					(effects
-						(font
-							(size 1.02 1.02)
-						)
-					)
-				)
-			)
-			(pin passive line
-				(at 40.64 -2.54 180)
+				(at 40.64 5.08 180)
 				(length 5.08)
 				(name "RF3"
 					(effects
@@ -30795,7 +30777,7 @@
 				)
 			)
 			(pin passive line
-				(at 40.64 -7.62 180)
+				(at 40.64 0.00 180)
 				(length 5.08)
 				(name "RF4"
 					(effects
@@ -30812,8 +30794,26 @@
 					)
 				)
 			)
+			(pin passive line
+				(at 40.64 -5.08 180)
+				(length 5.08)
+				(name "RF2"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
 			(pin power_in line
-				(at 0.00 15.24 270)
+				(at 0.00 17.78 270)
 				(length 5.08)
 				(name "VDD"
 					(effects
@@ -30831,7 +30831,7 @@
 				)
 			)
 			(pin input line
-				(at -33.02 -15.24 90)
+				(at -33.02 -17.78 90)
 				(length 5.08)
 				(name "V1"
 					(effects
@@ -30849,7 +30849,7 @@
 				)
 			)
 			(pin input line
-				(at -30.48 -15.24 90)
+				(at -30.48 -17.78 90)
 				(length 5.08)
 				(name "V2"
 					(effects
@@ -30867,7 +30867,7 @@
 				)
 			)
 			(pin input line
-				(at -27.94 -15.24 90)
+				(at -27.94 -17.78 90)
 				(length 5.08)
 				(name "VSS_EXT"
 					(effects
@@ -30885,7 +30885,7 @@
 				)
 			)
 			(pin power_in line
-				(at -25.40 -15.24 90)
+				(at -25.40 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30903,7 +30903,7 @@
 				)
 			)
 			(pin power_in line
-				(at -22.86 -15.24 90)
+				(at -22.86 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30921,7 +30921,7 @@
 				)
 			)
 			(pin power_in line
-				(at -20.32 -15.24 90)
+				(at -20.32 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30939,7 +30939,7 @@
 				)
 			)
 			(pin power_in line
-				(at -17.78 -15.24 90)
+				(at -17.78 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30957,7 +30957,7 @@
 				)
 			)
 			(pin power_in line
-				(at -15.24 -15.24 90)
+				(at -15.24 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30975,7 +30975,7 @@
 				)
 			)
 			(pin power_in line
-				(at -12.70 -15.24 90)
+				(at -12.70 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -30993,7 +30993,7 @@
 				)
 			)
 			(pin power_in line
-				(at -10.16 -15.24 90)
+				(at -10.16 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31011,7 +31011,7 @@
 				)
 			)
 			(pin power_in line
-				(at -7.62 -15.24 90)
+				(at -7.62 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31029,7 +31029,7 @@
 				)
 			)
 			(pin power_in line
-				(at -5.08 -15.24 90)
+				(at -5.08 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31047,7 +31047,7 @@
 				)
 			)
 			(pin power_in line
-				(at -2.54 -15.24 90)
+				(at -2.54 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31065,7 +31065,7 @@
 				)
 			)
 			(pin power_in line
-				(at 0.00 -15.24 90)
+				(at 0.00 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31083,7 +31083,7 @@
 				)
 			)
 			(pin power_in line
-				(at 2.54 -15.24 90)
+				(at 2.54 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31101,7 +31101,7 @@
 				)
 			)
 			(pin power_in line
-				(at 5.08 -15.24 90)
+				(at 5.08 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31119,7 +31119,7 @@
 				)
 			)
 			(pin power_in line
-				(at 7.62 -15.24 90)
+				(at 7.62 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31137,7 +31137,7 @@
 				)
 			)
 			(pin power_in line
-				(at 10.16 -15.24 90)
+				(at 10.16 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31155,7 +31155,7 @@
 				)
 			)
 			(pin power_in line
-				(at 12.70 -15.24 90)
+				(at 12.70 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31173,7 +31173,7 @@
 				)
 			)
 			(pin power_in line
-				(at 15.24 -15.24 90)
+				(at 15.24 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31191,7 +31191,7 @@
 				)
 			)
 			(pin power_in line
-				(at 17.78 -15.24 90)
+				(at 17.78 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31209,7 +31209,7 @@
 				)
 			)
 			(pin power_in line
-				(at 20.32 -15.24 90)
+				(at 20.32 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31227,7 +31227,7 @@
 				)
 			)
 			(pin power_in line
-				(at 22.86 -15.24 90)
+				(at 22.86 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31245,7 +31245,7 @@
 				)
 			)
 			(pin power_in line
-				(at 25.40 -15.24 90)
+				(at 25.40 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31263,7 +31263,7 @@
 				)
 			)
 			(pin power_in line
-				(at 27.94 -15.24 90)
+				(at 27.94 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31281,7 +31281,7 @@
 				)
 			)
 			(pin power_in line
-				(at 30.48 -15.24 90)
+				(at 30.48 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects
@@ -31299,7 +31299,616 @@
 				)
 			)
 			(pin power_in line
-				(at 33.02 -15.24 90)
+				(at 33.02 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "EP"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+		)
+		(symbol "PE42540_0_2"
+			(rectangle
+				(start -35.56 12.70)
+				(end 35.56 -12.70)
+				(stroke
+					(width 0.254)
+					(type default)
+				)
+				(fill
+					(type background)
+				)
+			)
+		)
+		(symbol "PE42540_1_2"
+			(pin passive line
+				(at -40.64 2.54 0)
+				(length 5.08)
+				(name "RFC"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "13"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 40.64 10.16 180)
+				(length 5.08)
+				(name "RF2"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "7"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 40.64 5.08 180)
+				(length 5.08)
+				(name "RF4"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "2"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 40.64 0.00 180)
+				(length 5.08)
+				(name "RF3"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "23"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin passive line
+				(at 40.64 -5.08 180)
+				(length 5.08)
+				(name "RF1"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "18"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0.00 17.78 270)
+				(length 5.08)
+				(name "VDD"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "27"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -33.02 -17.78 90)
+				(length 5.08)
+				(name "V1"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "29"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -30.48 -17.78 90)
+				(length 5.08)
+				(name "V2"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "30"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin input line
+				(at -27.94 -17.78 90)
+				(length 5.08)
+				(name "VSS_EXT"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "31"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -25.40 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "1"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -22.86 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "3"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -20.32 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "4"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -17.78 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "5"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -15.24 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "6"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -12.70 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "8"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -10.16 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "9"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -7.62 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "10"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -5.08 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "11"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at -2.54 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "12"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 0.00 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "14"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 2.54 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "15"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 5.08 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "16"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 7.62 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "17"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 10.16 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "19"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 12.70 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "20"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 15.24 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "21"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 17.78 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "22"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 20.32 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "24"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 22.86 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "25"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 25.40 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "26"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 27.94 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "28"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 30.48 -17.78 90)
+				(length 5.08)
+				(name "GND"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+				(number "32"
+					(effects
+						(font
+							(size 1.02 1.02)
+						)
+					)
+				)
+			)
+			(pin power_in line
+				(at 33.02 -17.78 90)
 				(length 5.08)
 				(name "GND"
 					(effects

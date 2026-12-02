@@ -275,7 +275,7 @@ publishes a sign for its bound, so nothing may cancel.
 
 | part | ps/C | kind | source |
 |---|---:|---|---|
-| LTC6957-1 (U101, the reference squarer) | 0.15 | data sheet | datasheets/6957fb.pdf: dtPD/dT at FILTB = FILTA = H, the 10 MHz setting |
+| LTC6957-1 (U101, the reference squarer) | 0.15 | data sheet | datasheets/6957fb.pdf: dtPD/dT at FILTB = FILTA = H, the 10 MHz setting. **DNP from 2026-12-01** (the pod's RC3 and the ECP5: REF IN reaches the LMX2572's OSCin through bypass links, and the flight reference is 125 MHz), so this term leaves P1; `sim/thermal_timing.py` still counts it, which errs high. The LMX2572's own input buffer takes its place, inside its 2.5 ps/C sibling figure |
 | LMX2572 (U102, the PLL) | 2.5 | sibling | unpublished; the LMX2594's REF-to-output 2.5 ps/C (sim/consigned_parts/lab_to_flight.py) |
 | ADCLK944 (U103; the ECP5's second stage U1401) | 0.075 | data sheet | adclk944.pdf Table 2: 75 fs/C |
 | NB7V52M (the transmit flip-flops, the GNSS samplers, the ECP5's monitor sampler U1403) | 1.2 | bound | nb7v52m.pdf Table 5: tPD 200 typ / 350 max over -40..85 C; its sibling NBSG53A publishes 0.09 |
