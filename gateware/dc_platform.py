@@ -81,6 +81,8 @@ def io_list(pins, device="45F"):
             Subsignal("rx_sel",  _p(P["pod.rx_sel"]),  Misc("PULLMODE=DOWN")),
             Subsignal("gnss_en", _p(P["pod.gnss_en"]), Misc("PULLMODE=DOWN")),
             Subsignal("pmcu_nrst", _p(P["pod.pmcu_nrst"]), Misc("PULLMODE=NONE"), Misc("OPENDRAIN=ON")),   # INTERFACES 6
+            # PA14-BOOT0 through R444 (1 k), R445 (10 k) down: low except to start the pMCU's ROM bootloader (INTERFACES 7)
+            Subsignal("pmcu_boot0", _p(P["pod.pmcu_boot0"]), Misc("DRIVE=4"), Misc("SLEWRATE=SLOW")),
             Subsignal("pwr_st", _p(P["pod.pwr_st"])),
             IOStandard("LVCMOS33")),
         ("pps", 0, Subsignal("gpsdo", _p(P["pps.gpsdo"])), Subsignal("f9p", _p(P["pps.f9p"])),
@@ -88,6 +90,9 @@ def io_list(pins, device="45F"):
         # (The MC100EP196B's word is no longer on FPGA balls: a TCA6416A, U107, at 0x20 on the pMCU's I2C above
         # drives D0-D9, LEN, SETMIN, SETMAX and FTUNE; the firmware writes it, firmware/delay.c.)
         *[("tp", i, _p(b), IOStandard("LVCMOS33")) for i, b in enumerate(P["tp"])],
+        # The MAX6369 U1004's WDI (10 k down; bank 8, D4/IO4: a user I/O once configured, pinmap.BANK8_OK).  Toggled
+        # by cores/wdt.py while the CPU is alive; the watchdog runs only while DONE and the pMCU's WDT_EN are high
+        ("wdt_kick", 0, _p(P["wdt_kick"]), IOStandard("LVCMOS33"), Misc("DRIVE=4"), Misc("SLEWRATE=SLOW")),
     ]
     if "user_btn" in P:
         io.append(("user_btn", 0, _p(P["user_btn"]), IOStandard("LVCMOS33"), Misc("PULLMODE=UP")))

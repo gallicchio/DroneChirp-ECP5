@@ -22,6 +22,7 @@ from array import array
 import pcbnew
 import router as R
 import stamps                       # (layout agent 4, 2026-11-26) postage stamps of a failed search: DRONECHIRP_STAMPS=<dir>
+import coarse as CM                 # (Layout agent 11's long-nets helper) the long searches' map: DRONECHIRP_LONG_MAP
 
 # (Layout agent 10, 2026-11-27, P31) gen/stack.py's router layers: 8 layers F, In2, B, In5, In4; 6 layers F, In2, B, In3
 import stack as ST
@@ -29,7 +30,7 @@ LAYERS = list(ST.pcb_layers(ST.ROUTER))
 LIDX = {L: i for i, L in enumerate(LAYERS)}
 VIA = (0.45, 0.25)                 # pad, drill: JLCPCB's standard 4-layer via
 HOLE_MERGE = os.environ.get("DRONECHIRP_HOLE_MERGE", "1") == "1"   # (layout agent 8: Router.lay)
-SMALL_VIA = (0.3, 0.15)            # the rules' minimum (gen/project.LIMITS), the BGA's and the fan-outs' (router "svia")
+SMALL_VIA = tuple(float(v) for v in __import__("os").environ.get("DRONECHIRP_SVIA", "0.3,0.15").split(","))   # (DRONECHIRP_SVIA) the rules' minimum (gen/project.LIMITS), the BGA's and the fan-outs' (router "svia")
 TAB_MIN = 0.75                     # a chip's ground pad this wide or more is a paddle or tab (vias inside it)
 # Planes: a via or through-hole pad of the net, inside the polygon (board
 # mm; None = everywhere), is joined through that plane.  GND is In1.Cu, solid;
@@ -246,6 +247,22 @@ class Router:
                 if z.GetDoNotAllowVias():
                     self.keepout(x0 - m, y0 - m, x1 + m, y1 + m, [], via=True)
             bars = ring_bars(fp, self.B)
+            # (ECP5 layout agent 12, rails helper) an exposed pad drawn as one big pad and smaller copper pads of the
+            # same net inside it (Texas DSC0010J, the TPS7A94s: twelve more "EP" pads within its 1.65 x 2.4 mm): the
+            # smaller ones are the paddle too, so they must not ban vias in it (they did: no via in any TPS7A94's
+            # paddle, rules_check ep_vias)
+            big_eps = [p for p in fp.Pads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.GetNetname() == "GND"
+                       and min(pcbnew.ToMM(p.GetSize(pcbnew.F_Cu).x), pcbnew.ToMM(p.GetSize(pcbnew.F_Cu).y)) >= 1.5]
+
+            def in_big_ep(pad):
+                if not big_eps or pad.GetNetname() != "GND" or pad.GetAttribute() != pcbnew.PAD_ATTRIB_SMD:
+                    return False
+                bb = pad.GetBoundingBox()
+                corners = [pcbnew.VECTOR2I(bb.GetX() + 1, bb.GetY() + 1), pcbnew.VECTOR2I(bb.GetRight() - 1, bb.GetY() + 1),
+                           pcbnew.VECTOR2I(bb.GetX() + 1, bb.GetBottom() - 1),
+                           pcbnew.VECTOR2I(bb.GetRight() - 1, bb.GetBottom() - 1)]
+                return any(e is not pad and e.GetLayerSet().Contains(pad.GetLayer()) and all(e.HitTest(c) for c in corners)
+                           for e in big_eps)
             for pad in fp.Pads():
                 if bars is not None:
                     # the can's ring: four bars of ground; vias may stand inside the can, not on the ring
@@ -281,6 +298,8 @@ class Router:
                     self.ep_refs.add(fp.GetReference())
                     self.ep_shape[fp.GetReference()] = shape
                     continue
+                if in_big_ep(pad):
+                    continue                               # a piece of an exposed pad (above): vias may stand in it
                 # a chip's ground paddle or tab under 1.5 mm (the SKY65404's 1.3 x 0.8, the SOT-89's tab:
                 # a custom pad, judged by its outline): vias inside it too, where they fit (the design
                 # review: the LNA's paddle had none and the gain blocks' tabs none)
@@ -294,7 +313,7 @@ class Router:
         print("copper: %d footprint rule areas, %d exposed pads, %d vias in %d smaller paddles and tabs"
               % (n_rules, len(self.eps), self.n_tab_vias, len(self.tabs)), flush=True)
 
-    def ep_vias(self, pitch=0.8, inset=0.45):
+    def ep_vias(self, pitch=0.8, inset=0.45, four=False, keep=()):
         """A grid of ground vias inside every exposed pad (CLAUDE_PCB.md section 5: many vias in an
         RF chip's paddle; they also join the paddle to the plane, so the chip's ground pins can be
         tied to it with short tracks instead of a via in front of each, which walled its
@@ -306,15 +325,47 @@ class Router:
             _, cx, cy, hw, hh, ang = shape
             nx = max(1, int((2 * hw - 2 * inset) / pitch) + 1)
             ny = max(1, int((2 * hh - 2 * inset) / pitch) + 1)
+            px = py = pitch
+            if four and nx * ny < 4 and ref not in keep:
+                # (Layout agent 11's long-nets helper; the coordinator's rule, 2026-12-01: at least four ground vias
+                # under every exposed pad that can take them) the fewest of 2 x 2, 1 x 4, 2 x 3 that fit, at the widest
+                # pitch from 0.8 down to 0.55 mm that keeps the 0.45 mm vias 0.05 mm inside the pad (0.55: 0.30 mm
+                # between holes, over the rules' 0.25).  `keep`: chips left as they are (U201, U301: one centre via)
+                best = None
+                for p_ in (0.8, 0.75, 0.7, 0.65, 0.6, 0.55):
+                    for ax, ay in ((2, 2), (1, 4), (4, 1), (2, 3), (3, 2)):
+                        if (ax - 1) * p_ + VIA[0] + 0.1 <= 2 * hw + 1e-9 and (ay - 1) * p_ + VIA[0] + 0.1 <= 2 * hh + 1e-9:
+                            best = (ax, ay, p_)
+                            break
+                    if best:
+                        break
+                if best:
+                    nx, ny, px = best
+                    py = px
+            # (ECP5 layout agent 12, rails helper) the grid in the pad's own frame, turned onto the board as the router
+            # turns a rect (shape_cells: a pad turned 90 degrees had its grid laid along the wrong axis), and a point
+            # whose cell is banned tried again up to 0.15 mm off in the pad's frame, keeping the via 0.05 mm inside it
+            ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            got = 0
             for i in range(nx):
                 for j in range(ny):
-                    x = cx - (nx - 1) * pitch / 2 + i * pitch
-                    y = cy - (ny - 1) * pitch / 2 + j * pitch
-                    k = self.g.k(x, y)
-                    if self.g.novia[k]:
-                        continue
-                    self.via(net, x, y)
-                    n += 1
+                    ux = -(nx - 1) * px / 2 + i * px
+                    uy = -(ny - 1) * py / 2 + j * py
+                    for ex, ey in ((0, 0), (0.1, 0), (-0.1, 0), (0, 0.1), (0, -0.1), (0.15, 0.15), (-0.15, 0.15),
+                                   (0.15, -0.15), (-0.15, -0.15)):
+                        vx, vy = ux + ex, uy + ey
+                        if abs(vx) + VIA[0] / 2 + 0.05 > hw + 1e-9 or abs(vy) + VIA[0] / 2 + 0.05 > hh + 1e-9:
+                            continue
+                        x, y = cx + vx * ca - vy * sa, cy + vx * sa + vy * ca
+                        if self.g.novia[self.g.k(x, y)]:
+                            continue
+                        self.via(net, x, y)
+                        n += 1
+                        got += 1
+                        break
+            if got < min(nx * ny, 4 if (four and ref not in keep) else 1):
+                print("   EP VIAS SHORT %s: %d of %d in its %.2f x %.2f mm paddle" % (ref, got, nx * ny, 2 * hw, 2 * hh),
+                      flush=True)
         return n
 
     def tab_vias(self, spacing=0.75, margin=0.05):
@@ -325,21 +376,50 @@ class Router:
         r = VIA[0] / 2 + margin
         for pad, shape, ref in self.tabs:
             _, cx, cy, hw, hh, ang = shape
-            pos = []
-            for half in (hw, hh):
-                span = max(0.0, 2 * (half - r))
-                k = 1 + int(span / spacing + 1e-9)
-                pos.append([0.0] if k == 1 else [-span / 2 + i * span / (k - 1) for i in range(k)])
-            for dx in pos[0]:
-                for dy in pos[1]:
-                    x, y = cx + dx, cy + dy
-                    ring = [(x, y)] + [(x + r * math.cos(a), y + r * math.sin(a)) for a in [i * math.pi / 4 for i in range(8)]]
-                    if not all(pad.HitTest(self.P(px, py)) for px, py in ring):
-                        continue
-                    if self.g.novia[self.g.k(x, y)]:
-                        continue
-                    self.via("GND", x, y)
-                    n += 1
+            # (ECP5 layout agent 12, rails helper) the offsets are in the pad's frame: turned onto the board as the
+            # router turns a rect (a tab turned 90 degrees, the HD3SS3212s' 1 x 3 mm paddles, had them across its short
+            # axis, every one outside the pad: no via in any of the four), the other turn tried if that misses; and
+            # where an end via meets a pin's via ban, the row drawn in (to 75 %, never under 0.6 mm apart)
+            ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+            best = None
+            for f in (1.0, 0.9, 0.8, 0.75):
+                pos, fits = [], True
+                for half in (hw, hh):
+                    span = max(0.0, 2 * (half - r))
+                    k = 1 + int(span / spacing + 1e-9)
+                    sp = span * f
+                    if k > 1 and sp / (k - 1) < 0.6 - 1e-9:
+                        fits = False
+                    pos.append([0.0] if k == 1 else [-sp / 2 + i * sp / (k - 1) for i in range(k)])
+                if not fits:
+                    break
+                pts = []
+                for dx in pos[0]:
+                    for dy in pos[1]:
+                        for sgn in (1, -1):
+                            x, y = cx + dx * ca - dy * sa * sgn, cy + dx * sa * sgn + dy * ca
+                            ring = [(x, y)] + [(x + r * math.cos(a), y + r * math.sin(a)) for a in [i * math.pi / 4 for i in range(8)]]
+                            if all(pad.HitTest(self.P(px, py)) for px, py in ring):
+                                break
+                        else:
+                            continue
+                        if not self.g.novia[self.g.k(x, y)]:
+                            pts.append((x, y))
+                if best is None or len(pts) > len(best[0]):
+                    best = (pts, pos)
+                if len(pts) == len(pos[0]) * len(pos[1]):
+                    break
+            pts, pos = best
+            got = 0
+            for x, y in pts:
+                if self.g.novia[self.g.k(x, y)]:
+                    continue
+                self.via("GND", x, y)
+                n += 1
+                got += 1
+            if got < min(4, len(pos[0]) * len(pos[1])):
+                print("   TAB VIAS SHORT %s.%s: %d of %d in its %.2f x %.2f mm pad" % (
+                    ref, pad.GetNumber(), got, len(pos[0]) * len(pos[1]), 2 * hw, 2 * hh), flush=True)
             self._novia_shape(shape, VIA[0] / 2 + R.CLEAR)     # then no other via in it, nor touching it
         return n
 
@@ -739,9 +819,47 @@ class Router:
                                           max(p[0] for p in pts) + m, max(p[1] for p in pts) + m)
                     guard = self.own_via_guard(net)
                     try:
-                        path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via, max_pop=max_pop,
-                                            bbox=bbox, via_cost=via_cost, layer_cost=layer_cost, own=self.nid(net),
-                                            via_cls=self.via_kind.get(net, "via"), hug=hug, corridor=corridor)
+                        # (Layout agent 11's long-nets helper) a join over DRONECHIRP_LONG_MAP mm is searched with
+                        # gen/coarse.py's map as its estimate; DRONECHIRP_MAP_RESCUE: so is one out of its budget
+                        vk = self.via_kind.get(net, "via")
+                        mapped = None
+                        if CM.LONG_MM > 0 and corridor is None and hug is None and \
+                                CM.apart(starts, goals, self.g.nx) >= CM.LONG_MM:
+                            mapped = "long"
+                        while True:
+                            hm = None
+                            if mapped:
+                                hm = CM.map(self.g, starts, goals, cls, layers=layers, layer_cost=layer_cost,
+                                            via_cost=via_cost, own=self.nid(net), via_cls=vk, allow_via=allow_via)
+                                if CM.VERBOSE:
+                                    print("   MAP %s (%s): %d nodes, cost %s%s, %.1f s" % (
+                                        net.split("/")[-1], mapped, hm.nodes, "%.0f" % hm.cost if hm.cost is not None
+                                        else "-", ", shut" if hm.shut else "", hm.secs), flush=True)
+                                if hm.shut:
+                                    # no way at all on these layers for this class: the fine search would only spend
+                                    # its budget (or find the same in a small pocket: that one is cheap, and its
+                                    # cells are what the repair reads, so it still runs, bounded)
+                                    path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via,
+                                                        max_pop=min(max_pop, R.REGION), bbox=bbox, via_cost=via_cost,
+                                                        layer_cost=layer_cost, own=self.nid(net), via_cls=vk,
+                                                        via_extra=self.__dict__.get("via_extra", {}).get(net))
+                                    if path is None and not self.g.last_why.startswith("walled"):
+                                        self.g.last_why = "walled in (the map: no way for a %s line)" % cls
+                                        self.g.last_region = []
+                                    break
+                            path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via, max_pop=max_pop,
+                                                bbox=None if hm is not None else bbox, via_cost=via_cost,
+                                                layer_cost=layer_cost, own=self.nid(net),
+                                                via_cls=vk, hug=hug, corridor=corridor, hmap=hm,
+                                                via_extra=self.__dict__.get("via_extra", {}).get(net))
+                            if CM.VERBOSE and hm is not None:
+                                print("   MAP %s: fine search %s, %d steps" % (net.split("/")[-1], "found" if path else
+                                      self.g.last_why, self.g.last_pops), flush=True)
+                            if path is None and not mapped and CM.RESCUE and corridor is None and hug is None \
+                                    and self.g.last_why.startswith("search budget"):
+                                mapped = "rescue"
+                                continue
+                            break
                     finally:
                         self.restore_novia(guard)
             finally:
@@ -804,7 +922,8 @@ class Router:
                 try:
                     path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via, max_pop=max_pop,
                                         bbox=bbox, via_cost=R.VIA_COST, layer_cost=layer_cost, own=self.nid(net),
-                                        via_cls=self.via_kind.get(net, "via"))
+                                        via_cls=self.via_kind.get(net, "via"),
+                                        via_extra=self.__dict__.get("via_extra", {}).get(net))
                 finally:
                     self.restore_novia(guard)
         finally:
@@ -1210,7 +1329,7 @@ class Router:
         return done, total
 
     # ---- fan-out vias ----------------------------------------------------------------
-    def fanout(self, net, pad_items=None, reach=1.6, width=0.25, skip=(), skip_refs=()):
+    def fanout(self, net, pad_items=None, reach=1.6, width=0.25, skip=(), skip_refs=(), vcls="via"):
         """A via beside every SMD pad of `net` that does not already reach
         it through copper: a short track from the pad to the nearest spot where
         a via fits.  For GND every via joins In1.  Pads of the parts in skip_refs
@@ -1235,15 +1354,17 @@ class Router:
                 continue
             if i in of and reached[of[i]]:
                 continue
-            spot = self._via_spot(net, it, reach, width)
-            if spot is None and plane_polys(net):
+            # (Layout agent 11's long-nets helper) vcls="svia": the rules' 0.3/0.15 mm via, for a pad with no spot
+            # for the 0.45 mm one (gen/railplan.py's second pass); on its pour only (no `anywhere` try)
+            spot = self._via_spot(net, it, reach, width, vcls=vcls)
+            if spot is None and plane_polys(net) and vcls == "via":
                 spot = self._via_spot(net, it, reach, width, anywhere=True)   # off its pour: the router joins it on In2
             if spot is None:
                 continue                          # the router joins it to the net later
             path, (x, y) = spot
             if len(path) > 1:
                 self.lay(net, path, width)
-            self.via(net, x, y)
+            self.via(net, x, y, size=SMALL_VIA if vcls == "svia" else VIA)
             made += 1
             if i in of and self.on_plane(net, self.items[-1]):
                 reached[of[i]] = True
@@ -1257,7 +1378,7 @@ class Router:
                 return any(self.on_plane(net, self.items[j]) for j in g)
         return False
 
-    def _via_spot(self, net, it, reach, width, anywhere=False):
+    def _via_spot(self, net, it, reach, width, anywhere=False, vcls="via"):
         """Breadth-first from the pad's cells on its layer to the nearest cell
         where a via of `net` fits (on the net's plane, if it has one, unless `anywhere`);
         returns (path, (x, y))."""
@@ -1270,7 +1391,7 @@ class Router:
         zl, me = self.g.zone[L], self.nid(net)
         try:
             gl = self.g.g[(L, cls)]
-            vg = [self.g.g[(LL, "via")] for LL in range(R.NL)]
+            vg = [self.g.g[(LL, vcls)] for LL in range(R.NL)]
             start = [k for k in it.cells[L] if not self.g.keep[L][k]]     # never from inside a rule area
             if not start:                          # a pad off the grid (past the edge): nothing to fan out
                 return None
@@ -1281,6 +1402,8 @@ class Router:
             nx = self.g.nx
             maxd = reach / R.PITCH
             polys = None if anywhere else plane_polys(net)
+            # (Layout agent 11's gates helper) routes.gnd_halo_ok: no ground via with its centre inside a fast via's hole
+            spot_ok = self.__dict__.get("gnd_spot_ok") if net == "GND" else None
             while frontier:
                 nxt = []
                 # nearest-first inside a ring: sort by distance from the pad centre
@@ -1288,7 +1411,8 @@ class Router:
                 for k in frontier:
                     if k not in it.cells[L] and not self.g.novia[k] and all(not v[k] for v in vg) \
                             and not any(self.g.keep[LL][k] for LL in range(R.NL)) \
-                            and (not polys or any(inside_margin(*self.g.pos(k), pl, PLANE_MARGIN) for pl in polys)):
+                            and (not polys or any(inside_margin(*self.g.pos(k), pl, PLANE_MARGIN) for pl in polys)) \
+                            and (spot_ok is None or spot_ok(*self.g.pos(k))):
                         path = []
                         c = k
                         while c is not None:

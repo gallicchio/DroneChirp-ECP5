@@ -79,8 +79,9 @@ R_FINE, R_MID, R_FAR, NZ = 0.04, 0.2, 0.4, 4
 
 # --------------------------------------------------------------------------------------------- the board, read once
 def read_board(path):
-    from sexp import parse, kids, kid, val
-    t = parse(open(path).read())[0]
+    from sexp import kids, kid, val
+    import board_frame                    # tools/board_frame.py (2026-12-01): read in the design frame, where OX, OY are
+    t = board_frame.parse(path)[0]
     pads, vias = {}, []
     for fp in kids(t, "footprint"):
         ref = next((val(p, 2) for p in kids(fp, "property") if val(p, 1) == "Reference"), None)

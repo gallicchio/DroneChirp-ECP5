@@ -121,6 +121,30 @@ def channel(S, ch, y, base):
     W((xN, yn), a_n)
     ends = {"P": (xP, cpy), "N": (xN, yn)}
     U.decouple(*ff.pin("12"), ["C 100pF", "C 100nF"], [U.nref("C"), U.nref("C")], "+2V5_CML")
+    # (netlist rp13, 2026-12-01; strategy review A4/A5) the Kelvin tap of +2V5_CML at this flip-flop: 16.9 k thin film
+    # from the VCC pin (its pad 1 stands on the pin's pad on the board, as the P26 capacitors do), the top half of a
+    # 1:1 divider whose bottom half and 100 nF sit at the 16-bit converter (control sheet): 1.27 V there for 2.535 V
+    (vx, vy) = ff.pin("12")
+    yk, xk = vy - 5.08, vx - 12.7
+    tap = part("R 16.9k TF", "R%d95" % h, xk, yk, rot=270, ref_at=(xk, yk - 4.3), val_at=(xk, yk - 3.9), fsize=1.0,
+               justify="center")
+    assert tap.pin("1")[0] > tap.pin("2")[0], "the tap's pad 1 must face the VCC pin"
+    W((vx, yk), tap.pin("1"))
+    J(vx, yk)
+    W(tap.pin("2"), (xk - 8.89, yk))
+    hier(S, xk - 8.89, yk, "CML_SNS_%s" % ch, "output", 180)
+    # (netlist rp14, 2026-12-01; the coordinator's item 7, from thermal agent T1's study) the thermometer: an 0402 NTC
+    # on the bottom directly under this flip-flop, both ends to its lane's converter (control sheet), which feeds it
+    # about 11 uA through 100 k and reads it against a 200 k thin film.  No part of its network stands here
+    xt, yt = xff - 27.94, yf - 35.56
+    th = part("NTC 10k", "TH%d01" % h, xt, yt, rot=90, ref_at=(xt, yt - 4.3), val_at=(xt, yt - 3.9), fsize=1.0, justify="center")
+    (tax, tay), (tbx, tby) = sorted((th.pin("1"), th.pin("2")), key=lambda q: q[0])
+    assert th.pin("1")[0] < th.pin("2")[0]
+    W((tax - 5.08, tay), (tax, tay))
+    hier(S, tax - 5.08, tay, "FF_NTC_%s_P" % ch, "passive", 180)
+    W((tbx, tby), (tbx + 5.08, tby))
+    hier(S, tbx + 5.08, tby, "FF_NTC_%s_N" % ch, "passive", 0)
+    U.S.text(xt - 14, yt + 5.5, "TH%d01: on the bottom, under U%d01" % (h, h), size=1.0)
     # --- the termination bias: VTD, VTD-bar, VTCLK, VTCLK-bar, VTR and R on one bar; 49.9 ohm over 150 ohm from
     # +2V5_CML, 1.88 V, 100 nF.  Stiff (37 ohm): six inputs' worst-case bias currents (+-250 uA each) move it 0.06 V.
     vt_pins = ["1", "4", "5", "8", "13", "14"]
@@ -164,7 +188,8 @@ def channel(S, ch, y, base):
         px, py = gate.pin(pin)
         W((px, py), (px + 7.62, py))
         hier(S, px + 7.62, py, net, "input", 0)
-    flag("+2V5_CML", *gate.pin("5"))
+    # (netlist rp16, ECP5 layout agent 12) the gate's own 100 nF at its VCC pin (its nearest had been the feed's C?86)
+    U.decouple(*gate.pin("5"), ["C 100nF"], ["C%d98" % h], "+2V5_CML", side=-1, pitch=7.62, dy=2.54, fsize=1.0)
     gnd(*gate.pin("3"))
     note(xff + 66, yg - 6, "OUT %s is silent unless BOTH the FPGA's TX_EN and the pMCU's FF_EN_%s are high: the gate's "
          "output low pulls R-bar to 1.36 V through 1.2 k against 1 k (R sits at the 1.88 V bias: reset, Q low); high, "
@@ -188,6 +213,11 @@ def channel(S, ch, y, base):
     W((nqx, nqy), (xff + 25.4, nqy), (xff + 25.4, yu), (xff + 35.56, yu))
     J(xff + 35.56, yu)
     feed(xff + 35.56, yu, -1, ["L%d89" % h, "L%d90" % h, "R%d90" % h, "L%d91" % h, "R%d91" % h])
+    # (netlist rp15, 2026-12-01; the rules audit's finding 5) the Q-bar feed's own 100 nF at its 10 uH choke's cold pad,
+    # as the Q feed has C?86 at its L?88: a choke's cold end with no bypass beside it leaves the RF it passes on the
+    # rail.  Named, not wired, until this sheet is redrawn; it stands at L?91's +2V5_CML pad on the board
+    U.series_net("C 100nF", "C%d87" % h, xff - 5.08, yf + 78.74, "+2V5_CML", "GND")
+    U.S.text(xff - 12.7, yf + 92.71, "C%d87: at L%d91's cold pad" % (h, h), size=1.0)
     W((xff + 35.56, yu), (xff + 45.72, yu))
     J(xff + 45.72, yu)
     tap_up(xff + 45.72, yu, "LOOP%s_T_N" % lane)   # (tap helper: P28 Y, via U?12)
@@ -330,6 +360,7 @@ def ref_input(S, y):
     nx, ny = sq.pin("4")                 # IN-: the single-ended input's AC ground
     W((nx, ny), (nx - 5.08, ny))
     down("C 100nF", nx - 5.08, ny, text="left")
+    U.S.label(nx - 4.6, ny, "REF_INM", size=0.8)         # named for the bypass link R181 (rp13)
     U.decouple(*sq.pin("2"), ["C 100nF", "C 1uF"], [U.nref("C"), U.nref("C")], "+3V3_RF", side=-1)
     # along the bottom: SD1 and GND to ground (OUT1 on), SD2 high (OUT2 off), FILTA and FILTB to the pMCU, 10 k up
     s1, g, s2 = sq.pin("12"), sq.pin("5"), sq.pin("7")
@@ -356,6 +387,21 @@ def ref_input(S, y):
         near, far = (a, b) if side > 0 else (b, a)
         W((px, ytee), near)
         flag("+3V3_RF", *far)
+    # (netlist rp13, 2026-12-01; strategy review A10) the LTC6957-1 is end of life (ADI PDN 23_0089) and JLCPCB's stock is
+    # the last: two unfitted 0402 links carry the reference round it.  R180 joins IN+ (pin 3) to OUT1+ (pin 11), R181
+    # joins IN- (pin 4, the 100 nF to ground) to OUT1- (pin 10).  With U101 off and both fitted, OSCinP is driven
+    # through the two 100 nF and OSCinM is at AC ground through its own; with U101 on, a link fitted by mistake only
+    # latches the squarer (no output is shorted to a rail)
+    ox, oy = sq.pin("11")
+    for k, (ref, a_, b_) in enumerate((("R180", "REF_SQIN", "SQ_P"), ("R181", "REF_INM", "SQ_N"))):
+        U.series_net("R 0", ref, ox + 38.1, oy + 20.32 + 10.16 * k, a_, b_, dnp=True)
+    note(ox + 22, oy + 44, "Bypass for the LTC6957-1 (end of life): leave U101 off and fit R180 and R181 (0 ohm, unfitted "
+         "here).  The reference then goes from the pad's 100 nF straight on to OSCinP's 100 nF, and OSCinM is at AC "
+         "ground through its 100 nF and IN-'s.  The pad sees 49 ohm there (150 || 100 || the detector's 270), so OSCinP "
+         "gets 0.33 x the source's 50 ohm voltage: 0.55 V p-p from a 3.3 V CMOS output through 50 ohm.  The LMX2572 "
+         "takes 0.15-1.0 V p-p in its differential mode (R5 as now: -3 to +13.6 dBm at REF IN) and 0.3-3.6 V in its "
+         "single-ended mode (IPBUF_TYPE = 1: +3 to +16 dBm).  Use a square wave: a slow sine edge costs phase noise.  "
+         "REF_MON (OUT2) is then silent.", cols=46)
     note(xs, ys + 25, "REF IN takes the GPSDO's reference (10 MHz design case; 10-200 MHz, sine or square), -4 to +16 dBm "
          "into 50 ohm: the 6 dB pad keeps the LTC6957's input within 0.2-2 Vpp.  FILTA / FILTB set its input bandwidth "
          "(both high, the default through 10 k: 50 MHz, the lowest noise for a 10 MHz sine; FILTA low, from the pMCU, for 100 MHz "

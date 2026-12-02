@@ -338,7 +338,7 @@ static void t_usb_without_3a(void)
         CHECK_EQ(pod_reg16(REG_STATUS) & ST_HEATER_FAULT, 0);     /* held off on purpose: no false heater fault */
         /* CONTROL[10] off: STATUS[13] still says so, but the latch (ALERT_N's place since 2026-11-27) no longer takes
          * it, and a USB limit already latched is dropped at once (the pin rose at once) */
-        pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_USB);
+        pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_ALERT_USB);
         sim_run_ms(2);
         CHECK(pod_reg16(REG_STATUS) & ST_USB_LIMIT);
         CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT, 0);
@@ -348,7 +348,7 @@ static void t_usb_without_3a(void)
         CHECK_EQ(pod_reg16(REG_ALERT_LATCH) & ST_USB_LIMIT, 0);
         CHECK_EQ(sim_alert_n(), 1);
         /* the heaters off by the host: the USB source is not what stops them */
-        pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_HEATERS_ON);
+        pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_HEATERS_ON);
         pod_wreg16(REG_ALERT_LATCH, 0xFFFF);
         sim_run_ms(2);
         CHECK_EQ(pod_reg16(REG_STATUS) & ST_USB_LIMIT, 0);

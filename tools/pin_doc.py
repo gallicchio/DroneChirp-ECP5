@@ -16,7 +16,8 @@ GROUP = [("SDRAM", r"^SDRAM_"), ("Ethernet (RGMII, MDIO)", r"^ETH_"), ("FT2232H 
          ("Clocks and time", r"^(CLK25|P2C_CLK|PPS_)"), ("LEDs, power status, spares", r"^(LED|SPARE|PWR_|BUCK5_)"),
          ("Telemetry (docs/TELEMETRY.md)", r"^(REF_MON|TRIG_OUT|MON_SEL|IMU_)"),
          ("Storage and links (docs/TELEMETRY.md 11-13)", r"^(SD_|EMMC_|F9P[AB]_|TELEM_)"),
-         ("SerDes", r"^(TX\d|RX\d|REFCLK|DCU1_)"), ("Flash and configuration", r"^(FLASH_|JTAG_|PROGRAMN|INITN|DONE|CFG)")]
+         ("SerDes", r"^(TX\d|RX\d|REFCLK|DCU1_)"),
+         ("Flash and configuration", r"^(FLASH_|JTAG_|PROGRAMN|INITN|DONE|CFG|WDT_)")]
 USE = {
     "TX_EN": "high lets the flip-flops run (with the pMCU's FF_EN); 10 k down, so an unconfigured FPGA leaves them reset",
     "RX_SEL": "RX muxes: low (10 k down) = loopback taps, high = GNSS samplers",
@@ -24,6 +25,10 @@ USE = {
     "ALERT_N": "the pMCU's open-drain alert (10 k up): read ALERT_LATCH",
     "PMCU_SCL": "I2C to the pMCU: the FPGA is the master (4.7 k up)", "PMCU_SDA": "I2C to the pMCU (4.7 k up)",
     "PMCU_NRST": "the pMCU's NRST, open drain",
+    "PMCU_BOOT0": "the pMCU's PA14-BOOT0 through 1 k (10 k down at the pMCU): high across a PMCU_NRST pulse starts its ROM "
+                  "bootloader (I2C on PMCU_SCL/SDA) once the option bit nBOOT_SEL is 0; leave it low or undriven otherwise",
+    "WDT_KICK": "the MAX6369's WDI (10 k down): toggle it at 1 Hz or faster; 10-30 s without an edge and PROGRAMN is "
+                "pulled low for 100-300 ms.  The timer is off while DONE is low",
     "PPS_GPSDO": "the GPSDO's 1PPS (SMA PPS IN, Schmitt-buffered)", "PPS_F9P": "F9P A's TIMEPULSE (J901 pin 5, JST-GH 6), buffered",
     "P2C_CLK_P": "LMK1D1204 OUT1, 312.5 MHz LVDS (AC-coupled, terminated 2 x 49.9 ohm at 1.1 V)", "P2C_CLK_N": "",
     "CLK25": "25 MHz oscillator: LiteX's system PLL",

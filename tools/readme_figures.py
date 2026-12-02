@@ -112,7 +112,8 @@ BG = (255, 255, 255)
 def board_geometry(pcb):
     """(outline bbox in the placement frame, {ref: (x, y, side)}) read from the .kicad_pcb."""
     s = open(pcb).read()
-    ox, oy = getattr(BI, "ORIGIN", (0.0, 0.0))
+    import board_frame                    # the file's own origin: a figure may name a board from before a move
+    ox, oy = board_frame.origin(pcb, BI) if hasattr(BI, "BOARD_H") else getattr(BI, "ORIGIN", (0.0, 0.0))
     xs, ys = [], []
     for m in re.finditer(r'\(gr_(?:line|arc|rect|circle)\b(.*?)\(layer "Edge\.Cuts"\)', s, re.S):
         for x, y in re.findall(r'\((?:start|mid|end|center) ([-\d.]+) ([-\d.]+)\)', m.group(1)):

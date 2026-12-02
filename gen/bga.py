@@ -58,7 +58,7 @@ EXIT = 9.5                      # an escape ends this far from the package centr
 W = 0.1                         # escape track (JLCPCB 0.09; the BGA rule in gen/project.py)
 CLR = 0.1                       # copper to copper inside the ball field
 BALL_R = 0.2                    # the 0.4 mm ball land
-VIA = (0.3, 0.15)               # in the pad
+VIA = tuple(float(v) for v in __import__("os").environ.get("DRONECHIRP_SVIA", "0.3,0.15").split(","))   # in the pad (ECP5 layout agent 12: DRONECHIRP_SVIA="0.40,0.20" tries 8:1 vias)
 F, IN2, B, IN3 = 0, 1, 2, 3
 # (Layout agent 10, 2026-11-27, P31) index 3 is the second inner signal layer: In5 on 8 layers (gen/stack.py), In3 on 6
 import stack as _ST

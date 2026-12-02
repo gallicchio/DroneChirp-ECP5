@@ -40,7 +40,7 @@ static void t_devices_and_readings(void)
 {
     sim_boot();
     sim_run_ms(30);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_HEATERS_ON);   /* no heater current: +5V's exact */
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_HEATERS_ON);   /* no heater current: +5V's exact */
     sim_run_ms(SIM_BOOT_MS + 2 * CYCLE);
     for (int k = 0; k < MON_NDEV; k++) {
         CHECK(monitor_ok(k));
@@ -102,7 +102,7 @@ static void t_devices_and_readings(void)
     /* the heaters' current shows on +5V_HEAT (INA226 0x46), in HEAT_PWR_MW and in the input power, not on +5V */
     uint16_t p0 = pod_reg16(REG_POWER_IN_MW);
     CHECK_NEAR(s16(REG_HEAT_PWR_MW), 0, 1);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(8000);
     CHECK_NEAR(s16(REG_RAIL_MA + 0), 1600, 2);
     CHECK(s16(REG_RAILX_MA + 2 * RAILX_5V_HEAT) > 500);
@@ -347,7 +347,7 @@ static void t_new_channels(void)
     /* each new channel against the model, on the drone, heaters off so the currents hold still */
     sim_boot();
     sim_run_ms(30);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_HEATERS_ON);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_HEATERS_ON);
     sim_run_ms(SIM_BOOT_MS + 2 * CYCLE);
     CHECK(monitor_ok(MON_U1309) && monitor_ok(MON_U1310) && monitor_ok(MON_U1302));
     /* the drone input on the INA226: 1.25 mV and 2.5 uV / 10 mohm = 0.25 mA steps */

@@ -14,7 +14,7 @@ Both legs of a pair share the board's eps_eff, so the skew's range comes from th
 Through the RX muxes (S2's eye note, 2026-11-26): the loopback and sampler-output pairs and the RX pair after the mux
 are one path into the GTP, so each sum (THROUGH) is checked against the same limit as a pair.
 
-    python3 sim/pair_skew.py [--board PCB] [--out JSON] [--gate]
+    python3 sim/pair_skew.py [--board PCB] [--out JSON] [--gate]         (the board: default hardware/<this repo>.kicad_pcb)
 Writes build/pair_skew.json (and build/pair_skew.txt) and prints the table.  --gate exits 1 when any pair or sum is over
 its limit, a leg cannot be followed, a pad on a leg's nets is joined to nothing (UNJOINED: a pull-down or tap off its
 leg), or nothing was measured: mfg/make_release.py runs it on the board it releases, and gen/tune.py matches the legs
@@ -39,7 +39,10 @@ C = RL.C_MM_PS                  # mm/ps
 EOUT, EOUT_RANGE = RL.EEFF_OUTER, RL.EEFF_OUTER_RANGE
 EIN, EIN_RANGE = RL.EEFF_INNER, RL.EEFF_INNER_RANGE
 OUTER = RL.OUTER_LAYERS
-BOARD = os.path.join(ROOT, "build", "tx_path_12g_board.kicad_pcb")
+# The default board is this repository's own.  Until 2026-12-01 (S5) it was build/tx_path_12g_board.kicad_pcb,
+# tx_path_12g.py's working copy, which nothing refreshed: on the pod a copy from 2026-11-25 (17 rows failing where
+# RC2.1 has none), on the ECP5 no file at all.  clock_paths, serdes_eye, gnss_chain and p28_options take theirs from here.
+BOARD = os.path.join(ROOT, "hardware", os.path.basename(ROOT) + ".kicad_pcb")
 OUT = os.path.join(ROOT, "build", "pair_skew.json")
 
 # name, kind, frequency (Hz; a data pair: its bit rate), P leg, N leg; a leg: (first net, start ref, [series refs], end ref)
@@ -131,6 +134,9 @@ class Board:
         Layout agent 9's 2D solves give 82-87 ohm)."""
         hp, hn = self.leg(p_spec), self.leg(n_spec)
         couple(hp, hn)
+        if ANNOTATE:                             # (S5) tools/pair_planes.Scan.annotate: each piece's "runs"
+            ANNOTATE(hp)
+            ANNOTATE(hn)
         return hp, hn
 
     def leg(self, spec):
@@ -151,6 +157,7 @@ class Board:
         return hops
 
 
+ANNOTATE = None          # (S5, 2026-12-01) set by clock_paths.use_planes: marks pair copper with no plane next to it
 PAIR_GAP_MAX = 0.20      # mm, edge to edge: a leg this close to its partner, parallel, is a coupled pair (0.15 laid)
 EOUT_ODD = 3.0           # the outer coupled pair's odd mode (em_lib pair_w0.2_g0.15_p0.35_m1: 3.0-3.08 at 1-6 GHz)
 
@@ -320,6 +327,23 @@ THROUGH = {"DroneChirp-TXR": [
 ]}
 BOARD_NAME = os.path.basename(ROOT)
 
+# Lane match (2026-12-01; strategy review A, finding A1; DroneChirp-ECP5 Layout agent 11).  Both transmit flip-flops are
+# clocked through one delay setting, so what must agree from lane to lane is each lane's data delay less its clock
+# delay at its flip-flop (each the mean of its pair's two legs, on the copper, from the rows above).  Whatever the lanes
+# differ by comes straight off the window the one delay setting can centre.  Per board: the limit, whether the row is
+# gated, and each lane's (name, data row, clock row).  The limit is 5 ps of copper, 2.5 % of the ECP5's 200 ps UI; the
+# parts' own lane-to-lane terms are on top of it and are not on the board's copper: the fan-out's output-to-output skew
+# (ADCLK944: 15 ps maximum) and the transceiver's lane-to-lane output skew (measured on the bench; the data sheets bound
+# it only for whole protocols).  The pod's row is gated from RC3 on (docs/RC3_PLAN.md D6, item 2): "ungated" names the
+# revisions (the board's title-block rev) whose copper is frozen and released, reported only: RC2.1 measures 45.2 ps.
+LANES = {"DroneChirp-TXR": dict(limit_ps=5.0, gate=True, ungated=("B RC2.1",), lanes=[
+    ("lane 0", "GTP TX0 (J1 to U201 D)", "TX clock, lane 0 (ADCLK944 Q0 to U201 CLK)"),
+    ("lane 1", "GTP TX1 (J1 to U301 D)", "TX clock, lane 1 (Q2 to U301 CLK)")]),
+         "DroneChirp-ECP5": dict(limit_ps=5.0, gate=True, lanes=[
+    ("lane 0", "DCU0 TX0 (U1001 W4/W5 to U201 D)", "TX clock, lane 0 (U103 Q0 to U201 CLK)"),
+    ("lane 1", "DCU0 TX1 (U1001 W8/W9 to U301 D)", "TX clock, lane 1 (U103 Q2 to U301 CLK)")])}
+LANE_ROW = "lane match (data minus clock at the flip-flops, lane to lane)"
+
 
 def find_pair(kind=None, p_net=None, start=None, end=None, board_name=None):
     """The one row of a board's PAIRS_BY_BOARD list (default this repo's) whose P leg matches: its net (p_net), its
@@ -353,6 +377,60 @@ def _verdict(r, kind, f, sk, rng):
 def measure(path=BOARD, board_name=BOARD_NAME, out=print):
     """Every pair of the board (and each sum through a mux) on the board file `path`: a list of rows (dicts).  A row
     with "error" could not be followed."""
+    return _measure(path, board_name, out)[0]
+
+
+def board_rev(path):
+    """The board file's title-block revision ("B RC2.1"), or None."""
+    import re
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r'\(title_block.*?\(rev "([^"]*)"\)', f.read(200000), re.S)
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def lane_rows(by, board_name=BOARD_NAME, out=print, rev=None):
+    """The lane match (LANES) from _measure's per-pair table: [] for a board with no lanes listed, else one row:
+    each lane's data, clock and data-minus-clock delays (ps), the spread over the lanes (mismatch_ps, and its range
+    over the eps_eff corners, every line of the board moving together), the limit, "gated" and "pass".  rev: the
+    board's title-block revision; a revision in the board's "ungated" list is reported, not gated."""
+    cfg = LANES.get(board_name)
+    if not cfg:
+        return []
+    r = dict(row=LANE_ROW, limit_ps=cfg["limit_ps"], gated=bool(cfg["gate"]) and rev not in cfg.get("ungated", ()),
+             lanes=[])
+    miss = [n for _, d, c in cfg["lanes"] for n in (d, c) if n not in by]
+    if miss:
+        r["error"] = "not measured: " + "; ".join(miss)
+        r["pass"] = False
+        out("%-48s  ERROR %s%s" % (LANE_ROW, r["error"], "" if r["gated"] else "  (reported, not gated)"))
+        return [r]
+    nom, cor = [], {}
+    for lane, d, c in cfg["lanes"]:
+        td, tc = by[d][3], by[c][3]
+        nom.append(td - tc)
+        r["lanes"].append(dict(lane=lane, data=d, clock=c, data_ps=round(td, 2), clock_ps=round(tc, 2),
+                               data_minus_clock_ps=round(td - tc, 2)))
+        for k in by[d][2]:
+            cor.setdefault(k, []).append(by[d][2][k] - by[c][2][k])
+    mm = max(nom) - min(nom)
+    rng = [max(v) - min(v) for v in cor.values()]
+    r.update(mismatch_ps=round(mm, 2), mismatch_range_ps=[round(min(rng), 1), round(max(rng), 1)],
+             short_lane=cfg["lanes"][nom.index(min(nom))][0], long_lane=cfg["lanes"][nom.index(max(nom))][0],
+             **{"pass": bool(mm <= cfg["limit_ps"] and max(rng) <= cfg["limit_ps"])})
+    verdict = ("limit %.1f %s" % (r["limit_ps"], "PASS" if r["pass"] else "FAIL") if r["gated"] else
+               "limit %.1f, gated from the next revision (%s: reported, not gated)" % (r["limit_ps"], rev))
+    out("%-48s %s  mismatch %5.1f ps [%.1f, %.1f]  %s" % (
+        LANE_ROW, "  ".join("%s %.1f ps (data %.1f, clock %.1f)" % (x["lane"], x["data_minus_clock_ps"], x["data_ps"],
+                                                                    x["clock_ps"]) for x in r["lanes"]),
+        mm, min(rng), max(rng), verdict))
+    return [r]
+
+
+def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
+    """measure()'s rows, and the per-pair table {name: (row, skew by corner, mean delay by corner, mean delay)}."""
     bd = Board(path)
     rows, by = [], {}
     for name, kind, f, P, N in PAIRS_BY_BOARD.get(board_name, []):
@@ -365,10 +443,12 @@ def measure(path=BOARD, board_name=BOARD_NAME, out=print):
         tp, lp, vp = delay(hp)
         tn, ln, vn = delay(hn)
         sk = tp - tn
-        corners = {}
+        corners, means = {}, {}
         for eo in EOUT_RANGE:
             for ei in EIN_RANGE:
-                corners[(eo, ei)] = delay(hp, eo, ei)[0] - delay(hn, eo, ei)[0]
+                cp_, cn_ = delay(hp, eo, ei)[0], delay(hn, eo, ei)[0]
+                corners[(eo, ei)] = cp_ - cn_
+                means[(eo, ei)] = (cp_ + cn_) / 2          # (the lane match: the pair's own delay at this corner)
         rng = list(corners.values())
         r = dict(pair=name, kind=kind, f_hz=f, p_ps=round(tp, 2), n_ps=round(tn, 2), skew_ps=round(sk, 2),
                  skew_range_ps=[round(min(rng), 1), round(max(rng), 1)], p_layers=lp, n_layers=ln, p_vias=vp, n_vias=vn,
@@ -382,7 +462,7 @@ def measure(path=BOARD, board_name=BOARD_NAME, out=print):
         if un:
             r["unjoined"] = un
             r["pass"] = False
-        by[name] = (r, corners)
+        by[name] = (r, corners, means, (tp + tn) / 2)
         rows.append(r)
         out("%-48s P %6.1f ps (%s, %d vias)  N %6.1f ps (%s, %d vias)  skew %+6.1f ps [%+.1f, %+.1f]%s%s" % (
             name, tp, lp, vp, tn, ln, vn, sk, min(rng), max(rng),
@@ -401,7 +481,7 @@ def measure(path=BOARD, board_name=BOARD_NAME, out=print):
         rows.append(r)
         out("%-48s through the mux: skew %+6.1f ps [%+.1f, %+.1f]  limit %.1f %s" % (
             name, sk, min(rng), max(rng), r["limit_ps"], "PASS" if r["pass"] else "FAIL"))
-    return rows
+    return rows, by
 
 
 def _plain(o):
@@ -417,6 +497,8 @@ def main():
     ap.add_argument("--name", default=BOARD_NAME, help="whose pair list (default: this repository's)")
     ap.add_argument("--gate", action="store_true", help="exit 1 unless every pair and sum passes")
     a = ap.parse_args()
+    if not os.path.exists(a.board):
+        sys.exit("pair_skew: no board at %s (name one with --board)" % a.board)
     lines = []
 
     def out(t):
@@ -424,14 +506,16 @@ def main():
         lines.append(t)
     out("pair skew on %s (eps_eff outer %.2f [%.2f-%.2f], inner %.2f [%.2f-%.2f]; limit 2 %% of the period or UI)" % (
         os.path.relpath(os.path.abspath(a.board), ROOT), EOUT, EOUT_RANGE[0], EOUT_RANGE[1], EIN, EIN_RANGE[0], EIN_RANGE[1]))
-    rows = measure(a.board, a.name, out)
+    rows, by = _measure(a.board, a.name, out)
     bad = [r["pair"] for r in rows if "error" in r or not r.get("pass", True)]
+    lanes = lane_rows(by, a.name, out, rev=board_rev(a.board))
+    bad += [r["row"] for r in lanes if r["gated"] and not r.get("pass", True)]
     out("%d pairs and sums measured; %d over the limit or not followed%s" % (
         len(rows), len(bad), (": " + "; ".join(bad)) if bad else ""))
     if not rows:
         out("pair skew: no pairs listed for %s (PAIRS_BY_BOARD): nothing measured, which is a failure" % a.name)
     json.dump(dict(board=os.path.abspath(a.board), eout=EOUT, ein=EIN, eout_range=EOUT_RANGE, ein_range=EIN_RANGE,
-                   pairs=rows, failed=bad), open(a.out, "w"), indent=1, default=_plain)
+                   pairs=rows, lanes=lanes, failed=bad), open(a.out, "w"), indent=1, default=_plain)
     open(os.path.splitext(a.out)[0] + ".txt", "w").write("\n".join(lines) + "\n")
     print("wrote", os.path.relpath(a.out, ROOT))
     if a.gate and (bad or not rows):

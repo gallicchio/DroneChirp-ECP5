@@ -20,7 +20,9 @@
 #define SIM_SENSORS_H
 #include <stdint.h>
 
-enum { SIM_S_ADC = 0, SIM_S_ENV = 1, SIM_S_IMU = 2, SIM_S_TMPX0 = 3, SIM_S_CC = SIM_S_TMPX0 + 8, SIM_S_N };
+enum { SIM_S_ADC = 0, SIM_S_ENV = 1, SIM_S_IMU = 2, SIM_S_TMPX0 = 3, SIM_S_CC = SIM_S_TMPX0 + 8,
+       SIM_S_A16 = SIM_S_CC + 1,   /* the 16-bit converters (sim_adc16.h), ADC16_ADDRS order: four at most */
+       SIM_S_N = SIM_S_A16 + 4 };
 
 typedef struct {
     int adc_ads7128;            /* 1: an ADS7128, 0: a TLA2528 */
@@ -33,6 +35,17 @@ typedef struct {
     double vib_mg, vib_hz;
     int nak[SIM_S_N];
     int wrong_id[SIM_S_N];
+    /* the 16-bit converters (sim_adc16.c; netlist rp13: U412 reads DET_A/DET_B, sim.h's env.det_mv[], and both taps;
+     * rp14: a converter a lane with its thermistor, tap and detector).  Their supply is env.v3v3_rf_mv */
+    double cml_ff_mv[2];        /* +2V5_CML at each transmit flip-flop's VCC pin (U201, U301); each tap is half of it */
+    double ff_temp_c[2];        /* the thermistor under each transmit flip-flop (rp14): 10 k, B 3434 K, in the chain
+                                 * +3V3_RF, 100 k, the thermistor, 200 k to GND */
+    int ntc_open[2], ntc_short[2];
+    double a16_temp_c[4];       /* each converter's own temperature */
+    double a16_osc;             /* their oscillator's error: a conversion takes 1 + this times its nominal time */
+    int a16_stuck[4];           /* 1: its conversions never end */
+    int a16_bad_crc[4];         /* this many of its next data reads arrive with a bit flipped */
+    int a16_wr_flip[4];         /* 1: its next write of register 0 lands with a MUX bit flipped (once) */
 } sens_env_t;
 extern sens_env_t senv;
 

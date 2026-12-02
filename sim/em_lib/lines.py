@@ -19,6 +19,10 @@ the same to In6; stacks.py's solve agrees to the last digit), and the kinds are
   In2_bridge  In2 across a slot bridge: In1 above, In3-In6 and B cut (B's mask below), In2's fill at s
   F_relief    a track or pad on F over an In1 relief: In2 the reference, 0.4256 mm down
   pair_In2 / pair_In5   an edge-coupled stripline pair (w, gap g, fill at p)
+  pair_In2_bridge       the In2 pair across a slot bridge: In1 above, no In2 fill unless p is given, In3-In6 and B cut
+                        (B's mask below); pair_In2_bridge4 the same over a supply run left on In4 (the centre bridge)
+  In5_bridge / pair_In5_bridge   In5 across a slot bridge (In4 and In6 cut: In1, 0.83 mm up, the only plane): what a
+                        fast net on In5 would see there (simulation agent S5, 2026-12-01)
 The stack is this repository's (stacks.name_for(): the pod six layers, DroneChirp-ECP5 eight) unless a caller names one:
 lines.Library(stack=...), `lines.py run --stack NAME`.
 
@@ -59,7 +63,11 @@ KINDS = {
                        "In2_bridge": ("In2.Cu", ["In1.Cu"], ("In1.Cu", "B.Cu")),
                        "F_relief": ("F.Cu", ["In2.Cu"], ("F.Cu", "In2.Cu")),
                        "pair_In2": ("In2.Cu", ["In1.Cu", "In3.Cu"], ("In1.Cu", "In3.Cu")),
-                       "pair_In5": ("In5.Cu", ["In4.Cu", "In6.Cu"], ("In4.Cu", "In6.Cu"))}}
+                       "pair_In5": ("In5.Cu", ["In4.Cu", "In6.Cu"], ("In4.Cu", "In6.Cu")),
+                       "pair_In2_bridge": ("In2.Cu", ["In1.Cu"], ("In1.Cu", "B.Cu")),
+                       "pair_In2_bridge4": ("In2.Cu", ["In1.Cu", "In4.Cu"], ("In1.Cu", "In4.Cu")),
+                       "In5_bridge": ("In5.Cu", ["In1.Cu"], ("In1.Cu", "B.Cu")),
+                       "pair_In5_bridge": ("In5.Cu", ["In1.Cu"], ("In1.Cu", "B.Cu"))}}
 SHARED_KINDS = ("F", "B", "pair")          # the same cross-section on both stacks: kept once, in lines.json
 
 
@@ -216,6 +224,25 @@ def stack8_cases():
     one = dict(etch=False, materials={"core": dict(er=4.4, tand=0.0), "prepreg": dict(tand=0.0)})
     for w in (0.10, 0.12, 0.15, 0.17, 0.20, 0.22, 0.25, 0.30, 0.40):
         c.append(dict(kind="In2", w=w, s=None, mask=False, tag="rfl", **one))
+    # the In2 pair across a slot bridge (S5, 2026-12-01; Layout agent 10's request of 2026-11-27): the leg width and
+    # gap for 100 ohm over In1 alone, with and without In2 copper 0.20 mm off; then the same over an In4 supply run,
+    # the core's er +-0.2, and In5 across a bridge (no plane within 0.8 mm)
+    for g in (0.15, 0.20):
+        for w in (0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16, 0.17, 0.18, 0.20, 0.22, 0.24, 0.28):
+            for p in (0.20, 9.0):
+                c.append(dict(kind="pair_In2_bridge", w=w, g=g, p=p, mask=True))
+    for g in (0.10, 0.125, 0.25, 0.30):
+        for w in (0.12, 0.14, 0.15, 0.17, 0.20):
+            c.append(dict(kind="pair_In2_bridge", w=w, g=g, p=9.0, mask=True))
+    for (w, g) in ((0.12, 0.15), (0.14, 0.15), (0.15, 0.15)):
+        c.append(dict(kind="pair_In2_bridge4", w=w, g=g, p=9.0, mask=False))
+        for er in (4.16, 4.56):
+            c.append(dict(kind="pair_In2_bridge", w=w, g=g, p=9.0, mask=True, tag="core%.2f" % er,
+                          materials={"core": dict(er=er)}))
+    for p in (0.20, 9.0):
+        c.append(dict(kind="pair_In5_bridge", w=0.12, g=0.15, p=p, mask=True))
+    for w in (0.17, 0.28):
+        c.append(dict(kind="In5_bridge", w=w, s=None, mask=True))
     return c
 
 

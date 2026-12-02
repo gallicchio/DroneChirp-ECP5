@@ -98,7 +98,21 @@ PARTS = {
     # (G D S where it had B C E), its gate driven from U501 on +5V_HEAT: no base current (hFE 25 at 0.6 A needed 24 mA)
     "BSP295": P("BSP295", "SOT-223-3_TabPin2", SOT, "C152410", "BSP295H6327", "BSP295",
                 ["BSP295"], "N-MOSFET 60 V 1.8 A, SIPMOS (planar), logic level, SOT-223: each heater group's linear pass device "
-                "(Vgs(th) 0.8-1.8 V, Rth(j-s) 25 K/W max; its heat lands in the zone too)"),
+                "(Vgs(th) 0.8-1.8 V, Rth(j-s) 25 K/W max; its heat lands in the zone too).  429 in stock (2026-12-01).  "
+                "Kept after Schematic agent 2's study (build/sa2_item6/, 2026-12-01): at +5V_HEAT's real minimum on the "
+                "drone, 4.67 V, its gate margin at 0.50 A is 0.67-1.08 V with nominal resistors (a refitted data-sheet "
+                "stand-in in ngspice).  The drop-in if it cannot be had, or if the hot stacked-tolerance corner must be "
+                "covered: BUK98150-55A/CUF, C458219 (6,223 in stock), the same SOT-223 pin order, 0.161 ohm at 4.5 V"),
+    # (netlist rp15, the coordinator's ruling on S6's study, 2026-12-01) the heater groups' pass device from rp15: on the
+    # drone the string's top sits at 4.58-4.59 V (+5V_HEAT's 4.67 V minimum less the trunk's 39 mohm,
+    # build/pi/dc_ecp5_pwr7.json), where the worst BSP295 (VGS(th) and RDS(on) at their maxima, Tj 100-125 C) ran out of
+    # headroom across the FET and fell 1.9-2.3 % short of 0.50 A.  This part delivers 0.500 A at every corner, with a
+    # third of the on-resistance (161 mohm max at 4.5 V) and Rth(j-sp) 15 K/W against 25 (sim/spice/heater_headroom.py;
+    # the pod's build/s6/heater/).  Pins 1 G, 2 D, 3 S, 4 (mounting base) D: the BSP295's on the same land
+    # (datasheets/txt/BUK98150-55A_Nexperia_2014-03-19.txt, Table 2)
+    "BUK98150": P("BUK98150", "SOT-223-3_TabPin2", SOT, "C458219", "BUK98150-55A/CUF", "BUK98150-55A",
+                  ["BUK98150"], "N-MOSFET 55 V 5.5 A, TrenchMOS logic level, SC-73 (SOT-223): each heater group's linear pass "
+                  "device (VGS(th) 1-2 V at 1 mA, RDS(on) 161 mohm max at 4.5 V, Rth(j-sp) 15 K/W); its heat lands in the zone"),
     "LVC1G08": P("74LVC1G08", "SOT-353_SC-70-5", SOT, "C7832", "SN74LVC1G08DCKR", "74LVC1G08",
                  ["SN74LVC1G08DCKR"], "AND of TX_EN (the FPGA) and the pMCU's enable, into the flip-flop's R-bar: with either low the flip-flop is held reset, its output silent"),
     "LVC1T45": P("74LVC1T45", "SOT-363_SC-70-6", SOT, "C9382", "SN74LVC1T45DCKR", "74LVC1T45",
@@ -289,6 +303,11 @@ RES = {  # value: (LCSC, MPN, footprint, match, note)
                  "heater element, 1 W, 0.38 W each at 0.50 A (the same family as the pod's 2 ohm)"),
     "6.04k": ("C25913", "0402WGF6041TCE", "R_0402_1005Metric", ["6.04kΩ", "0402"],
               "the heater set point's divider: 3.3 V of PWM -> 0.50 V full scale"),
+    # (netlist rp15, the coordinator's rule on S6's headroom study, 2026-12-01: full scale = design x 3.3 / 3.0, both
+    # boards) the divider's bottom resistor from rp15: 0.553 A full scale at 3.3 V (6.81 / 40.61), so 0.50 A is reached
+    # with +3V3 down to 2.98 V; the firmware's HEATER_FS_MA_AT_3V3 is 553 and it caps each group at 0.50 A (FG2)
+    "6.81k": ("C27175", "0402WGF6811TCE", "R_0402_1005Metric", ["6.81kΩ", "0402"],
+              "the heater set point's divider: 3.3 V of PWM -> 0.553 V full scale (0.50 A down to +3V3 = 2.98 V; the firmware caps 0.50 A)"),
     # DRONECHIRP_HEATER=1r2 (opt-in, 2026-11-27, docs/STACK_8LAYER_PLAN.md 3 item 17): 0.60 A full scale, 3.0 W a group
     "1.2 2512": ("C2960682", "FRC2512F1R20TS", "R_2512_6332Metric", ["1.2Ω", "2512"],
                  "heater element, 1 W, 0.43 W each at 0.60 A (the 1.5 ohm's family, FOJAN FRC)"),

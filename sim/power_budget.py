@@ -95,7 +95,12 @@ LOADS = [
     ("+3V3", "microSD (writing) and its switch, the UART and I2C buffers", 60, 200, "an SD card writing at high speed: about 100 mA, 200 mA peaks (SD spec's class limits)"),
     ("+3V3", "eMMC (writing, HS52)", 80, 220, "datasheets/txt/femdrw128g.txt Table 4: ICC 100 mA + ICCQ 120 mA at 200 MHz DDR (the maximum); less at HS52"),
     ("+2V8_GNSS", "eight BGA524N6", 30, 40, "the pod's (2.6-5 mA each)"),
-    ("+3V3", "pMCU, sensors, HD3SS3212 x4, PE42540 x5, logic", 25, 40, "the pod's 18 mA (sim/budget.py:203-204) and rev B's switches (P28 option Y's two tap switches: about 0.6 mA each)"),
+    ("+3V3", "pMCU, sensors, HD3SS3212 x2 (the RX muxes), PE42540 x5, logic, the MAX6369", 25, 40,
+     "the pod's 18 mA (sim/budget.py:203-204) and rev B's switches; the watchdog's 20 uA (rp13)"),
+    # (netlist rp13, 2026-12-01; strategy review A4, A5) the P28 tap switches moved here from +3V3; the 16-bit converter
+    ("+3V3_RF", "tap switches U712/U812 (HD3SS3212 x2), the two 16-bit converters U412, U413 (ADS112C04) and their thermistor chains",
+     2 * 0.6 + 2 * (0.36 + 0.06 + 0.065 + 0.011), 2 * 0.8 + 2 * (0.51 + 0.06 + 0.1 + 0.011),
+     "hd3ss3212.txt:331 ICC 0.6 mA typical, 0.8 maximum; ads112c04.txt:472-486 AVDD 0.36 mA with the PGA on (0.51 maximum), 0.06 mA more with an external reference, DVDD 0.065 mA (0.1 maximum); 11 uA a thermistor chain"),
     ("+5V_HEAT", "heaters (the pMCU's cap)", 3500 / 5.0, HEATER_MAX_MA,
      "four groups at 0.50 A at most, 0.60 A with the opt-in 1.2 ohm strings (the %g W cap, firmware/src/config.h, at 4.5 V); about 3.5 W held at 0 C, covered" % HEATER_CAP_W),
 ]

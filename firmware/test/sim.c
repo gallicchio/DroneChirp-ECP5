@@ -9,6 +9,7 @@
 #include "monitor.h"
 #include "regs.h"
 #include "sim_sensors.h"
+#include "sensors.h"
 
 uint64_t sim_us;
 sim_env_t env;
@@ -215,6 +216,8 @@ static void band_model(out_pin_t p, int was)
         sim_band_hot_switches++;                            /* enabled before the switches settled */
 }
 
+uint32_t sim_watchdog_idle_ms(void) { return (uint32_t)((sim_us - last_kick_us) / 1000); }
+
 void hw_watchdog_kick(void)
 {
     uint32_t gap = (uint32_t)((sim_us - last_kick_us) / 1000);
@@ -362,6 +365,10 @@ static void tmp_convert(void)
 
 int sim_therm_n(void)
 {
+#ifdef HEAT_ARM_PIN
+    if (!pins[PIN_HEAT_ARM])
+        return 0;                                           /* rp14: its 2.2 k pull-up hangs from HEAT_ARM (1 k down) */
+#endif
     for (int k = 0; k < 4; k++) {
         if (env.tmp117_nak[k])
             continue;                                       /* not answering: treated as unpowered, pin released */
@@ -426,12 +433,19 @@ static uint16_t tmp_read(int k, uint8_t ptr)
     }
 }
 
-double sim_heater_mw(int k)
+double sim_heater_ma(int k)
 {
     double fs_ma = HEATER_FS_MA_AT_3V3 * env.vdda_mv / 3300.0;
-    /* the 74LVC1G08 gates each PWM with THERM_N; the groups run from +5V_HEAT */
-    double ma = (env.heater_open[k] || !sim_therm_n()) ? 0.0 : pwm[k] / (double)HEATER_PWM_TOP * fs_ma;
-    return ma * env.v5heat_mv / 1000.0;
+    double duty = pwm[k] / (double)HEATER_PWM_TOP;
+    if (env.heater_stuck[k] > duty)
+        duty = env.heater_stuck[k];
+    /* the 74LVC1G08 gates each PWM with THERM_N */
+    return (env.heater_open[k] || !sim_therm_n()) ? 0.0 : duty * fs_ma;
+}
+
+double sim_heater_mw(int k)
+{
+    return sim_heater_ma(k) * env.v5heat_mv / 1000.0;   /* the groups run from +5V_HEAT */
 }
 
 int hw_adc_poll(uint16_t c[ADC_NCH])
@@ -439,7 +453,6 @@ int hw_adc_poll(uint16_t c[ADC_NCH])
     if (sim_us < next_scan_us)
         return 0;
     next_scan_us = sim_us + 5000;
-    double fs_ma = HEATER_FS_MA_AT_3V3 * env.vdda_mv / 3300.0;
     c[ADC_FTUNE] = code_of(env.ftune_mv);                   /* PA6 through R1435's 10 k: no current, no drop.  (CC1
                                                              * and CC2 are U1204's since 2026-11-27: sim_sensors.c) */
     c[ADC_DET_A] = code_of(env.det_mv[0]);
@@ -448,8 +461,7 @@ int hw_adc_poll(uint16_t c[ADC_NCH])
     c[ADC_MON_2V5_CML] = code_of(env.v2v5_mv / 2);
     static const int heat_ch[4] = { ADC_HEAT1_I, ADC_HEAT2_I, ADC_HEAT3_I, ADC_HEAT4_I };   /* schematic: IN8-10, IN5 */
     for (int k = 0; k < 4; k++)
-        c[heat_ch[k]] = code_of((env.heater_open[k] || !sim_therm_n()) ? 0.0
-                                : pwm[k] / (double)HEATER_PWM_TOP * fs_ma);
+        c[heat_ch[k]] = code_of(sim_heater_ma(k));     /* mV across the 1 ohm sense */
     c[ADC_VREFINT] = code_of(VREFINT_MV);
     return 1;
 }
@@ -570,6 +582,10 @@ static void ina_channel(int dev, int ch, double *bus_mv, double *i_ma, double *s
         break;
     case MON_U1312:                                         /* +5V_HEAT, 20 mohm */
         *bus_mv = env.v5heat_mv; *i_ma = sim_iheat_ma(); *shunt_ohm = 0.02;
+#ifdef HEAT_SUPPLY_GATED
+        if (!sim_therm_n())
+            *bus_mv = 0.0;                                  /* rp16: THERM_N low opens U1311 */
+#endif
         break;
     }
 }
@@ -653,7 +669,7 @@ int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8
     static const struct { uint8_t addr; int dev; } mons[] = {
         { 0x40, MON_U410 }, { 0x41, MON_U411 }, { 0x42, MON_U1309 }, { 0x43, MON_U1310 }, { 0x44, MON_U1302 },
         { 0x45, MON_U1420 }, { 0x46, MON_U1312 },
-        { 0x4C, MON_U510 }, { 0x4D, MON_U511 }, { 0x4E, MON_U512 }, { 0x4F, MON_U513 },
+        { 0x4C, MON_U510 }, { 0x4D, MON_U511 }, { 0x4E, MON_U512 }, { MON_TMP1075_U513_ADDR, MON_U513 },
     };
     for (unsigned i = 0; i < sizeof mons / sizeof mons[0]; i++)
         if (addr7 == mons[i].addr) {
@@ -717,7 +733,44 @@ void hw_uid(uint32_t uid[3])
 uint8_t hw_reset_cause(void) { return env.reset_cause; }
 int hw_cal_load(uint8_t *buf, unsigned n) { memcpy(buf, sim_cal_flash, n); return 0; }
 int hw_cal_save(const uint8_t *buf, unsigned n) { memcpy(sim_cal_flash, buf, n); sim_cal_saves++; return 0; }
-int sim_boot_req_ff_en, sim_boot_req_refbuf, sim_boot_req_ce;
+int sim_boot_req_ff_en, sim_boot_req_refbuf, sim_boot_req_ce, sim_boot_req_arm;
+/* ---- the option bytes' boot bits (RM0444 2.5, 3.4.2) ---------------------------------------------------------- */
+sim_opt_t sim_opt;
+int sim_mcu_resets;
+static int opt_reset_pending;
+
+uint32_t hw_boot_opt(void)
+{
+    return (sim_opt.nboot_sel ? HW_OPT_NBOOT_SEL : 0u) | (sim_opt.nboot1 ? HW_OPT_NBOOT1 : 0u) |
+           (sim_opt.nboot0 ? HW_OPT_NBOOT0 : 0u) | (sim_opt.boot0_pin ? HW_OPT_BOOT0_PIN : 0u) |
+           (sim_opt.optverr ? HW_OPT_VERR : 0u) | (sim_opt.tried ? HW_OPT_TRIED : 0u);
+}
+
+int hw_boot_opt_clear_sel(void)
+{
+    /* on the chip: about 30 ms with nothing else running, then the option-byte loader's reset */
+    sim_opt.tried = 1;
+    sim_opt.writes++;
+    sim_opt.w_us = sim_us;
+    sim_opt.w_v5_mv = env.v5_mv;
+    sim_opt.w_vdda_mv = env.vdda_mv;
+    sim_opt.w_kick_gap_us = sim_us - last_kick_us;
+    sim_opt.w_ff_en = pins[PIN_FF_EN_A] | pins[PIN_FF_EN_B];
+    sim_opt.w_ce = pins[PIN_PLL_CE];
+    sim_opt.w_pwm_any = pwm[0] | pwm[1] | pwm[2] | pwm[3];
+    sim_opt.w_tx_en = env.tx_en;
+    if (!sim_opt.fail)
+        sim_opt.stored_nboot_sel = 0;
+    opt_reset_pending = 1;
+    return 0;
+}
+
+void sim_opt_factory(void)
+{
+    memset(&sim_opt, 0, sizeof sim_opt);
+    sim_opt.nboot_sel = sim_opt.stored_nboot_sel = sim_opt.nboot1 = sim_opt.nboot0 = 1;
+}
+
 void hw_enter_bootloader(void)
 {
     /* on the chip this resets; here, note what the pins were when it was asked for */
@@ -725,10 +778,14 @@ void hw_enter_bootloader(void)
     sim_boot_req_ff_en = pins[PIN_FF_EN_A] | pins[PIN_FF_EN_B];
     sim_boot_req_refbuf = refbuf;
     sim_boot_req_ce = pins[PIN_PLL_CE];
+#ifdef HEAT_ARM_PIN
+    sim_boot_req_arm = pins[PIN_HEAT_ARM];
+#endif
 }
 
 /* ---- the simulation's own interface ------------------------------------------------------------------------- */
 int sim_pin(out_pin_t p) { return pins[p]; }
+int sim_led(out_pin_t p) { return pins[p] == LED_LEVEL(1); }
 int sim_refbuf(void) { return refbuf; }
 uint16_t sim_pwm(int k) { return pwm[k]; }
 uint8_t sim_atten(int ch) { return att_state[ch]; }
@@ -794,6 +851,7 @@ void sim_reset(void)
     memset(&lmx, 0, sizeof lmx);
     memset(pins, 0, sizeof pins);
     pins[PIN_REF_FILTA] = 1;                        /* 10 k pull-up (FILTB is strapped high, not a pMCU pin) */
+    pins[PIN_LED_LOCK] = pins[PIN_LED_HEAT] = LED_LEVEL(0);    /* dark */
     pins[PIN_BAND_A_V1] = pins[PIN_BAND_A_V2] = bank_pull[0];  /* 100 k pulls (gen/bank.py PULL): A up (row C), */
     pins[PIN_BAND_B_V1] = pins[PIN_BAND_B_V2] = bank_pull[1];  /* B down (row D) */
     sim_band_hot_switches = 0;
@@ -819,8 +877,12 @@ void sim_reset(void)
     sim_tick_hook = 0;
     sim_max_poll_us = 0;
     sim_bootloader_requested = 0;
-    memset(sim_cal_flash, 0xFF, sizeof sim_cal_flash);
+    sim_cal_proven();
     sim_cal_saves = 0;
+    memset(&sim_opt, 0, sizeof sim_opt);                    /* the strap already works: nBOOT_SEL 0, nBOOT1 and nBOOT0 1 */
+    sim_opt.nboot1 = sim_opt.nboot0 = 1;
+    opt_reset_pending = 0;
+    sim_mcu_resets = 0;
     m2_state = I2CM_IDLE;
     /* sensors whose EEPROM the firmware has already set up (a board that has booted before); tests of a fresh
      * board call sim_tmp117_eeprom(k, TMP117_FACTORY_...) */
@@ -852,6 +914,61 @@ void sim_boot(void)
     app_init();
 }
 
+/* the chip's pins at reset: every output in analog mode, so each line rests on its pulls (FF_EN low, PLL_CE low, the
+ * band lines on theirs, the PWMs off, HEAT_ARM low, the LEDs dark) */
+static void pins_to_reset(void)
+{
+    memset(pins, 0, sizeof pins);
+    pins[PIN_LED_LOCK] = pins[PIN_LED_HEAT] = LED_LEVEL(0);
+    pins[PIN_BAND_A_V1] = pins[PIN_BAND_A_V2] = bank_pull[0];
+    pins[PIN_BAND_B_V1] = pins[PIN_BAND_B_V2] = bank_pull[1];
+    pins[PIN_REF_FILTA] = 1;
+    refbuf = REFBUF_HIZ;
+    memset(pwm, 0, sizeof pwm);
+    spi_on = 0;
+}
+
+void sim_mcu_reset(uint8_t cause)
+{
+    pins_to_reset();
+    env.reset_cause = cause;
+    if (cause == RESET_CAUSE_POWER)
+        sim_opt.tried = 0;                                  /* RAM is lost only with the power */
+    if (cause == RESET_CAUSE_POWER || cause == RESET_CAUSE_OPTION)
+        sim_opt.nboot_sel = sim_opt.stored_nboot_sel;       /* the option bytes load at these resets only (3.4.2) */
+    last_kick_us = sim_us;
+    i2cs_model_reset();
+    app_init();
+}
+
+void sim_cal_blank(void) { memset(sim_cal_flash, 0xFF, sizeof sim_cal_flash); }
+
+void sim_cal_proven(void)
+{
+    /* the firmware's own defaults (regs.c cal_defaults()) with the heaters' autostart flag set, and its CRC */
+    uint8_t *c = sim_cal_flash;
+    memset(c, 0xFF, 128);
+    c[CAL_MAGIC_OFF] = (uint8_t)CAL_MAGIC; c[CAL_MAGIC_OFF + 1] = (uint8_t)(CAL_MAGIC >> 8);
+    for (int ch = 0; ch < 2; ch++) {
+        c[CAL_DET_INTERCEPT(ch)] = (uint8_t)(int16_t)DET_INTERCEPT_CDBM;
+        c[CAL_DET_INTERCEPT(ch) + 1] = (uint8_t)((uint16_t)(int16_t)DET_INTERCEPT_CDBM >> 8);
+        c[CAL_DET_SLOPE(ch)] = (uint8_t)DET_SLOPE_UV_PER_DB; c[CAL_DET_SLOPE(ch) + 1] = (uint8_t)(DET_SLOPE_UV_PER_DB >> 8);
+        c[SENS_CAL_DET_INTERCEPT(ch)] = c[CAL_DET_INTERCEPT(ch)];
+        c[SENS_CAL_DET_INTERCEPT(ch) + 1] = c[CAL_DET_INTERCEPT(ch) + 1];
+        c[SENS_CAL_DET_SLOPE(ch)] = c[CAL_DET_SLOPE(ch)]; c[SENS_CAL_DET_SLOPE(ch) + 1] = c[CAL_DET_SLOPE(ch) + 1];
+    }
+    for (int k = 0; k < 4; k++) {
+        c[CAL_TEMP_OFFSET(k)] = c[CAL_TEMP_OFFSET(k) + 1] = 0;
+        c[CAL_HEATER_FS_MA(k)] = (uint8_t)HEATER_FS_MA_AT_3V3; c[CAL_HEATER_FS_MA(k) + 1] = (uint8_t)(HEATER_FS_MA_AT_3V3 >> 8);
+    }
+    c[CAL_HEAT_AUTO] = (uint8_t)CAL_HEAT_AUTO_ON; c[CAL_HEAT_AUTO + 1] = 0;
+    c[CAL_SETPOINT] = (uint8_t)SETPOINT_DEFAULT_C100; c[CAL_SETPOINT + 1] = (uint8_t)(SETPOINT_DEFAULT_C100 >> 8);
+    c[CAL_AT_SETPOINT] = c[CAL_SETPOINT]; c[CAL_AT_SETPOINT + 1] = c[CAL_SETPOINT + 1];
+    uint16_t crc = crc16_ccitt(c, CAL_CRC_OFF);
+    c[CAL_CRC_OFF] = (uint8_t)(crc >> 8);
+    c[CAL_CRC_OFF + 1] = (uint8_t)crc;
+}
+
 void sim_advance_us(uint32_t us)
 {
     sim_us += us;
@@ -869,6 +986,12 @@ void sim_run_ms(uint32_t ms)
         app_poll();
         if (sim_us - t0 > sim_max_poll_us)
             sim_max_poll_us = sim_us - t0;
+        if (opt_reset_pending) {                            /* the option-byte loader's reset, 30 ms of flash work on */
+            opt_reset_pending = 0;
+            sim_advance_us(30000);
+            sim_mcu_resets++;
+            sim_mcu_reset(RESET_CAUSE_OPTION);
+        }
         if (sim_tick_hook)
             sim_tick_hook();
     }

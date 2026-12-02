@@ -44,6 +44,12 @@ static const pin_t out_pins[PIN_COUNT] = {
      * REF_FILTB (strapped high now), PB10 was ADC_IN11 (no longer scanned) */
     [PIN_BAND_A_V1] = { GPIOB, 12 }, [PIN_BAND_A_V2] = { GPIOC, 15 },
     [PIN_BAND_B_V1] = { GPIOB, 10 }, [PIN_BAND_B_V2] = { GPIOC, 7 },
+#ifdef HEAT_ARM_PIN
+    [PIN_HEAT_ARM] = { GPIOA, 1 },                 /* pin 12 (rp14); the pod's VIO_MON, then MON_CC2, then unconnected */
+#endif
+#ifdef WDT_EN_PIN
+    [PIN_WDT_EN] = { GPIOA, 0 },                   /* pin 11 (rp15); the pod's R_GA, then MON_CC1, then unconnected */
+#endif
 };
 static const pin_t pin_scl = HOST_SCL, pin_sda = HOST_SDA, pin_refbuf = REFBUF;
 
@@ -409,14 +415,74 @@ void hw_enter_bootloader(void)
     NVIC_SystemReset();
 }
 
+/* ---- the option bytes' boot bits (RM0444 2.5 and 3.4.2; config.h "the boot strap") ------------------------------- */
+/* set before an option-byte write and never cleared: .noinit keeps it through every reset but a power-on, so a
+ * power-up tries once */
+__attribute__((section(".noinit"))) static volatile uint32_t opt_tried;
+#define OPT_TRIED_MAGIC 0x0B7B5E10u
+static uint8_t optverr_at_boot;
+
+uint32_t hw_boot_opt(void)
+{
+    uint32_t o = FLASH->OPTR, r = 0;
+    if (o & FLASH_OPTR_nBOOT_SEL) r |= HW_OPT_NBOOT_SEL;
+    if (o & FLASH_OPTR_nBOOT1) r |= HW_OPT_NBOOT1;
+    if (o & FLASH_OPTR_nBOOT0) r |= HW_OPT_NBOOT0;
+    if (GPIOA->IDR & (1u << 14)) r |= HW_OPT_BOOT0_PIN;     /* PA14 stays SWCLK (AF0, pulled down): IDR reads the pin */
+    if (optverr_at_boot) r |= HW_OPT_VERR;
+    if (opt_tried == OPT_TRIED_MAGIC) r |= HW_OPT_TRIED;
+    return r;
+}
+
+int hw_boot_opt_clear_sel(void)
+{
+    /* FLASH_OPTR reads what the last reset loaded (3.4.2's Caution), which is the configuration in force: the new
+     * value is that with one bit cleared.  OPTSTRT erases the option page and programs every option register, with
+     * the complements, from the registers as they stand; only FLASH_OPTR is written here, so the rest go back
+     * unchanged */
+    uint32_t want = FLASH->OPTR & ~FLASH_OPTR_nBOOT_SEL;
+    int rc;
+    opt_tried = OPT_TRIED_MAGIC;
+    __disable_irq();                               /* nothing else may run, or touch the flash, until it is over */
+    hw_watchdog_kick();                            /* 500 ms from here; the erase and the programming take about 30 */
+    FLASH->KEYR = 0x45670123u;
+    FLASH->KEYR = 0xCDEF89ABu;
+    FLASH->OPTKEYR = 0x08192A3Bu;
+    FLASH->OPTKEYR = 0x4C5D6E7Fu;
+    FLASH->SR = 0xFFFFu;                           /* clear old error flags */
+    rc = (FLASH->CR & (FLASH_CR_LOCK | FLASH_CR_OPTLOCK)) ? -1 : flash_wait();
+    if (rc == 0) {
+        FLASH->OPTR = want;
+        FLASH->CR |= FLASH_CR_OPTSTRT;
+        rc = flash_wait();
+        hw_watchdog_kick();
+        if (rc == 0) {
+            FLASH->CR |= FLASH_CR_OBL_LAUNCH;      /* the option-byte loader's reset: the new value is in force after it */
+            for (;;) { }
+        }
+    }
+    FLASH->CR = FLASH_CR_LOCK;                     /* (also sets OPTLOCK) */
+    __enable_irq();
+    return -1;
+}
+
 /* ---- init ------------------------------------------------------------------------------------------------------ */
 void hw_init(void)
 {
+    /* FLASH_ACR.EMPTY (RM0444 3.7.1) is latched at the option-byte load and "not affected by a system reset": after the
+     * ROM bootloader has programmed a blank chip it still reads 1, so every later reset (NRST from the host, the
+     * watchdog) would start the ROM again until a power cycle.  This code runs from the main flash, which is therefore
+     * programmed: clear it */
+    if (FLASH->ACR & FLASH_ACR_PROGEMPTY)
+        FLASH->ACR &= ~FLASH_ACR_PROGEMPTY;
     uint32_t csr = RCC->CSR;
-    reset_cause = (csr & RCC_CSR_IWDGRSTF) ? RESET_CAUSE_WATCHDOG : (csr & RCC_CSR_SFTRSTF) ? RESET_CAUSE_SOFTWARE
+    /* (the option-byte loader's reset also sets PINRSTF, the pin being driven during every reset: asked first) */
+    reset_cause = (csr & RCC_CSR_IWDGRSTF) ? RESET_CAUSE_WATCHDOG : (csr & RCC_CSR_OBLRSTF) ? RESET_CAUSE_OPTION
+                : (csr & RCC_CSR_SFTRSTF) ? RESET_CAUSE_SOFTWARE
                 : (csr & RCC_CSR_PWRRSTF) ? RESET_CAUSE_POWER : (csr & RCC_CSR_PINRSTF) ? RESET_CAUSE_PIN
                 : RESET_CAUSE_OTHER;
     RCC->CSR |= RCC_CSR_RMVF;
+    optverr_at_boot = (FLASH->SR & FLASH_SR_OPTVERR) ? 1 : 0;
 
     RCC->IOPENR |= RCC_IOPENR_GPIOAEN | RCC_IOPENR_GPIOBEN | RCC_IOPENR_GPIOCEN | RCC_IOPENR_GPIODEN |
                    RCC_IOPENR_GPIOFEN;
@@ -433,9 +499,10 @@ void hw_init(void)
         const pin_t *p = &out_pins[i];
         int band_a = (i == PIN_BAND_A_V1 || i == PIN_BAND_A_V2), band_b = (i == PIN_BAND_B_V1 || i == PIN_BAND_B_V2);
         int band = band_a || band_b;
+        int led = (i == PIN_LED_LOCK || i == PIN_LED_HEAT);
         /* REF_FILTA and channel A's band lines high like their pull-ups; channel B's band lines low like their
-         * pull-downs; everything else low */
-        pin_set(p->port, p->pin, (i == PIN_REF_FILTA || band_a) ? 1 : 0);
+         * pull-downs; the LEDs off (rp14: a high pin); everything else low, HEAT_ARM (rp14) included: not armed */
+        pin_set(p->port, p->pin, (i == PIN_REF_FILTA || band_a) ? 1 : led ? LED_LEVEL(0) : 0);
         if (i == PIN_PLL_CSB)
             continue;                              /* stays analog (released) until hw_spi_enable(1) */
         pin_mode(p->port, p->pin, MODE_OUT);
@@ -447,10 +514,15 @@ void hw_init(void)
     pin_pd(GPIOD, 3);
     pin_mode(GPIOA, 12, MODE_IN);                  /* TX_EN, the FPGA's ball (10 k pull-down on the board) */
     pin_mode(GPIOB, 11, MODE_IN);                  /* THERM_N (10 k pull-up to +3V3 on the board) */
-    /* the ADC's pins, and PA0/PA1 (unconnected since 2026-11-27), in analog mode (their reset state, set again here):
-     * PA6 is ADC_FTUNE, through 10 k from the delay chip's FTUNE node, so it must never be driven */
+    /* the ADC's pins, and PA0/PA1 where they are unconnected (rp13; PA1 is HEAT_ARM from rp14 and PA0 WDT_EN from rp15,
+     * outputs set above, which this must not undo), in analog mode (their reset state, set again here): PA6 is
+     * ADC_FTUNE, through 10 k from the delay chip's FTUNE node, so it must never be driven */
+#ifndef WDT_EN_PIN
     pin_mode(GPIOA, 0, MODE_AN);
+#endif
+#ifndef HEAT_ARM_PIN
     pin_mode(GPIOA, 1, MODE_AN);
+#endif
     pin_mode(GPIOA, 6, MODE_AN);
 
     SPI2->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI;    /* mode 0, MSB first, PCLK / 2 = 8 MHz */

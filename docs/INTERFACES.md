@@ -78,6 +78,7 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | FT2232H serial | `UART_RX` | F16 | 2 | PR11D | in | from the FT2232H's BDBUS0 (TXD) |
 | FT2232H serial | `UART_TX` | G20 | 2 | PR26D | out | to the FT2232H's BDBUS1 (RXD) |
 | Pod control | `GNSS_EN` | R20 | 3 | PR62B | out | the GNSS LNAs' LP5907 on (10 k down: off) |
+| Pod control | `PMCU_BOOT0` | P20 | 3 | PR62A | out | the pMCU's PA14-BOOT0 through 1 k (10 k down at the pMCU): high across a PMCU_NRST pulse starts its ROM bootloader (I2C on PMCU_SCL/SDA) once the option bit nBOOT_SEL is 0; leave it low or undriven otherwise |
 | Pod control | `PMCU_NRST` | P19 | 3 | PR59C | out | the pMCU's NRST, open drain |
 | Pod control | `PMCU_SCL` | U19 | 3 | PR65C | out | I2C to the pMCU: the FPGA is the master (4.7 k up) |
 | Pod control | `PMCU_SDA` | T19 | 3 | PR65A | inout | I2C to the pMCU (4.7 k up) |
@@ -169,6 +170,7 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | Flash and configuration | `JTAG_TDO` | V4 | 40 | TDO | out |  |
 | Flash and configuration | `JTAG_TMS` | U5 | 40 | TMS | out |  |
 | Flash and configuration | `PROGRAMN` | W3 | 8 | PROGRAMN | out | 4.7 k up; the PROG button and the FT2232H's ADBUS4 (1 k) pull it low |
+| Flash and configuration | `WDT_KICK` | V1 | 8 | PB6B/D4/MOSI2/IO4 | out | the MAX6369's WDI (10 k down): toggle it at 1 Hz or faster; 10-30 s without an edge and PROGRAMN is pulled low for 100-300 ms.  The timer is off while DONE is low |
 <!-- pinmap:end -->
 
 **Banks:** 0 and 1 (north) the SDRAM, the 25 MHz clock and the LEDs; 2 (east, upper) Ethernet and the FT2232H's
@@ -224,12 +226,14 @@ glitches high on the way. The ports read back (0x00, 0x01). A sweep step is one 
 | Pin | Port | Pod net | **This board** | Note |
 |---|---|---|---|---|
 | 45, 46 | PB6, PB7 (I2C1, AF6) | `SZG_SCL`, `SZG_SDA` (the Brain-1's SmartVIO controller) | `PMCU_SCL`, `PMCU_SDA`: **the FPGA is the master** | 4.7 k pull-ups to +3V3 on the board (the carrier had them). PB6/PB7, as the netlist's U407 has them (this row said PB8/PB9, which are pins 47/48, PLL_SYSREFREQ and REFBUF_SEL); also the STM32's I2C bootloader pins |
-| 11 | PA0 (ADC IN0) | `R_GA` (the DNA's address) | unused (2026-11-27; it read `MON_CC1`, which now goes to the ADS7128 U1204 by the USB-C, section 4) | |
-| 12 | PA1 (ADC IN1) | `VIO_MON` | unused (2026-11-27; it read `MON_CC2`) | |
+| 11 | PA0 (ADC IN0) | `R_GA` (the DNA's address) | **`WDT_EN`** (netlist rp15): an output, active high, that arms the configuration watchdog U1004 with DONE (U1005, U1006); 10 k to ground (R1027) | high-impedance (pMCU blank, in reset or in its bootloader) means the watchdog is disabled; until 2026-11-27 it read `MON_CC1` |
+| 12 | PA1 | `VIO_MON` | **`HEAT_ARM`** (netlist rp14): an output, active high, that feeds `THERM_N`'s 2.2 k pull-up; 1 k to ground | high-impedance (pMCU blank, in reset or in its bootloader) means every heater off; section 8 |
 | 34 | PA12 | `TX_EN_3V3` (S0 through a 74LVC1T45) | `TX_EN`, the FPGA's ball directly (10 k down) | no translator: the FPGA's bank is at 3.3 V |
 | 17 | PA6 (ADC IN6) | `S_ALERT_N` (10 k to VIO) | **`ADC_FTUNE`** (2026-11-27): the MC100EP196B's FTUNE node through 10 k (R1435), about 1.65 V | ALERT_N is gone: the FPGA polls STATUS and ALERT_LATCH over the I2C (the coordinator's item 4) |
 | 37 | PA15 (TIM2 CH1) | `PPS_3V3` | `PPS_GPSDO` (the same buffer; also an FPGA ball) | |
-| 10 | NRST | `NRST` | `PMCU_NRST`: also the FPGA's open-drain ball | the FPGA can reset the pMCU |
+| 1, 2 | PC13, PC14 | `LED_LOCK`, `LED_HEAT`, each sourcing its LED through 1 k | `LED_LOCK`, `LED_HEAT`: **the pins sink** (netlist rp14): each LED hangs from +3V3 through 1 k, lit when the pin is LOW | PC13-PC15 are fed through the backup-domain switch and must not source an LED's current (DS12232, the pin table's note 1) |
+| 10 | NRST | `NRST` | `PMCU_NRST`: also the FPGA's open-drain ball | the FPGA can reset the pMCU; since rp14 2.2 k up and 100 nF at the pMCU |
+| 36 | PA14-BOOT0 (SWCLK) | `SWCLK` (the Tag-Connect only) | `SWCLK`, and since netlist rp13 the FPGA's ball P20 (`PMCU_BOOT0`) through 1 k (R444), with 10 k down (R445) | the FPGA can start the ROM bootloader (section 7); an ST-LINK on the Tag-Connect still drives SWCLK |
 
 **Firmware changes these imply (the coordinator's, PLAN.md 5), all made in firmware 1.0 (`firmware/CHANGES-ecp5.md`):**
 - **The I2C address** is a fixed 7-bit **0x31** (`HOST_I2C_ADDR`), answering from the pMCU's first main-loop pass, with
@@ -350,7 +354,8 @@ than 5 mA (STATUS[15]).
 | | | 3 | +3V3_DLY, the delay chip's regulator | 50 mohm |
 | **INA226** (power sheet) | **0x44** (A1 to VS, A0 to GND) | | **the drone input**, 0-36 V (the INA3221 stops at 26 V) | 10 mohm |
 | TMP117 U505-U508 | 0x48-0x4B | | the heater loops' sensors (the pod's) | |
-| TMP1075 U510-U513 | 0x4C-0x4F | | temperature telemetry (the pod's) | |
+| TMP1075 U510-U512 | 0x4C-0x4E | | temperature telemetry (the pod's) | |
+| **TMP1075 U513** | **0x5F** (A1 to SCL) | | temperature telemetry (the pod's fourth): the far end, by the jacks. Moved in netlist rp14 to make room for U413 | |
 | **INA226 U1312** (power sheet) | **0x46** (A1 to VS, A0 to SDA) | | **+5V_HEAT, the heaters alone** (their own TPS2121 U1311: their own LM76005 U1313's +5V_HEAT_BUCK first, VBUS_S on USB) | 20 mohm |
 | **INA226 U1420** (telemetry sheet) | **0x45** (A1, A0 to VS) | | **+2V5_SMP**, the samplers' and the second fan-out's rail (new) | 50 mohm |
 | **ADS7128 U1407** (telemetry sheet) | **0x17** (ADDR to DECAP) | AIN0-7 | the slow ADC (item 3): the channel map below | |
@@ -362,12 +367,14 @@ than 5 mA (STATUS[15]).
 | **TMP1075 U1412** | **0x5C** | | the 1.2 V buck (TLV62569 U1306) | |
 | **TMP1075 U1413** | **0x5D** | | the 5 V entry (the XT30, the LM74800's FETs) | |
 | **TMP1075 U1414** | **0x5E** | | the clock section (LMX2572, ADCLK944s, LMK1D1204) | |
+| **ADS112C04 U412** (control sheet; in the heated zone beside U201) | **0x47** (A1 to VS, its DVDD; A0 to SCL) | AIN0-3 | lane A's 16-bit level converter (netlists rp13, rp14): the channel map in 4.2 | |
+| **ADS112C04 U413** (control sheet; beside U301) | **0x4F** (A1, A0 to SCL) | AIN0-3 | lane B's, wired as U412 | |
 | **BME688 U1415** | **0x76** (SDO to GND) | | pressure, humidity, temperature at a cool edge (item 6); its gas heater stays off | |
 | **LSM6DSO U1416** | **0x6A** (SA0 to GND) | | 6-axis IMU (item 7); INT1, INT2 to the FPGA (`IMU_INT1`, `IMU_INT2`) | |
 
 U410 channel 3 (+2V5_CML) now carries the transmit side only (the first ADCLK944, both flip-flops). The INA3221s',
 INA226s', TMP1075s' and ADS7128's alert outputs are not connected: the pMCU polls them, as on the pod. Free 7-bit
-addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; 0x10 is U1204 (2026-11-27); avoid 0x11-0x16 (the ADS7128 family's).
+addresses on the bus: 0x50-0x57 and others; 0x47, 0x4F and 0x5F were taken on 2026-12-01 (U412, U413, U513); 0x10 is U1204 (2026-11-27); avoid 0x11-0x16 (the ADS7128 family's).
 
 ### 4.1 The ADS7128's channels (0x17; AVDD = +3V3 is its reference: 0.81 mV a step)
 
@@ -379,6 +386,33 @@ addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; 0x10 is U1204 (2026-11-2
 | AIN3 | - | unused since 2026-11-27 (the FTUNE node's 10 k goes to the pMCU's PA6, `ADC_FTUNE`, section 3) | |
 | AIN4 | - | unused since 2026-11-27 (the Cube's TELEM 5 V sense, a DNP divider, was deleted) | |
 | AIN5-7 | `ADC_SP5`-`ADC_SP7` | test pads TP14xx | spares |
+
+### 4.2 The ADS112C04s' channels (U412 at 0x47 for lane A, U413 at 0x4F for lane B; netlists rp13 and rp14)
+
+One 16-bit delta-sigma converter beside each transmit flip-flop, in the heated zone, on +3V3_RF. Each has a 2.048 V
+reference of its own and a reference input. The two are wired alike. The pMCU's own 12-bit readings of DET_A, DET_B
+(PA2, PA3) and +2V5_CML (PA7) stay as they are.
+
+| Input | U412 (lane A) | U413 (lane B) | Source | How to read it |
+|---|---|---|---|---|
+| AIN0 | `FF_NTC_A_P` | `FF_NTC_B_P` | the upper end of the 10 k NTC on the bottom under the flip-flop (TH201, TH301), fed from +3V3_RF through 100 k | MUX 0000 (AIN0 - AIN1), PGA on, external reference |
+| AIN1 | `FF_NTC_A_N` | `FF_NTC_B_N` | the NTC's lower end, which is also REFP; 200 k thin film from there to ground, REFN on ground | (with AIN0) |
+| AIN2 | `CML_SNS_A` | `CML_SNS_B` | +2V5_CML at the flip-flop's VCC pin: 16.9 k thin film at the pin, 16.9 k and 100 nF at the converter (1.27 V) | MUX 1010, PGA bypassed, gain 1, internal reference |
+| AIN3 | `DET_A` | `DET_B` | the lane's ADL5904 RMS output through 1 k, 100 nF at the pin (36.5 mV/dB; about 0.63 V at the nominal level) | MUX 1011, PGA bypassed, gain 1 or 2, internal reference |
+
+- **The thermometer** is ratiometric: R_ntc = 200 k x code / (gain x 32768), whatever the supply or the current.
+  The chain carries 10.9 uA, always on and DC; the NTC dissipates 0.30 uW at 65 C (0.3 mK at its 1 mW/C).
+  Gain 64 fits from 59 C up: one code is 0.095 ohm, **1.24 mK** at 65 C (2.56 k, -3.0 %/K). Gain 32 fits from
+  37 C, 16 from 18 C, 8 from 1 C. The NTC is a Murata NCP15XH103F03RC: 10 k +-1 %, B(25/50) 3380 K +-1 %,
+  B(25/85) 3434 K.
+- **The detector:** at gain 1 a code is 62.5 uV, **0.0017 dB** (0.022 dB on the pMCU's ADC); 0.0009 dB at gain 2
+  (readings below 1.02 V). The reference is 5 ppm/C typical and 30 at most, and 110 ppm in the first 1000 hours:
+  over the zone's +-2 C a 0.63 V reading moves 0.0002 dB typically and 0.001 dB at most. The ADL5904 itself is
+  +-0.2 dB over 125 C, about 0.006 dB over the same +-2 C, so the detector now sets the limit.
+- **The rail tap:** a code is 125 uV at the rail, 49 ppm, which is 0.00015 dB of output level.
+- **Extras the mux gives:** (AVDD - AVSS) / 4 (1101), which is +3V3_RF; the chip's own thermometer.
+- DRDY is open and RESET is tied to DVDD. The pMCU polls the conversion-ready bit. Both converters answer the I2C
+  general-call reset, so the driver writes all four configuration registers before each conversion.
 
 ## 5. The FPGA's other neighbours
 
@@ -408,6 +442,11 @@ addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; 0x10 is U1204 (2026-11-2
 - **PWR_ST** (the TPS2121's status) reads which source feeds +5V; with USB alone, ask the pMCU to cap the heaters.
 - **REF_MON** (L20/M20): LVDS input, the board terminates it (no on-chip 100 ohm), as P2C_CLK. Count it against CLK25
   and against each PPS edge.
+- **WDT_KICK** (V1, bank 8's D4/IO4: a user I/O once configured): toggle it at 1 Hz or faster, from logic for the
+  first seconds and then only while the CPU reports itself alive (section 7). Done (2026-12-01, `gateware/cores/wdt.py`):
+  4 Hz from the sys clock (CLK25's PLL), a 60 s boot grace, then only on 2.15 s leases the firmware renews every
+  100 ms. **PMCU_BOOT0** (P20): low or undriven, except to start the pMCU's bootloader (PodIO CONTROL[5],
+  `gateware/firmware/recover.c`).
 - **RX2** (DCU1 ch0 RX): the fifth sampler's 1-bit stream at 5 Gb/s, AC-coupled (100 nF): the channel's internal
   50 ohm termination. Its clock is the same 5 GHz as the transmit lanes, through the second fan-out: the gateware
   correlates it with the pattern (docs/TELEMETRY.md item 10).
@@ -437,3 +476,100 @@ addresses on the bus: 0x47, 0x50-0x57, 0x5F and others; 0x10 is U1204 (2026-11-2
   buffers; idle high (RX), CTS low (clear) with no cable. J1502 (JST-GH 6, Pixhawk standard, a 1:1 cable to the Cube's
   TELEM2): 1 the Cube's 5 V (not used), 2 its TX = our RX, 3 its RX = our TX, 4 its CTS = our RTS, 5 its RTS = our CTS,
   6 GND.
+
+## 7. Recovery with nobody nearby (netlist rp13, 2026-12-01; the watchdog's enable rp15)
+
+Three faults that used to need a person with a USB cable, and what the board now gives for each. The details, the
+release steps and the bring-up steps: `docs/RECOVERY.md`.
+
+**The flash map** (W25Q128JV, 16 MB; `gateware/soc.py` `FLASH`, one map for the SoC, the firmware and the PC model):
+
+| Offset | What | Written by |
+|---|---|---|
+| 0x000000 | the working bitstream (2 MB) | JTAG only |
+| 0x200000 | the working firmware (`.fbi`), 768 kB | JTAG (the firmware may) |
+| 0x2C0000 | a pMCU image for the bootloader client: 256-byte header, up to 126 kB | the firmware |
+| 0x2F0000 | the config record | the firmware |
+| 0x300000 | 176 pattern slots of 64 kB, to 0xDFFFFF | the firmware |
+| **0xE00000** | **the golden region: golden bitstream (1.5 MB), its firmware at 0xF80000, a pMCU image at 0xFC0000, the jump block at 0xFFFF00 (its 64 kB block reserved)** | **JTAG only** |
+
+**A bad bitstream: the golden image.** No new part. The flash holds two images, and the ECP5 falls back by itself
+(TN-02039 6.1.3: on a CRC error or a time-out it loads the golden image through the jump at 0xFFFF00).
+- The gateware's release packs the working image at 0x000000, the golden image at 0xE00000, and the jump block in the
+  last 256 bytes (Trellis's `ecpmulti`). Not built yet (`docs/RECOVERY.md` 4 lists what it needs).
+- **Block protection** keeps the golden region: SR1 = 0x10 (SRP 0, SEC 0, TB 0, BP2:0 = 100) with SR2's CMP 0 protects
+  E00000h-FFFFFFh (W25Q128JV 7.1.8). The firmware sets it at every boot, writing the register (non-volatile) only if it
+  differs; it never sets SRL, so JTAG can still unprotect it (`openFPGALoader --unprotect-flash`) to write a new golden
+  image, and never writes QE. Independently, the firmware refuses any erase or write outside [0x200000, 0xE00000).
+- The LiteX BIOS no longer writes the status registers at boot (its generic quad-enable sent 01h 43h 07h, which the JV
+  takes as SR1 = 43h, unprotected, and SR2 = 07h, SRL set: `docs/RECOVERY.md` 1). The board's "IQ" part has QE = 1
+  from the factory.
+
+**A hung design: the watchdog on PROGRAMN.** U1004, a MAX6369, beside the PROG button.
+- The gateware toggles `WDT_KICK`. With no edge for 10-30 s, U1004 pulls PROGRAMN low for 100-300 ms.
+- **The kicker** (`gateware/cores/wdt.py`, in every bitstream, test builds included): WDT_KICK toggles at 4 Hz only
+  while it holds a lease. A 60 s boot grace from the FPGA's reset covers the BIOS and the firmware's start-up (DHCP
+  about 10 s); after that only the firmware's main loop keeps it going, writing a key to the `wdt_kick` CSR every 100 ms
+  for a 2.15 s lease. A hung CPU stops the pin within 2.15 s (60 s if it never reached its main loop). A STOP key ends
+  the kicks until the next reset (the bring-up test). Builds without a CPU (`tools/dcu_smoke.py`) toggle for ever.
+- The ECP5 then loads from the address its running image named (`ecppack --bootaddr`, TN-02039 6.1.3). So the working
+  image names the golden image's address, and the golden image names 0x000000. A hung working image lands in the
+  golden image; the golden image returns to the working one by stopping its kicks.
+- **rp15: the pMCU arms it.** SET2 = DONE AND WDT_EN (U1005), SET0 = NOT SET2 (U1006), SET1 = +3V3: with both high,
+  110 (a 10-30 s start-up delay in which edges are ignored, then the 10-30 s time-out); otherwise 011, disabled.
+  WDT_EN is the pMCU's PA0 (10 k down): driven from its CONTROL[13], set at power-up from the stored flag CAL_WDT_ARM
+  (CAL + 0x28, 0001h); BOOT_OPT [13] reports it as driven. So the watchdog never fires while the FPGA is configuring,
+  blank or being programmed over JTAG, nor while the pMCU is blank, in reset or in its ROM bootloader, and the pMCU can
+  disarm a bitstream that kicks badly from afar. The host: `dctx_ecp5.py wdt [arm|disarm] [--save]` (CONTROL[13]
+  now; `--save` stores CAL_WDT_ARM with CAL_SAVE, CONTROL[15]).
+- A bitstream without the kicker reloads every 20-60 s once armed. Lift R1028 (0 ohm) to take the watchdog off
+  PROGRAMN.
+
+**A pMCU that will not answer: the boot strap.** R444 and R445 on PA14-BOOT0.
+- The pMCU's firmware clears the option bit nBOOT_SEL once (its factory value is 1, which ignores the pin).
+- Then: the FPGA drives `PMCU_BOOT0` high, pulls `PMCU_NRST` low for 1 ms or more, releases it, holds BOOT0 high
+  10 ms more, and lets go. The ROM bootloader answers on PB6/PB7, the FPGA's own I2C, at 0x51 (AN2606, AN4221).
+- A pMCU whose firmware still answers is sent there by its own BOOT_KEY (0xB007), without a reset.
+- A blank pMCU needs none of this: the empty-check starts the bootloader by itself. It keeps that flag through resets
+  until a power-on (RM0444 2.5.4), so after flashing it the firmware starts the image with Go 0x08000000.
+- An ST-LINK that has touched the chip since power-up makes it ignore BOOT0 until the next power-on (RM0444 2.5).
+- **Never while BOOT_OPT's state is WAITING:** the pMCU is about to write its option bytes, and a reset during that
+  write can leave it unrecoverable. Every reset path in the gateware's firmware (PMCU_RESET, BOOT_KEY, the pin) reads
+  BOOT_OPT first and refuses.
+- The client is `gateware/firmware/recover.c`: Get, Get ID, Read Memory, the no-stretch Erase and Write Memory (BUSY
+  polled), Go; it erases only the pages an image covers, never page 63 (0x0801F800, the pMCU's CAL block). Images come
+  over UDP (`dctx_ecp5.py pmcu-flash FILE`) or from the flash (0x2C0000, or the golden copy at 0xFC0000).
+
+## 8. Safe states with the pMCU blank or the FPGA unconfigured (netlist rp14, 2026-12-01)
+
+Every line that can turn power on rests where an absent driver leaves it. Checked in the netlist
+(`tools/net_check.py`, the pull-up and pull-down paths):
+
+| Line | Driver | Rest state, and what holds it |
+|---|---|---|
+| `HEAT_ARM` (PA1) | pMCU | **low: 1 k (R552, new in rp14).** It feeds `THERM_N`'s pull-up (R536, 2.2 k), so with it low `THERM_N` is low and every loop's gate holds its heater off, whatever the set pins do. The firmware raises it only once it is running and has checked the TMP117s' limits |
+| `HEAT1_SET`-`HEAT4_SET` | pMCU | low: 100 k at each gate's input (R548-R551, new in rp14), for a pin that floats. The ROM bootloader drives PA9 (`HEAT2_SET`) high and pulls PA10 (`HEAT3_SET`) up, which 100 k cannot beat: `HEAT_ARM` covers that |
+| `FF_EN_A`, `FF_EN_B` | pMCU | low: 100 k (the flip-flops held reset) |
+| `PLL_CE` | pMCU | low: 100 k (the PLL off). `PLL_SYNC`, `PLL_SYSREFREQ`, `SPI_SCK`, `SPI_MOSI` float, and do nothing with CE low and the latches below |
+| `PLL_CSB`; `ATTA_LE`, `ATTB_LE` | pMCU | high: 10 k to +3V3_PLL; low: 10 k (no word is latched) |
+| `REFBUF_SEL` | pMCU | open: the LMK1D1204 then disables its inputs and holds its outputs low (its Table 8-1) |
+| `BAND_A_V1/V2`, `BAND_B_V1/V2` | pMCU | 100 k each way (row C for A, row D for B) |
+| `THERM_N` | the TMP117s' alerts, and `HEAT_ARM` | low until `HEAT_ARM` is high (2.2 k + 1 k to ground: 0.46 V at most against the bootloader's 25-55 k pull-up on PB11) |
+| `TX_EN`, `RX_SEL`, `GNSS_EN` | FPGA | low: 10 k each |
+| `SD_PWR_EN`, `TRIG_OUT`, `MON_SEL` (U107) | FPGA | low: 100 k, 10 k, 10 k |
+| `PMCU_BOOT0`, `WDT_KICK` | FPGA | low: 10 k each (rp13) |
+| `PMCU_NRST` | FPGA (open drain) | **high: 2.2 k to +3V3 (R460, new in rp14), with 100 nF to ground at the pMCU (C460).** An unconfigured ECP5 ball pulls down with 30-150 uA, more than the STM32's own 25-55 k pull-up can hold above VIH: before rp14 a blank or reloading FPGA could hold the pMCU in reset |
+| the regulators' enables | none | tied on (EN_UV to IN on each TPS7A94; the bucks' EN to their inputs); the heaters' supply is always present, so the set lines above are what keeps them off |
+
+**What the pMCU's ROM bootloader does to its pins** (ST AN2606 Rev 71, Table 108; `datasheets/txt/an2606.txt`). It runs on
+a blank chip, after `BOOT_KEY`, and when the FPGA uses `PMCU_BOOT0` (section 7):
+
+| Pin | Net here | In the bootloader |
+|---|---|---|
+| PA9, PA10 | `HEAT2_SET`, `HEAT3_SET` | USART1 TX (push-pull, idle high) and RX (pull-up): both gates' set inputs high, so `HEAT_ARM` must be low |
+| PB11, PB10 | `THERM_N`, `BAND_B_V1` | I2C2 SDA and SCL, open drain with pull-ups |
+| PB6, PB7 | `PMCU_SCL`, `PMCU_SDA` | I2C1, open drain with pull-ups: **the bootloader answers the FPGA here at 7-bit 0x51** |
+| PA2, PA3 | `DET_A_ADC`, `DET_B_ADC` | USART2 TX (high) and RX (pull-up), behind their 1 k |
+| PA6, PB14 | `ADC_FTUNE`, `SNS_SDA` | the SPI MISOs, driven to 3.3 V: the sensors' bus is unusable meanwhile, and FTUNE's node is pulled through its 10 k |
+| PA4, PA5, PA7, PB12, PB13, PB15 | `MON_5V`, `HEAT4_I`, `MON_2V5_CML`, `BAND_A_V1`, `SNS_SCL`, `SPI_MOSI` | pull-downs |
+| PA0, PA1 | `WDT_EN`, `HEAT_ARM` | untouched: both stay low through their pull-downs (the watchdog disabled, every heater off) |

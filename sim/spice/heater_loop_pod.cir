@@ -1,0 +1,25 @@
+* heater_loop_pod.cir - DroneChirp-TXR (the pod, RC2.1): one heater current loop, as gen/sch_heat.py draws it
+* Simulation agent S5, 2026-12-01.  A TLV9064 section on +3V3 drives a BCP56's base through 47 ohm; the 1 ohm
+* emitter resistor carries the set point as current (0-0.40 A); the collector pulls it from +5V through five 2 ohm
+* 2512s (the heater).  1 k from the sense node to the inverting input, 1 nF C0G from the output to it.
+* Run: sim/spice/heater_loop_spice.py (libngspice), or ngspice with "set ngbehavior=psa" and analog.cm loaded.
+.param v5=5.0 v33=3.3 iset=0.2 rb=47 rstring=10 rs=1 rf=1k cf=1n
+* --- models.  TI's is the vendor's (TLV9062 PSpice model rev E, ti.com/lit/zip/SBOMAG1).  The BCP56 is a STAND-IN.
+.include ../../datasheets/spice/TLV9062_ti/tlv9062.lib
+.include standin_models.lib
+* vendor BCP56: .include ../../datasheets/spice/BCP56_nexperia/BCP56.txt and point Q1 at its model name (or, if
+*     the file is a subcircuit, replace Q1 by  XQ1 c b e <its name>  after checking its pin order in its header)
+* --- supplies and set point
+V5    p5  0 dc {v5} ac 0
+V33   p33 0 dc {v33}
+VSET  set 0 dc {iset*rs} ac 0
+* --- the loop.  VINJ is the loop-gain probe: with "ac 1" on it, T = -V(n)/V(inm)
+XU1   set inm p33 0 o TLV9062
+VINJ  n inm dc 0 ac 0
+CF    o n {cf}
+RF    e n {rf}
+RB    o b {rb}
+Q1    c b e BCP56_SI
+RS    e 0 {rs}
+RSTR  p5 c {rstring}
+.end

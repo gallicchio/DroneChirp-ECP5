@@ -7,6 +7,8 @@ PodIO (DroneChirp-TXR INTERFACES.md section 1, gateware/README.md "S lines"):
     TX_EN acts in both places (INTERFACES.md 3.4: the flip-flops' R-bar is TX_EN AND the pMCU's FF_EN).
   * RX_SEL: 0 = loopback (the flip-flops' 20 ohm taps), 1 = GNSS samplers.  GNSS_EN: the LNAs.  All three are low
     after configuration (and the board pulls them down while the FPGA is unconfigured).
+  * PMCU_NRST (open drain) and PMCU_BOOT0 (ball P20, rp13): CONTROL[4] holds the pMCU in reset, CONTROL[5] drives
+    BOOT0 high; the firmware sequences them to start the pMCU's ROM bootloader (firmware/recover.c, INTERFACES.md 7).
   * ALERT_N is gone (2026-11-27, the coordinator's item 4, A1: its ball U18 and pull-up were deleted).  The firmware
     polls the pMCU's STATUS and ALERT_LATCH over I2C at 10 Hz and keeps the alert flag, sticky flag and count itself
     (firmware/pmcu.c pod_alert_poll).  STATUS's bits [1], [2] and [31:16] and CONTROL[8] read 0 here; the other
@@ -30,6 +32,8 @@ class PodIO(LiteXModule):
             CSRField("rx_sel", size=1, offset=2, description="0 loopback taps, 1 GNSS samplers."),
             CSRField("gnss_en", size=1, offset=3, description="GNSS LNAs on."),
             CSRField("pmcu_reset", size=1, offset=4, description="Hold PMCU_NRST low (open drain): the pMCU in reset."),
+            CSRField("pmcu_boot0", size=1, offset=5, description="Drive PMCU_BOOT0 high (ball P20, rp13): held through "
+                     "a PMCU_NRST pulse and 10 ms after it, the pMCU starts its ROM bootloader (firmware/recover.c)."),
         ])
         self._status = CSRStatus(fields=[
             CSRField("tx_en_pin", size=1),
@@ -42,6 +46,8 @@ class PodIO(LiteXModule):
         self.specials += MultiReg(self.active_dp, active)
         if hasattr(pads, "pmcu_nrst"):
             self.specials += Tristate(pads.pmcu_nrst, 0, self._control.fields.pmcu_reset)
+        if hasattr(pads, "pmcu_boot0"):             # push-pull; low (and 10 k down on the board) unless asked
+            self.comb += pads.pmcu_boot0.eq(self._control.fields.pmcu_boot0)
         if hasattr(pads, "pwr_st"):
             pst = Signal()
             self.specials += MultiReg(pads.pwr_st, pst)

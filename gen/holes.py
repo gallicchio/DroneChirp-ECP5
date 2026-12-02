@@ -21,9 +21,9 @@ MARGIN = 0.005           # mm, over each rule (pcbnew's integer nm and the files
 
 
 def drill_of_pad(pad_d):
-    """A via's drill from its pad (mm): the board's two via sizes, 0.3/0.15 (routing.SMALL_VIA) and 0.45/0.25
-    (routing.VIA)."""
-    return 0.15 if pad_d < 0.4 else 0.25
+    """A via's drill from its pad (mm): the board's via sizes, 0.3/0.15 (routing.SMALL_VIA), 0.45/0.25 (routing.VIA)
+    and (ECP5 layout agent 12, rails helper) the rails' trunk via 0.6/0.3 (gen/railplan.TRUNK_VIA)."""
+    return 0.15 if pad_d < 0.4 else (0.30 if pad_d >= 0.59 else 0.25)
 
 
 def hole_only(it, layer):

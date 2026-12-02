@@ -354,7 +354,7 @@ EMC = "datasheets/txt/femdrw128g.txt"
 _VCC = (2.7, 3.6, EMC + ':780 "Power of VCC VCC 2.7V 3.3V 3.6V"')
 _VCCQ = (2.7, 3.6, EMC + ':782 "Power of VCCQ (Low Perf.) VCCQ 2.7V 3.3V 3.6V 52MHz CLK SDR/DDR"')
 PINS["EMMC153"] = dict(
-    part="EMMC128-IY29-5B111 (Kingston, 128 GB, -40 to 85 C; the JEDEC 153-ball map)", lcsc="C17534992",
+    part="FEMDRW128G-88A19 (Foresee, 128 GB, -40 to 85 C; the JEDEC 153-ball map; rp16, the Kingston EMMC128-IY29-5B111 before)", lcsc="C719928",
     package="FBGA-153, 11.5 x 13 mm, 0.5 mm pitch (KiCad LFBGA-153_11.5x13mm_Layout14x14_P0.5mm)",
     source=EMC + " (Foresee FEMDRW128G-88A19, the same JEDEC ball map): Table 2, the ball array (lines 240-330: P6, the eleventh VSS, is on the next page); Table 11 "
            "(lines 775-795): pull-ups, series resistors, capacitors.  Only the balls used here are drawn; the rest are NC/RFU",
@@ -414,10 +414,44 @@ PINS["AO4262E"] = dict(
     source="datasheets/txt/AO4262E.txt (AOS): SOIC-8 top view, the standard MOSFET pinout (1-3 S, 4 G, 5-8 D); 60 V, +-20 V VGS, 6.5 mohm",
     pins=[P(n, "S", "passive", "source") for n in (1, 2, 3)] + [P(4, "G", "input", "gate")] +
          [P(n, "D", "passive", "drain") for n in (5, 6, 7, 8)])
+# ---- netlist rp13 (2026-12-01): the level converter and the configuration watchdog --------------------------------------
+A112 = "datasheets/txt/ads112c04.txt"
+PINS["ADS112C04"] = dict(
+    part="ADS112C04IRTER", lcsc="C2670434", package="WQFN-16 (RTE0016D), 3 x 3 mm, 0.8 mm pad",
+    source=A112 + " (SBAS894A, October 2018): the RTE pin figure (lines 166-193) and Pin Functions (196-220), the two "
+           "compared; Table 14, the address pins (2378-2395; line 2387: 0x47); 9.1.3, unused pins (3152-3162); the RTE0016D drawing (4715-4775)",
+    pins=[P(1, "RESET", "input", "reset, active low: to DVDD when unused (9.1.3)"),
+          P(2, "DGND", "ground", "digital ground"),
+          P(3, "AVSS", "ground", "negative analog supply: ground (unipolar)"),
+          P(4, "AIN3", "analog", "analog input 3"), P(5, "AIN2", "analog", "analog input 2"),
+          P(6, "REFN", "analog", "negative reference input: unused, left floating (9.1.3)"),
+          P(7, "REFP", "analog", "positive reference input: unused, left floating (9.1.3)"),
+          P(8, "AIN1", "analog", "analog input 1"), P(9, "AIN0", "analog", "analog input 0"),
+          P(10, "AVDD", "power_in", "positive analog supply", 2.3, 5.5,
+            A112 + ':263 "Unipolar analog power supply AVDD to AVSS 2.3 5.5"'),
+          P(11, "DVDD", "power_in", "positive digital supply", 2.3, 5.5, A112 + ':269 "Digital power supply DVDD to DGND 2.3 5.5"'),
+          P(12, "DRDY", "output", "data ready, active low: unused, left open (9.1.3)"),
+          P(13, "SDA", "bidir", "I2C data"), P(14, "SCL", "input", "I2C clock"),
+          P(15, "A0", "input", "address select 0: to SCL (with A1 on DVDD: 100 0111, 0x47)"),
+          P(16, "A1", "input", "address select 1: to DVDD"),
+          P("EP", "PAD", "ground", "thermal pad: to AVSS (its pin table)")])
+M636 = "datasheets/txt/max6369.txt"
+PINS["MAX6369"] = dict(
+    part="MAX6369KA+T", lcsc="C128613", package="SOT23-8 (KA)",
+    source=M636 + " (MAX6369-MAX6374, 19-1676): the pin figure (lines 297-309) and Pin Description (315-330), the two "
+           "compared; Table 1 and the electrical table, the SET codes (153-184); tWDO 100-300 ms, open drain",
+    pins=[P(1, "WDI", "input", "watchdog input: any edge clears the timer; 100 k or less to ground if it can be undriven"),
+          P(2, "GND", "ground", "ground"),
+          P(3, "N.C.", "nc", "not connected: make no connection"),
+          P(4, "SET0", "input", "timing select 0"), P(5, "SET1", "input", "timing select 1"),
+          P(6, "SET2", "input", "timing select 2 (SET2 SET1 SET0 = 011: disabled; 110: 10-30 s)"),
+          P(7, "WDO", "output", "watchdog output, open drain: low for 100-300 ms on a time-out"),
+          P(8, "VCC", "power_in", "supply", 2.5, 5.5, M636 + ':116 "Operating Voltage Range VCC 2.5 5.5 V"')])
 # the power chain's tables, by the value the netlist carries (tools/pin_audit_config.py reads this)
 POWER_TABLES = {"LM7480": "LM74800", "LM61460": "LM61460", "LM76005": "LM76005", "ADS7128": "ADS7128", "TLV9001": "TLV9001",
                 "BME688": "BME688", "LSM6DSO": "LSM6DSO", "LVC2G17": "74LVC2G17", "TPS22918": "TPS22918", "EMMC153": "eMMC 128GB",
-                "TCA4307": "TCA4307", "TPS2121": "TPS2121", "TLV62569": "TLV62569", "TCA6416A": "TCA6416A"}
+                "TCA4307": "TCA4307", "TPS2121": "TPS2121", "TLV62569": "TLV62569", "TCA6416A": "TCA6416A",
+                "ADS112C04": "ADS112C04", "MAX6369": "MAX6369"}
 
 
 def merge(into):

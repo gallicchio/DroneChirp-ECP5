@@ -173,7 +173,7 @@ static void t_vtune_alarm(void)
         CHECK_EQ(sim_alert_n(), 1);
     }
     /* CONTROL[11] off: STATUS[2] says so, but the alert latch does not take it (no alert) */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_SENS);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_ALERT_SENS);
     senv.adc_mv[SENS_ADC_CH_VTUNE] = 200;
     run_cycles(3);
     CHECK(pod_reg16(REG_STATUS) & ST_SENS_ALARM);

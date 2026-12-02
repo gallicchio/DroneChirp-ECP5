@@ -171,6 +171,7 @@ PREF.update({'F9PA_SDA': ['K5'], 'F9PA_SCL': ['J1'], 'F9PB_SDA': ['J5'], 'F9PB_S
 # Bank 3's south-east corner (E face rows L-U), nearly unused and facing the same bridge, takes them instead: every
 # bank is LVCMOS33 at +3V3, REF_MON keeps a true/complement PCLK pair (PCLKT3_1/PCLKC3_1, L20/M20: LVDS in), PPS_GPSDO a
 # GR_PCLK ball (GR_PCLK3_1, L18).  build/fpga_pins_before_replan.json has the old balls.
+PREF.update({'PMCU_BOOT0': ['P20'], 'WDT_KICK': ['V1']})      # rp13 (Layout agent 11 chose both, 2026-12-01)
 PREF.update({'REF_MON_P': ['L20'], 'PPS_GPSDO': ['L18'],
              'GNSS_EN': ['R20'], 'RX_SEL': ['T20'], 'TX_EN': ['U20'],
              'PMCU_NRST': ['P19'], 'PMCU_SDA': ['T19'], 'PMCU_SCL': ['U19']})
@@ -225,6 +226,12 @@ PLAN = [
     ("F9P_I2C", 6, ["F9PA_SDA", "F9PA_SCL", "F9PB_SDA", "F9PB_SCL"]),
     ("SPARE3", 3, ["SPARE3_0", "SPARE3_1"]),
     ("SPARE7", 7, ["SPARE7_0", "SPARE7_1"]),
+    # netlist rp13 (2026-12-01; strategy review B8, recovery with nobody nearby), last so that no earlier ball moves:
+    # PMCU_BOOT0 to the pMCU's PA14-BOOT0 through 1 k (P20, beside PMCU_NRST's P19: the pMCU's lines share one lane);
+    # WDT_KICK to the configuration watchdog's WDI (V1: PB6B, a bank 8 ball, unused in master SPI, at the corner
+    # where PROGRAMN and DONE are; a slow output, so the rule that keeps user logic off bank 8 does not bite)
+    ("BOOT", 3, ["PMCU_BOOT0"]),
+    ("WDT", 8, ["WDT_KICK"]),
 ]
 
 DIRECTION = {}      # signal -> "in", "out", "inout", "diff_in"; for the LPF and the schematic's labels

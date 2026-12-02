@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""thermal_passdev.py - the heater groups' pass transistors' junctions, a standing gate (docs/THERMAL.md 11).
+"""thermal_passdev.py - the heater groups' pass transistors' junctions, a standing gate (docs/THERMAL.md 11, 15).
 
 Layout agent 10's heater helper, 2026-11-27 (the coordinator's item 4).  Each group's pass device (gen/sch_heat.py: the
 BSP295, SOT-223, its drain on the tab) dissipates I (V - I R), R its string plus the 1 ohm sense; the most at
@@ -19,8 +19,16 @@ I* = V / (2 R): V^2 / (4 R), 0.735 W with the 1.5 ohm strings (R 8.5 ohm) and 0.
 
 THERMAL_POUR = "W,H[,DX,DY]" (mm): the drain pour, a W x H rectangle on B.Cu centred on the tab (offset DX, DY);
 "none": the footprint's pads only (la10_p0 as routed).  Default 10,10 (the coordinator's planning figure; the planned
-build's real outline replaces it).  Both heater strings (thermal.HEATER_STRINGS) are evaluated; the limit is 125 C
-(the absolute maximum is 150).
+build's real outline replaces it).  Both heater strings (thermal.HEATER_STRINGS) are evaluated.
+
+The gate has two lines (the coordinator, 2026-12-01; Thermal agent T2; docs/THERMAL.md 15), both at the heater
+supply's 5.5 V:
+  steady       every flight and lab case, at the set points 58, 65 and 70 C (the per-campaign rule's range), each
+               device at its own I (V - I R) from its group's solved power: Tj <= 125 C;
+  fault bound  one loop stuck at half supply (I*), on the 40 C day at the 70 C set point, the others as solved:
+               Tj < 150 C (the part's maximum), with the margin reported.
+The device is the BUK98150-55A/CUF (Nexperia; Rth(j-sp) 15 K/W max) since 2026-12-01 (Simulation agent S6, adopted
+by the coordinator); it was the BSP295 (25 K/W).
 
     python3 sim/thermal_passdev.py [--pour 10,10]      the gate alone, on $THERMAL_PLACEMENT (or build/placement.json)
     sim/thermal_timing.py prints it after the timing paths (TJ lines).
@@ -38,9 +46,13 @@ sys.path.insert(0, HERE)
 import thermal_layout as TL   # noqa: E402
 
 TH = TL.TH
-T_LIMIT = 125.0                  # C: the coordinator's margin (BSP295 Tj max 150 C)
-DEVICE = dict(name="BSP295", rth_js=25.0, rth_js_typ=15.0,          # K/W junction - soldering point, max / typ
-              src="Infineon BSP295 rev 2.3, Thermal Characteristics (datasheets/BSP295_Infineon_rev2.3.pdf)")
+T_LIMIT = 125.0                  # C: the steady line (every flight and lab case)
+T_FAULT = 150.0                  # C: the fault bound's line, the part's maximum junction temperature (not reached)
+V_GATE = 5.5                     # V: the heater supply at both lines (+5V_HEAT's high bound, as the pod's SYZYGY +5V)
+TSETS = (58.0, 65.0, 70.0)       # C: the steady line's set points (docs/CAMPAIGN.md's rule; 70 C is the hot day's)
+TSET_FAULT = 70.0                # C: the fault bound's set point, the hot campaign's
+DEVICE = dict(name="BUK98150-55A/CUF", rth_js=15.0,                  # K/W junction - soldering point, max
+              src="Nexperia BUK98150-55A data sheet, Rth(j-sp) max (Simulation agent S6, 2026-12-01)")
 R_SENSE = 1.0
 K_FR4 = 0.3                      # W/(m K) through the laminate (resin-rich 7628; 0.3-0.4 typical)
 T_PREPREG, T_CORE = 0.2104e-3, 0.2e-3
@@ -172,13 +184,13 @@ def gate(el, nodes, tset=65.0, variant=None, pour="env", strings=None):
         for name in strings or list(TH.HEATER_STRINGS):
             _set_string(name)
             R = TL.R_STRING + R_SENSE
-            V = TL.V_HEAT
+            V = V_GATE
             Is = V / (2 * R)
             Ps = Is * (V - Is * R)
-            res = TL.direct(el, nodes, tset, "current", variant=variant)
             steady, bound = None, None
-            for case in TL.CASES:
-                r = res[case]
+            runs = [(ts, case, r) for ts in TSETS
+                    for case, r in TL.direct(el, nodes, ts, "current", variant=variant).items() if case in TL.CASES]
+            for ts, case, r in runs:
                 p = r["plate"]
                 T = r["T"].reshape(TL.NXM, TL.NYM)
                 for (I, J, g) in qs:
@@ -189,8 +201,8 @@ def gate(el, nodes, tset=65.0, variant=None, pour="env", strings=None):
                     th_g = thetas[g] if thetas and g < len(thetas) else theta
                     tj = float(T[sl].max()) + pq * th_g
                     if steady is None or tj > steady["tj"]:
-                        steady = dict(tj=tj, case=case, group=g + 1, board=float(T[sl].max()), p=pq)
-                    if case != TL.HOT:
+                        steady = dict(tj=tj, case=case, group=g + 1, board=float(T[sl].max()), p=pq, tset=ts)
+                    if case != TL.HOT or ts != TSET_FAULT:
                         continue
                     qR = np.zeros(TL.NXM * TL.NYM)
                     qQ = np.zeros(TL.NXM * TL.NYM)
@@ -208,10 +220,11 @@ def gate(el, nodes, tset=65.0, variant=None, pour="env", strings=None):
                     tb = float((T + d)[sl].max())
                     tjb = tb + Ps * th_g
                     if bound is None or tjb > bound["tj"]:
-                        bound = dict(tj=tjb, case=case, group=g + 1, board=tb, p=Ps, i=Is)
+                        bound = dict(tj=tjb, case=case, group=g + 1, board=tb, p=Ps, i=Is, tset=ts)
             out[name] = dict(steady=steady, bound=bound, theta=theta, rth_js=DEVICE["rth_js"],
-                             pour_theta=theta - DEVICE["rth_js"], pour=pour, limit=T_LIMIT, thetas=thetas,
-                             ok=bool(steady["tj"] <= T_LIMIT and bound["tj"] <= T_LIMIT))
+                             pour_theta=theta - DEVICE["rth_js"], pour=pour, limit=T_LIMIT, limit_fault=T_FAULT, v=V,
+                             thetas=thetas, margin_fault=round(T_FAULT - bound["tj"], 1),
+                             ok=bool(steady["tj"] <= T_LIMIT and bound["tj"] < T_FAULT))
     finally:
         TH.R_STRING, TL.R_STRING, TL.I_MAX, TL.KR, TL.P_GROUP_MAX = save
     return out
@@ -230,13 +243,16 @@ def report(out):
         print("TJ    pass device %s at its worst point I* = V/2R; theta %.1f K/W = Rth(j-s) %.0f (max) + %.1f (%s)" % (
             DEVICE["name"], first["theta"], first["rth_js"], first["pour_theta"],
             "the pads only" if not pour else "a %g x %g mm drain pour on B.Cu" % pour[:2]))
-    print("%-5s %-44s %8s %8s %8s   %s" % ("", "", "limit C", "steady", "bound", "where"))
+    print("TJ    two lines at %.1f V: steady (every case, set points %s C) <= %.0f C; fault bound (one loop stuck at I*, "
+          "the hot day, %.0f C set point) < %.0f C" % (first["v"], "/".join("%.0f" % t for t in TSETS), T_LIMIT, TSET_FAULT,
+                                                     T_FAULT))
+    print("%-5s %-44s %8s %8s %8s   %s" % ("", "", "limits C", "steady", "fault", "where"))
     for name, x in out.items():
         s, b = x["steady"], x["bound"]
-        print("%-5s %-44s %8.1f %8.1f %8.1f   %s; steady: %s, group %d (board %.1f C, %.2f W); bound: group %d at "
-              "%.3f A on the hot day (board %.1f C, %.3f W)" % (
-                  "TJ", labels.get(name, name), x["limit"], s["tj"], b["tj"], "ok" if x["ok"] else "OVER",
-                  s["case"], s["group"], s["board"], s["p"], b["group"], b["i"], b["board"], b["p"]))
+        print("%-5s %-44s %3.0f/%-4.0f %8.1f %8.1f   %s (fault margin %.1f C); steady: %s at %.0f C, group %d (board %.1f C, "
+              "%.2f W); fault: group %d at %.3f A on the hot day (board %.1f C, %.3f W)" % (
+                  "TJ", labels.get(name, name), x["limit"], x["limit_fault"], s["tj"], b["tj"], "ok" if x["ok"] else "OVER",
+                  x["margin_fault"], s["case"], s["tset"], s["group"], s["board"], s["p"], b["group"], b["i"], b["board"], b["p"]))
 
 
 def main():

@@ -40,6 +40,21 @@ EXTRA = {
     ('TPS22918', '6'): ('VOUT', 0.0, 5.5, 'datasheets/txt/tps22918.txt:220 "VOUT Output voltage VIN" (VIN at most 5.5 V, line 218)'),
     ('TPS2121', '1'): ('OUT', 0.0, 22.0, 'datasheets/txt/tps2121.txt:247 "VOUT Output Voltage Range OUT 0 22 V"'),
     ('INA226', '8'): ('VBUS', 0.0, 36.0, 'datasheets/txt/ina226.txt:15 "voltages that can vary from 0V to 36V" (abs max 40 V, line 153)'),
+    # netlist rp13 and rp14 (2026-12-01): the two level converters (U412 lane A, U413 lane B, wired alike).  RESET on
+    # DVDD; AIN2 the divided rail tap; AIN0 / AIN1 across the flip-flop's thermistor and REFP / REFN across its 200 k
+    ('ADS112C04', '1'): ('RESET', 2.36, 3.369, 'datasheets/txt/ads112c04.txt:289 "RESET DGND DVDD" (input voltage, at most DVDD) and '
+                         'line 3159 "Tie the RESET pin to DVDD if the RESET pin is not used"; VIH 0.7 DVDD (line 458)'),
+    ('ADS112C04', '5'): ('AIN2', 0.0, 2.048, 'datasheets/txt/ads112c04.txt:398 "VREF Reference voltage 2.048 V": full scale at gain 1 '
+                         '(the Kelvin tap of +2V5_CML at the lane\'s flip-flop through 16.9 k / 16.9 k: 1.27 V)'),
+    ('ADS112C04', '7'): ('REFP', 0.75, 3.324, 'datasheets/txt/ads112c04.txt:279-281 "VREF Differential reference input voltage 0.75 2.5 '
+                         'AVDD - AVSS", "V(REFP) V(REFN) + 0.75 AVDD + 0.1" (REFN on ground; the thermistor chain\'s 200 k: 2.18 V at 65 C)'),
+    ('ADS112C04', '6'): ('REFN', -0.1, 0.1, 'datasheets/txt/ads112c04.txt:280 "V(REFN) Absolute negative reference voltage AVSS - 0.1 '
+                         'V(REFP) - 0.75" (on ground)'),
+    ('ADS112C04', '9'): ('AIN0', 0.2, 3.024, 'datasheets/txt/ads112c04.txt:1728 equation 6, "AVSS + 0.2 V <= VAINP, VAINN <= AVDD - 0.2 V" '
+                         '(PGA on, gain up to 4; at gain 64 and 28 mV equation 7 gives 0.41-2.81 V, and the pair sits at 2.16-2.26 V from 59 C up)'),
+    ('ADS112C04', '8'): ('AIN1', 0.2, 3.024, 'datasheets/txt/ads112c04.txt:1728 equation 6 (the thermistor\'s lower end, with REFP)'),
+    ('MAX6369', '5'): ('SET1', 2.693, 3.666, 'datasheets/txt/max6369.txt:120 "Input High Voltage VIH WDI, SET0, SET1, SET2 0.8 x VCC" '
+                       '(VCC at most 3.366 V here) and line 75 "SET0, SET1, SET2 -0.3V to (VCC + 0.3V)"'),
 }
 # board value -> pin table key (gen/pintables_board.py)
 VALUE_TABLE = {'LFE5UM5G-45F-8BG381C': 'LFE5UM5G-45F', 'MC100EP196B': 'MC100EP196B', 'W9825G6KH-6I': 'W9825G6KH',
@@ -111,6 +126,11 @@ RAILS = {
     # the samplers' rail (telemetry sheet): +2V5_CML's regulator and setting, 50 mohm at about 0.5 A
     'ISNS_SMP': (2.482, 2.588), '+2V5_SMP': (2.457, 2.588),
     '+2V8_GNSS': (2.744, 2.856),
+    # netlist rp14: each transmit flip-flop's thermistor chain, +3V3_RF - 100 k (1 %) - NTC 10 k - 200 k (0.1 %) - GND.
+    # The NTC is 1.45 k at 85 C, 2.56 k at 65 C, 10 k at 25 C and about 236 k at -40 C (B 3380-3434 K).  Its lower end
+    # (REFP, AIN1) is +3V3_RF x 200 / (300 + R): 3.369 x 200.2 / 300.65 = 2.24 V hot, 3.224 x 199.8 / 536.8 = 1.20 V at
+    # -40 C.  Its upper end (AIN0) adds I x R: 2.26 V hot, 2.62 V at -40 C; never below 2.16 V
+    'FF_NTC_A_N': (1.20, 2.25), 'FF_NTC_B_N': (1.20, 2.25), 'FF_NTC_A_P': (2.16, 2.63), 'FF_NTC_B_P': (2.16, 2.63),
     'SNS_SCL': (0.0, 3.366), 'SNS_SDA': (0.0, 3.366),
     # the ADS7128's DECAP (internal supply, about 1.8 V; it also drives ADDR); the second fan-out's VREF, as the first's
     'ADC_DECAP': (0.0, 2.1), 'CC_ADC_DECAP': (0.0, 2.1), 'FO2_VREF': (1.741, 1.794),
@@ -119,6 +139,11 @@ RAILS = {
     # the eMMC's internal regulator's node (its 1 uF only)
     'EMMC_VDDI': (0.0, 3.6),
     # the FPGA's logic outputs (LVCMOS33 at +3V3), where a divider hangs off one
+    # (rp13: RX_SEL also drives SEL of the tap switches U712 and U812, which are now on +3V3_RF, 3.224-3.369 V.  At the
+    # tolerance corner RX_SEL high, 3.366 V, stands 0.142 V above that VCC: above the part's recommended VIH maximum,
+    # "Vih ... 1.7 VCC" (hd3ss3212.txt:298), inside its absolute maximum, "Control pins -0.5 VCC + 0.5" (line 278).
+    # Both rails come from +5V and the FPGA drives RX_SEL only after it has configured.  Accepted by the coordinator,
+    # 2026-12-01)
     'GNSS_EN': (0.0, 3.366), 'RX_SEL': (0.0, 3.366), 'TX_EN': (0.0, 3.366),
     # the DNP PGA-103+ options, biased from +3V3_RF through their DNP chokes when fitted
     'Net-(U205-RFOUT)': (3.224, 3.369), 'Net-(U305-RFOUT)': (3.224, 3.369),
@@ -151,8 +176,9 @@ for _n, _nodes in _NETS:
         if _n == _b or _n.endswith('/' + _b):
             RAILS[_n] = _rng
 
-# the fifth sampler's outputs are pulled-up nodes (rails for the power check) that its line to DCU1 passes through
-WALK_NETS = {_n for _n, _nodes in _NETS if _n.endswith(('/SM_Q', '/SM_QB'))}
+# the samplers' outputs are pulled-up nodes (rails for the power check) that their lines to the receivers pass through
+# (the two GNSS samplers' added by Schematic agent 4, 2026-12-01, for the polarity walk through the RX muxes' C ports)
+WALK_NETS = {_n for _n, _nodes in _NETS if _n.endswith(('/SM_Q', '/SM_QB', '/G0_Q', '/G0_QB', '/G1_Q', '/G1_QB'))}
 
 # every capacitor between two signal nets sits in a line (AC coupling): walked through
 SERIES_C = set()
@@ -230,7 +256,10 @@ for _pass in range(2):
             RAILS[_n] = rng
 
 DNP = {}
-VARIANTS = {}
+# netlist rp13: the two links that carry the reference round the LTC6957-1 are fitted together (with U101 left off).
+# A variant can only add parts, so this checks them fitted with U101 still on, the mistake: IN+ on OUT1+ and IN- on
+# OUT1- latch the squarer, and no pin is tied to a rail (the - leg ends on IN-'s 100 nF, not on ground)
+VARIANTS = {'LTC6957-1 bypass (R180 + R181)': ['R180', 'R181']}
 PASSTHRU = {'USBLC6-2SC6': {'1': '6', '6': '1', '3': '4', '4': '3'}, '100': {'1': '1', '2': '2'}}
 F, FF_A, FF_B, MUX0, MUX1, LMK, PLL, DLY = 'U1001', 'U201', 'U301', 'U711', 'U811', 'U104', 'U102', 'U105'
 PAIRS = [
@@ -298,4 +327,43 @@ PAIRS = [
     ('U103 Q0_N -> U201 CLK_N', ('U103', '14'), (FF_A, r'^CLK_N_'), (FF_A, r'^CLK_\d+$')),
     ('U103 Q2 -> U301 CLK', ('U103', '10'), (FF_B, r'^CLK_\d+$'), (FF_B, r'^CLK_N_')),
     ('U103 Q2_N -> U301 CLK_N', ('U103', '9'), (FF_B, r'^CLK_N_'), (FF_B, r'^CLK_\d+$')),
+    # ---- every other complementary pin pair (Schematic agent 4, 2026-12-01: the rules auditor's 18 unwalked pairs; the
+    # census and each pair's polarity are pin_audit's section 2b, gated by PAIR_COVERAGE below).  Each row says whether the
+    # hop lands straight or swapped; the end-to-end polarities the gateware needs are composed in the comments.
+    # The reference in: the REF IN jack to the squarer's IN+ (IN- is AC-grounded: one leg, nothing to swap)
+    ('REF IN J101 -> U101 IN+', ('J101', '1'), ('U101', r'^IN\+'), ('U101', r'^IN-')),
+    # CLK_MON: the first fan-out's Q3 to the clock detector's RFIN, its Q3_N to the CLK TP jack (two single-ended uses)
+    ('U103 Q3 -> U1405 RFIN (CLK_MON_P, the detector)', ('U103', '7'), ('U1405', r'^RFIN'), ('J1403', r'^In')),
+    ('U103 Q3_N -> J1403 CLK TP (CLK_MON_N)', ('U103', '6'), ('J1403', r'^In'), ('U1405', r'^RFIN')),
+    # the buffer's OUT2 to the REFCLK TP jack (OUT2_N terminated; IN1 unused, both legs terminated)
+    ('U104 OUT2_P -> J106 REFCLK TP', (LMK, '13'), ('J106', r'^In'), None),
+    # the flip-flops' outputs: Q to the balun's pin 3 (the pod's 12:25 turn), to the GNSS sampler's D through the
+    # injection's 330 ohm (straight), and to the tap switch's A0n (swapped: the tap switch is wired p/n-swapped on A, B
+    # and C, like the RX mux)
+    *[r for ff, t, smp, tap in ((FF_A, 'T201', 'U710', 'U712'), (FF_B, 'T301', 'U810', 'U812')) for r in (
+        ('%s Q -> %s pin 3' % (ff, t), (ff, '11'), (t, r'^Secondary_3'), (t, r'^Secondary_Dot')),
+        ('%s Q_N -> %s pin 5' % (ff, t), (ff, '10'), (t, r'^Secondary_Dot'), (t, r'^Secondary_3')),
+        ('%s Q -> %s D (injection, straight)' % (ff, smp), (ff, '11'), (smp, r'^D_\d+$'), (smp, r'^D_N')),
+        ('%s Q_N -> %s D_N (injection, straight)' % (ff, smp), (ff, '10'), (smp, r'^D_N'), (smp, r'^D_\d+$')),
+        ('%s Q -> %s A0n (tap, swapped)' % (ff, tap), (ff, '11'), (tap, r'^A0n'), (tap, r'^A0p')),
+        ('%s Q_N -> %s A0p (tap, swapped)' % (ff, tap), (ff, '10'), (tap, r'^A0p'), (tap, r'^A0n')))],
+    # the loop-back between the two switches: the tap switch's B0 to the RX mux's B0, p to p (LOOPn_N on both: straight)
+    *[r for tap, mux in (('U712', MUX0), ('U812', MUX1)) for r in (
+        ('%s B0p -> %s B0p (straight)' % (tap, mux), (tap, '19'), (mux, r'^B0p'), (mux, r'^B0n')),
+        ('%s B0n -> %s B0n (straight)' % (tap, mux), (tap, '18'), (mux, r'^B0n'), (mux, r'^B0p')))],
+    # the GNSS samplers' outputs (100 nF a leg) to the RX mux's C port, swapped like its A and B ports
+    *[r for smp, mux in (('U710', MUX0), ('U810', MUX1)) for r in (
+        ('%s Q -> %s C0n (swapped)' % (smp, mux), (smp, '11'), (mux, r'^C0n'), (mux, r'^C0p')),
+        ('%s Q_N -> %s C0p (swapped)' % (smp, mux), (smp, '10'), (mux, r'^C0p'), (mux, r'^C0n')))],
+    # the fifth sampler's D from the monitor switch's common (D_N terminated)
+    ('U1402 RFC -> U1403 D (SM_D)', ('U1403', '2'), ('U1402', r'^RFC'), None),
+    # End to end (HD3SS3212: A0p <-> B0p / C0p and A0n <-> B0n / C0n inside, by SEL):
+    #   loop-back, lane A:  U201 Q -> U712 A0n -> B0n -> LOOP0_P -> U711 B0n -> A0n -> RX0_P (Y5): Q lands on RX0_P,
+    #                       straight (lane B the same through U812, U811 to RX1_P).  The FPGA inverts TX0/TX1 (the
+    #                       swapped rows above), so Q carries the data as sent and RX sees it the right way up.
+    #   GNSS, lane A:       U710 Q -> C0n -> A0n -> RX0_P: straight (U810 -> U811 -> RX1_P the same).
+    #   injection:          U201 Q -> U710 D: straight.
+    #   the fifth sampler:  U1403 Q_N -> RX2_P: swapped (the gateware negates the monitor's bits, as above).
 ]
+# every complementary pin pair must be walked by a row above, or have a leg that reaches no pin (section 2b)
+PAIR_COVERAGE = True

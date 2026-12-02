@@ -5,7 +5,7 @@ Runs under KiCad 10's own Python (it needs pcbnew; tools/kienv.py finds it):
 
     ~/.local/kicad10/AppDir/AppRun python3.11 sim/pi/extract.py BOARD.kicad_pcb build/pi/NAME.json
 
-Writes, in millimetres in the board's own coordinates:
+Writes, in millimetres in the design frame (tools/board_frame.py: the outline's corner at (25, 25)):
   layers    the copper layers in stack order (F.Cu, In1.Cu, ... B.Cu)
   outline   the board's outline polygons (Edge.Cuts), each [outline, hole, hole...]
   zones     each filled zone: net, layer, name, and its filled polygons, each [outline, hole, hole...]
@@ -18,9 +18,13 @@ Nothing in gen/ or hardware/ is written.  The models read the JSON with plain nu
 """
 import json
 import math
+import os
 import sys
 
 import pcbnew
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tools"))
+import board_frame as BF        # noqa: E402  (2026-12-01) the board is opened in the design frame, as all of sim/ reads it
 
 MM = 1e-6
 
@@ -40,7 +44,7 @@ def polyset(ps):
 
 
 def main(pcb, dst):
-    b = pcbnew.LoadBoard(pcb)
+    b = BF.load(pcb)             # in memory at the design frame's place, wherever the file's board sits on its page
     stack = list(b.GetEnabledLayers().CuStack())
     name = {l: b.GetLayerName(l) for l in stack}
     order = [name[l] for l in stack]

@@ -106,8 +106,8 @@ def build(S):
                        [("EMMC_D%d" % k, "bidirectional") for k in range(8)]):
         hl(g, net, shape)
     g.row()
-    note(x0, g.bottom() + 2, "Kingston EMMC128-IY29-5B111 (128 GB, -40 to 85 C; consigned, $88) on the JEDEC 153-ball map "
-         "(datasheets/txt/femdrw128g.txt Table 2; the Foresee FEMDRW128G-88A19 and Samsung KLMDG4UCTB-B041 share it).  "
+    note(x0, g.bottom() + 2, "Foresee FEMDRW128G-88A19 (128 GB, -40 to 85 C; JLCPCB C719928, from rp16) on the JEDEC 153-ball map "
+         "(datasheets/txt/femdrw128g.txt Table 2; the Kingston EMMC128-IY29-5B111 and Samsung KLMDG4UCTB-B041 share it).  "
          "VCC and VCCQ both +3V3 (VCCQ's 2.7-3.6 V range: 52 MHz SDR/DDR), each with its own 4.7 uF and 100 nF; VDDi "
          "1 uF; CMD 10 k and DAT0-7 47 k up (Table 11: 4.7-100 k and 10-100 k); RST_N 47 k up (the FPGA drives it); DS "
          "pulled down (HS400 only).  33 ohm on CLK and 22 ohm on CMD, DAT and RST_N at the FPGA.  The used balls sit at "

@@ -131,15 +131,18 @@ def dropped_pads(path):
                                                       hashlib.md5(os.path.abspath(path).encode()).hexdigest()[:8]))
     st = os.stat(path)                  # S2h: keyed on the board's size and mtime (shutil.copy2 keeps an older mtime)
     stamp = (st.st_size, st.st_mtime_ns)
+    # (2026-12-01) in the design frame, as load() is (tools/board_frame.py).  A moved board's cache is a 3-tuple, so
+    # one written by a copy of this file from before the design frame (page positions) is never taken for it
+    moved = X.load(path)["page_shift"] != (0.0, 0.0)
     if os.path.exists(cache):
         try:
             c = pickle.load(open(cache, "rb"))
-            if isinstance(c, tuple) and len(c) == 2 and c[0] == stamp:
+            if isinstance(c, tuple) and len(c) == (3 if moved else 2) and c[0] == stamp:
                 return c[1]
         except Exception:
             pass
-    from extract_rf import parse, kids, kid, val
-    root = parse(open(path, encoding="utf-8").read())[0]
+    from extract_rf import kids, kid, val
+    root, _ = X.BF.parse(path)
     out = {}
     for fp in kids(root, "footprint"):
         fx, fy, fr = X._at(fp)
@@ -163,7 +166,7 @@ def dropped_pads(path):
                                                           h=float(val(sz, 2)), angle=pr, shape=val(p, 3), type=val(p, 2),
                                                           net=val(netn, 1) if netn is not None else "", prims=prims)
     try:
-        pickle.dump((stamp, out), open(cache, "wb"))
+        pickle.dump((stamp, out, "design") if moved else (stamp, out), open(cache, "wb"))
     except OSError:
         pass
     return out

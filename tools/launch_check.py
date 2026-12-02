@@ -31,6 +31,24 @@ KEEP_JACK (5 mm) from a GNSS jack's centre; it crosses an input line only on an 
 or more, under solid In1 GND; no fast via sits inside a GNSS can or within 5 mm of a jack.  Per board: GNSS_KEEPOUT.
 
     python3 tools/launch_check.py --gnss-keepout [board.kicad_pcb] [--name DroneChirp-ECP5] [--json OUT]
+
+And (2026-12-01, the coordinator's shared option; ECP5 Layout agent 11's gates helper) the outer layers' reference: every
+track of the RF and DIFF net classes on F.Cu has the ground plane's fill on the next layer down (In1) under its whole
+length and out across its coplanar gap (its edge + OUTER_REF_GAP), and on B.Cu the same on the next layer up (In4 on six
+layers, In6 on eight).  Not sampled: points inside a designed no-fill rule area on that plane (names starting
+"launch ", "mmcx ", "bridge "), inside an ANTIPAD:<net> area of the track's own net or its P/N partner's, or within a
+via's pad + 0.25 mm of a via of its own net or its partner's.  (On eight layers gen/antipads.py holes In1 beside every
+F-to-In2 fast via, which is why this is checked.)
+
+    python3 tools/launch_check.py --outer-ref [board.kicad_pcb] [--json OUT]
+
+And (2026-12-01, folded in from S5's tools/pair_planes.py, strategy review B's finding B5) every stretch of a
+differential pair (sim/pair_skew.py's list) with no solid plane on the copper layer next to it: "none" on an inner
+layer, an outer layer's one neighbour missing, "one-sided", or at a plane's "edge"; --gate exits 1 on any "none".
+Its section below has the full description; tools/pair_planes.py is a shim with the same command line and imports.
+
+    python3 tools/launch_check.py --pair-planes [board.kicad_pcb] [--name ...] [--json OUT] [--patch LAYER:x0,y0,x1,y1 ...]
+        [--frame board|kicad] [--min-mm MM] [--gate] [--all] [--solve CLASSES.json [--also CLASS ...]] [-j N]
 """
 import os, re, sys, math, json, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +58,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "sim"))
 import board_info as BI
 from sexp import parse, kids, kid, val, num
+import board_frame as BF
 
 
 def gerber(path):
@@ -101,10 +120,15 @@ def nearest_copper(px, py, regions, rmax=4.0):
 
 def pad_centres(pcb):
     """(ref, pad) -> (x, y, w, h) in the gerber frame (mm from the board's bottom-left corner, y up), from the
-    board file's footprints (the page origin BI.ORIGIN, the board BI.BOARD_H high)."""
+    board file's footprints.  The gerbers are plotted from the file's drill/place origin (mfg/make_release.py), so the
+    frame is taken from the file too (2026-12-01; until then from BI.ORIGIN and BI.BOARD_H, which say the same for a
+    board gen/board.py made).  The file is read in the design frame (tools/board_frame.py), its origin with it."""
     out = {}
-    doc = parse(open(pcb, encoding="utf-8").read())[0]
+    doc, _ = BF.parse(pcb)
     H = float(BI.BOARD_H) if hasattr(BI, "BOARD_H") else 100.0
+    su = kid(doc, "setup")
+    au = kid(su, "aux_axis_origin") if su is not None else None
+    ax, ay = (num(au, 1), num(au, 2)) if au is not None else (BI.ORIGIN[0], BI.ORIGIN[1] + H)
     for fp in kids(doc, "footprint"):
         ref = next((val(p, 2) for p in kids(fp, "property") if val(p, 1) == "Reference"), None)
         at = kid(fp, "at")
@@ -122,7 +146,7 @@ def pad_centres(pcb):
             y = fy - dx * s + dy * c
             key = (ref, number)
             if key not in out:                     # a connector's several ground pads share a number: keep the first
-                out[key] = (x - BI.ORIGIN[0], (BI.ORIGIN[1] + H) - y, w, h)
+                out[key] = (x - ax, ay - y, w, h)
     return out
 
 
@@ -164,9 +188,15 @@ def board_stack(pcb):
 def in2_reference_all(pcb, k=IN2_REF_K):
     """in2_reference for each of the board's In2 50 ohm widths and each of its reference layers (board_stack)."""
     rows, fails = [], []
-    for w0, refs in board_stack(pcb)[2]:
+    lines = board_stack(pcb)[2]
+    for i, (w0, refs) in enumerate(lines):
         for ref in refs:
-            r, f = in2_reference(pcb, ref_layer=ref, k=k, w0=w0)
+            # (2026-12-01, S5's 2D solve by way of the coordinator: an In2 pair at 0.12 / 0.15 over a slot bridge, In1 its
+            # only plane, is 105.9 ohm, and a 9 mm crossing reflects -25 dB to 5 GHz) a coupled pair crosses the bridges
+            # on In2 at its normal width with no step: a pair-width leg's points inside a "bridge ..." rule area are
+            # checked against In1 alone.  The single-ended 50 ohm lines keep their 0.28 mm bridge width
+            br = len(lines) == 3 and i == 1 and ref != refs[0]
+            r, f = in2_reference(pcb, ref_layer=ref, k=k, w0=w0, bridge_free=br)
             for x in r:
                 x["ref"] = ref
             rows += r
@@ -215,12 +245,13 @@ def _doc(pcb):
     key = (os.path.abspath(pcb), os.path.getmtime(pcb))
     if key not in _DOC:
         _DOC.clear()
-        _DOC[key] = parse(open(pcb, encoding="utf-8").read())[0]
+        _DOC[key] = BF.parse(pcb)[0]        # in the design frame, as extract_rf.load() is (tools/board_frame.py)
     return _DOC[key]
 
 
-def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None):
-    """The In2 50 ohm segments and the fill under them (the module's docstring).  Returns (rows, failures)."""
+def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None, bridge_free=False):
+    """The In2 50 ohm segments and the fill under them (the module's docstring).  Returns (rows, failures).
+    bridge_free: points inside a "bridge ..." no-fill rule area on ref_layer are not sampled (in2_reference_all)."""
     import rf_lines
     w0 = rf_lines.IN2_W if w0 is None else w0
     doc = _doc(pcb)
@@ -238,9 +269,18 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None):
         at = kid(v, "at")
         vias.append((name(v), num(at, 1), num(at, 2), num(kid(v, "size"), 1)))
     antipads = []        # (the ECP5 board's layout agent 5, 2026-11-26) gen/antipads.py's rule areas "ANTIPAD:<net>"
+    bridges = []         # (bridge_free) the "bridge ..." rule areas on ref_layer: (bbox, points)
     for z in kids(doc, "zone"):
         zn = kid(z, "name")
         zn = str(val(zn, 1)) if zn is not None else ""
+        if bridge_free and zn.startswith("bridge ") and kid(z, "keepout") is not None:
+            zl = kid(z, "layer") if kid(z, "layer") is not None else kid(z, "layers")
+            if zl is not None and ref_layer in [str(val(zl, i)) for i in range(1, len(zl))] and kid(z, "polygon") is not None:
+                pts = [(num(q, 1), num(q, 2)) for q in kids(kid(kid(z, "polygon"), "pts"), "xy")]
+                if pts:
+                    bridges.append(((min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts),
+                                     max(y for _, y in pts)), pts))
+            continue
         if zn.startswith("ANTIPAD:"):
             zl = kid(z, "layer") if kid(z, "layer") is not None else kid(z, "layers")
             if zl is not None and ref_layer in [str(val(zl, i)) for i in range(1, len(zl))]:
@@ -295,6 +335,10 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None):
                 px, py = cx - uy * o, cy + ux * o
                 if any(math.hypot(px - x, py - y) < r for x, y, r in own):
                     continue
+                if bridges and any(bx0 - 0.06 <= px <= bx1 + 0.06 and by0 - 0.06 <= py <= by1 + 0.06 and any(
+                        inside(px + ex, py + ey, pts) for ex, ey in ((0, 0), (0.06, 0), (-0.06, 0), (0, 0.06), (0, -0.06)))
+                        for (bx0, by0, bx1, by1), pts in bridges):
+                    continue                      # (over a slot bridge: this plane is cut there by design; In1 is checked)
                 n_pts += 1
                 if not fill.covers(px, py):
                     bad.append((round(px, 2), round(py, 2), round(o, 2)))
@@ -701,6 +745,211 @@ def main_gnss(argv):
     return 1 if n or not summ["in1_fill"] else 0
 
 
+# ---- the outer layers' reference (2026-12-01; the module's docstring) ---------------------------------------------
+OUTER_REF_CLASSES = ("RF", "DIFF")           # the net classes checked (gen/project.py's; build/netclasses.json)
+OUTER_REF_GAP = {"RF": None, "DIFF": 0.20}   # mm beyond the track's edge (RF: sim/rf_lines.RF_GAP, the CPWG gap)
+OUTER_REF_VOIDS = ("launch ", "mmcx ", "bridge ")   # designed no-fill rule areas, by the start of their names
+OUTER_REF_STEP = 0.1                         # mm along a track between samples
+
+
+def _outer_ref_nets(pcb):
+    """{net: class} for OUTER_REF_CLASSES: from the project file beside the board (its netclass patterns), else the
+    repo's build/netclasses.json (short names)."""
+    import fnmatch
+    out, pats = {}, []
+    pro = os.path.splitext(pcb)[0] + ".kicad_pro"
+    if os.path.exists(pro):
+        try:
+            for e in json.load(open(pro)).get("net_settings", {}).get("netclass_patterns", []):
+                if e.get("netclass") in OUTER_REF_CLASSES:
+                    pats.append((e["pattern"], e["netclass"]))
+        except (ValueError, KeyError):
+            pats = []
+    if not pats:
+        try:
+            nc = json.load(open(os.path.join(ROOT, "build", "netclasses.json")))
+            pats = [(n, c) for c in OUTER_REF_CLASSES for n in nc.get(c, [])]
+        except (OSError, ValueError):
+            pats = []
+    exact = {p_: c for p_, c in pats if not any(ch in p_ for ch in "*?[")}
+    wild = [(p_, c) for p_, c in pats if any(ch in p_ for ch in "*?[")]
+
+    def cls(net):
+        for key in (net, net.split("/")[-1]):
+            if key in exact:
+                return exact[key]
+        for p_, c in wild:
+            if fnmatch.fnmatchcase(net, p_) or fnmatch.fnmatchcase(net.split("/")[-1], p_):
+                return c
+        return None
+    return cls
+
+
+def outer_reference(pcb):
+    """The RF and DIFF classes' F.Cu and B.Cu tracks against the plane next to them (the module's docstring).
+    Returns (rows, failures, summary)."""
+    import rf_lines
+    layers = board_stack(pcb)[0]
+    ref_of = {layers[0]: layers[1], layers[-1]: layers[-2]}
+    doc = _doc(pcb)
+    netname = {}
+    for n in kids(doc, "net"):
+        if len(n) > 2:
+            netname[str(val(n, 1))] = str(val(n, 2))
+    name = lambda node: (lambda v: netname.get(str(v), str(v)))(val(kid(node, "net"), 1)) if kid(node, "net") is not None else ""
+    cls = _outer_ref_nets(pcb)
+    segs = []
+    for s_ in kids(doc, "segment"):
+        L = str(val(kid(s_, "layer"), 1))
+        if L not in ref_of:
+            continue
+        net = name(s_)
+        c = cls(net)
+        if c is None:
+            continue
+        a, b = kid(s_, "start"), kid(s_, "end")
+        segs.append((net, c, L, (num(a, 1), num(a, 2)), (num(b, 1), num(b, 2)), num(kid(s_, "width"), 1)))
+    vias = []
+    for v in kids(doc, "via"):
+        at = kid(v, "at")
+        vias.append((name(v), num(at, 1), num(at, 2), num(kid(v, "size"), 1)))
+    voids, antipads = {}, {}                 # per reference layer: [(name, bbox, pts)], [(net, cx, cy, r)]
+    for z in kids(doc, "zone"):
+        zn = kid(z, "name")
+        zn = str(val(zn, 1)) if zn is not None else ""
+        if kid(z, "keepout") is None or not (zn.startswith("ANTIPAD:") or zn.startswith(OUTER_REF_VOIDS)):
+            continue
+        zl = kid(z, "layer") if kid(z, "layer") is not None else kid(z, "layers")
+        zls = [str(val(zl, i)) for i in range(1, len(zl))] if zl is not None else []
+        pg = kid(z, "polygon")
+        pts = [(num(q, 1), num(q, 2)) for q in kids(kid(pg, "pts"), "xy")] if pg is not None else []
+        if not pts:
+            continue
+        for L in zls:
+            if L not in ref_of.values() and not L.startswith("*"):
+                continue
+            for R_ in (set(ref_of.values()) if L.startswith("*") else (L,)):
+                if zn.startswith("ANTIPAD:"):
+                    cx, cy = sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+                    antipads.setdefault(R_, []).append((zn[len("ANTIPAD:"):], cx, cy,
+                                                        max(math.hypot(x - cx, y - cy) for x, y in pts)))
+                else:
+                    xs, ys = [q[0] for q in pts], [q[1] for q in pts]
+                    voids.setdefault(R_, []).append((zn, (min(xs), min(ys), max(xs), max(ys)), pts))
+    fills = _ground_fills(pcb)
+    pair = lambda n: re.sub(r"_[PN](?=\)?$)", "", n.split("/")[-1])
+    partners = {}
+    try:
+        import pair_skew as _PS
+        bn = os.path.basename(pcb)
+        bname = "DroneChirp-ECP5" if "ECP5" in bn else ("DroneChirp-TXR" if "TXR" in bn else BI.NAME)
+        for row in _PS.PAIRS_BY_BOARD.get(bname, []):
+            a_, b_ = row[3][0].split("/")[-1], row[4][0].split("/")[-1]
+            partners[a_], partners[b_] = b_, a_
+    except Exception as e:
+        print("launch_check --outer-ref: no pair list (%s); partners by the _P/_N suffix only" % e)
+
+    def in_void(L, px, py):
+        for zn, (x0, y0, x1, y1), pts in voids.get(L, ()):
+            if x0 - 0.06 <= px <= x1 + 0.06 and y0 - 0.06 <= py <= y1 + 0.06:
+                # (the fill backs off a rule area's edge and rounds its corners: 0.06 mm of grace)
+                if any(inside(px + dx, py + dy, pts) for dx, dy in ((0, 0), (0.06, 0), (-0.06, 0), (0, 0.06), (0, -0.06))):
+                    return zn
+        return None
+    rows, fails = [], []
+    n_pts = n_bad = n_under = 0
+    for net, c, L, a, b, w in segs:
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        if ln < 1e-6:
+            continue
+        R_ = ref_of[L]
+        fill = fills.get(R_)
+        if fill is None:
+            continue
+        gap = OUTER_REF_GAP.get(c)
+        gap = rf_lines.RF_GAP if gap is None else gap
+        ux, uy = (b[0] - a[0]) / ln, (b[1] - a[1]) / ln
+        short = net.split("/")[-1]
+        mate = partners.get(short)
+        own = [(x, y, d / 2 + 0.25) for n, x, y, d in vias if n == net or (mate and n.split("/")[-1] == mate)
+               or (not mate and n != net and pair(n) == pair(net))]
+        own += [(x, y, r + 0.05) for n, x, y, r in antipads.get(R_, ()) if n == net or pair(n) == pair(net)
+                or (mate and n.split("/")[-1] == mate)]
+        offs = [0.0, w / 2, -w / 2, w / 2 + gap, -(w / 2 + gap)]
+        steps = max(1, int(math.ceil(ln / OUTER_REF_STEP)))
+        pts_n, bad = 0, []
+        for i in range(steps + 1):
+            t = ln * i / steps
+            cx, cy = a[0] + ux * t, a[1] + uy * t
+            for o in offs:
+                px, py = cx - uy * o, cy + ux * o
+                if any(math.hypot(px - x, py - y) < r for x, y, r in own) or in_void(R_, px, py):
+                    continue
+                pts_n += 1
+                if not fill.covers(px, py):
+                    bad.append((px, py, o))
+        n_pts += pts_n
+        n_bad += len(bad)
+        under = sum(1 for q in bad if abs(q[2]) <= w / 2 + 1e-9)       # (under the copper itself, not only in the gap)
+        n_under += under
+        if bad:
+            bad.sort(key=lambda q: abs(q[2]) > w / 2 + 1e-9)          # (a point under the copper first, if there is one)
+            px, py, o = bad[0]
+            # what holds the first point: another net's antipad, or another net's via (its drill's clearance), else unknown
+            why = ""
+            for n, x, y, r in antipads.get(R_, ()):
+                if math.hypot(px - x, py - y) < r + 0.05:
+                    why = "inside %s's antipad at (%.2f, %.2f)" % (n.split("/")[-1], x, y)
+                    break
+            if not why:
+                near = sorted((math.hypot(px - x, py - y), n, x, y) for n, x, y, d in vias
+                              if math.hypot(px - x, py - y) < d / 2 + 0.4)
+                if near:
+                    why = "%.2f mm from %s's via at (%.2f, %.2f)" % (near[0][0], near[0][1].split("/")[-1], near[0][2], near[0][3])
+            rows.append(dict(net=net, layer=L, ref=R_, a=[round(a[0], 3), round(a[1], 3)], b=[round(b[0], 3), round(b[1], 3)],
+                             w=w, points=pts_n, uncovered=len(bad), under=under,
+                             first=[round(px, 3), round(py, 3), round(o, 3)], why=why))
+            fails.append("%s (%s): %s track (%.2f, %.2f)-(%.2f, %.2f), %.2f mm: %d of %d points without %s GND fill under "
+                         "it or across its %.2f mm gap (%d under the copper), first at (%.2f, %.2f), %.2f mm off its centre%s"
+                         % (short, c, L, a[0], a[1], b[0], b[1], w, len(bad), pts_n, R_, gap, under, px, py, o,
+                            (" (" + why + ")") if why else ""))
+    summ = dict(board=pcb, segments=len(segs), length=round(sum(math.hypot(g[4][0] - g[3][0], g[4][1] - g[3][1]) for g in segs), 1),
+                points=n_pts, uncovered=n_bad, under=n_under, failing_segments=len(fails),
+                failing_under=sum(1 for r in rows if r["under"]),
+                nets=len({g[0] for g in segs}), failing_nets=len({r["net"] for r in rows}),
+                refs={k: v for k, v in ref_of.items()}, voids={k: len(v) for k, v in voids.items()},
+                antipads={k: len(v) for k, v in antipads.items()})
+    if not segs:
+        fails.append("no RF or DIFF class track on %s in %s (net classes not found?)" % ("/".join(ref_of), os.path.basename(pcb)))
+    for R_ in set(ref_of.values()):
+        if R_ not in fills:
+            fails.append("no %s GND fill in %s (unfilled board?)" % (R_, os.path.basename(pcb)))
+    return rows, fails, summ
+
+
+def main_outer(argv):
+    args = [a for a in argv[2:] if not a.startswith("--")]
+    if "--json" in argv:
+        args = [a for a in args if a != argv[argv.index("--json") + 1]]
+    pcb = args[0] if args else BI.PCB
+    rows, fails, summ = outer_reference(pcb)
+    print("launch_check --outer-ref: %d RF and DIFF class segments on %s (%.0f mm, %d nets) in %s; %s; %d designed voids, "
+          "%d antipads on those planes" % (summ["segments"], "/".join(summ["refs"]), summ["length"], summ["nets"],
+                                           os.path.relpath(pcb, ROOT) if pcb.startswith(ROOT) else pcb,
+                                           ", ".join("%s over %s" % (k, v) for k, v in summ["refs"].items()),
+                                           sum(summ["voids"].values()), sum(summ["antipads"].values())))
+    for f in fails:
+        print("  - " + f)
+    if "--json" in argv:
+        json.dump(dict(summary=summ, rows=rows), open(argv[argv.index("--json") + 1], "w"), indent=1)
+    print("launch_check --outer-ref: %s" % ("%d failure(s) on %d net(s), %d of %d points; %d segment(s) with no fill under "
+                                            "the copper itself (%d points), the rest in the gap only" % (
+        len(fails), summ["failing_nets"], summ["uncovered"], summ["points"], summ.get("failing_under", 0),
+        summ.get("under", 0)) if fails else
+        "every one over its plane's ground fill, its gap included (%d points)" % summ["points"]))
+    return 1 if fails else 0
+
+
 def main(argv):
     import rf_launch as RS
     gdir = argv[1] if len(argv) > 1 else os.path.join(ROOT, "mfg", "release", "gerbers")
@@ -774,7 +1023,417 @@ def main(argv):
     return 0
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# --pair-planes (folded in from tools/pair_planes.py by simulation agent S6, 2026-12-01; the code is S5's, unchanged
+# but for main -> main_pair_planes; tools/pair_planes.py is now a shim that re-exports it).  Its own description:
+#
+#   pair_planes.py - every stretch of a differential pair that has no solid plane on the copper layer next to it.
+#
+#   Shared by both boards (simulation agent S5, 2026-12-01; from strategy review B's finding B5: on the pod's RC2.1 the
+#   In3 and In4 ground fills stop short of the connector end, so the pairs there run on B.Cu with nothing nearer than In2,
+#   0.83 mm up, while the eye and clock models took every B.Cu pair as 98 ohm over In4).
+#
+#   For each leg of each pair in sim/pair_skew.py's list for the board (the list --return-vias and --gnss-keepout use),
+#   every track segment is sampled every STEP mm.  At each sample the copper layer directly above and directly below is
+#   tested for a zone fill (ground or a supply pour: an AC reference) under the track and MARGIN mm beyond each edge:
+#     outer layers (F, B)   need the one layer next to them;
+#     inner layers          are "ok" with both neighbours, "one-sided" with one, "none" with neither;
+#     "edge"                every neighbour needed is under the track's centre, but one ends within MARGIN of its edge.
+#   Samples within VIA_SKIP mm of a via of either leg (the antipads there), or inside one of the net's own pads, are
+#   skipped.  Samples in the same state that touch become one stretch, across segments; a stretch is reported when it is
+#   at least MIN_MM long.  For each: the nearest layer that does have fill above and below it, the dielectric between
+#   (face to face), and how far the track's own layer's fill stands off its edge (the coplanar gap, up to 1 mm).
+#
+#       ~/.local/micromamba/envs/em/bin/python tools/pair_planes.py [board.kicad_pcb] [--name DroneChirp-TXR]
+#           [--json OUT] [--patch LAYER:x0,y0,x1,y1 ...] [--frame board|kicad] [--gate] [--all]
+#           [--solve CLASSES.json [--also CLASS ...]]
+#
+#   --patch adds a rectangle of fill on a layer before the scan (what a ground patch would restore), in the board's own
+#   frame unless --frame kicad.  --gate exits 1 when any pair has a stretch with no plane next to it ("none" on an inner
+#   layer, or an outer layer's one neighbour missing).  Prints one line a stretch and a table by pair.
+#
+#       import pair_planes
+#       S = pair_planes.Scan(pcb, name)          # S.rows (stretches), S.by_pair
+#       S.annotate(hops)                         # each line piece's "runs": [(mm, class or None), ...] (sim/clock_paths.piece)
+#       pair_planes.solve_classes(names, stack, out)                   # each class's pair, field-solved (sim/em_lib/xsec.py)
+# sim/em_lib for stacks and xsec, appended so that it shadows none of the modules above
+if os.path.join(ROOT, "sim", "em_lib") not in sys.path:
+    sys.path.append(os.path.join(ROOT, "sim", "em_lib"))
+import argparse  # noqa: E402
+_PAIR_PLANES_DOC = "pair_planes.py - every stretch of a differential pair that has no solid plane on the copper layer next to it."
+
+STEP = 0.25        # mm between samples along a track
+MARGIN = 0.30      # mm of fill asked beyond each edge of the track (about 1.5 x the 0.2 mm to the plane)
+MIN_MM = 1.0       # a stretch shorter than this is not reported (an antipad, a neck between two vias)
+VIA_SKIP = 1.30    # mm from a via's centre: the largest antipad (0.9 mm) + MARGIN + half a track
+SIDES = (0.15, 0.20, 0.25, 0.35, 0.50, 0.75, 1.00)   # mm from the track's edge: where its own layer's fill is looked for
+
+
+def layer_z(stack_name):
+    """Every copper layer's (top face, bottom face) depth below F.Cu's top (mm), from sim/em_lib/stacks.py."""
+    import stacks
+    z, out = 0.0, {}
+    for nm, kind, t, _m, _f in stacks.STACKS[stack_name]["layers"]:
+        if kind == "cu":
+            out[nm] = (z, z + t)
+        z += t
+    return out
+
+
+def gap_mm(z, a, b):
+    """The dielectric between two copper layers, face to face."""
+    (a0, a1), (b0, b1) = z[a], z[b]
+    return round(b0 - a1 if b0 > a0 else a0 - b1, 4)
+
+
+class Scan:
+    def __init__(self, pcb, name=None, patches=(), step=STEP, margin=MARGIN, min_mm=MIN_MM, pairs=None):
+        import extract_rf as X
+        import pair_skew as PS
+        import stacks
+        from shapely.geometry import Polygon, box
+        from shapely.strtree import STRtree
+        self.pcb, self.step, self.margin, self.min_mm = pcb, step, margin, min_mm
+        self.name = name or os.path.basename(ROOT)
+        B = self.B = X.load(pcb)
+        self.cu = list(B["cu"])
+        self.z = layer_z(stacks.for_board(pcb))
+        self.origin = tuple(B.get("origin") or (0.0, 0.0))
+        polys = {}
+        for f in B["fills"]:
+            p = Polygon(f["pts"])
+            if not p.is_valid:
+                p = p.buffer(0)
+            if not p.is_empty:
+                polys.setdefault(f["layer"], []).append(p)
+        for (layer, x0, y0, x1, y1) in patches:
+            polys.setdefault(layer, []).append(box(x0, y0, x1, y1))
+        self.tree = {l: STRtree(v) for l, v in polys.items()}
+        self.polys = polys
+        self.pads = B["pads"]
+        self.pairs = pairs if pairs is not None else PS.PAIRS_BY_BOARD.get(self.name, [])
+        self.full = {}
+        for s in B["segs"]:
+            self.full.setdefault(s["net"].split("/")[-1], s["net"])
+        for k, p in self.pads.items():
+            self.full.setdefault(p["net"].split("/")[-1], p["net"])
+        self.rows, self.by_pair = [], []
+        for row in self.pairs:
+            self._pair(row)
+
+    # ---- geometry --------------------------------------------------------------------------------------------------
+    def covered(self, layer, x, y):
+        from shapely.geometry import Point
+        t = self.tree.get(layer)
+        if t is None:
+            return False
+        p = Point(x, y)
+        return any(self.polys[layer][i].contains(p) for i in t.query(p))
+
+    def under(self, layer, x, y, nx, ny, half):
+        """Fill on `layer` under the track's centre and `half` either side of it (nx, ny: the unit normal)."""
+        return (self.covered(layer, x, y) and self.covered(layer, x + nx * half, y + ny * half)
+                and self.covered(layer, x - nx * half, y - ny * half))
+
+    def state(self, layer, x, y, nx, ny, w):
+        """(state, the neighbours with fill, nearest filled layer above, below) at one point of a track."""
+        i = self.cu.index(layer)
+        half = w / 2 + self.margin
+        nb = [l for l in (self.cu[i - 1] if i > 0 else None, self.cu[i + 1] if i + 1 < len(self.cu) else None) if l]
+        have = [l for l in nb if self.covered(l, x, y)]
+        up = next((l for l in self.cu[:i][::-1] if self.covered(l, x, y)), None)
+        dn = next((l for l in self.cu[i + 1:] if self.covered(l, x, y)), None)
+        if len(have) == len(nb):
+            st = "ok" if all(self.under(l, x, y, nx, ny, half) for l in nb) else "edge"
+        elif have:
+            st = "one-sided"
+        else:
+            st = "none"
+        return st, up, dn
+
+    def side(self, layer, x, y, nx, ny, w):
+        """How far the layer's own fill stands off the track's edge, on its nearer side (None: over 1 mm)."""
+        for d in SIDES:
+            if self.covered(layer, x + nx * (w / 2 + d), y + ny * (w / 2 + d)) or \
+                    self.covered(layer, x - nx * (w / 2 + d), y - ny * (w / 2 + d)):
+                return d
+        return None
+
+    def leg_nets(self, spec):
+        """The nets of a leg: its first net and the net beyond each series part."""
+        net0, start, series, end = spec
+        nets, net = [], self.full.get(net0, net0)
+        nets.append(net)
+        for ref in series:
+            ks = [k for k in self.pads if k[0] == ref]
+            other = [self.pads[k]["net"] for k in ks if self.pads[k]["net"] != net]
+            if not other:
+                break
+            net = other[0]
+            nets.append(net)
+        return nets
+
+    def seg_samples(self, s, vias, pads):
+        (ax, ay), (bx, by) = s["a"][:2], s["b"][:2]
+        L = math.hypot(bx - ax, by - ay)
+        if L < 1e-6:
+            return []
+        ux, uy = (bx - ax) / L, (by - ay) / L
+        n = max(1, int(round(L / self.step)))
+        out = []
+        for k in range(n):
+            t = (k + 0.5) * L / n
+            x, y = ax + ux * t, ay + uy * t
+            skip = any(math.hypot(x - v["x"], y - v["y"]) < VIA_SKIP for v in vias) or \
+                any(abs(x - p["x"]) < p["w"] / 2 + 0.1 and abs(y - p["y"]) < p.get("h", p["w"]) / 2 + 0.1 for p in pads)
+            st = ("skip", None, None) if skip else self.state(s["layer"], x, y, -uy, ux, s["w"])
+            out.append((x, y, L / n, st))
+        return out
+
+    def _pair(self, row):
+        import numpy as np
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+        from scipy.spatial import cKDTree
+        label, kind, f = row[0], row[1], row[2]
+        legs = {leg: self.leg_nets(spec) for leg, spec in (("P", row[3]), ("N", row[4]))}
+        allnets = {n for v in legs.values() for n in v}
+        vias = [v for v in self.B["vias"] if v["net"] in allnets]
+        tot, worst = {}, {"none": 0.0, "one-sided": 0.0, "edge": 0.0}
+        for leg, nets in legs.items():
+            for net in nets:
+                pads = [p for p in self.pads.values() if p["net"] == net]
+                smp = {}
+                for s in self.B["segs"]:
+                    if s["net"] != net:
+                        continue
+                    L = math.hypot(s["b"][0] - s["a"][0], s["b"][1] - s["a"][1])
+                    nx, ny = (-(s["b"][1] - s["a"][1]) / L, (s["b"][0] - s["a"][0]) / L) if L > 1e-6 else (0.0, 0.0)
+                    for (x, y, d, (st, up, dn)) in self.seg_samples(s, vias, pads):
+                        if st == "skip":
+                            continue
+                        tot[(leg, s["layer"], st)] = tot.get((leg, s["layer"], st), 0.0) + d
+                        if st != "ok":
+                            sd = self.side(s["layer"], x, y, nx, ny, s["w"]) if st != "edge" else None
+                            smp.setdefault((s["layer"], st), []).append((x, y, d, up, dn, s["w"], sd))
+                for (layer, st), pts in smp.items():
+                    xy = np.array([(p[0], p[1]) for p in pts])
+                    pr = cKDTree(xy).query_pairs(1.6 * self.step, output_type="ndarray")
+                    n = len(pts)
+                    g = coo_matrix((np.ones(len(pr)), (pr[:, 0], pr[:, 1])), shape=(n, n)) if len(pr) else coo_matrix((n, n))
+                    _, lab = connected_components(g, directed=False)
+                    for c in range(lab.max() + 1):
+                        q = [pts[i] for i in np.where(lab == c)[0]]
+                        mm = sum(p[2] for p in q)
+                        worst[st] = max(worst[st], mm)
+                        if mm < self.min_mm:
+                            continue
+                        mode = lambda v: max(set(v), key=v.count)
+                        up, dn, sd = mode([p[3] for p in q]), mode([p[4] for p in q]), mode([p[6] for p in q])
+                        ends = max(((a, b) for a in q for b in q), key=lambda ab: math.hypot(ab[0][0] - ab[1][0], ab[0][1] - ab[1][1])) \
+                            if len(q) <= 400 else (q[0], q[-1])
+                        ox, oy = self.origin
+                        self.rows.append(dict(
+                            pair=label, leg=leg, net=net.split("/")[-1], layer=layer, state=st, mm=round(mm, 2), w=q[0][5],
+                            a=[round(ends[0][0] - ox, 2), round(ends[0][1] - oy, 2)],
+                            b=[round(ends[1][0] - ox, 2), round(ends[1][1] - oy, 2)],
+                            above=up, above_mm=up and gap_mm(self.z, up, layer), below=dn, below_mm=dn and gap_mm(self.z, layer, dn),
+                            above_share=round(sum(p[2] for p in q if p[3] == up) / mm, 2),
+                            own_fill_mm=sd))
+                        self.rows[-1]["cls"] = class_name(self.rows[-1])
+        lay = {}
+        for (leg, layer, st), v in tot.items():
+            e = lay.setdefault(layer, dict(P=0.0, N=0.0, none=0.0, one_sided=0.0, edge=0.0))
+            e[leg] += v
+            if st != "ok":
+                e[st.replace("-", "_")] += v / 2                 # the two legs' mean
+        self.by_pair.append(dict(pair=label, kind=kind, rate=f, layers={k: {q: round(v, 2) for q, v in e.items()}
+                                                                        for k, e in sorted(lay.items())},
+                                 longest_none_mm=round(worst["none"], 2), longest_one_sided_mm=round(worst["one-sided"], 2),
+                                 longest_edge_mm=round(worst["edge"], 2)))
+
+    # ---- for the circuit models ----------------------------------------------------------------------------------
+    def annotate(self, hops):
+        """Give each line piece of a leg (pair_skew.Board.leg's hops) "runs": [(mm, class name or None), ...] in the
+        order the leg is walked, summing to the piece's length (None: its planes are there).  No via or pad is skipped
+        here: the circuit models take the copper as it is.  sim/clock_paths.piece reads it when its PLANES is set."""
+        for h in hops:
+            for q in h.get("pieces", []):
+                if q.get("via"):
+                    continue
+                runs, end = [], None
+                for a, b, lo in q.get("segs", []):
+                    L = math.hypot(b[0] - a[0], b[1] - a[1])
+                    if L < 1e-6:
+                        continue
+                    if end is not None and math.dist(b, end) < math.dist(a, end):
+                        a, b = b, a                               # walk on from where the last segment ended
+                    end = b
+                    s = dict(a=a, b=b, layer=q["layer"], w=q["w_mm"])
+                    nx, ny = -(b[1] - a[1]) / L, (b[0] - a[0]) / L
+                    for (x, y, d, (st, up, dn)) in self.seg_samples(s, [], []):
+                        nm = None
+                        if st in ("none", "one-sided"):
+                            nm = class_name(dict(layer=q["layer"], state=st, above=up, below=dn, w=q["w_mm"],
+                                                 own_fill_mm=self.side(q["layer"], x, y, nx, ny, q["w_mm"])))
+                        d *= lo / L
+                        if runs and runs[-1][1] == nm:
+                            runs[-1][0] += d
+                        else:
+                            runs.append([d, nm])
+                q["runs"] = [(round(d, 4), nm) for d, nm in runs]
+        return hops
+
+
+# ---- the cross-section classes and their 2D solves ---------------------------------------------------------------------
+def class_name(r):
+    """A stretch's cross-section class: its layer, the nearest filled layer above and below ("x": none), whether its
+    own layer's fill stands within 0.35 mm of it ("f"), and the leg's width where it is not 0.20 mm."""
+    return "%s_%s_%s%s%s" % (r["layer"].split(".")[0], (r["above"] or "x").split(".")[0], (r["below"] or "x").split(".")[0],
+                             "_f" if (r.get("own_fill_mm") and r["own_fill_mm"] <= 0.35) else "",
+                             "" if abs(r["w"] - 0.20) < 0.026 else "_w%d" % round(r["w"] * 100))
+
+
+def class_geom(name):
+    q = name.split("_")
+    cu = lambda v: None if v == "x" else v + ".Cu"
+    w = next((int(v[1:]) / 100 for v in q[3:] if v.startswith("w")), 0.20)
+    return dict(layer=q[0] + ".Cu", above=cu(q[1]), below=cu(q[2]), fill=0.25 if "f" in q[3:] else None, w=w)
+
+
+def _solve(args):
+    name, stack, gap = args
+    import numpy as np
+    import stacks
+    import xsec
+    g = class_geom(name)
+    cu = stacks.copper(stack)
+    top = g["above"] or cu[0]              # no fill above: the whole board up to F.Cu and the air over it
+    bot = g["below"] or cu[-1]
+    if cu.index(top) > cu.index(g["layer"]) or cu.index(bot) < cu.index(g["layer"]):
+        raise ValueError("pair_planes: class %s names a layer on the wrong side of %s" % (name, g["layer"]))
+    U = 3.0
+    X = xsec.Section(mask=True, span=(top, bot), half_width=U, stack=stacks.xsec_stack(stack))
+    w = g["w"]
+    X.trace(g["layer"], -gap / 2 - w, -gap / 2, "S1").trace(g["layer"], gap / 2, gap / 2 + w, "S2")
+    if g["fill"]:
+        X.trace(g["layer"], -U, -gap / 2 - w - g["fill"], "GND").trace(g["layer"], gap / 2 + w + g["fill"], U, "GND")
+    for pl in (g["above"], g["below"]):
+        if pl and pl != g["layer"]:
+            X.plane(pl)
+    f = np.unique(np.concatenate([[1e6, 1e7, 1e8, 3e8, 5e8, 7.5e8], np.arange(1, 49) * 0.25e9]))
+    r = X.solve(f, h_cu=0.006)
+    m = r.mode["odd"]
+    at = lambda fq, a: float(np.interp(fq, f, np.real(a)))
+    # one leg alone on the same cross-section (a pair's legs where they part: a jog, a breakout, a split round a via)
+    X1 = xsec.Section(mask=True, span=(top, bot), half_width=U, stack=stacks.xsec_stack(stack))
+    X1.trace(g["layer"], -w / 2, w / 2, "S1")
+    if g["fill"]:
+        X1.trace(g["layer"], -U, -w / 2 - g["fill"], "GND").trace(g["layer"], w / 2 + g["fill"], U, "GND")
+    for pl in (g["above"], g["below"]):
+        if pl and pl != g["layer"]:
+            X1.plane(pl)
+    s1 = X1.solve(f, h_cu=0.006).mode["se"]
+    return name, dict(geom=g, gap=gap, stack=stack, zdiff_1g=round(2 * at(1e9, m["z0"]), 2),
+                      zcomm_1g=round(at(1e9, r.mode["even"]["z0"]) / 2, 2), eeff_odd_1g=round(at(1e9, m["eeff"]), 3),
+                      loss_db_mm_1g875=round(at(1.875e9, m["a_db_mm"]), 5), z_single_1g=round(at(1e9, s1["z0"]), 2),
+                      eeff_single_1g=round(at(1e9, s1["eeff"]), 3), f=f.tolist(),
+                      z_odd_re=np.real(m["z0"]).tolist(), z_odd_im=np.imag(m["z0"]).tolist(),
+                      gamma_re=np.real(m["gamma"]).tolist(), gamma_im=np.imag(m["gamma"]).tolist(),
+                      z_se_re=np.real(s1["z0"]).tolist(), z_se_im=np.imag(s1["z0"]).tolist(),
+                      gamma_se_re=np.real(s1["gamma"]).tolist(), gamma_se_im=np.imag(s1["gamma"]).tolist())
+
+
+def solve_classes(names, stack, out, gap=0.15, jobs=4):
+    """The 2D field solve (sim/em_lib/xsec.py) of each class's coupled pair, as built: Zdiff, the odd mode's eeff and
+    loss, and the full curves, into the JSON `out` (kept: a class already there is not solved again)."""
+    from multiprocessing import Pool
+    os.environ.setdefault("OMP_NUM_THREADS", "1")
+    db = json.load(open(out)) if os.path.exists(out) else {}
+    todo = [(n, stack, gap) for n in names if n not in db or "z_se_re" not in db[n]]
+    if todo:
+        with Pool(min(jobs, len(todo))) as P:
+            for name, d in P.imap_unordered(_solve, todo):
+                db[name] = d
+                json.dump(db, open(out + ".tmp", "w"))
+                os.replace(out + ".tmp", out)
+    return db
+
+
+def main_pair_planes(argv=None):
+    ap = argparse.ArgumentParser(description=_PAIR_PLANES_DOC)
+    ap.add_argument("board", nargs="?", default=os.path.join(ROOT, "hardware", os.path.basename(ROOT) + ".kicad_pcb"))
+    ap.add_argument("--name", default=None, help="whose pair list (DroneChirp-TXR or DroneChirp-ECP5; default this repo)")
+    ap.add_argument("--json", default=None)
+    ap.add_argument("--patch", nargs="*", default=[], help="LAYER:x0,y0,x1,y1 a rectangle of fill to add first")
+    ap.add_argument("--frame", choices=("board", "kicad"), default="board", help="the --patch rectangles' frame")
+    ap.add_argument("--min-mm", type=float, default=MIN_MM)
+    ap.add_argument("--gate", action="store_true")
+    ap.add_argument("--all", action="store_true", help="list the one-sided and plane's-edge stretches too")
+    ap.add_argument("--solve", default=None, metavar="JSON", help="2D-solve each cross-section class found (and the "
+                    "classes named with --also) into this file, and print them")
+    ap.add_argument("--also", nargs="*", default=[], help="more class names for --solve (a reference: B_x_In4_f)")
+    ap.add_argument("-j", "--jobs", type=int, default=4)
+    a = ap.parse_args(argv)
+    import extract_rf as X
+    ox, oy = (X.load(a.board).get("origin") or (0.0, 0.0)) if a.frame == "board" else (0.0, 0.0)
+    patches = []
+    for p in a.patch:
+        layer, r = p.split(":")
+        x0, y0, x1, y1 = (float(v) for v in r.split(","))
+        patches.append((layer, x0 + ox, y0 + oy, x1 + ox, y1 + oy))
+    S = Scan(a.board, a.name, patches=patches, min_mm=a.min_mm)
+    print("pair_planes: %s (%s), %d pairs, %s%s; coordinates in the board's frame (KiCad's less %g, %g)" % (
+        os.path.relpath(a.board, ROOT) if os.path.abspath(a.board).startswith(ROOT) else a.board, S.name, len(S.pairs),
+        "/".join(l.split(".")[0] for l in S.cu), "; patches %s" % a.patch if a.patch else "", S.origin[0], S.origin[1]))
+    for r in sorted(S.rows, key=lambda r: (("none", "one-sided", "edge").index(r["state"]), r["pair"], r["leg"], -r["mm"])):
+        if r["state"] != "none" and not a.all:
+            continue
+        print("  %-9s %-34s %s %-7s %5.1f mm  (%.1f, %.1f) -> (%.1f, %.1f)  nearest fill: above %s, below %s; own layer's %s" % (
+            r["state"], r["pair"][:34], r["leg"], r["layer"], r["mm"], r["a"][0], r["a"][1], r["b"][0], r["b"][1],
+            "%s %.2f mm" % (r["above"], r["above_mm"]) if r["above"] else "none",
+            "%s %.2f mm" % (r["below"], r["below_mm"]) if r["below"] else "none",
+            "%.2f mm off" % r["own_fill_mm"] if r["own_fill_mm"] else "over 1 mm off"))
+    print("| pair | copper by layer, mm (P / N) | no plane next to it, mm | one-sided, mm | plane's edge, mm | "
+          "longest stretch: none / one-sided |")
+    print("|---|---|---|---|---|---|")
+    bad = 0
+    for p in S.by_pair:
+        none = sum(e["none"] for e in p["layers"].values())
+        one = sum(e["one_sided"] for e in p["layers"].values())
+        bad += p["longest_none_mm"] >= a.min_mm
+        cell = lambda k: ", ".join("%s %.1f" % (l.split(".")[0], e[k]) for l, e in p["layers"].items() if e[k] >= 0.3) or "-"
+        print("| %s | %s | %s | %s | %s | %.1f / %.1f |" % (
+            p["pair"], ", ".join("%s %.1f / %.1f" % (l.split(".")[0], e["P"], e["N"]) for l, e in p["layers"].items()),
+            cell("none"), cell("one_sided"), cell("edge"), p["longest_none_mm"], p["longest_one_sided_mm"]))
+    print("pair_planes: %d of %d pairs have a stretch of %.1f mm or more with no plane next to it" % (bad, len(S.by_pair), a.min_mm))
+    cls = {}
+    for r in S.rows:
+        if r["state"] != "edge":
+            c = cls.setdefault(r["cls"], dict(state=r["state"], mm=0.0, pairs=set()))
+            c["mm"] += r["mm"] / 2
+            c["pairs"].add(r["pair"].split(" (")[0])
+    cls = {k: dict(v, mm=round(v["mm"], 1), pairs=sorted(v["pairs"])) for k, v in sorted(cls.items(), key=lambda kv: -kv[1]["mm"])}
+    if a.solve:
+        import stacks
+        db = solve_classes(list(cls) + list(a.also), stacks.for_board(a.board), a.solve, jobs=a.jobs)
+        print("| class (layer, fill above, below, own fill, width) | state | mm on the board (the legs' mean) | Zdiff, ohm | "
+              "eeff, odd | Zcomm, ohm | loss at 1.875 GHz, dB/mm | one leg alone, ohm | pairs |")
+        print("|---|---|---|---|---|---|---|---|---|")
+        for k in list(a.also) + list(cls):
+            d, c = db[k], cls.get(k, dict(state="reference", mm=0.0, pairs=[]))
+            print("| %s | %s | %s | %.1f | %.2f | %.1f | %.4f | %.1f | %s |" % (
+                k, c["state"], c["mm"] or "-", d["zdiff_1g"], d["eeff_odd_1g"], d["zcomm_1g"], d["loss_db_mm_1g875"],
+                d["z_single_1g"], ", ".join(c["pairs"])))
+    if a.json:
+        json.dump(dict(board=a.board, name=S.name, origin=S.origin, patches=a.patch, step=STEP, margin=MARGIN, min_mm=a.min_mm,
+                       stretches=S.rows, pairs=S.by_pair, classes=cls), open(a.json, "w"), indent=1)
+    return 1 if (a.gate and bad) else 0
+
+
 if __name__ == "__main__":
     sys.exit(main_in2(sys.argv) if sys.argv[1:2] == ["--in2"] else
              main_return(sys.argv) if sys.argv[1:2] == ["--return-vias"] else
-             main_gnss(sys.argv) if sys.argv[1:2] == ["--gnss-keepout"] else main(sys.argv))
+             main_gnss(sys.argv) if sys.argv[1:2] == ["--gnss-keepout"] else
+             main_outer(sys.argv) if sys.argv[1:2] == ["--outer-ref"] else
+             main_pair_planes(sys.argv[2:]) if sys.argv[1:2] == ["--pair-planes"] else main(sys.argv))

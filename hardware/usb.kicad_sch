@@ -3,7 +3,7 @@
 	(paper "A1")
 	(title_block
 		(title "DroneChirp-ECP5: usb: ft2232h, usb-c")
-		(date "2026-11-25")
+		(date "2026-12-01")
 		(rev "A")
 		(company "Jason Gallicchio and Claude")
 		(comment 1 "Made by gen/sch_usb.py")

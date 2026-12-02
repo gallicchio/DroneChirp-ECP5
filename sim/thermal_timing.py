@@ -29,6 +29,20 @@ The paths (both boards unless marked):
 After the paths, the TJ lines: the heater pass devices' junctions at their worst point, both heater strings, against
 125 C (sim/thermal_passdev.py; THERMAL_POUR sets the drain pour, default 10 x 10 mm).
 
+--level (Thermal agent T1, 2026-12-01; docs/THERMAL.md 12) adds the level paths, in dB, beside the timing paths:
+  L   the output level at the jack, lab to flight, per channel and row: the sum over the level-setting parts of
+      |dB/C| x that part's own temperature change (the transmit flip-flop's swing at its data-sheet BOUND, the tap
+      switch, both band switches, the attenuator, the rest of the passive path) plus the +2V5_CML terms (the
+      regulator's own drift where it sits, and the copper drop's tempco along the feed).
+  Ls  the same with the flip-flop's swing at its sibling's published figure: every coefficient published or modelled.
+  LM  the level monitor's own reading (the ADL5904 ahead of the attenuator).
+  Lc  L after the swing term is corrected with the thermometer under each transmit flip-flop (an 0402 NTC on the
+      bottom face, read by the 16-bit converter; the coordinator, 2026-12-01): what is left of it is the bound times
+      (how far the thermometer's own change is from the flip-flop's, plus 0.1 C for the board's thickness).
+Without --level every output is as it was.
+--gate (implies --level) ends with the gate's verdict and exits 1 if it fails: P2f at or below its 4.6 ps and Ls at or
+below 0.030 dB, each the worst over the variants (the coordinator, 2026-11-26 and 2026-12-01; docs/SIMULATION_PLAN.md 5).
+
 The model is the layout file's own (its "model" record: each case's h and air, as searched), else thermal.CASES with
 the lab fan.  --variants search (the default): the nominal and the file's --robust variants; all: --show's whole
 sensitivity list.
@@ -85,11 +99,98 @@ BUDGET = {
                  "plus the 3 ps of slack between its 30 ps worst-case sum and the 33 ps target"),
     "P2": (6.8, "P2f's 4.6 ps plus the flip-flop against the sampler's 2.2 ps thermal bound at +-0.92 C (FRONTEND.md "
                 "1.4), for flights without the fold"),
-    "P3": (None, "a third of the eye margin each side (21 ps at 5 Gb/s, 43 ps at 3.75 Gb/s; sim/budget.py): the rest is "
+    "P3": (None, "a third of the eye margin each side (21 ps at 5 Gb/s, sim/budget.py; 31.65 ps at 3.75 Gb/s on the pod's "
+                 "copper as laid, sim/serdes_eye.py): the rest is "
                  "the rails' (power_paths.py: up to 27 %) and the FPGA's own SerDes outside the zone"),
     "P4": (1.5, "the monitor's own 1-2 ps (docs/THERMAL.md 3): its drift must not exceed what it measures to"),
 }
-EYE_MARGIN_PS = {"ecp5": 21.0, "pod": 43.0}
+# The pod's 31.65 ps (the coordinator, 2026-12-01): simulation agent S5's as-laid TX eye on RC2.1's copper, 63.3 ps of
+# window for the flip-flop's clock edge (sim/serdes_eye.py: the routed channel's eye less the GTP's 0.30 UI of total
+# jitter less 90 ps of setup and hold), so +-31.65 ps and a P3 target of 10.6 ps.  It was 43.0 (86 ps, sim/budget.py's
+# pre-layout eye through 1 m of cable; a target of 14.3 ps).  The ECP5's +-21 ps is to be redone on its routed board.
+EYE_MARGIN_PS = {"ecp5": 21.0, "pod": 31.65}
+
+# ---- the level path (--level; Thermal agent T1, 2026-12-01; docs/review/STRATEGY_A.md A3 and A5) --------------------
+LEVEL = bool(os.environ.get("THERMAL_LEVEL"))        # --level
+DB_1E3 = 10 * math.log10(1.001)                      # 10^-3 in power: 0.0043 dB
+NB_DB_PER_PCT = 0.03173        # NB7V52M swing against VCC: Table 4's typical chord (sim/consigned_parts/lab_to_flight.py)
+CU_PER_C = 0.0034              # copper's resistance per C about 65 C (0.393 %/C at 20 C)
+# +2V5_CML at the transmit flip-flops: the rail (V), each flip-flop's copper drop (mV; sim/pi's DC solve on the routed
+# board), the regulator's worst drift (ppm/C of its own temperature: the TPS7A9401's I_NR/SS, 31.5 ppm/C typical over
+# 25-40 C (build/power_paths.json "drift_per_c_ambient" tcr_0), plus the thin-film set resistor's 25 ppm/C limit).
+# --cml-drop A,B replaces the drops (0,0: remote sense at the flip-flops, the pod's RC3).
+CML = {
+    "pod": dict(v=2.580, drop_mv={"A": 92.1, "B": 78.5}, reg_ppm=56.5,
+                src="build/pi/dc_pod_fix21.json (RC2.1: U201 92.1 mV, U301 78.5 mV of copper)"),
+    "ecp5": dict(v=2.517, drop_mv={"A": 21.7, "B": 15.2}, reg_ppm=56.5,
+                 src="build/campaign/la10_k2/s2/gates/dc.json (U201 21.7 mV, U301 15.2 mV of copper)"),
+}
+CML_DROP = None                # --cml-drop: {"A": mV, "B": mV}
+NTC_ALLOW_C = 0.1              # Lc: the allowance for the board's thickness between a flip-flop and the thermometer under
+#                                it (the plate model has one temperature for both faces); the flip-flop's own power is
+#                                constant, so its rise over the board is too
+# ---- level coefficients, dB/C: (value, kind, source).  kind as TEMPCO's, and "measured" once board 1 has them (none
+# is yet).  Every one is used as a magnitude.
+LEVELCO = {
+    "NB7V52M swing": (20 * math.log10(650.0 / 370.0) / 125.0, "bound",
+                      "datasheets/nb7v52m.pdf Table 4: VOUTPP 370-650 mV at 2.5 V over -40..85 C and process, charged to "
+                      "temperature: 4.89 dB / 125 C (sim/consigned_parts/lab_to_flight.py NB_SWING_BOUND)"),
+    "NB7V52M swing, sibling": (abs(20 * math.log10(605.0 / 615.0)) / 110.0, "sibling",
+                               "unpublished; its sibling NBSG53A's Table 10: VOUTPP 615 / 610 / 605 mV typ at -40 / 25 / "
+                               "70 C, -0.0013 dB/C (sim/consigned_parts/README.md)"),
+    "HD3SS3212": (0.021 * (8.0 - 5.0) / 125.0, "bound",
+                  "the P28 tap switch in the level-setting node: 0.021 dB per ohm (50 // 25 // (20 + Ron + 49.9); "
+                  "docs/review/STRATEGY_A.md A5) x RON 5 typ / 8 max ohm (datasheets/txt/hd3ss3212.txt 7.5), the 3 ohm "
+                  "charged to 125 C"),
+    "PE42540": (0.0012, "pub", "each band switch: +0.0010-0.0012 dB/C, its figure 6 (sim/consigned_parts/README.md row 6)"),
+    "PE43711": (0.0038, "pub", "the attenuator: +0.0038 dB/C, its figure 6 (sim/PATH_MODEL.md 5; 0.0025-0.0042 over "
+                               "frequency, sim/consigned_parts/README.md row 8)"),
+    "passive rest": (0.0015 / 0.65, "model", "the balun, the row and the lines: 0.0015 dB over +-0.65 C (sim/"
+                                             "consigned_parts/lab_to_flight.py 'rest of the passive path', from sim/"
+                                             "PARTS_STABILITY.md 8); the balun's own tempco is unpublished"),
+    "ADL5904": (0.4 / 125.0, "bound", "the level monitor: -0.2/+0.2 dB over -40..85 C at -15 dBm (datasheets/txt/"
+                                      "adl5904.txt), charged to temperature; its tap is thin film (10-25 ppm/C)"),
+}
+# ---- the level gate, dB (the coordinator, 2026-12-01): Ls, worst over the variants.  LEVEL_BUDGET's Ls is its target.
+LEVEL_GATE = {"Ls": (0.030, "the 0.03 dB lab to flight the README quotes and docs/research/JACOBS_2026_REQUIREMENTS.md "
+                            "row 15 sets against 10^-3: Ls is the level if the swing behaves as its sibling does, so "
+                            "this is the least that keeps the quoted figure true")}
+# ---- budgets, dB, lab to flight (docs/THERMAL.md 12): L reported against its figure, Ls and LM targets
+LEVEL_BUDGET = {
+    "L": (0.030, "reported, not gated, until board 1 measures the swing's tempco: the 0.03 dB lab to flight the design "
+                 "quotes (its in-zone terms at +-0.65 C: swing 0.0255, switches 0.0014, attenuator 0.0025, rest "
+                 "0.0015 dB)"),
+    "Ls": (0.013, "target (the gate is LEVEL_GATE's 0.030): the design's own published terms at +-0.65 C, 0.006 dB in "
+                  "the zone and 0.006 dB of rail, three times 10^-3"),
+    "LM": (0.0043, "10^-3: the monitor's own reading moves with its temperature, and it carries the flip-flop's level "
+                   "from the lab into flight no better than this (it sits ahead of the attenuator)"),
+    "Lc": (None, "reported beside L: what the thermometer under each transmit flip-flop buys, once board 1 has measured "
+                 "the swing's tempco"),
+}
+
+
+def cml_coefs(bd=None):
+    """The +2V5_CML terms' coefficients: {"regulator": dB per C of the regulator, "copper A"/"copper B": dB per C of the
+    copper between the regulator and that flip-flop}."""
+    c = CML[bd or board()]
+    drop = CML_DROP or c["drop_mv"]
+    db_per_mv = NB_DB_PER_PCT * 100.0 / (c["v"] * 1e3)
+    out = {"regulator": (db_per_mv * c["v"] * 1e3 * c["reg_ppm"] * 1e-6, "bound",
+                         "the TPS7A9401's drift where it sits, %.1f ppm/C worst (I_NR/SS typical curve plus the thin-film "
+                         "set resistor's 25 ppm/C), through the swing's %.4f dB per %% of VCC" % (c["reg_ppm"], NB_DB_PER_PCT))}
+    for ch in ("A", "B"):
+        out["copper %s" % ch] = (db_per_mv * drop[ch] * CU_PER_C, "model",
+                                 "%.1f mV of copper to the flip-flop (%s) x copper's %.2f %%/C, through the swing's "
+                                 "%.4f dB per %% of VCC; the copper's temperature is the mean along a straight line "
+                                 "from the regulator (assumed)" % (drop[ch], "--cml-drop" if CML_DROP else c["src"],
+                                                                   100 * CU_PER_C, NB_DB_PER_PCT))
+    return out
+
+
+def level_coef(key):
+    if key in LEVELCO:
+        return LEVELCO[key]
+    return cml_coefs()[key[len("+2V5_CML "):]]
 
 
 def board():
@@ -174,6 +275,166 @@ def paths(P):
     return out
 
 
+def _solid(bx, by):
+    """A board point on the plate (not in a slot or a cutaway, unless on a bridge)."""
+    if any(TH.inside(by, bx, b[:4]) for b in TH.BRIDGES):
+        return True
+    return not any(TH.inside(by, bx, r) for r in TH.SLOTS + TH.NOT_BOARD)
+
+
+def level_points():
+    """The level-setting parts as board points: {name: [(x, y)]} (a name's temperature is the mean over its points)."""
+    P = parts()
+    out = {}
+
+    def at(refs):
+        return [tuple(TH.PLACE[r][:2]) for r in refs]
+    reg = sorted({r for n, nodes in TH.NETS.items() if n == "+2V5_CML" or n.endswith("ISNS_CML") for r, _ in nodes
+                  if TH.VALUES.get(r, "").startswith("TPS7A94") and r in TH.PLACE})
+    if reg:
+        out["CML regulator"] = at(reg[:1])
+    for ch in sorted(TL.O.LINE_X):
+        ff = P["TX flip-flop %s" % ch][0]
+        out["flip-flop %s" % ch] = at([ff])
+        # the thermometer under it: a placed part whose value names an NTC, or whose reference is THnnn, within 3 mm;
+        # else the spot directly under the flip-flop on the bottom face (where it is to go)
+        fx, fy = TH.PLACE[ff][:2]
+        ntc = sorted((math.hypot(TH.PLACE[r][0] - fx, TH.PLACE[r][1] - fy), r) for r, v in TH.VALUES.items()
+                     if r in TH.PLACE and ("NTC" in v.upper() or r.startswith("TH"))
+                     and math.hypot(TH.PLACE[r][0] - fx, TH.PLACE[r][1] - fy) <= 3.0)
+        out["NTC %s" % ch] = at([ntc[0][1]]) if ntc else [(fx, fy)]
+        bal = [r for r in _refs("ETC1") if TH._channel(r) == ch]
+        tap = sorted((r for r in _refs("HD3SS3212") if TH._channel(r) == ch),
+                     key=lambda r: math.hypot(TH.PLACE[r][0] - TH.PLACE[bal[0]][0], TH.PLACE[r][1] - TH.PLACE[bal[0]][1]))
+        if tap:
+            out["tap switch %s" % ch] = at(tap[:1])
+        sw = sorted((r for r in _refs("PE42540", "F") if TH._channel(r) == ch
+                     and abs(TH.PLACE[r][0] - TL.O.LINE_X[ch]) < 6.0), key=lambda r: TH.PLACE[r][1])
+        for k, r in enumerate(sw[:2]):
+            out["band switch %s%d" % (ch, k + 1)] = at([r])
+        out["attenuator %s" % ch] = at([r for r in _refs("PE43711") if TH._channel(r) == ch])
+        det = sorted((r for r in _refs("ADL5904", "F") if TH._channel(r) == ch),
+                     key=lambda r: abs(TH.PLACE[r][0] - TL.O.LINE_X[ch]))
+        if det:
+            out["detector %s" % ch] = at(det[:1])
+        for (c2, band), rows in sorted(TH.ROWS.items()):
+            if c2 == ch:
+                out["rest %s.%s" % (ch, band)] = at(bal + rows)
+        if reg:                                       # the feed: a straight line from the regulator, 1 mm steps
+            (x0, y0), (x1, y1) = out["CML regulator"][0], out["flip-flop %s" % ch][0]
+            n = max(2, int(math.hypot(x1 - x0, y1 - y0)))
+            line = [(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(n + 1)]
+            out["CML copper %s" % ch] = [p for p in line if _solid(*p)]
+    return {k: v for k, v in out.items() if v}
+
+
+def level_paths(LP):
+    """[(path id, label, budget dB, [(term, coefficient key, [point names])])], per channel and row."""
+    out = []
+    for name in sorted(k for k in LP if k.startswith("rest ")):
+        chrow = name[5:]
+        ch = chrow.split(".")[0]
+        passive = [("tap switch", "HD3SS3212", ["tap switch %s" % ch])] if "tap switch %s" % ch in LP else []
+        passive += [("band switch %d" % k, "PE42540", ["band switch %s%d" % (ch, k)]) for k in (1, 2)
+                    if "band switch %s%d" % (ch, k) in LP]
+        passive += [("attenuator", "PE43711", ["attenuator %s" % ch]), ("rest", "passive rest", [name])]
+        supply = []
+        if "CML regulator" in LP:
+            supply = [("supply: regulator", "+2V5_CML regulator", ["CML regulator"]),
+                      ("supply: copper", "+2V5_CML copper %s" % ch, ["CML copper %s" % ch])]
+        ff = ["flip-flop %s" % ch]
+        out.append(("L", "level at the jack, %s, swing at its bound" % chrow, LEVEL_BUDGET["L"][0],
+                    [("swing", "NB7V52M swing", ff)] + supply + passive))
+        out.append(("Ls", "level at the jack, %s, swing at its sibling's" % chrow, LEVEL_BUDGET["Ls"][0],
+                    [("swing", "NB7V52M swing, sibling", ff)] + supply + passive))
+        out.append(("Lc", "level at the jack, %s, swing corrected" % chrow, LEVEL_BUDGET["Lc"][0],
+                    [("swing less its thermometer", "NB7V52M swing", ff + ["NTC %s" % ch])] + supply + passive))
+    for ch in sorted(TL.O.LINE_X):
+        if "detector %s" % ch in LP:
+            out.append(("LM", "level monitor, channel %s" % ch, LEVEL_BUDGET["LM"][0],
+                        [("detector", "ADL5904", ["detector %s" % ch])]))
+    return out
+
+
+def point_temps(T, LP):
+    """Each level point set's temperature from a field (the mean over its points, each read at its cell)."""
+    Tm = T.reshape(TL.NXM, TL.NYM)
+    out = {}
+    for name, pts in LP.items():
+        out[name] = float(np.mean([Tm[int(np.argmin(np.abs(TL.XS - by))), int(np.argmin(np.abs(TL.YS - bx)))]
+                                   for bx, by in pts]))
+    return out
+
+
+def level_drifts(LP, res):
+    """Per level path, case and variant: the change (dB) and its terms."""
+    out = []
+    for pid, label, budget, terms in level_paths(LP):
+        for vl, cases in res.items():
+            lab = cases[TL.LAB]["ltemps"]
+            for c, short in ((TL.WASH, "prop wash"), (TL.HOT, "hot day")):
+                fl = cases[c]["ltemps"]
+                tt = []
+                for tname, key, names in terms:
+                    if tname == "swing less its thermometer":      # Lc: the flip-flop's change less its thermometer's
+                        dT = abs((fl[names[0]] - lab[names[0]]) - (fl[names[1]] - lab[names[1]])) + NTC_ALLOW_C
+                    else:
+                        dT = float(np.mean([fl[n] - lab[n] for n in names]))
+                    tt.append((tname, key, round(dT, 3), round(abs(level_coef(key)[0] * dT), 5)))
+                db = sum(t[3] for t in tt)
+                out.append(dict(path=pid, label=label, budget_db=budget, variant=vl, case=short, db=round(db, 4),
+                                x_1e3=round(db / DB_1E3, 2), frac=round(db / budget, 3) if budget else None, terms=tt))
+    return out
+
+
+def level_report(LP, res, lrows, rows):
+    """The level paths beside the timing gate: the worst of each, and P2f, L and Ls for every variant."""
+    lab_v = res["nominal"][TL.LAB]["ltemps"]
+    print("level: 10^-3 in power is %.4f dB; each term |dB/C| x |flight - lab|, every term adding" % DB_1E3)
+    print("%-28s %8s %9s %9s   (nominal; flight - lab, C)" % ("level part", "lab C", "wash", "hot"))
+    for n in LP:
+        if not n.startswith("rest "):
+            print("%-28s %8.2f %+9.2f %+9.2f" % (n, lab_v[n], res["nominal"][TL.WASH]["ltemps"][n] - lab_v[n],
+                                              res["nominal"][TL.HOT]["ltemps"][n] - lab_v[n]))
+    worst = {}
+    for r in lrows:
+        for k in (r["path"], r["path"] + " " + r["label"].split(",")[1].split(".")[0].strip()[-1:]):
+            if k not in worst or r["db"] > worst[k]["db"]:
+                worst[k] = r
+    nom = {}
+    for r in lrows:
+        if r["variant"] == "nominal" and (r["path"] not in nom or r["db"] > nom[r["path"]]["db"]):
+            nom[r["path"]] = r
+    print("%-5s %-44s %8s %8s %8s %8s   %s" % ("path", "worst of", "budget", "nominal", "worst", "of bud.",
+                                                "where; terms (dT C, dB)"))
+    for pid in ("L", "Lc", "Ls", "LM"):
+        if pid not in worst:
+            continue
+        w, n = worst[pid], nom[pid]
+        print("%-5s %-44s %8s %8.4f %8.4f %8s   %s, %s; %s" % (
+            pid, w["label"][:44], ("%.3f" % w["budget_db"]) if w["budget_db"] else "-", n["db"], w["db"],
+            ("%.0f%%" % (100 * w["frac"])) if w["frac"] is not None else "-", w["variant"], w["case"],
+            ", ".join("%s %+.2f %.4f" % (t[0], t[2], t[3]) for t in w["terms"])))
+    chans = sorted(TL.O.LINE_X)
+    print("%-22s %7s  %s   (the worst over the rows and both flight cases; dB, and in units of 10^-3)" % (
+        "variant", "P2f ps", "  ".join("%-16s %-16s %-16s" % ("L, channel " + c, "Lc, channel " + c, "Ls, channel " + c)
+                                       for c in chans)))
+    table = {}
+    for vl in res:
+        p2f = max(r["ps"] for r in rows if r["path"] == "P2f" and r["variant"] == vl)
+        cells = {}
+        for c in chans:
+            for pid in ("L", "Lc", "Ls"):
+                cells[pid + " " + c] = max(r["db"] for r in lrows if r["path"] == pid and r["variant"] == vl
+                                           and r["label"].split(",")[1].strip().startswith(c + "."))
+        table[vl] = dict(P2f_ps=p2f, **cells)
+        print("%-22s %7.2f  %s" % (vl[:22], p2f, "  ".join(
+            "%6.4f (%5.1f)   %6.4f (%5.1f)   %6.4f (%5.1f)  " % (
+                cells["L " + c], cells["L " + c] / DB_1E3, cells["Lc " + c], cells["Lc " + c] / DB_1E3,
+                cells["Ls " + c], cells["Ls " + c] / DB_1E3) for c in chans)))
+    return worst, nom, table
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 def part_temps(T, P):
     """Each timing part's temperature from a forward solve's field (thermal.py's frame: x along the board)."""
@@ -223,17 +484,23 @@ def capped(el, nodes, tset, split, var, case, cap):
 def evaluate(el, nodes, tset, split, variants):
     """{variant label: {case: {part: C}}} for the lab and both flight cases."""
     P = parts()
+    LP = level_points() if LEVEL else None
     res = {}
     for label, var in variants:
         r = TL.direct(el, nodes, tset, split, variant=var)
         res[label] = {c: dict(temps=part_temps(r[c]["T"], P), P=[round(float(x), 3) for x in r[c]["P"]],
                               held=[k + 1 for k in r[c]["held"]]) for c in TL.CASES}
+        if LEVEL:
+            for c in TL.CASES:
+                res[label][c]["ltemps"] = point_temps(r[c]["T"], LP)
         if CAP_TOTAL is not None:
             for c in TL.CASES:
                 if sum(res[label][c]["P"]) > CAP_TOTAL + 1e-6:
                     T, Pc, _ = capped(el, nodes, tset, split, var, c, CAP_TOTAL)
                     res[label][c] = dict(temps=part_temps(T, P), P=[round(float(x), 3) for x in Pc],
                                          held=res[label][c]["held"] + ["total %.2f W" % CAP_TOTAL])
+                    if LEVEL:
+                        res[label][c]["ltemps"] = point_temps(T, LP)
     return P, res
 
 
@@ -346,10 +613,34 @@ def run_layout(path, which=0, variants="search", tset=None, zone_h=None):
     worst, nom = report(P, res, rows, "%s; model %s; variants %s" % (title, model, [v for v, _ in V]))
     tj = PD.gate(el, nodes, ts)                      # the heater pass devices' junctions, both strings (nominal model)
     PD.report(tj)
-    return dict(layout=title, model=model, variants=[v for v, _ in V], parts=P,
+    return _with_level(res, rows, dict(layout=title, model=model, variants=[v for v, _ in V], parts=P,
                 temps={v: {c: x["temps"] for c, x in cs.items()} for v, cs in res.items()},
                 powers={v: {c: x["P"] for c, x in cs.items()} for v, cs in res.items()},
-                worst={k: v for k, v in worst.items()}, nominal={k: v for k, v in nom.items()}, tj=tj)
+                worst={k: v for k, v in worst.items()}, nominal={k: v for k, v in nom.items()}, tj=tj))
+
+
+def _with_level(res, rows, out):
+    """--level: the level paths' report, and their record in the layout's result."""
+    if not LEVEL:
+        return out
+    LP = level_points()
+    lrows = level_drifts(LP, res)
+    worst, nom, table = level_report(LP, res, lrows, rows)
+    out["level"] = dict(points=LP, temps={v: {c: x["ltemps"] for c, x in cs.items()} for v, cs in res.items()},
+                        worst=worst, nominal=nom, by_variant=table)
+    return out
+
+
+def print_level():
+    print("level coefficients (dB/C, used as magnitudes; 10^-3 in power is %.4f dB):" % DB_1E3)
+    for k, (v, kind, src) in list(LEVELCO.items()) + [("+2V5_CML " + k, c) for k, c in cml_coefs().items()]:
+        print("  %-22s %8.5f  %-7s %s" % (k, v, kind, src))
+    print("level gate (dB, lab to flight, worst over the variants):")
+    for k, (v, why) in LEVEL_GATE.items():
+        print("  %-4s %.3f  %s" % (k, v, why))
+    print("level targets and reported figures (dB, lab to flight):")
+    for k, (v, why) in LEVEL_BUDGET.items():
+        print("  %-4s %s  %s" % (k, ("%.4g" % v) if v else "-", why))
 
 
 def print_tempcos():
@@ -371,20 +662,46 @@ def main():
     ap.add_argument("--zone-h", metavar="LAB,FLIGHT", help="what-if: the cover's h over the zone (W/m2 K)")
     ap.add_argument("--cap-total", type=float, help="the heaters' total cap (W), enforced as the firmware does")
     ap.add_argument("--tempcos", action="store_true")
+    ap.add_argument("--level", action="store_true", help="add the level paths L, Ls and LM (dB) beside the timing paths")
+    ap.add_argument("--gate", action="store_true", help="the gate's verdict (P2f, and Ls with its 0.030 dB); exit 1 on a "
+                                                        "failure; implies --level")
+    ap.add_argument("--cml-drop", metavar="A,B", help="--level: +2V5_CML's copper drop to each transmit flip-flop, mV "
+                                                      "(0,0: remote sense at the flip-flops)")
     a = ap.parse_args()
-    global CAP_TOTAL
+    global CAP_TOTAL, LEVEL, CML_DROP
     CAP_TOTAL = a.cap_total
+    LEVEL = LEVEL or a.level or a.gate
+    if a.cml_drop:
+        CML_DROP = dict(zip("AB", (float(v) for v in a.cml_drop.split(","))))
     if a.tempcos or not a.show:
         print_tempcos()
+        if LEVEL:
+            print_level()
     out = []
     for f in a.show or []:
         out.append(run_layout(f, a.which, a.variants, a.tset,
                               tuple(float(v) for v in a.zone_h.split(",")) if a.zone_h else None))
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
-        json.dump(dict(board=board(), tempco=TEMPCO, budget=BUDGET, eye_margin_ps=EYE_MARGIN_PS, results=out),
-                  open(a.json, "w"), indent=1, default=float)
+        rec = dict(board=board(), tempco=TEMPCO, budget=BUDGET, eye_margin_ps=EYE_MARGIN_PS, results=out)
+        if LEVEL:
+            rec.update(levelco=dict(LEVELCO, **{"+2V5_CML " + k: c for k, c in cml_coefs().items()}),
+                       level_budget=LEVEL_BUDGET, db_1e3=DB_1E3)
+        json.dump(rec, open(a.json, "w"), indent=1, default=float)
         print("wrote", a.json)
+    if a.gate and out:
+        ok = True
+        for r in out:
+            p2f, ls = r["worst"]["P2f"], r["level"]["worst"]["Ls"]
+            v1, v2 = p2f["ps"] <= p2f["budget_ps"], ls["db"] <= LEVEL_GATE["Ls"][0]
+            ok = ok and v1 and v2
+            print("GATE  %s: P2f %.2f ps of %.1f %s; Ls %.4f dB of %.3f %s (targets: Ls %.3f, LM %.4f of %.4f dB; "
+                  "reported: L %.4f, Lc %.4f dB)" % (
+                      r["layout"], p2f["ps"], p2f["budget_ps"], "PASS" if v1 else "FAIL", ls["db"], LEVEL_GATE["Ls"][0],
+                      "PASS" if v2 else "FAIL", LEVEL_BUDGET["Ls"][0], r["level"]["worst"]["LM"]["db"],
+                      LEVEL_BUDGET["LM"][0], r["level"]["worst"]["L"]["db"], r["level"]["worst"]["Lc"]["db"]))
+        if not ok:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

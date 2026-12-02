@@ -8,7 +8,7 @@ below is the specification; a board that disagrees with it is the one to change.
 |---|---|---|---|
 | F9P_A, F9P_B | JST-GH 6 (SM06B-GHS-TB) | 1 QWIIC_3V3 sense (never driven by us), 2 SDA, 3 SCL, 4 GND, 5 TIMEPULSE, 6 GND | SparkFun GPS-RTK-SMA (GPS-16481): the Qwiic JST-SH 4 (GND black, 3.3 V red, SDA blue, SCL yellow) plus a wire from its PPS pin. Twist each signal with a ground; 1 m at most; tie the SH plug down (friction lock only) |
 | TELEM | JST-GH 6, Pixhawk connector standard | 1 NC (the Cube's 5 V), 2 RX, 3 TX, 4 RTS, 5 CTS, 6 GND (3.3 V UART) | the Cube Orange's TELEM2, a 1:1 cable (its pin 2 is its TX) |
-| TRIG_OUT | MMCX | signal, shell GND; 3.3 V into 50 ohm through 33 ohm | a scope or analyser |
+| TRIG_OUT | MMCX | signal, shell GND; 3.3 V CMOS through a series resistor (pod 68 ohm, ECP5 34 ohm: the label table below) | a scope or analyser |
 | REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz, -4 to +16 dBm into 50 ohm; a 6 dB pad to ground at the jack, the DC block behind it: no DC), shell GND | the drone's GPSDO |
 | RF_OUT_A, RF_OUT_B | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J201, J301, as the pod's) | 1 the channel's output, shell GND | the transmit antenna's feed |
 | GNSS_IN_0, GNSS_IN_1 | **SMA, edge-mount** (BWSMA-KWE-Z001, as REF_IN and RF_OUT). MMCX only if an SMA cannot fit, and then on both boards. Never U.FL (Jason, Prompt 45) | 1 the sampler's L1 input (DC-blocked: no antenna power from us), shell GND | the GNSS antennas' splitter ports |
@@ -26,7 +26,8 @@ it, or the coordinator records here why it can't.
 
 Every RF connector carries two short lines. Line 1 says what it is and which way the signal goes; line 2 gives the
 limit a user must respect. **R/O** marks a test point: read only, so probe it with a 50 ohm instrument and never drive
-it.
+it. Pod: J702 and J802 (`SAMP 0 TP`, `SAMP 1 TP`) take a DC block or a 1 Mohm probe only, never a bare 50 ohm input
+(the test-point list below gives each jack's probe).
 
 - **On the board:** each board's gen/silk.py `LABELS`, laid by its silkscreen step. Each label goes where the board
   can be read with the cover on if there is room, on the jack's own face first, beside the jack.
@@ -54,6 +55,17 @@ The test points (bench only; MMCX, under the cover's capped ports). On the pod, 
 instrument sees the line's DC through 1 k. On the ECP5 board, each is AC-coupled. A 1 k pick-off into 50 ohm is -26.4
 dB; a 470 ohm one, -20.3 dB.
 
+Pod: which probe is safe at each jack (each tap walked in hardware/checks/netlist.net, 2026-12-01). The ECP5 board's
+taps all have a series capacitor, so 50 ohm is safe at each.
+- **J702, J802: a DC block or a 1 Mohm probe only.** The 1 k has no series capacitor. It leads to the sampler's D
+  input, which the chip's own 50 ohm holds at the 1.88 V bias. A bare 50 ohm input draws 1.6 mA through that 50 ohm
+  and pulls D about 80 mV below D-bar: an offset in the sampler.
+- J102, J103: 50 ohm is safe for the board. No series capacitor, but each line is a driven LVPECL output at 1-2 V.
+  The instrument sees about 5 % of that as DC (0.05-0.1 V): add a DC block if its input allows no DC.
+- J202, J302, J203, J303: 50 ohm, directly. No series capacitor, but the line sits at 0 V: the balun's winding
+  (FF) and the detector tap's 220 + 49.9 ohm (POST) tie it to ground.
+- J104: 50 ohm, directly. It has 100 nF in series.
+
 | board | connector | label | what it watches, and how |
 |---|---|---|---|
 | pod | J102 | `REF SQ TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P, LVPECL), 1 k (R136) |
@@ -61,7 +73,7 @@ dB; a 470 ohm one, -20.3 dB.
 | pod | J104 | `REFCLK TP` / `LVDS+ AC R/O` | LMK1D1204 OUT2+ directly, through 100 nF (C151): an LVDS output, the - leg into 49.9 ohm |
 | pod | J202, J302 | `FF A TP` / `1k -26dB R/O` (B) | each flip-flop's output after the balun (BANK_x_IN), 1 k (R138, R139) |
 | pod | J203, J303 | `POST A TP` / `1k -26dB R/O` (B) | each filtered channel at the PE43711's input (ATTIN_x), 1 k (R140, R141) |
-| pod | J702, J802 | `SAMP 0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D, biased at 1.88 V), 1 k (R925, R926) |
+| pod | J702, J802 | `SAMP 0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D, biased at 1.88 V), 1 k (R925, R926). **A DC block or a 1 Mohm probe only** |
 | ECP5 | J106 | `REFCLK TP` / `470 -20dB R/O` | REFBUF_OUT2_P, 470 ohm (R124) and 100 nF |
 | ECP5 | J1402 | `REF TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P), 1 k (R1439) and 100 nF |
 | ECP5 | J1403 | `CLK TP` / `470 -20dB R/O` | CLK_MON_N, 470 ohm (R1440) and 100 pF |
@@ -69,3 +81,30 @@ dB; a 470 ohm one, -20.3 dB.
 | ECP5 | J1406, J1407 | `OUT A TP` / `1k -26dB R/O` (B) | each channel after its filters (POSTF_x), 1 k (R1443, R1444) and 100 nF |
 | ECP5 | J702, J802 | `GNSS0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D), 1 k (R719, R819) and 33 pF |
 | ECP5 | J1003, J1004 | `TX2 P TP` / `CML AC R/O` (N) | the ECP5's spare SerDes lane (DCU1 ch0 TX), directly through 100 nF (C1002, C1003): an output |
+
+## Mounting: how each board is held on the airframe (Thermal agent T2 and its bending-mode helper, 2026-12-01; review B7)
+
+The board's first bending mode with the cover on must be 100 Hz or more (DECISIONS B7: a multirotor's motor band is
+about 50-200 Hz). `mech/modes.py` gives it with the cover as built (`mech/modes.txt`, mech/README.md "Bending modes
+(B7)") only when the board is held as below. The bring-up tap test (the pod's docs/BRINGUP.md phase 7) checks it.
+
+**The pod (DroneChirp-TXR): 137-182 Hz as built.**
+- **The cold end:** J1 mated to the Brain-1, and an M3 x 12 through each cold-end lug (H1, H2) into the Brain-1's
+  standoffs.
+- **The far end: fix the far-end lugs to the airframe with a stiffness of at least 100 kN/m per hole,** normal to the
+  board: an M2 x 10 through each far lug (H3, H4) into a standoff on the airframe.
+- **What meets it** (k = E A / L for a standoff, 3 E I / L^3 for a bracket arm; hand figures):
+  - an aluminium or brass hex standoff, M2 or M2.5, up to 20 mm long (tens of MN/m), or a nylon one up to 15 mm (about
+    3 MN/m): the standoff is never the soft part;
+  - on an airframe plate or bracket that is itself stiff: aluminium sheet 3 mm thick with the standoff within 30 mm of
+    the bracket's fold or fixing (about 350 kN/m for a 20 mm wide arm), or carbon plate 3 mm thick within 30 mm or 2 mm
+    within 20 mm (about 250 kN/m).
+- **What does not:** a 1.5 mm aluminium arm 30 mm long (about 45 kN/m), rubber or silicone vibration isolators
+  (typically 10-50 kN/m), foam tape, or zip ties alone.
+- **Without it:** at 50 kN/m a hole the first mode falls to 123 Hz, at 20 kN/m to 101 Hz; if the far lugs do not tie
+  the cover to fixed screws, 60-105 Hz; with the far end free, a 15 Hz cantilever. No far-end bracket is drawn yet.
+
+**DroneChirp-ECP5: 153-197 Hz as built.** The board and its cover are screwed to six standoffs (M3 x 20 through the
+cover and the board). The model holds the board's six holes rigid, so the same rule applies to each of the six: a
+metal or nylon standoff to a frame plate as above, at least 100 kN/m per hole. Its two props press the board against
+the cover; without them its worst case is the bare board's 103 Hz.

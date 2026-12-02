@@ -140,6 +140,20 @@ PRESETS = {
                     inner_pads=True, fence_x0=2.1, pin_below=1.4, legs_below=1.4, solder_h=0.3),
     "e8_mmcx_void": dict(part="mmcx", r_void={"In%d.Cu" % k: 1.6 for k in range(1, 7)} | {"B.Cu": 1.6}, r_f=0.86,
                          inner_pads=True, fence_x0=2.1, pin_below=1.4, legs_below=1.4, solder_h=0.3),
+    # the pod's BWMMCX-KE test jacks as laid on RC2.1 (S5, 2026-12-01; six layers; measured off the board): the pin's
+    # 1.52 mm pad on every layer, every plane and pour 0.96 mm from its centre (0.20 mm off the pad), no fence, no
+    # other via within 3 mm.  _trig: J404 (TRIG OUT, a direct port), a 0.20/0.20 mm line on F and no In3/In4 copper
+    # at the cold end.  _post: J203/J303 (POST A/B, the 1 k pick-offs; J302 likewise), planes on all four inner
+    # layers, the 0.15 mm branch from the 1 k arriving on In3 (line_layer); _post_f: the same jack fed on F
+    "pod_mmcx_trig": dict(part="mmcx", r_void={"In1.Cu": 0.96, "In2.Cu": 0.96, "In3.Cu": None, "In4.Cu": None,
+                                               "B.Cu": 0.96}, r_f=0.96, inner_pads=True, fence=False, line_w=0.20,
+                          line_gap=0.20, pin_below=1.4, legs_below=1.4, solder_h=0.3),
+    "pod_mmcx_post_f": dict(part="mmcx", r_void={"In%d.Cu" % k: 0.96 for k in range(1, 5)} | {"B.Cu": 0.96}, r_f=0.96,
+                            inner_pads=True, fence=False, line_w=0.15, line_gap=0.20, pin_below=1.4, legs_below=1.4,
+                            solder_h=0.3),
+    "pod_mmcx_post": dict(part="mmcx", r_void={"In%d.Cu" % k: 0.96 for k in range(1, 5)} | {"B.Cu": 0.96}, r_f=0.96,
+                          inner_pads=True, fence=False, line_w=0.15, line_gap=0.20, line_layer="In3.Cu",
+                          pin_below=1.4, legs_below=1.4, solder_h=0.3),
 }
 def _repo_stack():
     import stacks
@@ -298,6 +312,7 @@ def build(CSX, FDTD, p):
     LINE = dict(globals()["LINE"], fence_x0=p.get("fence_x0", globals()["LINE"]["fence_x0"]))
     if p.get("line_w"):             # (S4) another line than the 0.29/0.25 CPWG (the TX2 MMCX legs: 0.20 mm)
         LINE.update(w=p["line_w"], gap=p.get("line_gap", LINE["gap"]))
+    ll = p.get("line_layer") or "F.Cu"   # (S5) the line on an inner layer: a track in a slot of that layer's plane
     pec = CSX.AddMetal("PEC")
     x_lo, x_hi, y_h = -p["win"], p["x_hi"], p["win"]
     pml = (NPML + 2) * p["res_far"]
@@ -324,6 +339,10 @@ def build(CSX, FDTD, p):
         vd.AddCylinder([0, 0, z - 1e-4], [0, 0, z + 1e-4], radius=r, priority=20)
         if p["key_len"] > 0 and l in p["key_layers"]:
             vd.AddBox([0, -p["key_hw"], z - 1e-4], [p["key_len"], p["key_hw"], z + 1e-4], priority=20)
+        if l == ll:                 # (S5) the line's slot in this plane, and the line as a sheet
+            vd.AddBox([0, -(LINE["w"] / 2 + LINE["gap"]), z - 1e-4], [X1, LINE["w"] / 2 + LINE["gap"], z + 1e-4],
+                      priority=20)
+            pec.AddBox([0, -LINE["w"] / 2, z], [X1, LINE["w"] / 2, z], priority=30)
     # F.Cu: the pour, its clearance round the pad and along the line, the pad, the line (35 um thick)
     pour = pec
     pour.AddBox([X0, Y0, ZF0], [X1, Y1, ZF1], priority=6)
@@ -333,13 +352,15 @@ def build(CSX, FDTD, p):
     nw = p["neck_w"] or w
     x_pad = SMA["pad_od"] / 2
     x_neck = x_pad + (p["neck_len"] if p["neck_w"] else 0.0)
-    if x_neck > x_pad:
+    if x_neck > x_pad and ll == "F.Cu":
         clr.AddBox([0, -(nw / 2 + g), ZF0], [x_neck, nw / 2 + g, ZF1], priority=21)
-    clr.AddBox([x_neck, -(w / 2 + g), ZF0], [X1, w / 2 + g, ZF1], priority=21)
+    if ll == "F.Cu":
+        clr.AddBox([x_neck, -(w / 2 + g), ZF0], [X1, w / 2 + g, ZF1], priority=21)
     pec.AddCylinder([0, 0, ZF0], [0, 0, ZF1], radius=SMA["pad_od"] / 2, priority=30)
-    if x_neck > x_pad:
+    if x_neck > x_pad and ll == "F.Cu":
         pec.AddBox([0, -nw / 2, ZF0], [x_neck, nw / 2, ZF1], priority=30)
-    pec.AddBox([x_neck if x_neck > x_pad else 0.0, -w / 2, ZF0], [X1, w / 2, ZF1], priority=30)
+    if ll == "F.Cu":
+        pec.AddBox([x_neck if x_neck > x_pad else 0.0, -w / 2, ZF0], [X1, w / 2, ZF1], priority=30)
     # B.Cu pad, the barrel, the pin below, the solder cone
     if p["b_pad"]:
         pec.AddCylinder([0, 0, ZB1 - 1e-4], [0, 0, ZB1 + 1e-4], radius=SMA["pad_od"] / 2, priority=30)
@@ -379,8 +400,9 @@ def build(CSX, FDTD, p):
     CSX.AddMaterial("ptfe", epsilon=COAX["er"]).AddCylinder([0, 0, z_board_top], [0, 0, z_top], radius=ro, priority=3)
     # the jack's flange relief over the line (launch_cl.py's flange_gap): without it the coax's shell lands on the line
     # where it leaves the pad, a short (found by check() on the rasterised metal)
-    CSX.AddMaterial("flange_gap", epsilon=1.0).AddBox([x_pad, -(w / 2 + g), z_board_top],
-                                                      [ros + 0.3, w / 2 + g, z_board_top + FLANGE_RELIEF], priority=60)
+    if ll == "F.Cu":
+        CSX.AddMaterial("flange_gap", epsilon=1.0).AddBox([x_pad, -(w / 2 + g), z_board_top],
+                                                          [ros + 0.3, w / 2 + g, z_board_top + FLANGE_RELIEF], priority=60)
 
     # ---- mesh
     mesh = CSX.GetGrid()
@@ -426,9 +448,18 @@ def build(CSX, FDTD, p):
     p1 = FDTD.AddCoaxialPort(1, pec, None, [0, 0, z_top], [0, 0, z_board_top], "z", ri, ro, ros, excite=1,
                              FeedShift=(NPML + 1) * 0.25, MeasPlaneShift=z_top - z_meas1, priority=50)
     xp = x_hi - 2.0
-    p2 = FDTD.AddMSLPort(2, pec, [X1, -w / 2, ZF0], [xp, w / 2, ZPL["In1.Cu"]], "x", "z",
-                         MeasPlaneShift=X1 - xp, priority=50)
+    if ll == "F.Cu":
+        p2 = FDTD.AddMSLPort(2, pec, [X1, -w / 2, ZF0], [xp, w / 2, ZPL["In1.Cu"]], "x", "z",
+                             MeasPlaneShift=X1 - xp, priority=50)
+    else:                           # (S5) a stripline: its voltage to the nearer plane, the current round the sheet
+        ks = INNER.index(ll)
+        near = min((INNER[k] for k in (ks - 1, ks + 1) if 0 <= k < len(INNER) and p["r_void"].get(INNER[k])),
+                   key=lambda l: abs(ZPL[l] - ZPL[ll]))
+        p2 = FDTD.AddMSLPort(2, pec, [X1, -w / 2, ZPL[ll]], [xp, w / 2, ZPL[near]], "x", "z",
+                             MeasPlaneShift=X1 - xp, priority=50)
     for prop in p2.port_props:
+        if ll != "F.Cu":
+            break
         if "_it" in prop.GetName():
             for prim in prop.GetAllPrimitives():
                 a, b = list(prim.GetStart()), list(prim.GetStop())
@@ -518,7 +549,7 @@ def check(p):
                 seen.add(m)
                 q.append(m)
     gnd = near(0.0, p["win"] * 0.8, ZF1)
-    far = near(p["x_hi"] - 0.5, 0.0, ZF1)
+    far = near(p["x_hi"] - 0.5, 0.0, ZF1 if not p.get("line_layer") else ZPL[p["line_layer"]])
     shorted, reached = gnd in seen, far in seen
     return (not shorted) and reached, "%s; the line's far end %s" % ("SHORTED to ground" if shorted else
                                                                    "isolated from ground", "reached" if reached else "NOT reached")

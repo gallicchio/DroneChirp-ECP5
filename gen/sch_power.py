@@ -224,7 +224,7 @@ def build(S):
     note(x0, g.bottom() + 2, "TPS2121 (TI; datasheets/tps2121.pdf): IN1, the drone buck, has priority whenever it is above "
          "4.56 V (PR1: 33 k / 10 k against 1.06 V); otherwise IN2, USB-C.  IN2 is cut off above 6.04 V (OV2: 47 k / 10 k), "
          "so a source that offers more than 5 V does no harm.  Current limit 18.7 k: 4.6-5.8 A, above the board's 3.7 A worst case (its continuous rating is 4.5 A).  ST (open drain, 10 k "
-         "up) tells the FPGA which source is on (PWR_ST).  VBUS carries 4.7 uF (USB "
+         "up) tells the FPGA which source is on (PWR_ST).  VBUS carries 5.7 uF (C1322 and, at the heaters' mux, C1365; USB "
          "allows 10 uF).  On USB alone the board takes up to 2.6 A without the heaters (docs/POWER_BUDGET.md): a 3 A USB-C "
          "charger, not a computer's port.  The heaters are not on +5V: they have their own mux below.", cols=80)
     # ------------------------------------------------------------------------------------------- the heaters' mux
@@ -232,7 +232,7 @@ def build(S):
     x, y = g.at(2)
     hx = part("TPS2121", "U1311", x, y)
     U.pins_to_bars(hx, "TPS2121", {"IN1": "+5V_HEAT_BUCK", "IN2": "VBUS_S", "OUT": "ISNS_HEAT", "PR1": "HMUX_PR1", "CP2": "GND",
-                                   "OV1": "GND", "OV2": "HMUX_OV2", "ST": "NC", "ILIM": "HMUX_ILM", "SS": "HMUX_SS",
+                                   "OV1": "HEAT_OFF", "OV2": "HMUX_OV2", "ST": "NC", "ILIM": "HMUX_ILM", "SS": "HMUX_SS",
                                    "GND": "GND"}, rail_len=20.32)
     two(g, "R 33k", "R1339", "+5V_HEAT_BUCK", "HMUX_PR1")       # as U1304: IN1 above 4.56 V has priority
     two(g, "R 10k", "R1340", "HMUX_PR1", "GND")
@@ -240,6 +240,29 @@ def build(S):
     two(g, "R 10k", "R1342", "HMUX_OV2", "GND")
     two(g, "R 31.6k", "R1343", "HMUX_ILM", "GND")               # 3.0-4.0 A: 1.5-2 x the heaters' 2.0 A
     two(g, "C 10nF", "C1347", "HMUX_SS", "GND")
+    # (netlist rp15; the rules audit's finding 3) U1311's own input capacitor on IN2: the only one on VBUS_S was C1322
+    # at U1304, 48 mm away (tps2121.txt:1589, "Bypass capacitors on these pins should be placed as close to the device
+    # as possible").  1 uF, 25 V: VBUS then carries 5.7 uF in all, under USB's 10 uF
+    two(g, "C 1uF", "C1365", "VBUS_S", "GND")
+    g.row()
+    # (netlist rp16, the coordinator on thermal agent T2's shorted-pass-device study) THERM_N low cuts +5V_HEAT at this
+    # mux: HEAT_OFF = NOT THERM_N (U1314, a 74LVC2G14 gate) into OV1 directly and into OV2 through D1304, OR-ed with OV2's
+    # own VBUS divider.  OVx >= VREF (1.01-1.10 V rising) turns that input off; both off is Hi-Z (TPS2121 Table 9-3,
+    # "Invalid Inputs"), so there is no fall-back to VBUS.  R1351 holds HEAT_OFF low while +3V3 is absent (the mux then
+    # behaves as it did before rp16; the heaters' gates on +3V3 are off anyway)
+    x, y = g.at(2)
+    inv = part("LVC2G14", "U1314", x, y)
+    for pn, net in (("1", "THERM_N"), ("3", "GND"), ("4", "NC"), ("6", "HEAT_OFF")):
+        pin_to(inv, pn, net)
+    flag("+3V3", *inv.pin("5"))
+    U.gnd(*inv.pin("2"))
+    two(g, "C 100nF", "C1366", "+3V3", "GND")                   # U1314's, at its pin 5
+    two(g, "R 100k", "R1351", "HEAT_OFF", "GND")
+    two(g, "D 1N4148WS", "D1304", "HMUX_OV2", "HEAT_OFF")      # pin 1 K on OV2, pin 2 A on HEAT_OFF
+    x, y = g.at()
+    W((x - 10.16, y), (x + 5.08, y))
+    U.label(x - 10.16, y, "THERM_N")
+    U.S.hlabel(x + 5.08, y, "THERM_N", shape="input", rot=0)
     g.row()
     two(g, "C 10uF", "C1348", "ISNS_HEAT", "GND")
     two(g, "R 0.02 SNS", "R1344", "ISNS_HEAT", "+5V_HEAT")
@@ -258,7 +281,11 @@ def build(S):
          "+5V_HEAT_BUCK first (PR1 33 k / 10 k), USB-C's VBUS_S otherwise (OV2 47 k / 10 k), current limit 31.6 k: 3.0-4.0 A.  "
          "IN2 is taken after VBUS's 50 mohm, so the INA3221 0x42 channel 1 still sees all of USB's current (the "
          "firmware's USB limiter).  +5V_HEAT's own 20 mohm and INA226 (0x46: A1 to VS, A0 to SDA) read the heaters "
-         "alone; the INA3221 0x41 channel 1 now reads +5V without them.", cols=80)
+         "alone; the INA3221 0x41 channel 1 now reads +5V without them.  THERM_N low cuts +5V_HEAT (rp16): any TMP117 "
+         "over its limit, or the pMCU disarmed (HEAT_ARM low: blank, in reset or in its bootloader), raises HEAT_OFF "
+         "(U1314) onto OV1 and, through D1304, OV2, so both inputs are off and the output is Hi-Z: a shorted pass "
+         "device cannot run on.  Off within microseconds of THERM_N falling; back on through the 10 nF soft start, a few "
+         "ms after it rises.", cols=80)
     # ------------------------------------------------------------------------------------------------- 3.3 V and 1.2 V
     x0 = 810.0                                                    # the third column: +3V3, the FPGA's rails, the monitors
     g = block(x0, 50.8, "+3V3 (LM61460 at 1 MHz from +5V) and the FPGA's core +1V2 (TLV62569 from +3V3)")

@@ -239,6 +239,22 @@ def tps2121():
                         "TI TPS2121 priority power mux, 2.8-22 V, 4.5 A, VQFN-HR-12", check_key="TPS2121")
 
 
+def ads112c04():
+    # drawn like a multiplexer, each input on its own line into its pin (rp14: one converter a lane): the thermistor's
+    # pair on AIN0 / AIN1 with REFP beside AIN1 (they share a net) and REFN, then the rail tap, then the detector.  On
+    # the right RESET and A1 (the straps to DVDD), SCL with A0 under it, SDA, DRDY
+    return multi_symbol("ADS112C04", "U", [dict(left=["9", None, None, None, "8", "7"] + [None] * 6 + ["6", None, "5"] + [None] * 6 + ["4"],
+                                                right=["1", "16", None, None, "14", "15", None, "13", None, None, "12"],
+                                                top=["10", "11"], bottom=["3", "2", "EP"], w=22.86)],
+                        "TI ADS112C04 16-bit delta-sigma I2C ADC, 2.048 V reference, 4 inputs, WQFN-16", check_key="ADS112C04")
+
+
+def max6369():
+    return multi_symbol("MAX6369", "U", [dict(left=["1", None, "6", "5", "4"], right=["7", None, None, None, "3"], top=["8"],
+                                              bottom=["2"], w=15.24)],
+                        "Maxim MAX6369 pin-selectable watchdog timer, open-drain output, SOT23-8", check_key="MAX6369")
+
+
 def tlv62569():
     return multi_symbol("TLV62569", "U", [dict(left=["4", "1"], right=["3", "5"], bottom=["2"], w=15.24)],
                         "TI TLV62569 2 A synchronous buck, SOT-23-5", check_key="TLV62569")
@@ -249,7 +265,7 @@ def ao4262e():
                         "N-channel MOSFET, SOIC-8: 1-3 source, 4 gate, 5-8 drain", check_key="AO4262E")
 
 
-CUSTOM = {"OSC4": osc4, "LM7480": lm7480, "LM61460": lm61460, "LM76005": lm76005, "ADS7128": ads7128, "TLV9001": tlv9001, "BME688": bme688, "LSM6DSO": lsm6dso, "74LVC2G17": lvc2g17, "TPS22918": tps22918, "EMMC153": emmc153, "TCA4307": tca4307, "TCA6416A": tca6416a, "TPS2121": tps2121, "TLV62569": tlv62569, "NMOS_SO8": ao4262e, "LFE5UM5G-45F-8BG381C": ecp5, "MC100EP196B": mc100ep196b, "W9825G6KH": w9825g6kh, "RTL8211F": rtl8211f,
+CUSTOM = {"ADS112C04": ads112c04, "MAX6369": max6369, "OSC4": osc4, "LM7480": lm7480, "LM61460": lm61460, "LM76005": lm76005, "ADS7128": ads7128, "TLV9001": tlv9001, "BME688": bme688, "LSM6DSO": lsm6dso, "74LVC2G17": lvc2g17, "TPS22918": tps22918, "EMMC153": emmc153, "TCA4307": tca4307, "TCA6416A": tca6416a, "TPS2121": tps2121, "TLV62569": tlv62569, "NMOS_SO8": ao4262e, "LFE5UM5G-45F-8BG381C": ecp5, "MC100EP196B": mc100ep196b, "W9825G6KH": w9825g6kh, "RTL8211F": rtl8211f,
           "HR911130A": hr911130a, "INA226": ina226}
 
 STOCK = {
@@ -271,4 +287,5 @@ STOCK = {
     "Micro_SD_Card_Det1": "Connector:Micro_SD_Card_Det1",
     "Fuse": "Device:Fuse",
     "C_Polarized": "Device:C_Polarized",
+    "Thermistor_NTC": "Device:Thermistor_NTC",          # rp14: the flip-flop thermometers
 }

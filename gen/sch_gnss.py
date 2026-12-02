@@ -184,12 +184,16 @@ def lane(L, x0, y0):
     # the N leg, C0p its dummy): the part is a pair of identical pass gates, and on the bottom (mirrored, turned 270 so
     # the A pins face the taps' blocks) A0p lies west of A0n, so this puts each tap's pin on its own side, Q's east,
     # with no crossing (gen/placement.ff_legs)
+    # (netlist rp13, 2026-12-01; strategy review A5) on +3V3_RF, not the buck's +3V3: this switch's on-resistance (5 ohm
+    # typical, 8 maximum) is in the level-setting node, 0.021 dB an ohm, so its supply is the quiet regulated rail.  The
+    # RX mux U?11, outside that node, stays on +3V3.  SEL (RX_SEL, an FPGA ball on +3V3) may then stand up to 0.14 V
+    # above this VCC at the tolerance corner: inside its absolute maximum (VCC + 0.5 V, hd3ss3212.txt:278)
     dm = dict(COM_P="LOOP%d_T_N" % L, COM_N="LOOP%d_T_P" % L, LOOP_P="LOOP%d_N" % L, LOOP_N="LOOP%d_P" % L,
-              GNSS_P=n("LDUM_N"), GNSS_N=n("LDUM_P"), SEL="RX_SEL", OEN="GND", VDD="+3V3", GND="GND")
+              GNSS_P=n("LDUM_N"), GNSS_N=n("LDUM_P"), SEL="RX_SEL", OEN="GND", VDD="+3V3_RF", GND="GND")
     by_name = {P("MUX", r): net for r, net in dm.items()}
     by_name.update({nm: "NC" for nm in NAMES["MUX"]["UNUSED"]})
     chip(g, key("MUX"), "U%d12" % h, by_name, span=2)
-    two(g, "C 100nF", "C%d37" % h, "+3V3", "GND")
+    two(g, "C 100nF", "C%d37" % h, "+3V3_RF", "GND")
     two(g, "R 49.9", "R%d20" % h, n("LDUM_P"), "GND")
     two(g, "R 49.9", "R%d21" % h, n("LDUM_N"), "GND")
     # DroneChirp-ECP5: the common port AC-coupled to the ECP5's receiver (100 nF a leg), and the switch's own bias: all

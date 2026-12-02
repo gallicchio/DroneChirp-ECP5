@@ -327,7 +327,7 @@ line-by-line measurement of the transmitted signal.
   - **13:** the board talks MAVLink to the Cube Orange (logging the autopilot's state, taking commands, reporting status).
 - **Post-processing:** GNSS-SDR and RTKLIB, against the ground station's data.
 - **Storage and the F9P link, as built (board agent, 2026-11-25; docs/research/STORAGE_AND_F9P_LINK.md):** both media on
-  bank 7: a microSD in a hinged-lid Hirose DM3CS-SF and a soldered 128 GB eMMC (Kingston EMMC128-IY29-5B111, consigned;
+  bank 7: a microSD in a hinged-lid Hirose DM3CS-SF and a soldered 128 GB eMMC (Foresee FEMDRW128G-88A19 from JLCPCB's shelf since netlist rp16, the Kingston EMMC128-IY29-5B111 consigned before;
   via-in-pad for its 0.5 mm balls); one LiteSDCard core, muxed. Each ZED-F9P on its own I2C bus through a TCA4307 (J901,
   J902, JST-GH 6), both TIMEPULSEs to GR_PCLK balls (PPS_F9P J3, PPS_F9P_B H4). The F9P UART is gone.
 

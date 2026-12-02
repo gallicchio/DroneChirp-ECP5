@@ -317,7 +317,7 @@ does not use.
 | | SD_D0-3 | B2, B3, B4, B5 | inout | same as CMD |
 | | SD_CD_N | C1 | in | low when a card is present |
 | | SD_PWR_EN | C2 | out | high powers the card through a TPS22918 (quick discharge); 100 k down holds it off while unconfigured. **Keep every SD line low or Hi-Z while the card is off** |
-| eMMC (Kingston EMMC128-IY29-5B111, 128 GB) | EMMC_CLK | D2 | out | 33 ohm in series at the FPGA; 8 mA FAST |
+| eMMC (Foresee FEMDRW128G-88A19, 128 GB, eMMC 5.1; rp16: it replaced the Kingston EMMC128-IY29-5B111) | EMMC_CLK | D2 | out | 33 ohm in series at the FPGA; 8 mA FAST |
 | | EMMC_CMD | D3 | inout | 22 ohm at the FPGA |
 | | EMMC_D0-7 | D5, E1, E3, E4, E5, F4, F5, G5 | inout | 22 ohm at the FPGA; 4 bits used at first |
 | | EMMC_RST_N | H3 | out | 47 k up on the board |

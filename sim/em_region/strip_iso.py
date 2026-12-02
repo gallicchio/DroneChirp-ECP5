@@ -54,7 +54,7 @@ def jack_port(B, jk, blk):
     return dict(name="%s.1" % jk, a=(jx + away * 0.95, jy, "F.Cu"), b=(jx + away * (r + 0.05), jy, "F.Cu")), r
 
 
-def gnss(dxy=0.13):
+def gnss(dxy=0.13, extra_ports=(), extra_terms=()):
     B = X.load(BOARD)
     P = B["pads"]
     win = (28.0, 52.0, 68.0, 93.0)
@@ -63,7 +63,7 @@ def gnss(dxy=0.13):
     # (S2's port ran from the pin down to In3 inside the pin's own antipad, so it drove the pin's two halves).
     jack, rv = jack_port(B, "J701", "C701")              # RC1: (29.45, 56.1) -> (29.10, 56.1), S2's ends to 0.05 mm
     ports = [jack, ("FL701", "1"), ("U201", "11"), ("U201", "10"), ("C201", "1"), ("C202", "1"),
-             ("U103", "15"), ("U103", "14"), ("U710", "2"), ("T201", "1")]
+             ("U103", "15"), ("U103", "14"), ("U710", "2"), ("T201", "1")] + list(extra_ports)
     pk = {(p[0], p[1]) for p in ports if not isinstance(p, dict)} | {("J701", "1")}
     terms = []
     for (ref, num), p in P.items():
@@ -75,20 +75,21 @@ def gnss(dxy=0.13):
         if re.match(r"^(FL|U|L|C|R|D)7\d\d$", ref) and ref not in ("U710", "U711"):
             terms.append((ref, num))
     terms += [("C209", "1"), ("C211", "1"), ("T201", "3"), ("T201", "5"), ("C203", "1"), ("C204", "1")]
+    terms = [t for t in terms if t not in pk] + list(extra_terms)
     cans = [(45.5, 55.8, 60.5, 65.8, 3.0), (45.5, 67.4, 60.5, 77.4, 3.0)]
     R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)), shorts=[(("C701", "1"), ("C701", "2"))], cans=cans,
                   dxy=dxy)
     return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans, jack_void_mm=round(rv, 2))
 
 
-def gnss1(dxy=0.13):
+def gnss1(dxy=0.13, extra_ports=(), extra_terms=()):
     """Lane 1's GNSS strip (the lane-0 model mirrored about x 65: J801 at 99.6 against J701 at 30.4)."""
     B = X.load(BOARD)
     P = B["pads"]
     win = (62.0, 52.0, 102.0, 93.0)
     jack, rv = jack_port(B, "J801", "C801")
     ports = [jack, ("FL801", "1"), ("U301", "11"), ("U301", "10"), ("C301", "1"), ("C302", "1"),
-             ("U103", "10"), ("U103", "9"), ("U810", "2"), ("T301", "1")]
+             ("U103", "10"), ("U103", "9"), ("U810", "2"), ("T301", "1")] + list(extra_ports)
     pk = {(p[0], p[1]) for p in ports if not isinstance(p, dict)} | {("J801", "1")}
     terms = []
     for (ref, num), p in P.items():
@@ -100,6 +101,7 @@ def gnss1(dxy=0.13):
         if re.match(r"^(FL|U|L|C|R|D)8\d\d$", ref) and ref not in ("U810", "U811"):
             terms.append((ref, num))
     terms += [("C309", "1"), ("C311", "1"), ("T301", "3"), ("T301", "5"), ("C303", "1"), ("C304", "1")]
+    terms = [t for t in terms if t not in pk] + list(extra_terms)
     cans = [(69.5, 55.8, 84.5, 65.8, 3.0), (69.5, 67.4, 84.5, 77.4, 3.0)]
     R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)), shorts=[(("C801", "1"), ("C801", "2"))], cans=cans,
                   dxy=dxy)
@@ -183,6 +185,13 @@ if __name__ == "__main__":
                     "0.5 ohm it goes in as a PEC short (a near-lossless series L can make the run unstable)")
     ap.add_argument("--dump", action="store_true", help="S2h: E-field maps at L1 on p30_diag's four planes, kept in "
                     "build/em_runs/p30_dumps/<tag>_p30_E_<plane>.h5 (p30_diag --fieldmap-tag reads them)")
+    ap.add_argument("--ports", nargs="*", default=[], metavar="REF.PAD", help="S5 (the pod's gnss / gnss1): more ports "
+                    "after the model's ten, numbered 11 on: P30 from the sampler's outputs is U?10.11 U?10.10 (Q, Q-bar) "
+                    "and the RX pair at the mux, U?11.4 U?11.3 (strategy review A, finding A6)")
+    ap.add_argument("--terms", nargs="*", default=[], metavar="REF.PAD", help="S5: more pads ended in 50 ohm (the mux's "
+                    "inputs U?11.15 U?11.14, which the models leave open)")
+    ap.add_argument("--seam", action="store_true", help="S5 (gnss): the cans as clip-mounted cans, p30_diag.seam_cans "
+                    "(each wall one cell off F.Cu, touching at its clips; S2g's variant c on any board)")
     a = ap.parse_args()
     if a.f0:
         ER.PULSE = (a.f0, a.fc or a.f0)
@@ -190,7 +199,12 @@ if __name__ == "__main__":
         sys.exit("strip_iso: a tag may not contain '_p' (strip_analyse splits the excitation off at it)")
     if a.board:
         BOARD = os.path.abspath(a.board)
-    R, meta = {"gnss": gnss, "gnss1": gnss1, "fanout": fanout, "gnss_e5": lambda: gnss_e5(0),
+    xp, xt = ([tuple(q.split(".", 1)) for q in v] for v in (a.ports, a.terms))
+    if (xp or xt) and a.model not in ("gnss", "gnss1"):
+        sys.exit("strip_iso: --ports and --terms are the pod's gnss / gnss1 models' (the ECP5's take extra_ports)")
+    R, meta = {"gnss": lambda: gnss(extra_ports=xp, extra_terms=xt) if (xp or xt) else gnss(),
+               "gnss1": lambda: gnss1(extra_ports=xp, extra_terms=xt) if (xp or xt) else gnss1(), "fanout": fanout,
+               "gnss_e5": lambda: gnss_e5(0),
                "gnss1_e5": lambda: gnss_e5(1), "gnss_e5x": lambda: gnss_e5x(0), "gnss1_e5x": lambda: gnss_e5x(1)}[a.model]()
     R.elements = []
     NB7_PAIRS = (("2", "1"), ("3", "4"), ("6", "5"), ("7", "8"), ("14", "13"), ("15", "16"))
@@ -235,6 +249,11 @@ if __name__ == "__main__":
             return ports, info
         R.build = build
         PD.keep_dumps(a.tag or a.model)
+    if a.seam:
+        if a.model != "gnss":
+            sys.exit("strip_iso: --seam is lane 0's (p30_diag.seam_cans reads the SH7xx clips)")
+        import p30_diag as PD
+        PD.seam_cans(R, a.tag or a.model)
     for k in a.excite:
         r = R.run(excite=k, threads=a.threads, tag=a.tag or a.model, setup_only=a.setup_only, end_crit=a.end_crit)
         print(r if not a.setup_only else json.dumps(r[0])[:500], flush=True)

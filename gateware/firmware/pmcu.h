@@ -40,8 +40,40 @@ struct pod_power {
 };
 void pod_power_poll(void);
 const struct pod_power *pod_power_cache(void);
-int pod_reset(uint32_t *relock_ms);   /* a PMCU_NRST pulse, then the delay chip's rule again (below) */
+int pod_reset(uint32_t *relock_ms);   /* a PMCU_NRST pulse, then the delay chip's rule again (below); ST_BUSY, and no
+                                         reset, while BOOT_OPT says WAITING (pod_reset_allowed) */
 int pod_alert_usb_limit(int on);      /* CONTROL[10] */
+
+/* BOOT_OPT (0x78, the pMCU's firmware 1.0: its regs.h): [0] nBOOT_SEL [1] nBOOT1 [2] nBOOT0 [3] the BOOT0 pin, [7:4]
+ * the option write's state, [8] OPTVERR, [12] HEAT_ARM driven, [13] WDT_EN driven.  While the state is WAITING the
+ * pMCU is about to write its option bytes, and a reset in the middle of that write can leave it unrecoverable (read
+ * protection level 1 and boot from flash forced: RM0444 3.4.2): nothing here resets it then. */
+#define POD_BOOT_OPT          0x78
+#define POD_BOOT_OPT_STATE(v) (((v) >> 4) & 0xFu)
+#define POD_BOOT_OPT_WAITING  1
+#define POD_BOOT_OPT_NBOOT_SEL 0x0001
+#define POD_BOOT_OPT_WDT_EN   0x2000
+#define POD_BOOT_KEY          0x1E    /* 0xB007: the pMCU's firmware jumps to its ROM bootloader */
+#define POD_BOOT_KEY_ROM      0xB007
+#define POD_VERSION           0x04
+int pod_boot_opt(uint16_t *v);        /* a fresh read (also cached) */
+int pod_reset_allowed(void);          /* 1 unless BOOT_OPT says WAITING, now or (if it does not answer) at the last read
+                                         within 10 s.  Polled at 1 Hz with the power block */
+uint16_t pod_boot_opt_cached(int *valid);
+/* the delay chip around a pMCU reset: undriven before, driven again (with the word it had) once the pMCU's PLL is
+ * locked again; CONTROL[10] as configured */
+void pod_quiesce(void);
+int pod_resume(uint32_t t0_us, uint32_t *relock_ms);
+
+/* The FPGA's watchdog enable (rp15): WDT_EN, the pMCU's PA0, driven from its CONTROL[13]; at power-up CONTROL[13] is
+ * the stored CAL_WDT_ARM (CAL + 0x28, 0001h = armed); CONTROL[15] saves the CAL block (the pMCU's regs.h). */
+#define POD_CTL_WDT_EN        0x2000
+#define POD_CTL_CAL_SAVE      0x8000
+#define POD_CTL_SELF_CLEARING 0x8018  /* [3] PLL_REPROG, [4] PLL_SYNC, [15] CAL_SAVE: never written back as read */
+#define POD_CAL               0x80
+#define POD_CAL_WDT_ARM       (POD_CAL + 0x28)
+int pod_wdt_arm(int on, int save);    /* CONTROL[13]; save: CAL_WDT_ARM too, and CAL_SAVE */
+int pod_wdt_read(uint16_t *control, uint16_t *boot_opt, uint16_t *cal_arm);
 
 /* The pMCU's alerts (2026-11-27, the coordinator's item 4, A1: the ALERT_N ball and its pull-up are gone).  Polled from
  * the main loop every POD_ALERT_POLL_US: STATUS (0x4006) and ALERT_LATCH (0x401A).  The pMCU latches what ALERT_N

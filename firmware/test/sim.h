@@ -52,6 +52,8 @@ typedef struct {
     int tmp117_nak[4];              /* 1: the sensor does not answer */
     uint32_t tmp117_prog_us;        /* EEPROM programming time per location (data sheet: 7 ms typical) */
     int heater_open[4];             /* 1: no current flows whatever the command */
+    double heater_stuck[4];         /* > 0: the set line stuck at this share of full scale ahead of the THERM_N gate (a
+                                     * shorted or driven HEATn_SET): the current is at least that, the PWM aside */
     uint32_t pps_edges;
     uint8_t reset_cause;
     /* the telemetry chips (monitor.h's device index): currents in mA, voltages in mV, temperatures */
@@ -108,10 +110,38 @@ extern lmx_model_t lmx;
 extern double (*sim_temp_hook)(int k, void *ctx);
 extern void *sim_temp_ctx;
 extern uint32_t sim_watchdog_max_gap_ms;
+uint32_t sim_watchdog_idle_ms(void);    /* since the last kick */
 extern int sim_bootloader_requested;
 extern int sim_boot_req_ff_en, sim_boot_req_refbuf, sim_boot_req_ce;   /* pins when it was asked for */
+extern int sim_boot_req_arm;        /* ... and HEAT_ARM (rp14) */
 extern uint8_t sim_cal_flash[128];
 extern int sim_cal_saves;
+/* the CAL flash as a board that has been through bring-up has it: valid, the defaults, the heaters' autostart flag set
+ * (what sim_reset() leaves: most tests are of a board in service); and blank, as it leaves the factory */
+void sim_cal_proven(void);
+void sim_cal_blank(void);
+/* the option bytes' boot bits and the BOOT0 pin (RM0444 2.5; board.h hw_boot_opt()).  sim_reset() is a board whose
+ * strap already works (nBOOT_SEL 0); sim_opt_factory() is a new chip (nBOOT_SEL 1) at its first power-up */
+typedef struct {
+    int nboot_sel, nboot1, nboot0;  /* as the last reset loaded them */
+    int stored_nboot_sel;           /* as programmed: loaded by the next option-byte reset or power-up */
+    int boot0_pin;                  /* PA14's level (the FPGA's ball through 1 k, 10 k down) */
+    int optverr;
+    int tried;                      /* the firmware's "tried in this power-up" word */
+    int fail;                       /* failure injection: the programming does not take */
+    uint32_t writes;                /* option-byte programmings */
+    /* what held when the last one was done */
+    double w_v5_mv, w_vdda_mv;
+    uint64_t w_us, w_kick_gap_us;
+    int w_ff_en, w_ce, w_pwm_any, w_tx_en;
+} sim_opt_t;
+extern sim_opt_t sim_opt;
+void sim_opt_factory(void);
+extern int sim_mcu_resets;          /* resets the model made itself (the option-byte loader's) */
+void sim_mcu_reset(uint8_t cause);  /* the chip reset without losing power: pins to their reset state, app_init() */
+/* an LED as the eye sees it: 1 lit (the pin low on rp14, high before) */
+int sim_led(out_pin_t pin);
+double sim_heater_ma(int k);        /* group k's current */
 extern void (*sim_tick_hook)(void);    /* called after every simulated millisecond */
 extern uint64_t sim_max_poll_us;        /* the longest app_poll() in simulated time */
 

@@ -45,6 +45,8 @@ NETS = {
     "i2c.scl":          "PMCU_SCL",              # the pod's STM32 pMCU (was the SYZYGY I2C)
     "i2c.sda":          "PMCU_SDA",
     "pod.pmcu_nrst":    "PMCU_NRST",             # open drain: the FPGA can reset the pMCU
+    "pod.pmcu_boot0":   "PMCU_BOOT0",            # rp13: the pMCU's PA14-BOOT0 through 1 k, 10 k down (INTERFACES 7):
+                                                 # high through a PMCU_NRST pulse starts its ROM bootloader (recover.c)
     "pod.pwr_st":       "PWR_ST",                # the TPS2121's ST: which source feeds +5V
     "pod.tx_en":        "TX_EN",                 # the pod's S lines (INTERFACES.md section 1)
     "pod.rx_sel":       "RX_SEL",
@@ -55,7 +57,16 @@ NETS = {
     "pps.f9p":          "PPS_F9P",               # the ZED-F9P's TIMEPULSE
     # (the MC100EP196B's word, DLY_*, left the FPGA on 2026-11-25: a TCA6416A at 0x20 on PMCU_SDA/SCL drives it)
     "tp":            ["SPARE3_0", "SPARE3_1"],   # spare balls on test pads: the pattern marker, PPS as sampled
+    "wdt_kick":         "WDT_KICK",              # rp13: the MAX6369 U1004's WDI (10 k down); cores/wdt.py toggles it
+                                                 # while the CPU kicks (docs/INTERFACES.md 6, 7).  Bank 8: see BANK8_OK
 }
+
+# Bank 8 holds the sysCONFIG pins; only the flash and these may use it.  WDT_KICK is on V1, PB6B, "D4/IO4" (the
+# ECP5 data sheet's sysCONFIG pin table: "Parallel configuration I/O.  Open drain during configuration ... When not in
+# configuration, it can be used as general purpose I/O"): the parallel modes' data bit, unused in master SPI with one
+# quad flash, so it is a user I/O once DONE is high.  The MAX6369 runs only while DONE is high (rp15: SET2 = DONE AND
+# WDT_EN), so whatever the ball does while the FPGA configures cannot reach it.
+BANK8_OK = {"wdt_kick"}
 
 # The SerDes pins are dedicated balls of the package (Lattice ECP5UM5G-45 pinout, CABGA381); not in the plan.
 SERDES = {
@@ -191,7 +202,7 @@ def check(pins):
         func, bank, dual, diff = pads[b]
         if not func.startswith(("PT", "PB", "PL", "PR")) and func != "CCLK":
             bad.append(f"{k}: {b} is {func}, not a user I/O")
-        if bank == "8" and not k.startswith("spiflash"):
+        if bank == "8" and not k.startswith("spiflash") and k not in BANK8_OK:
             bad.append(f"{k}: {b} is in bank 8 (sysCONFIG); keep it for the flash")
     for k in ("clk25", "eth_clocks.rx", "refclk_fab.p", "ref_mon.p"):
         b = flat.get(k)

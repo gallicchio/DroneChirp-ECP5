@@ -1,0 +1,76 @@
+{
+ "name": "pod_mmcx_trig_v16_c",
+ "cells": 2966760,
+ "seconds": 597,
+ "z_line_6g": 57.12,
+ "s11_50": {
+  "1": -18.95,
+  "2": -12.96,
+  "5": -5.09,
+  "5.5": -4.32,
+  "6": -3.63,
+  "8": -1.61,
+  "10": -0.52,
+  "12": -0.06
+ },
+ "s11_line": {
+  "1": -17.15,
+  "2": -11.93,
+  "5": -4.53,
+  "5.5": -3.82,
+  "6": -3.19,
+  "8": -1.39,
+  "10": -0.44,
+  "12": -0.05
+ },
+ "worst_s11_line_0_6": -3.19,
+ "worst_s11_line_6_12": -0.05,
+ "worst_s11_50_0_6": -3.63,
+ "worst_s11_50_6_12": -0.06,
+ "passivity_6g": 1.023,
+ "fit": {
+  "C1_pF": 0.0,
+  "L_nH": 0.0504,
+  "C2_pF": 1.0228,
+  "tau_ps": 3.89,
+  "rms": 0.0869074520870793
+ },
+ "params": {
+  "r_void": {
+   "In1.Cu": 1.6,
+   "In2.Cu": 1.6,
+   "In3.Cu": null,
+   "In4.Cu": null,
+   "B.Cu": 1.6
+  },
+  "r_f": 1.2,
+  "key_len": 0.0,
+  "key_hw": 0.0,
+  "key_layers": [
+   "In1.Cu",
+   "In2.Cu"
+  ],
+  "neck_w": null,
+  "neck_len": 0.0,
+  "pin_below": 1.4,
+  "legs_below": 1.4,
+  "solder_h": 0.3,
+  "legs": true,
+  "fence": false,
+  "mask": true,
+  "b_pad": true,
+  "coax_len": 5.0,
+  "x_hi": 9.0,
+  "win": 5.0,
+  "res_fine": 0.05,
+  "res_line": 0.04,
+  "res_mid": 0.15,
+  "res_far": 0.4,
+  "nz_pp": 4,
+  "nz_core": 6,
+  "part": "mmcx",
+  "inner_pads": true,
+  "line_w": 0.2,
+  "line_gap": 0.2
+ }
+}

@@ -22,6 +22,9 @@ RF_RATIO, RF_EXTRA_MM = 1.5, 10.0   # fail: both, so a 14 mm comparator tap (J10
                                     # third of a wavelength on the outer layers at 5.8 GHz
 RF_FOOTPRINTS = re.compile(r"U\.FL|SMA|MMCX", re.I)
 RF_NAMES = re.compile(r"(^|[/_(-])(RF|LO)(_|$|[)-])")
+# (2026-12-01, the audit against CLAUDE_PCB.md) a supply or its sense line named for the RF rail is not an RF net: the
+# pod's ISNS_RF (+3V3_RF's current sense, 3.1x its tree) had failed this check since it was written
+RF_NOT = re.compile(r"(^|/)(\+|I?SNS_)[^/]*$")
 
 
 def mst(pts):
@@ -61,7 +64,7 @@ def nets(pcb):
             e["pads"].append((fx + dx * c + dy * s, fy - dx * s + dy * c))
             e["rf"] |= rf
     for name, e in out.items():
-        e["rf"] |= bool(RF_NAMES.search(name))
+        e["rf"] |= bool(RF_NAMES.search(name)) and not RF_NOT.search(name)
     return out
 
 

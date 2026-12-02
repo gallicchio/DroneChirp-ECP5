@@ -93,6 +93,9 @@ def _seg_seg(s, t):
     return min(_pt_seg(a, t), _pt_seg(b, t), _pt_seg(c, s), _pt_seg(d, s))
 
 
+LAST = {}                    # pair_skew's whole JSON from the last measure(): "pairs", and "lanes" (the lane match)
+
+
 def measure(board, out=None):
     """pair_skew's rows for the board as it stands (saved to a scratch file first)."""
     d = tempfile.mkdtemp(prefix="tune_")
@@ -103,7 +106,9 @@ def measure(board, out=None):
                         "--name", BI.NAME], cwd=ROOT, env=env, capture_output=True, text=True)
     if not os.path.exists(js):
         raise SystemExit("tune: sim/pair_skew.py failed:\n" + r.stdout[-2000:] + r.stderr[-2000:])
-    rows = json.load(open(js))["pairs"]
+    LAST.clear()
+    LAST.update(json.load(open(js)))
+    rows = LAST["pairs"]
     if out:
         for line in r.stdout.splitlines():
             if not line.startswith("wrote"):
@@ -269,6 +274,8 @@ class _Obstacles:
         for a, b in segs:
             if not _gnss_clear(self.board, self.layer, a, b, width):
                 return False                      # P29: off the GNSS inputs and jacks, as the router keeps the lines
+            if not _p30_clear(self.board, a, b, width):
+                return False                      # (the gates helper) P30: off the wall tunnels and their flanks
             s = ((a.x / MM, a.y / MM), (b.x / MM, b.y / MM))
             if in2_line and (any(worse(_seg_seg(s, t), run and _seg_seg(run, t), IN2_IN3_KEEP) for t in self.in3_segs) or
                              any(worse(_pt_seg(v, s), run and _pt_seg(v, run), IN2_VIA_NEED) for v in self.foreign_vias)):
@@ -302,6 +309,53 @@ class _Obstacles:
         return True
 
 
+P30_OWN = ("G0_", "G1_")                           # tools/launch_check.py P30_OWN_RE: the GNSS chains' own nets
+P30_TUNNEL_MAX = 2.0                                # mm (launch_check.P30_TUNNEL_MAX): the longest wall tunnel
+
+
+P30_FLANK = 1.0                                     # mm (launch_check.P30_FLANK): the tunnel's ground vias stand this near
+
+
+def _p30_tunnel_run(board, t, layer_name=None):
+    """(Layout agent 11's gates helper) Is track t a P30 wall tunnel (HANDOFF_ROUTING 14.5-14.7; tools/launch_check.py
+    _p30_tunnel): an inner-layer segment of a GNSS chain's own net, no longer than P30_TUNNEL_MAX, with a via of its
+    net at an end?  Such a run is never meandered or stretched.  layer_name: the track's layer if the caller has it."""
+    if layer_name is None:
+        layer_name = board.GetLayerName(t.GetLayer())
+    if layer_name in ("F.Cu", "B.Cu") or not _short(t.GetNetname()).startswith(P30_OWN):
+        return False
+    if t.GetLength() / MM > P30_TUNNEL_MAX:
+        return False
+    code = t.GetNetCode()
+    for v in board.GetTracks():
+        if v.GetClass() == "PCB_VIA" and v.GetNetCode() == code:
+            p = v.GetPosition()
+            for e in (t.GetStart(), t.GetEnd()):
+                if abs(p.x - e.x) + abs(p.y - e.y) < 0.05 * MM:
+                    return True
+    return False
+
+
+_P30 = {}
+
+
+def _p30_tunnels(board):
+    """The P30 wall tunnels' segments [(a, b)] in mm (cached per board)."""
+    key = id(board)
+    if key not in _P30:
+        _P30[key] = [((t.GetStart().x / MM, t.GetStart().y / MM), (t.GetEnd().x / MM, t.GetEnd().y / MM))
+                     for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and _p30_tunnel_run(board, t)]
+    return _P30[key]
+
+
+def _p30_clear(board, a, b, width):
+    """A meander or trombone segment (VECTOR2I ends, width in nm) clear of the P30 tunnels and their flanks: no nearer
+    a tunnel's segment than P30_FLANK plus its own half width, on any layer (the tunnel's two vias and its flank ground
+    vias stand inside that; S4's P30 model has nothing else there)."""
+    s = ((a.x / MM, a.y / MM), (b.x / MM, b.y / MM))
+    return all(_seg_seg(s, t) >= P30_FLANK + width / MM / 2 for t in _p30_tunnels(board))
+
+
 def _meander(board, net_tracks, layer_name, need, partner_nets, log, clear=0.2):
     """Bumps on the given leg's straight runs on `layer_name`, longest run first, until `need` mm is added.  Returns
     the length added."""
@@ -312,6 +366,12 @@ def _meander(board, net_tracks, layer_name, need, partner_nets, log, clear=0.2):
     added = 0.0                                    # other net, past its DC block, is)
     for t in runs:
         own = _short(t.GetNetname())
+        if _p30_tunnel_run(board, t, layer_name):
+            # (Layout agent 11's gates helper, 2026-12-01) la10_k2: "In2.Cu: 1 bumps on a 1.6 mm run of G0_D" split lane 0's
+            # P30 wall tunnel into five segments, and launch_check --gnss-keepout then counted its inner via as a fast
+            # via inside can SH702; the tunnel's EM model (S4, P30) is a straight segment between its two fenced vias
+            log("      %s: the %.1f mm run of %s is a P30 wall tunnel: no meander on it" % (layer_name, t.GetLength() / MM, own))
+            continue
         if own not in obsts:
             obsts[own] = _Obstacles(board, layer, {own}, set(partner_nets or ()))
         obst = obsts[own]
@@ -438,3 +498,226 @@ def match(board, out=print):
                                                                     r["skew_ps"], target(r)))
         res.append((r["pair"], first.get(r["pair"]), r["skew_ps"]))
     return res
+
+
+# ---- the lane match (Layout agent 11, 2026-12-01; strategy review A, finding A1) -------------------------------------
+# sim/pair_skew.py's lane row: each transmit lane's data delay less its clock delay at its flip-flop must agree from
+# lane to lane (5 ps), because one delay setting serves both flip-flops.  The lane that arrives early gets its DATA
+# pair lengthened on an outer layer, as a pair: a trombone, both legs turning out together, running up, across and back
+# at the pair's own gap, so the 0.20 / 0.15 pair stays a coupled 98 ohm line through it (bumps on single legs part the
+# legs).  Both legs gain exactly the same length (each takes two inside and two outside corners, and every corner the
+# same mitre), so the pair's own skew is untouched.  What a trombone cannot add (under about 0.9 mm, 5 ps) is left to
+# match()'s bumps, laid equally on both legs.  Nothing here knows the placement: it finds the pair's straight coupled
+# runs on the board as routed and tests every shape exactly, so it serves any floorplan.
+LANE_TARGET_PS = float(os.environ.get("DRONECHIRP_LANE_TARGET", "1.5"))   # stop when the lanes agree within this
+LANE_ROUNDS = 3
+LANE_MATCH = os.environ.get("DRONECHIRP_LANE_MATCH", "1") == "1"
+TROM_D = 1.2                 # mm: a trombone's two runs, centreline to centreline (0.65 mm between their nearest legs)
+TROM_M = 0.15                # mm: each corner's 45 degree mitre
+TROM_END = 1.0               # mm of the straight run kept clear at each of its ends
+TROM_HMIN = 0.6              # mm: the shallowest trombone
+TROM_HMAX = float(os.environ.get("DRONECHIRP_TROM_HMAX", "10.0"))
+TROM_CLEAR = (0.3, 0.2)      # mm from other nets' copper: generous first (the fill needs 0.2 between), then the rule's
+TROM_STEP = 0.25             # mm along the run between the positions tried
+_SQ = 4 * (2 - math.sqrt(2)) * TROM_M        # what a trombone's four mitres take off each leg's 2 h
+
+
+def _coupled_runs(board, p_nets, n_nets, layer):
+    """The pair's straight runs laid side by side on `layer`: [(P track, N track, u, n, o_p, s0, s1)]: the run's unit
+    direction u, its left normal n, the P leg's offset from the centreline along n (the N leg's is its negative) and
+    the span along u (from the P track's start) where both legs run, longest first."""
+    by = {}
+    for t in board.GetTracks():
+        if t.GetClass() != "PCB_VIA" and t.GetLayer() == layer:
+            by.setdefault(_short(t.GetNetname()), []).append(t)
+    out = []
+    for pn, nn in zip(p_nets, n_nets):
+        for tp in by.get(pn, []):
+            (ax, ay), (bx, by_) = _seg_mm(tp)
+            L = math.hypot(bx - ax, by_ - ay)
+            if L < TROM_D + 2 * TROM_END:
+                continue
+            ux, uy = (bx - ax) / L, (by_ - ay) / L
+            nx, ny = -uy, ux
+            for tn in by.get(nn, []):
+                (cx, cy), (dx, dy) = _seg_mm(tn)
+                Ln = math.hypot(dx - cx, dy - cy)
+                if Ln < 1e-6 or abs((dx - cx) * uy - (dy - cy) * ux) / Ln > 1e-3:
+                    continue                                     # not parallel
+                off = (cx - ax) * nx + (cy - ay) * ny            # N's line from P's, along n
+                pitch = (tp.GetWidth() + tn.GetWidth()) / 2 / MM + 0.151
+                if abs(abs(off) - pitch) > 0.02:
+                    continue                                     # not at the pair's gap
+                sc, sd = sorted(((cx - ax) * ux + (cy - ay) * uy, (dx - ax) * ux + (dy - ay) * uy))
+                s0, s1 = max(0.0, sc), min(L, sd)
+                if s1 - s0 >= TROM_D + 2 * TROM_END + 0.1:
+                    out.append((tp, tn, (ux, uy), (nx, ny), -off / 2.0, s0, s1))
+    out.sort(key=lambda r: -(r[6] - r[5]))
+    return out
+
+
+def _trom_pts(o, s0, side, h):
+    """One leg's trombone in run coordinates (s along the run, y across it from the centreline): the leg at offset o,
+    the trombone starting at s0, on `side` (+1 left of the run, -1 right), h deep; mitred.  [(s, y)], run to run."""
+    a, b = s0 - side * o, s0 + TROM_D + side * o
+    y0, y1 = o, side * h + o
+    m, sg = TROM_M, (1 if y1 > y0 else -1)
+    return [(a - m, y0), (a, y0 + sg * m), (a, y1 - sg * m), (a + m, y1), (b - m, y1), (b, y1 - sg * m), (b, y0 + sg * m),
+            (b + m, y0)]
+
+
+def _trom_segs(run, leg_o, s0, side, h):
+    """A leg's trombone as [(VECTOR2I, VECTOR2I)] on the board, and its points."""
+    tp, tn, (ux, uy), (nx, ny), o_p, _, _ = run
+    (ax, ay), _b = _seg_mm(tp)
+    cx, cy = ax - nx * o_p, ay - ny * o_p                    # the centreline's point abreast of the P track's start
+    pts = [pcbnew.VECTOR2I(int(round((cx + ux * s + nx * y) * MM)), int(round((cy + uy * s + ny * y) * MM)))
+           for s, y in _trom_pts(leg_o, s0, side, h)]
+    return list(zip(pts, pts[1:])), pts
+
+
+def _trom_clear(board, obst, run, s0, side, h, clear, layer):
+    tp, tn = run[0], run[1]
+    o_p = run[4]
+    # (two wrappers of one track are not one Python object: the run's two tracks are told by their ends)
+    k = lambda t: (t.GetStart().x, t.GetStart().y, t.GetEnd().x, t.GetEnd().y)
+    runs2 = (k(tp), k(tn))
+    mine = [it for it in obst.own if not (it.GetClass() == "PCB_TRACK" and k(it) in runs2)]
+    for t, o in ((tp, o_p), (tn, -o_p)):
+        segs, _ = _trom_segs(run, o, s0, side, h)
+        if not obst.clear(segs, t.GetWidth(), clear):
+            return False
+        for a, b in segs:                                    # and off the pair's own copper elsewhere (a fold back)
+            shp = pcbnew.SHAPE_SEGMENT(a, b, int(t.GetWidth()))
+            if any(shp.Collide(it.GetEffectiveShape(layer), _mm(0.45)) for it in mine):
+                return False
+    return True
+
+
+def _stretch(board, row, need_mm, layer_name, out):
+    """Trombones on the pair's coupled runs on `layer_name` until each leg has gained need_mm (or no room is left).
+    Returns the length added to each leg."""
+    layer = board.GetLayerID(layer_name)
+    nets = set(n for n in row["p_nets"] + row["n_nets"] if n)
+    obst = _Obstacles(board, layer, nets)
+    added = 0.0
+    for run in _coupled_runs(board, row["p_nets"], row["n_nets"], layer):
+        tp, tn, (ux, uy), (nx, ny), o_p, a0, a1 = run
+        taken, chosen = [], []                               # (s0, s1) spans used on this run; (s0, side, h)
+        while need_mm - added > 0.9 - 1e-6:                  # under that a trombone at TROM_HMIN adds too much
+            want = min(TROM_HMAX, (need_mm - added + _SQ) / 2.0)
+            best = None
+            s = a0 + TROM_END
+            while s <= a1 - TROM_END - TROM_D + 1e-9:
+                if all(s + TROM_D + 1.0 <= q0 or s >= q1 + 1.0 for q0, q1 in taken):
+                    for side in (1, -1):
+                        for clear in TROM_CLEAR:
+                            if best and best[0] >= want - 1e-6 and best[3] >= clear:
+                                continue
+                            if not _trom_clear(board, obst, run, s, side, TROM_HMIN, clear, layer):
+                                continue
+                            lo, hi = TROM_HMIN, want
+                            if _trom_clear(board, obst, run, s, side, hi, clear, layer):
+                                lo = hi
+                            else:
+                                for _ in range(7):           # the deepest that is clear, to about 0.07 mm
+                                    mid = (lo + hi) / 2
+                                    if _trom_clear(board, obst, run, s, side, mid, clear, layer):
+                                        lo = mid
+                                    else:
+                                        hi = mid
+                            if best is None or (lo, clear) > (best[0], best[3]):
+                                best = (lo, s, side, clear)
+                            break                            # the generous clearance held here: the tight one adds nothing
+                s += TROM_STEP
+            if best is None:
+                break
+            h, s0, side, clear = best
+            chosen.append((s0, side, h))
+            taken.append((s0, s0 + TROM_D))
+            added += 2 * h - _SQ
+            out("      %s: a trombone %.2f mm deep (+%.2f mm a leg, %.2f mm clear) on a %.1f mm coupled run of %s / %s" % (
+                layer_name, h, 2 * h - _SQ, clear, a1 - a0, _short(tp.GetNetname()), _short(tn.GetNetname())))
+        if not chosen:
+            continue
+        chosen.sort()
+        for t, o in ((tp, o_p), (tn, -o_p)):
+            s_, e_ = t.GetStart(), t.GetEnd()
+            (ax, ay), _b = _seg_mm(tp)
+            fwd = ((s_.x - e_.x) * ux + (s_.y - e_.y) * uy) < 0      # does this track run along u?
+            pts = [s_ if fwd else e_]
+            for s0, side, h in chosen:
+                pts += _trom_segs(run, o, s0, side, h)[1]
+            pts.append(e_ if fwd else s_)
+            net, lay, w = t.GetNet(), t.GetLayer(), t.GetWidth()
+            board.Remove(t)
+            _KEEP.append(t)
+            for a, b in zip(pts, pts[1:]):
+                if a.x == b.x and a.y == b.y:
+                    continue
+                nt = pcbnew.PCB_TRACK(board)
+                nt.SetStart(a); nt.SetEnd(b); nt.SetWidth(w); nt.SetLayer(lay); nt.SetNet(net)
+                board.Add(nt)
+                obst.own.append(nt)
+        if need_mm - added <= 0.9 - 1e-6:
+            break
+    return added
+
+
+def lane_match(board, out=print):
+    """The lanes' data-minus-clock delays brought together (sim/pair_skew.py's lane row): trombones on the early
+    lane's data pair, on the outer layer it mostly runs on.  Returns (mismatch before, after) in ps, or None when the
+    board lists no lanes.  match() should run after it: it trims what is left on single legs, and the lane row's last
+    few ps with equal bumps on both legs."""
+    if not LANE_MATCH:
+        return None
+    first = None
+    for rnd in range(LANE_ROUNDS):
+        measure(board)
+        lanes = LAST.get("lanes") or []
+        if not lanes:
+            return None
+        L = lanes[0]
+        if "error" in L:
+            out("   lane match: %s" % L["error"])
+            return None
+        if first is None:
+            first = L["mismatch_ps"]
+        if L["mismatch_ps"] <= LANE_TARGET_PS:
+            break
+        lo = min(L["lanes"], key=lambda x: x["data_minus_clock_ps"])
+        need_ps = max(x["data_minus_clock_ps"] for x in L["lanes"]) - lo["data_minus_clock_ps"]
+        row = next((r for r in LAST["pairs"] if r["pair"] == lo["data"] and "error" not in r), None)
+        if row is None:
+            out("   lane match: %s was not followed" % lo["data"])
+            break
+        outer = {k: v for k, v in row["p_layers"].items() if k in RL.OUTER_LAYERS}
+        got_ps = 0.0
+        for lname in sorted(outer, key=lambda k: -outer[k]) or ["F.Cu"]:
+            ppm = RL.ps_per_mm(lname)
+            got = _stretch(board, row, (need_ps - got_ps) / ppm, lname, out)
+            got_ps += got * ppm
+            if need_ps - got_ps < 0.9 * ppm:
+                break
+        if got_ps < 0.05:
+            # nothing a trombone can add: equal bumps on both legs for the rest (each leg's own runs)
+            tracks = {}
+            for t in board.GetTracks():
+                tracks.setdefault(_short(t.GetNetname()), []).append(t)
+            both = set(row["p_nets"] + row["n_nets"])
+            for lname in sorted(outer, key=lambda k: -outer[k]) or ["F.Cu"]:
+                ppm = RL.ps_per_mm(lname)
+                gp = _meander(board, [t for n in row["p_nets"] for t in tracks.get(n, [])], lname, need_ps / ppm, both, out)
+                gn = _meander(board, [t for n in row["n_nets"] for t in tracks.get(n, [])], lname, gp, both, out) if gp else 0.0
+                got_ps += min(gp, gn) * ppm
+                if got_ps:
+                    break
+            if got_ps < 0.05:
+                out("   lane match: %.1f ps still to add to %s: no room on its outer runs" % (need_ps, lo["data"]))
+                break
+        board.BuildConnectivity()
+    measure(board)
+    last = (LAST.get("lanes") or [{}])[0].get("mismatch_ps")
+    out("   lane match: %s ps -> %s ps (target %.1f, the gate's limit %s)" % (
+        first, last, LANE_TARGET_PS, (LAST.get("lanes") or [{}])[0].get("limit_ps")))
+    return first, last

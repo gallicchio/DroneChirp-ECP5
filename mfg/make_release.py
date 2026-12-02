@@ -5,6 +5,7 @@ mfg/release/, and what was checked on the way.
     python3 mfg/make_release.py            (python3 mfg/make_release.py --refresh: re-fetch JLCPCB's land drawings)
     python3 mfg/make_release.py --label "rev B release candidate, 2026-11-25, awaiting Jason's review"
                                            (the release notes' status, in their title and first line; default DRAFT)
+    python3 mfg/make_release.py --production   (a production build: the MMCX test jacks, field Production = DNP, left off)
 
 Since 2026-11-26 the pair-skew gate (sim/pair_skew.py --gate, PAIR_SKEW.txt) runs first.  Since 2026-11-25 it has the
 ECP5-2ADC-2DAC board's placement gates (mfg/footprint_check.py, mfg/jlc_rotation.py,
@@ -20,6 +21,18 @@ mfg/preview_check.py, ported from there):
 
 DroneChirp-TXR_revB_cpl_jlcpcb_upload.csv is the one to upload; _cpl_kicad_native.csv is KiCad's own numbers.
 PLACEMENT_CHECKS.txt lists every predicted, moved or unmodelled part for the preview.
+
+Since 2026-12-01 (the audit against CLAUDE_PCB.md sections 8 and 10):
+
+- the release RUNS the gates that exist and stops on a failure (GATES below): tools/pcb_check.py (KiCad's DRC with
+  schematic parity, run now, not read from an old drc.json), label_check, net_check, pin_audit, doc_check and
+  detour_check before anything is written into mfg/release/, and tools/launch_check.py on the Gerbers once they are
+  plotted.  A board switches a gate off, with its reason, in gen/board_info.RELEASE_GATES_OFF = {"name": "reason"};
+  the release notes then list it as an open item;
+- the BOM has one line per LCSC code (bom_lines): designators joined, the comment listing the distinct values;
+- mfg/fab_notes.py writes FABRICATION_NOTES.txt (JLCPCB's order form field by field, each value off the default marked
+  ">>"), IMPEDANCE_TABLE.txt (also put into the Gerber zip) and excluded_from_assembly.csv; the release notes' "Order
+  settings" point at them.
 """
 import collections, csv, json, math, os, re, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +46,7 @@ import jlc_rotation
 from jlc_rotation import cpl_rotation, checked
 import footprint_check as FC
 import preview_check
+import fab_notes
 
 OUT = os.path.join(ROOT, "mfg", "release")
 # every copper layer the board has (gen/board_info.PCB_LAYERS: the pod 4, the ECP5 board 6), then the rest
@@ -52,18 +66,36 @@ def netlist_parts():
                 fields[val(kid(f, "name"))] = val(f, 2)
         props = {val(kid(p, "name")) for p in kids(c, "property") if kid(p, "name")}
         out[ref] = dict(value=val(kid(c, "value")), fp=(val(kid(c, "footprint")) or "").split(":")[-1],
-                        lcsc=fields.get("LCSC"), mpn=fields.get("MPN"), dnp="dnp" in props)
+                        lcsc=fields.get("LCSC"), mpn=fields.get("MPN"),
+                        # --production: the parts whose field Production is DNP (the MMCX test jacks, gen/sch_util.py
+                        # PRODUCTION_DNP) are left off the BOM and the placement list, as the netlist's own DNP parts are
+                        dnp="dnp" in props or ("--production" in sys.argv and fields.get("Production") == "DNP"))
     return out
 
 
-def blockers():
+def blockers(limits=False):
     """mfg/release_blockers.md (forked: each board its own), if the board has one: its "- " lines, each an open item the release notes list under
     "Not ready to order" (e.g. a BOM line whose part number nobody has confirmed; docs/TO_FETCH.md says why).  Added by
-    Pod fix agent 6, 2026-11-27, for the pod's R418."""
+    Pod fix agent 6, 2026-11-27, for the pod's R418.
+    Since 2026-12-01 a section headed "## Known limits" holds what is true of the board as ordered and is NOT a reason to
+    hold the order (first power with the cover off, a heater that falls short at a low supply): blockers(limits=True)
+    returns its "- " lines, which the notes list under their own heading.  "- " lines under any other "## " heading
+    count as blockers, as before.
+    A section headed "## Changes since the freeze" lists what differs from the board as frozen (a part's value or code
+    with the copper unchanged): blockers(limits="changes") returns its lines, which the notes list under their own heading."""
     path = os.path.join(HERE, "release_blockers.md")
     if not os.path.exists(path):
         return []
-    return [l.rstrip() for l in open(path) if l.startswith("- ")]
+    want = "changes" if limits == "changes" else "limits" if limits else "blockers"
+    out, sec = [], "blockers"
+    for l in open(path):
+        if l.startswith("## "):
+            h = l[3:].lower()
+            sec = "limits" if h.startswith("known limits") else "changes" if h.startswith("changes since the freeze") \
+                else "blockers"
+        elif l.startswith("- ") and sec == want:
+            out.append(l.rstrip())
+    return out
 
 
 def drc_state():
@@ -256,6 +288,165 @@ def placement_checks(rows, unchecked, fits, preds, moved, outdir, conv, conv_fp)
     return nowhere
 
 
+def bom_lines(parts):
+    """The BOM's lines, ONE PER LCSC CODE, and who else supplies parts: (lines, consigned, by_hand).
+    - lines: {code: dict(refs, values, fps)} in the order of each code's first reference.  A code is JLCPCB's
+      (C12345), or "CONSIGNED <MPN>" for a consigned part JLCPCB has no code for, or "LCSC PENDING <MPN>" for a part
+      whose code nobody has confirmed (parts' lcsc_pending).
+    - Until 2026-12-01 a line was keyed by (code, value, footprint), so connectors that carry their jack's name as
+      their value repeated a code (the pod's C496551 on 6 lines, C3174373 and C5137198 on 5, C133065 on 3; the audit
+      against CLAUDE_PCB.md section 8: "BOM (one line per LCSC code)").  JLCPCB loads a feeder a line.
+    - Marks each part consigned or pending as it goes: the placement list keeps every part that has a line here.
+    - consigned: {mpn: refs}, the parts bought elsewhere and sent to JLCPCB; by_hand: {mpn: refs}, fitted afterwards."""
+    cons, hand = consignments()
+    from parts import PARTS as _PARTS
+    pending = {q["mpn"] for q in _PARTS.values() if q.get("lcsc_pending") and q.get("mpn")}
+    lines, consigned, by_hand = collections.OrderedDict(), collections.OrderedDict(), collections.OrderedDict()
+
+    def add(code, ref, p):
+        l = lines.setdefault(code, dict(refs=[], values=[], fps=[]))
+        l["refs"].append(ref)
+        for k, v in (("values", p["value"]), ("fps", p["fp"])):
+            if v not in l[k]:
+                l[k].append(v)
+    for ref, p in sorted(parts.items()):
+        if p["dnp"]:
+            continue
+        if p["mpn"] in cons:                     # consigned: on the BOM under JLCPCB's code where it has one (stock 0)
+            p["lcsc"] = cons[p["mpn"]].get("lcsc") or ""
+            p["consigned"] = True
+            consigned.setdefault(p["mpn"], []).append(ref)
+            add(p["lcsc"] or "CONSIGNED " + p["mpn"], ref, p)
+        elif p["lcsc"]:
+            add(p["lcsc"], ref, p)
+        elif p["mpn"] in hand:
+            by_hand.setdefault(p["mpn"], []).append(ref)
+        elif p["mpn"] in pending:                # assembled by JLCPCB, its LCSC number not yet confirmed (parts'
+            p["pending"] = True                  # lcsc_pending); placed in the CPL too
+            add("LCSC PENDING " + p["mpn"], ref, p)
+    return lines, consigned, by_hand
+
+
+def write_bom(lines, path):
+    """JLCPCB's columns: Comment, Designator, Footprint, LCSC.  One line a code: the comment lists the distinct
+    values that share it (the six SMAs' jack names), the footprint column the footprints (one, unless a code was put
+    on two: mfg/footprint_check.py then says which does not fit)."""
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC"])
+        for code, l in lines.items():
+            w.writerow([" / ".join(l["values"]), ",".join(l["refs"]), " / ".join(l["fps"]), code])
+
+
+# The gates the release runs itself, in order: (name, when, the command after python3 from the repo's root, what passes).
+# (2026-12-01, the audit against CLAUDE_PCB.md section 10, "a gate that exists must be called by the release": until
+# then only the harness, the parity check, pair_skew and the footprint and preview checks were; DRC was read from
+# whatever drc.json lay in hardware/checks/, and added a line to the notes.)  Each passes on exit status 0 and its last
+# line goes into the release notes.  "board": before anything is written into mfg/release/.  "gerbers": on the Gerbers
+# just plotted, before they are zipped (<gerbers> is their folder).  Not here: tools/sch_check.py, which rewrites the
+# netlist (run it with tools/sch_gates.sh before a release); tools/parity_check.py and sim/pair_skew.py --gate have
+# their own functions above and below.
+GATES = [
+    ("pcb_check", "board", ["tools/pcb_check.py"],
+     "KiCad's DRC at every severity with schematic parity, run now: no violation, unconnected item or parity item, no "
+     "copper pad without a net, the board on its sheet"),
+    ("label_check", "board", ["tools/label_check.py"], "every RF jack's two silkscreen lines printed, by its own jack"),
+    ("net_check", "board", ["tools/net_check.py"], "every signal path walked end to end in the netlist, no one-pin net"),
+    ("pin_audit", "board", ["tools/pin_audit.py", "tools/pin_audit_config.py"],
+     "every supply pin's rail inside its data-sheet range, pair polarity, rails joined, diodes"),
+    ("doc_check", "board", ["tools/doc_check.py"], "every number the documents quote is the build's"),
+    ("detour_check", "board", ["tools/detour_check.py"], "no RF net routed far round its shortest tree"),
+    ("launch_check", "gerbers", ["tools/launch_check.py", "<gerbers>"],
+     "every RF launch and relieved pad as designed in the plotted copper; about 2.5 minutes"),
+]
+GATE_NAMES = [x[0] for x in GATES] + ["bom_cpl", "gate_proofs"]   # bom_cpl: the BOM's designators are the placement
+# list's (main); gate_proofs: every gate the release runs has a planted-fault proof on record (proof_check)
+
+
+def gates_off():
+    """gen/board_info.RELEASE_GATES_OFF, optional: {"gate name": "why this board's release runs without it"}.  A name
+    that is no gate stops the release: a typing slip must not leave a gate off, or on, unnoticed."""
+    off = dict(getattr(BI, "RELEASE_GATES_OFF", {}) or {})
+    bad = sorted(set(off) - set(GATE_NAMES))
+    if bad or any(not str(v).strip() for v in off.values()):
+        raise SystemExit("FAILED: gen/board_info.RELEASE_GATES_OFF: %s; the gates are %s, each with its reason"
+                         % ("no such gate: " + ", ".join(bad) if bad else "a gate is switched off without a reason",
+                            ", ".join(GATE_NAMES)))
+    return off
+
+
+def gate_command(name, gerbers=None, board=None, scratch=None):
+    """The gate's command, as the release runs it.  board and scratch are for trying the gates on a COPY of the board
+    (a test, never the release): the gates that open the board then take that file and write beside it or into
+    scratch, not into hardware/checks/."""
+    cmd = [a.replace("<gerbers>", gerbers or os.path.join(OUT, "gerbers")) for a in next(g[2] for g in GATES if g[0] == name)]
+    if board:
+        cmd += {"pcb_check": ["--board", board], "detour_check": [board],
+                "label_check": ["--board", board, "--json", os.path.join(scratch or os.path.dirname(board), "labels.json")]
+                }.get(name, [])
+    return cmd
+
+
+def run_gate(name, cmd):
+    """Run one gate from the repo's root: (exit status, its last line, everything it printed)."""
+    r = subprocess.run([sys.executable] + cmd, cwd=ROOT, capture_output=True, text=True)
+    text = r.stdout + r.stderr
+    last = next((l.strip() for l in reversed(text.splitlines()) if l.strip()), "(it printed nothing)")
+    return r.returncode, last, text
+
+
+def release_gates(when, gerbers=None, board=None, scratch=None, stop=True, say=print):
+    """Run every gate of that stage ("board" or "gerbers") that the board has not switched off: [(name, state, text)],
+    state "pass" (text: the gate's last line), "FAIL" (stop=False only), "off" (text: the board's reason) or "absent"
+    (this repository has no such tool or config).  Every gate of the stage runs, so one release attempt shows every
+    failure; then any failure stops the release."""
+    off, log, failed = gates_off(), [], []
+    for name, stage, cmd, _what in GATES:
+        if stage != when:
+            continue
+        if name in off:
+            log.append((name, "off", off[name]))
+            continue
+        gone = [a for a in cmd if a.endswith(".py") and not os.path.exists(os.path.join(ROOT, a))]
+        if gone:
+            log.append((name, "absent", "%s is not in this repository" % ", ".join(gone)))
+            continue
+        rc, last, text = run_gate(name, gate_command(name, gerbers, board, scratch))
+        log.append((name, "pass" if rc == 0 else "FAIL", last))
+        say("gate %-13s %s  %s" % (name, "pass" if rc == 0 else "FAIL (exit %d)" % rc, last[:150]))
+        if rc:
+            failed.append("tools/%s.py, exit %d:\n%s" % (name, rc, text[-3000:]))
+    if failed and stop:
+        raise SystemExit("FAILED: %d release gate%s (gen/board_info.RELEASE_GATES_OFF = {\"name\": \"reason\"} switches "
+                         "one off for a board that cannot pass it yet, and the release notes then say so):\n\n%s"
+                         % (len(failed), "" if len(failed) == 1 else "s", "\n\n".join(failed)))
+    return log
+
+
+def proof_check():
+    """(2026-12-01; ~/OpticsPCBs/CLAUDE_PCB.md: "Plant a bug or two to prove the test can fail") every gate this release
+    will run has a planted-fault proof on record: mfg/gate_proofs.py ran it on a scratch copy of the repository, once
+    unbroken (it passed) and once with a fault of its kind planted (it failed, naming the fault), with the gate's checker
+    as it is now (its md5).  A gate with no such proof stops the release before anything is written: run
+    `python3 mfg/gate_proofs.py GATE`.  Returns the proofs' one-line summaries for the notes."""
+    off = gates_off()
+    names = [n for n, _st, cmd, _w in GATES if n not in off and
+             not [a for a in cmd if a.endswith(".py") and not os.path.exists(os.path.join(ROOT, a))]] + ["pair_skew"]   # skew_gate
+    if "gate_proofs" in off:
+        return ["the planted-fault proofs were not checked (gen/board_info.RELEASE_GATES_OFF: %s)" % off["gate_proofs"]]
+    try:
+        import gate_proofs
+    except ImportError:
+        raise SystemExit("FAILED: mfg/gate_proofs.py is not in this repository, so no gate's planted-fault proof can be "
+                         "checked (gen/board_info.RELEASE_GATES_OFF = {\"gate_proofs\": \"reason\"} releases without)")
+    missing, lines = gate_proofs.check(names)
+    if missing:
+        raise SystemExit("FAILED: %d release gate%s with no valid planted-fault proof (none on record, or the checker "
+                         "changed since): %s.  Run `python3 mfg/gate_proofs.py %s`" % (
+                             len(missing), "" if len(missing) == 1 else "s", ", ".join(missing), " ".join(missing)))
+    return lines
+
+
 def parity_gate():
     """docs/PARITY.md rule 5: tools/parity_check.py is a release gate for both boards, beside DRC, ERC, net_check and
     doc_check.  build/harness.json is written first from this board's netlist (tools/harness.py), so the check
@@ -284,6 +475,8 @@ def skew_gate():
 
 def main():
     parity_gate()
+    proofs = proof_check()                     # every gate below has been shown to fail on a planted fault
+    gate_log = release_gates("board")          # before anything in mfg/release/ is touched: a failure leaves it as it was
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     gdir = os.path.join(OUT, "gerbers")
@@ -292,35 +485,15 @@ def main():
     kienv.run_cli(["pcb", "export", "gerbers", "--layers", LAYERS, "--use-drill-file-origin", "-o", gdir + "/", BI.PCB])
     kienv.run_cli(["pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--drill-origin", "plot",
                    "--excellon-units", "mm", "-o", gdir + "/", BI.PCB])
+    gate_log += release_gates("gerbers", gerbers=gdir)   # before the zip: a release that fails here has nothing to upload
     zpath = os.path.join(OUT, "%s_rev%s_gerbers.zip" % (BI.NAME, BI.REV))
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(os.listdir(gdir)):
             z.write(os.path.join(gdir, f), f)
     parts = netlist_parts()
-    # BOM, JLCPCB's columns: Comment, Designator, Footprint, LCSC
-    lines = collections.OrderedDict()
-    cons, hand = consignments()
-    from parts import PARTS as _PARTS
-    pending = {q["mpn"] for q in _PARTS.values() if q.get("lcsc_pending") and q.get("mpn")}
-    consigned, by_hand = collections.OrderedDict(), collections.OrderedDict()
-    for ref, p in sorted(parts.items()):
-        if p["dnp"]:
-            continue
-        if p["mpn"] in cons:                     # consigned: on the BOM under JLCPCB's code where it has one (stock 0)
-            c = cons[p["mpn"]]
-            p["lcsc"] = c.get("lcsc") or ""
-            p["consigned"] = True
-            consigned.setdefault(p["mpn"], []).append(ref)
-            lines.setdefault((p["lcsc"] or "CONSIGNED " + p["mpn"], p["value"], p["fp"]), []).append(ref)
-            continue
-        if not p["lcsc"]:
-            if p["mpn"] in hand:
-                by_hand.setdefault(p["mpn"], []).append(ref)
-            elif p["mpn"] in pending:            # assembled by JLCPCB, its LCSC number not yet confirmed (parts' lcsc_pending)
-                p["pending"] = True                 # (placed in the CPL too)
-                lines.setdefault(("LCSC PENDING " + p["mpn"], p["value"], p["fp"]), []).append(ref)
-            continue
-        lines.setdefault((p["lcsc"], p["value"], p["fp"]), []).append(ref)
+    # the BOM, one line per LCSC code (bom_lines); JLCPCB's columns: Comment, Designator, Footprint, LCSC
+    cons, _hand = consignments()
+    lines, consigned, by_hand = bom_lines(parts)
     with open(os.path.join(OUT, "%s_rev%s_consigned.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["MPN", "Designators", "Qty per board", "Digi-Key", "JLCPCB code (stock 0)", "Unit price seen", "Seen"])
@@ -332,13 +505,9 @@ def main():
         w.writerow(["MPN", "Designators", "Qty per board", "Note"])
         for mpn, refs in by_hand.items():
             w.writerow([mpn, ",".join(refs), len(refs), "fitted by hand after assembly, no solder (docs/research/REVB_PARTS.md)"])
-    with open(os.path.join(OUT, "%s_rev%s_bom.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC"])
-        for (code, value, fp), refs in lines.items():
-            w.writerow([value, ",".join(refs), fp, code])
-    # CPLs from KiCad's placement file (its angle is the file's stored one, on both sides), corrected for JLCPCB
     bom = os.path.join(OUT, "%s_rev%s_bom.csv" % (BI.NAME, BI.REV))
+    write_bom(lines, bom)
+    # CPLs from KiCad's placement file (its angle is the file's stored one, on both sides), corrected for JLCPCB
     conv, conv_fp = jlc_rotation.verify_bottom_convention(BI.PCB)      # stops the release if the rule does not hold
     nbad, fc_text = FC.report(bom, refresh="--refresh" in sys.argv)
     open(os.path.join(OUT, "FOOTPRINT_CHECK.txt"), "w").write("\n".join(fc_text) + "\n")
@@ -359,6 +528,16 @@ def main():
                          mpn=p["mpn"], side="top" if row["Side"].lower().startswith("top") else "bottom",
                          x=float(row["PosX"]), y=float(row["PosY"]), rot=float(row["Rot"])))
     os.remove(pos)
+    # (2026-12-01; CLAUDE_PCB.md section 10 gate 17) every part on the BOM is placed and every placement is on the BOM:
+    # true by construction while both come from one netlist filter, checked because JLCPCB charges for one and fits the other
+    odd = sorted({r for l in lines.values() for r in l["refs"]} ^ {r["ref"] for r in rows})
+    if odd and "bom_cpl" in gates_off():
+        gate_log.append(("bom_cpl", "off", gates_off()["bom_cpl"]))
+    elif odd:
+        raise SystemExit("FAILED: on the BOM or on the placement list, but not on both (a footprint kept out of position "
+                         "files, or a part with no footprint on the board): %s" % ", ".join(odd))
+    else:
+        gate_log.append(("bom_cpl", "pass", "%d designators on the BOM, the same %d on the placement list" % (len(rows), len(rows))))
     preds = predicted_corrections(rows, FC.FITS)
     unread = sorted({r["model"] for r in rows if r["model"] and preds.get(r["model"], (None, ""))[0] is None
                      and "no fit by pin number" in preds[r["model"]][1]
@@ -379,12 +558,22 @@ def main():
                          % (nwrong, "\n  ".join(l for l in pv_text if l.startswith("  WRONG"))))
     n_pred = sum(1 for r in rows if not checked(r["fpshort"], r["model"] or "") and r["model"] not in nowhere)
     label = sys.argv[sys.argv.index("--label") + 1] if "--label" in sys.argv else "DRAFT"
-    layers = getattr(BI, "PCB_LAYERS", 4)
-    stack = "JLC06161H-7628" if layers == 6 else "JLC04161H-7628"
+    # the order form, the impedance table (into the zip) and the parts left off, from the board and the files just
+    # written (mfg/fab_notes.py); what it leaves to a person joins the open items below
+    fab = fab_notes.write(OUT, label=label)
+    # (2026-12-01, the coordinator) what the order costs at 1, 2, 5 and 20 boards: COST_ESTIMATE.md, from the same parts
+    # prices as build/COST_ESTIMATE.md (tools/jlc_api.py's cache, refreshed when older than a day)
+    import cost_estimate
+    cost_estimate.write(out=os.path.join(OUT, "COST_ESTIMATE.md"), say=lambda t: None)
+    _ct = open(os.path.join(OUT, "COST_ESTIMATE.md")).read().split("## By order size")[-1].split("\n")
+    cost_cols = [l for l in _ct if l.startswith(("| | ", "|---", "| bare boards ordered", "| **total**", "| per assembled"))] + \
+        [""] + [l for l in _ct if l.startswith("- short at JLCPCB")]
+    gates_open = ["- **the release gate `%s` was not run** (%s): %s;" % (
+        n, "switched off in gen/board_info.RELEASE_GATES_OFF" if st == "off" else "absent", t) for n, st, t in gate_log if st != "pass"]
     notes = ["# %s rev %s release notes (%s)" % (BI.NAME, BI.REV, label), "",
              "**Status: %s.**  Nothing is ordered or uploaded." % label, "",
              "Made by `python3 mfg/make_release.py`.  **Not ready to order** until every item below is done:", "",
-             ] + (["- " + drc_state()] if drc_state() else []) + blockers() + [
+             ] + (["- " + drc_state()] if drc_state() else []) + blockers() + gates_open + [
              ] + (["- footprint_check's problems are resolved (FOOTPRINT_CHECK.txt): " + "; ".join(fc_hard) + ";"]
                   if fc_hard else []) + [
              "- **in JLCPCB's placement preview, confirm the parts with no land drawing of theirs** (no model to "
@@ -394,8 +583,10 @@ def main():
              "numbers and quantities a board; JLCPCB charges 2 %%, at least $10, and takes 2-5 weeks);" % (BI.NAME, BI.REV),
              "- the parts fitted by hand after assembly (%s_rev%s_by_hand.csv: the GNSS shield cans, clipped on) are bought;"
              % (BI.NAME, BI.REV),
-             "- the filter values are the refit through the as-laid model (sim/as_laid_fit.py, build/as_laid_fit.json; the "
-             "as-laid table on the routed board: sim/as_laid_rows.py, build/as_laid_rows.json), not the lumped design's;", "",
+             "",
+             "Filter values, computed (not a to-do): the LC rows' values are the refit through the as-laid model "
+             "(sim/as_laid_fit.py, build/as_laid_fit.json, with any later single change it records; the as-laid table on the "
+             "routed board: sim/as_laid_rows.py, build/as_laid_rows.json), not the lumped design's.", "",
              "Pair skew, computed (not a to-do): %s, every one within 2 %% of its period or UI at every eps_eff "
              "corner (sim/pair_skew.py --gate; PAIR_SKEW.txt)." % skew, "",
              "Placement, computed (not a to-do): the upload CPL's rotations and origins come from JLCPCB's own land "
@@ -403,15 +594,30 @@ def main():
              "preview yet, and PREVIEW_CHECK.txt places every modelled part as JLCPCB will: %s.  Read the preview "
              "against PLACEMENT_CHECKS.txt all the same (the bottom side's rule was read on another board), and write what "
              "it shows into mfg/jlc_rotation.py." % (n_pred, pv_text[-4].split(";")[0] if len(pv_text) >= 4 else ""), "",
-             "Order settings (sim/PARTS_STABILITY.md: in the high band the board's etch and laminate spread rivals all the "
-             "parts):", "",
-             "- %d layers, 1.6 mm, stack-up %s (gen/board.STACKUP; gen/project.py's rules and sim/rf_lines.py assume it);"
-             % (layers, stack),
-             "- **impedance control: yes**, 50 ohm coplanar waveguide with ground on F.Cu over In1: 0.29 mm line, 0.25 mm gaps"
-             + ("; and 50 ohm stripline on In2, 0.22 mm, 0.2028 mm above In3's ground (sim/rf_lines.IN2_W)" if layers == 6
-                else "") + ";",
-             "- outer copper 1 oz, inner 0.5 oz; ENIG (flat pads for the 0.5 mm-pitch QFNs and the 0402 RF parts); green mask;",
-             "- vias tented; PCBA on both sides (J1, the heaters, the switches' support parts and the monitors are on the bottom)."]
+             "Gates, run by this release (not a to-do; each one's own last line): " + "; ".join(
+                 "`%s` %s" % (n, t) for n, st, t in gate_log if st == "pass") + ".", "",
+             "Order settings: **FABRICATION_NOTES.txt** is JLCPCB's order form, field by field in the form's order, each "
+             "value computed from the board and this folder or taken from gen/board_info.ORDER; %d fields differ from "
+             "JLCPCB's defaults, each marked `>>` with the default to avoid (via covering: %s; smallest-via option: %s). "
+             " IMPEDANCE_TABLE.txt (%d controlled rows) is in the Gerber zip; excluded_from_assembly.csv lists the %d parts "
+             "left off the BOM and the placement list.%s" % (
+                 fab["changes"], fab["covering"], fab["minvia"], fab["impedance_rows"], fab["excluded"],
+                 "  For a person to decide or check before ordering (FABRICATION_NOTES.txt's last section):" if fab["owner"]
+                 else ""), ""] + ["- " + t + ";" for t in fab["owner"]] + ([
+             "", "Accepted for this release, stated in FABRICATION_NOTES.txt with the reason (not open): " + "; ".join(
+                 t.split(":")[0] for t, _w in fab.get("accepted", [])) + "."] if fab.get("accepted") else []) + ([
+             "", "Panel: PANEL_REQUEST.txt (also in the Gerber zip) and its drawing PANEL_REQUEST.png ask JLCPCB for its "
+             "process rails on the %s edges only, with routed gaps of %s, because parts overhang the outline; the Assembly "
+             "remark field carries it (FABRICATION_NOTES.txt)." % (" and ".join(fab["panel"]["rails"]), ", ".join(
+                 "%s mm on the %s edge" % (fab_notes.g(v), k) for k, v in fab["panel"]["gap"].items()))] if fab.get("panel") else []) + [
+             "", "Cost: COST_ESTIMATE.md (tools/jlc_api.py's prices; the bare boards a model with a range), by the number "
+             "of assembled boards wanted:", ""] + cost_cols + ([
+             "", "## Known limits of this release (not order blockers; mfg/release_blockers.md)", ""] + blockers(limits=True)
+             if blockers(limits=True) else []) + ([
+             "", "## Changes since the freeze (the copper unchanged; mfg/release_blockers.md)", ""] + blockers(limits="changes")
+             if blockers(limits="changes") else []) + [
+             "", "Planted-fault proofs, on record (mfg/gate_proofs.py; hardware/checks/gate_proofs.txt): each gate above "
+             "failed on a scratch copy with a fault of its kind planted, and passed unbroken:", ""] + ["- " + t for t in proofs]
     open(os.path.join(OUT, "RELEASE_NOTES.md"), "w").write("\n".join(notes) + "\n")
     print("release: %s, %d BOM lines; CPL: %d placements moved to JLCPCB's origin, %d predicted, %d part numbers with no "
           "JLCPCB drawing (confirm in preview) -> %s" % (os.path.basename(zpath), len(lines), len(moved), n_pred,

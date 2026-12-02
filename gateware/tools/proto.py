@@ -21,7 +21,8 @@ RHDR = "<BBBBIB3x"         # magic, version, cmd|0x80, flags, seq, status
 MAX_PAYLOAD = 1400
 
 STATUS = {0: "OK", 1: "BAD_CMD", 2: "BAD_ARG", 3: "BUSY", 4: "TIMEOUT", 5: "I2C_NAK", 6: "FLASH_ERROR",
-          7: "VERIFY_ERROR", 8: "NOT_READY", 9: "TOO_LONG", 10: "CRC_ERROR"}
+          7: "VERIFY_ERROR", 8: "NOT_READY", 9: "TOO_LONG", 10: "CRC_ERROR",
+          11: "NACK"}            # the pMCU's ROM bootloader answered NACK (0x1F) to a frame (firmware/recover.c)
 
 # The clock meters, in the firmware's order (firmware/hw.h CLK_*): STATUS has two fields for each, CLOCKS a row.
 CLOCK_NAMES = ["clk25", "dp", "p2c", "ref_mon", "rx0", "rx1", "mon_rx", "eth_rx"]
@@ -87,6 +88,7 @@ COMMANDS = {
     "POD_READ":    (0x30, [("sub", "H"), ("n", "B"), ("pad", "B")], [("data", "*")]),
     "POD_WRITE":   (0x31, [("sub", "H"), ("n", "B"), ("pad", "B"), ("data", "*")], []),
     # PMCU_NRST: a pulse; the firmware holds the delay chip off until the pMCU's PLL relocks (REFCLK stops ~0.3 s).
+    # BUSY, and no pulse, while the pMCU's BOOT_OPT says WAITING (its option bytes are about to be written).
     "PMCU_RESET":  (0x33, [], [("relock_ms", "I")]),
     # CONTROL[10]: ALERT_LATCH takes STATUS[13] (heaters limited by the USB-C source; it was "ALERT_N on STATUS[13]"
     # until the pin went, 2026-11-27); save=1 also stores it in the config.
@@ -99,6 +101,47 @@ COMMANDS = {
     "ALERT":       (0x35, [("clear", "B"), ("pad", "3x")],
                           [("pmcu_status", "H"), ("latch", "H"), ("bits", "H"), ("count", "H"), ("flags", "B"),
                            ("pad", "3x"), ("age_ms", "I")]),
+    # The pMCU's ROM bootloader (firmware/recover.c; ST AN4221 over I2C at 0x51, AN2606 for the G0; docs/RECOVERY.md).
+    # action: 0 probe (no reset: who answers, BOOT_OPT); 1 enter (method 0 auto: already there, else BOOT_KEY if the
+    # firmware answers, else the pin: PMCU_BOOT0 high through a PMCU_NRST pulse; 1 BOOT_KEY only; 2 the pin only);
+    # 2 exit (method 0: a PMCU_NRST pulse with BOOT0 low, then Go 0x08000000 if the bootloader is still there; 1 Go
+    # only); 3 read memory (addr, n <= 256: data); 4 write memory (addr, data <= 256 bytes, both multiples of 8);
+    # 5 erase pages (addr = the first page, n pages; never page 63, the pMCU's CAL page); 6 flash an image (source
+    # 0 the staged image (PMCU_IMAGE), 1 the flash's "pmcu" region, 2 its "golden_pmcu" copy): enter, erase the pages
+    # it covers, write, read back, exit.  flags: [0] skip the read-back, [1] stay in the bootloader, [2] skip the
+    # image's vector-table check.  Every reset is refused (BUSY) while the pMCU's BOOT_OPT says WAITING.
+    # state: [0] the bootloader answers, [1] the firmware answers (0x31), [2] BOOT_OPT was read.  method: the one used
+    # (RECOVER_METHODS; for flash, [3:0] the way in and [7:4] the way out).
+    "RECOVER":     (0x36, [("action", "B"), ("method", "B"), ("source", "B"), ("flags", "B"), ("addr", "I"),
+                           ("n", "I"), ("data", "*")],
+                          [("state", "B"), ("method", "B"), ("bl_version", "B"), ("ncmds", "B"), ("pid", "H"),
+                           ("boot_opt", "H"), ("bytes", "I"), ("pages", "H"), ("errors", "H"), ("app_version", "H"),
+                           ("pad", "2x"), ("data", "*")]),
+    # A pMCU image staged in the SDRAM for RECOVER (raw binary from 0x08000000, at most 126 kB: the last 2 kB page is
+    # the pMCU's CAL block and is never written).  action: 0 info; 1 begin (size); 2 data (offset, data); 3 commit
+    # (crc32 of the whole image; save=1 also writes it to the flash's "pmcu" region).  The reply describes the staged
+    # image and the two flash copies (size 0 where none is valid).
+    "PMCU_IMAGE":  (0x37, [("action", "B"), ("save", "B"), ("pad", "2x"), ("offset", "I"), ("size", "I"),
+                           ("crc32", "I"), ("data", "*")],
+                          [("staged_size", "I"), ("staged_crc", "I"), ("flash_size", "I"), ("flash_crc", "I"),
+                           ("golden_size", "I"), ("golden_crc", "I")]),
+    # WDT_KICK and the pMCU's WDT_EN (docs/INTERFACES.md 7).  action: 0 read; 1 arm (pMCU CONTROL[13] = 1, now);
+    # 2 disarm (CONTROL[13] = 0, now); 3 stop the kicks until the FPGA's next reset (bring-up's watchdog test: with the
+    # watchdog armed, the FPGA reloads 10-30 s later).  save=1 with 1 or 2 also stores the pMCU's CAL_WDT_ARM (0001h
+    # or 0000h) and saves its CAL block (CONTROL[15]), so the state holds at every power-up.  kicker: cores/wdt.py's
+    # status word; boot_opt [13] is WDT_EN as the pMCU drives it; answered: the pMCU answered.
+    "WDT":         (0x38, [("action", "B"), ("save", "B"), ("pad", "2x")],
+                          [("kicker", "I"), ("pmcu_control", "H"), ("boot_opt", "H"), ("cal_wdt_arm", "H"),
+                           ("answered", "B"), ("pad", "x")]),
+    # The SPI flash: its map (soc.py FLASH) and the golden region's block protection (firmware/safety.c), as found at
+    # boot and set then.  action: 0 read (the registers read again now); 1 set the protection again.  prot_state:
+    # FLASH_PROT_STATES; problems: FLASH_PROBLEMS bits.
+    "FLASH":       (0x39, [("action", "B"), ("pad", "3x")],
+                          [("bitstream", "I"), ("firmware", "I"), ("pmcu", "I"), ("config", "I"), ("patterns", "I"),
+                           ("golden", "I"), ("golden_firmware", "I"), ("golden_pmcu", "I"), ("jump", "I"),
+                           ("slots", "H"), ("pad", "2x"), ("sr1", "B"), ("sr2", "B"), ("sr3", "B"),
+                           ("prot_state", "B"), ("problems", "B"), ("boot_state", "B"), ("pad2", "2x"),
+                           ("sr_writes", "I")]),
     "BAND":        (0x32, [("mask", "B"), ("code", "B"), ("pad", "2x")], [("band", "H"), ("driven", "H")]),
     # enable: 0 the chip not driven (its TCA6416A U107's ports all inputs, pulled low); 1 drive them if the pMCU
     # reports its PLL locked (the board's rule); 2 drive them regardless (the bench); 3 leave as is.  The firmware
@@ -162,6 +205,21 @@ COMMANDS = {
     "REBOOT":      (0x7F, [], []),
 }
 DCU_ACTIONS = {"restart": 0, "rx_restart": 1, "sci_read": 2, "sci_write": 3}
+RECOVER_ACTIONS = {"probe": 0, "enter": 1, "exit": 2, "read": 3, "write": 4, "erase": 5, "flash": 6}
+RECOVER_ENTER = {"auto": 0, "key": 1, "pin": 2}
+RECOVER_EXIT = {"reset": 0, "go": 1}
+RECOVER_METHODS = {0: "already in the bootloader", 1: "BOOT_KEY (the pMCU's firmware jumped to its ROM)",
+                   2: "the pin (PMCU_BOOT0 high through a PMCU_NRST pulse)", 3: "a PMCU_NRST pulse", 4: "Go 0x08000000",
+                   5: "a PMCU_NRST pulse, then Go 0x08000000"}
+RECOVER_SOURCES = {"staged": 0, "flash": 1, "golden": 2}
+PMCU_IMAGE_ACTIONS = {"info": 0, "begin": 1, "data": 2, "commit": 3}
+PMCU_IMAGE_MAX = 0x1F800          # 126 kB: the G071CB's 128 kB less its CAL page (0x0801F800)
+WDT_ACTIONS = {"read": 0, "arm": 1, "disarm": 2, "stop": 3}
+FLASH_PROT_STATES = {0: "not read", 1: "already set (left alone)", 2: "written and verified", 3: "written, did not take",
+                     4: "locked (SRL: the status register is locked until power-off)", 5: "no flash answered",
+                     6: "not as wanted (not written: read only)"}
+FLASH_PROBLEMS = {0: "CMP set (the protection inverted)", 1: "WPS set (individual block locks, not BP)",
+                  2: "QE clear (no quad reads)", 3: "SRL set (locked until power-off)", 4: "a read failed"}
 START_MODES = {"now": 0, "pps": 1, "f9p": 2, "count": 3}
 SOURCES = {"pattern": 0, "prbs": 1, "fixed": 2, "zeros": 3}
 PRBS = {7: 1, 15: 2, 31: 3}

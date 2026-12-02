@@ -105,8 +105,17 @@ The pod's S lines (cores/podio.py). ALERT_N's fields (control[8] alert_clear, st
 
 | register | address | bits | access | fields |
 |---|---|---|---|---|
-| `podio_control` | 0xf0007800 | 5 | rw | [0] tx_en: TX_EN request (the pin and the fabric gate).<br>[1] tx_en_force: Drive TX_EN without the interlock (DCU ready, a lane playing).<br>[2] rx_sel: 0 loopback taps, 1 GNSS samplers.<br>[3] gnss_en: GNSS LNAs on.<br>[4] pmcu_reset: Hold PMCU_NRST low (open drain): the pMCU in reset. |
+| `podio_control` | 0xf0007800 | 6 | rw | [0] tx_en: TX_EN request (the pin and the fabric gate).<br>[1] tx_en_force: Drive TX_EN without the interlock (DCU ready, a lane playing).<br>[2] rx_sel: 0 loopback taps, 1 GNSS samplers.<br>[3] gnss_en: GNSS LNAs on.<br>[4] pmcu_reset: Hold PMCU_NRST low (open drain): the pMCU in reset.<br>[5] pmcu_boot0: Drive PMCU_BOOT0 high (ball P20, rp13): held through a PMCU_NRST pulse and 10 ms after it, the pMCU starts its ROM bootloader (firmware/recover.c). |
 | `podio_status` | 0xf0007804 | 4 | ro | [0] tx_en_pin<br>[3] pwr_st: The TPS2121's ST: which source feeds +5V. |
+
+## wdt
+
+WDT_KICK's kicker for the MAX6369 on PROGRAMN (cores/wdt.py, 2026-12-01; docs/RECOVERY.md): a 60 s boot grace from reset, then toggling only on 2.15 s leases, each a write of 0x4B49434B to `kick` (the firmware's main loop, every 100 ms); 0x53544F50 stops it until the next reset. podio control[5] (pmcu_boot0) drives PMCU_BOOT0, ball P20.
+
+| register | address | bits | access | fields |
+|---|---|---|---|---|
+| `wdt_kick` | 0xf000b800 | 32 | rw | Write 0x4B49434B ("KICK") at least every 134187499 cycles to keep WDT_KICK toggling; 0x53544F50 ("STOP") stops it until the next reset.  Other values are ignored (status[15:8] counts them). |
+| `wdt_status` | 0xf000b804 | 32 | ro | [0] pin: WDT_KICK now.<br>[1] toggling: Holding a lease (or the boot grace): toggling.<br>[2] grace: No lease written since reset: with [1], the boot grace is running; without, it ran out with no kick (the firmware never reached its loop).<br>[3] stopped: STOP written: no kicks until the next reset.<br>[4] free_run: Built without a CPU to watch: toggles for ever.<br>[15:8] bad: Writes of any other value (wraps).<br>[31:16] leases: Leases given (wraps). |
 
 ## mon_ctl
 

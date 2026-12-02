@@ -30,8 +30,9 @@ CLEAR = 0.16                                   # rules ask 0.15; the grid rounds
 # class's half width overlaps its neighbours: Response 8's first board routed 0.8 mm rails as "wide")
 # DroneChirp-ECP5: "vin", the drone input's power path (gen/project.py's Power_VIN class), for the widening only: 1.5 mm
 # and the class's 0.04 mm over the grid's clearance either side (routing.Router.cls_for), 1.58 mm
+SVIA_ = tuple(float(v) for v in __import__("os").environ.get("DRONECHIRP_SVIA", "0.3,0.15").split(","))   # (ECP5 layout agent 12) DRONECHIRP_SVIA: the small via
 CLASSES = {"fine": 0.0635, "thin": 0.075, "mid": 0.1, "mid2": 0.15, "wide": 0.2, "fat": 0.4, "vin": 0.8, "via": 0.225,
-           "svia": 0.15}
+           "svia": SVIA_[0] / 2}
 CLS = ["fine", "thin", "mid", "mid2", "wide", "fat", "vin", "via", "svia"]
 # ("svia": the 0.3/0.15 mm via, the rules' minimum and the BGA's, for the signals' own vias where the router lays them:
 #  the routing agent, 2026-11-25, routing.Router.via_kind)
@@ -43,7 +44,7 @@ if _os.environ.get("DRONECHIRP_PAIR_ROUTER", "") == "pairs":
     CLASSES["pair"] = 0.31
     CLS.append("pair")
 VIA_SPACING = _os.environ.get("DRONECHIRP_VIA_SPACING", "1") == "1"   # (layout agent 8: route()'s last-via rule)
-VIA_DRILL = {"via": 0.25, "svia": 0.15}       # the via classes' drills (routing.VIA, SMALL_VIA)
+VIA_DRILL = {"via": 0.25, "svia": SVIA_[1]}       # the via classes' drills (routing.VIA, SMALL_VIA)
 REGION = 40000                                 # a walled-in search smaller than this keeps its cells (rip-up)
 VIA_COST = 40.0                                # about 4 mm of track
 TURN_COST = 2.0
@@ -196,10 +197,13 @@ class Grid:
 
     # ---- the search -------------------------------------------------------
     def route(self, starts, goals, cls, layers=None, allow_via=True, max_pop=600000, bbox=None,
-              via_cost=VIA_COST, layer_cost=None, own=0, via_cls="via", hug=None, corridor=None):
+              via_cost=VIA_COST, layer_cost=None, own=0, via_cls="via", hug=None, corridor=None, hmap=None,
+              via_extra=None):
         """starts, goals: sets of (L, k).  Returns [(L, k), ...] or None.  own: the net's pour number (Grid.zone).
         layer_cost: {L: multiplier} on a layer's step costs (default 1).  hug: a set of states (L * n + k) where a step
-        costs HUG of its usual (a pair's second leg along its first, routes.pair_hug).  A search that
+        costs HUG of its usual (a pair's second leg along its first, routes.pair_hug).  via_extra: [[cost]] by (from
+        layer, to layer), added to via_cost for that layer change (ECP5 layout agent 12's gates helper: a fast
+        single-ended net's change of reference plane, routes.SE_VIA_EXTRA).  A search that
         fails leaves the cells it explored in last_region (for the rip-up) and why in
         last_why."""
         nx, n = self.nx, self.n
@@ -255,6 +259,23 @@ class Grid:
             m -= slack
             return m * 0.98 if m > 0 else 0.0
 
+        # (Layout agent 11's long-nets helper) hmap: gen/coarse.map's cost-to-goal of the board's blocks as the estimate
+        # (a long search: the octile distance knows no slot, no bridge and no via)
+        hd = None
+        if hmap is not None:
+            hd, cs, nxc, npl, hfar, hwt = hmap.table, hmap.c, hmap.nxc, hmap.npl, hmap.far, hmap.w
+
+            def h3(i, j, L):
+                v = hd.get(L * npl + (j // cs) * nxc + i // cs)
+                if v is None:
+                    return hfar(i, j) * hwt
+                if v.__class__ is float:
+                    return v * hwt
+                b = 1 << ((j % cs) * cs + i % cs)
+                for m, val in v:
+                    if m & b:
+                        return val * hwt
+                return hfar(i, j) * hwt
         pq = []
         push, pop = heapq.heappush, heapq.heappop
         for (L, k) in starts:
@@ -265,7 +286,7 @@ class Grid:
                 continue
             best[st], stamp[st], par[st] = 0.0, gen, -1
             lastv[st] = -1
-            push(pq, (h(k % nx, k // nx), 0.0, st, -1))
+            push(pq, ((h(k % nx, k // nx) if hd is None else h3(k % nx, k // nx, L)), 0.0, st, -1))
         NB = [(1, 0, 1.0, 0), (-1, 0, 1.0, 0), (0, 1, 1.0, 1), (0, -1, 1.0, 1),
               (1, 1, 1.414, 2), (1, -1, 1.414, 3), (-1, 1, 1.414, 3), (-1, -1, 1.414, 2)]
         NB = [(di, dj, c, nd, dj * nx + di) for di, dj, c, nd in NB]
@@ -320,7 +341,7 @@ class Grid:
                 if stamp[s2] != gen or ng < best[s2]:
                     best[s2], stamp[s2], par[s2] = ng, gen, st
                     lastv[s2] = lastv[st]
-                    push(pq, (ng + h(ii, jj), ng, s2, nd))
+                    push(pq, (ng + (h(ii, jj) if hd is None else h3(ii, jj, L)), ng, s2, nd))
             lv = lastv[st]
             if lv >= 0 and vneed2 > 0 and ((lv % nx) - i) ** 2 + ((lv // nx) - j) ** 2 < vneed2:
                 pass                                  # (layout agent 8) too near this path's last via
@@ -337,13 +358,17 @@ class Grid:
                     # and on the pod a 0.8 mm rail leaving a via came 0.09 mm from a 0.15 mm signal)
                     if (grid[LL][k] or keep[LL][k] or (zone[LL][k] and zone[LL][k] != own)) and s2 not in goal:
                         continue
-                    ng = gc + via_cost
+                    ng = gc + via_cost if via_extra is None else gc + via_cost + via_extra[L][LL]
                     if stamp[s2] != gen or ng < best[s2]:
                         best[s2], stamp[s2], par[s2] = ng, gen, st
                         lastv[s2] = k
+                        if hd is not None:
+                            push(pq, (ng + h3(i, j, LL), ng, s2, -1))
+                            continue
                         if hv is None:
                             hv = h(i, j)
                         push(pq, (ng + hv, ng, s2, -1))
+        self.last_pops = pops
         if found < 0:
             if pops <= max_pop:
                 self.last_why = "walled in (%d steps)" % pops

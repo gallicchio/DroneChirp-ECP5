@@ -1,0 +1,296 @@
+{
+ "board": "hardware/DroneChirp-ECP5.kicad_pcb",
+ "jacks": {
+  "J1003": {
+   "value": "TX2_P",
+   "face": "F",
+   "lines": [
+    {
+     "text": "TX2 P TP",
+     "found": false
+    },
+    {
+     "text": "CML AC R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1004": {
+   "value": "TX2_N",
+   "face": "F",
+   "lines": [
+    {
+     "text": "TX2 N TP",
+     "found": false
+    },
+    {
+     "text": "CML AC R/O",
+     "found": false
+    }
+   ]
+  },
+  "J101": {
+   "value": "REF IN",
+   "face": "F",
+   "lines": [
+    {
+     "text": "REF IN NO DC",
+     "found": false
+    },
+    {
+     "text": "-4..+16dBm",
+     "found": false
+    }
+   ]
+  },
+  "J106": {
+   "value": "REFCLK TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "REFCLK TP",
+     "found": false
+    },
+    {
+     "text": "470 -20dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1401": {
+   "value": "TRIG OUT",
+   "face": "F",
+   "lines": [
+    {
+     "text": "TRIG OUT 3V3",
+     "found": false
+    },
+    {
+     "text": "34R NO DRIVE",
+     "found": false
+    }
+   ]
+  },
+  "J1402": {
+   "value": "REF TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "REF TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1403": {
+   "value": "CLK TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "CLK TP",
+     "found": false
+    },
+    {
+     "text": "470 -20dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1404": {
+   "value": "FF A TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "FF A TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1405": {
+   "value": "FF B TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "FF B TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1406": {
+   "value": "OUT A TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "OUT A TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J1407": {
+   "value": "OUT B TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "OUT B TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J201": {
+   "value": "OUT A",
+   "face": "F",
+   "lines": [
+    {
+     "text": "OUT A -16dBm",
+     "found": false
+    },
+    {
+     "text": "NO DC,<20dBm",
+     "found": false
+    }
+   ]
+  },
+  "J301": {
+   "value": "OUT B",
+   "face": "F",
+   "lines": [
+    {
+     "text": "OUT B -16dBm",
+     "found": false
+    },
+    {
+     "text": "NO DC,<20dBm",
+     "found": false
+    }
+   ]
+  },
+  "J402": {
+   "value": "PPS IN",
+   "face": "F",
+   "lines": [
+    {
+     "text": "PPS IN CMOS",
+     "found": false
+    },
+    {
+     "text": "0..+5V MAX",
+     "found": false
+    }
+   ]
+  },
+  "J701": {
+   "value": "GNSS 1",
+   "face": "F",
+   "lines": [
+    {
+     "text": "GNSS IN 0 L1",
+     "found": false
+    },
+    {
+     "text": "<-45dBm NO BIAS",
+     "found": false
+    }
+   ]
+  },
+  "J702": {
+   "value": "GNSS 1 TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "GNSS0 TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  },
+  "J801": {
+   "value": "GNSS 2",
+   "face": "F",
+   "lines": [
+    {
+     "text": "GNSS IN 1 L1",
+     "found": false
+    },
+    {
+     "text": "<-45dBm NO BIAS",
+     "found": false
+    }
+   ]
+  },
+  "J802": {
+   "value": "GNSS 2 TP",
+   "face": "F",
+   "lines": [
+    {
+     "text": "GNSS1 TP",
+     "found": false
+    },
+    {
+     "text": "1k -26dB R/O",
+     "found": false
+    }
+   ]
+  }
+ },
+ "failures": [
+  "J1003: its line 1, 'TX2 P TP', is not printed on the board",
+  "J1003: its line 2, 'CML AC R/O', is not printed on the board",
+  "J1004: its line 1, 'TX2 N TP', is not printed on the board",
+  "J1004: its line 2, 'CML AC R/O', is not printed on the board",
+  "J101: its line 1, 'REF IN NO DC', is not printed on the board",
+  "J101: its line 2, '-4..+16dBm', is not printed on the board",
+  "J106: its line 1, 'REFCLK TP', is not printed on the board",
+  "J106: its line 2, '470 -20dB R/O', is not printed on the board",
+  "J1401: its line 1, 'TRIG OUT 3V3', is not printed on the board",
+  "J1401: its line 2, '34R NO DRIVE', is not printed on the board",
+  "J1402: its line 1, 'REF TP', is not printed on the board",
+  "J1402: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J1403: its line 1, 'CLK TP', is not printed on the board",
+  "J1403: its line 2, '470 -20dB R/O', is not printed on the board",
+  "J1404: its line 1, 'FF A TP', is not printed on the board",
+  "J1404: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J1405: its line 1, 'FF B TP', is not printed on the board",
+  "J1405: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J1406: its line 1, 'OUT A TP', is not printed on the board",
+  "J1406: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J1407: its line 1, 'OUT B TP', is not printed on the board",
+  "J1407: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J201: its line 1, 'OUT A -16dBm', is not printed on the board",
+  "J201: its line 2, 'NO DC,<20dBm', is not printed on the board",
+  "J301: its line 1, 'OUT B -16dBm', is not printed on the board",
+  "J301: its line 2, 'NO DC,<20dBm', is not printed on the board",
+  "J402: its line 1, 'PPS IN CMOS', is not printed on the board",
+  "J402: its line 2, '0..+5V MAX', is not printed on the board",
+  "J701: its line 1, 'GNSS IN 0 L1', is not printed on the board",
+  "J701: its line 2, '<-45dBm NO BIAS', is not printed on the board",
+  "J702: its line 1, 'GNSS0 TP', is not printed on the board",
+  "J702: its line 2, '1k -26dB R/O', is not printed on the board",
+  "J801: its line 1, 'GNSS IN 1 L1', is not printed on the board",
+  "J801: its line 2, '<-45dBm NO BIAS', is not printed on the board",
+  "J802: its line 1, 'GNSS1 TP', is not printed on the board",
+  "J802: its line 2, '1k -26dB R/O', is not printed on the board"
+ ],
+ "notes": []
+}

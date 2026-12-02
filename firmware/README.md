@@ -224,7 +224,13 @@ From power-up, with no host (`src/app.c`):
   written. So the cut-off works with the pMCU crashed, in reset or in the bootloader. While THERM_N is low the
   firmware sets STATUS[12], latches it (not maskable) and holds its own loops off, so their integrators do not
   wind up against a heater that is not heating and no false heater fault appears.
-- **Heaters.** The four loops start (CONTROL[1] defaults to 1). The TMP117s are read every 250 ms.
+- **Heaters.** (rp16: THERM_N low also opens the heaters' supply, +5V_HEAT, so its range check waits until the
+  heaters are armed and untripped.) Off at power-up until commanded (CONTROL[1] reads 0), unless the CAL block's autostart flag is set
+  (CAL_HEAT_AUTO, CAL+0x22 = 0x0001, stored by bring-up once the board is proven). From rp14 the heaters also wait
+  for the arm line HEAT_ARM (PA1), which the firmware raises only once the TMP117s' boot check has verified every
+  answering sensor's limits (CONTROL[12] overrides; FAULTS[8] and HEAT_STATE[6] say when it is still low). The
+  TMP117s are read every 250 ms. HEAT_STATE (0x7A) reports armed, autostart, a loop at its floor or limit, ready to
+  map with its grade, the calibration's set point, parked, and the stuck-loop trip (src/regs.h HS_*).
 - **REFCLK.** IN_SEL is driven low (IN0) as soon as the PLL is ready, while CONTROL[2] is set; there is no VIO to
   wait for (the pod's 100 ms of VIO good is gone; STATUS[2] reads 0).
 - **Output gate.** FF_EN_A/B is high when CONTROL[0] (the host's request) is set, the PLL is locked, there is no
@@ -617,9 +623,9 @@ These all sit in offsets 3.2 leaves unused:
 | 0x18 | HEATER_GAIN_PCT | 10-400 %, scales every loop's Kp and Ki (default 100) |
 | 0x1A | ALERT_LATCH | the alert events, at their STATUS bit positions ([0] lock lost, [5] zone excursion, [6] rail, [7] over-temperature, [10] sensor, [11] heater, [12] THERM_N; on this board also [2], [13], [14], [15]); what ALERT_N showed until the pin went (2026-11-27): the FPGA polls it; write 1 to clear |
 | 0x1C | RESET_CAUSE | 1 power, 2 pin, 4 watchdog, 8 software, 16 other |
-| 0x1E | BOOT_KEY | write 0xB007: safe outputs, reset into the system bootloader |
+| 0x1E | BOOT_KEY | a command key: 0xB007 safe outputs, reset into the system bootloader; 0x0D06 safe outputs, heaters and arm line, then no more watchdog kicks (the reset follows in 500 ms; RESET_CAUSE 4); 0x1DE7 the LEDs flash at 4 Hz for 10 s (identify); anything else counts in BAD_WRITES |
 | 0x4A-0x4F | HEATER_MA[0..2] | measured heater currents, groups 1-3, mA (group 4's: 0x5E) |
-| 0x50 | FAULTS | [0-3] TMP117 k failed, [4-7] heater k fault, [8] reserved (the pod's "no valid R_GA"), [9] CAL invalid at boot |
+| 0x50 | FAULTS | [0-3] TMP117 k failed, [4-7] heater k fault, [8] rp14 on: not armed, a TMP117's limits unverified or none answering (the pod's "no valid R_GA"), [9] CAL invalid at boot |
 | 0x52 | BAD_WRITES | writes rejected or ignored |
 | 0x54 | PLL_STATE | state, and plan index << 8 |
 | 0x56 | REF_FILT | [0] FILTA as driven; [1] FILTB, always 1 (strapped high on the board; a written bit 1 is ignored and not counted); [15] 1 = drive [0] as written, 0 = automatic from REF_HZ. Other bits: the write is rejected and counted |
@@ -632,6 +638,8 @@ These all sit in offsets 3.2 leaves unused:
 | 0x6C | POWER_IN_MW | mW: the 5 V and 3.3 V inputs, V × I |
 | 0x6E-0x75 | TEMP_X[0..3] | signed 0.01 °C: TMP1075 U510 (cold end), U511 (bank A), U512 (bank B), U513 (far end) |
 | 0x76 | GNSS_MA | rev B: signed mA, +2V8_GNSS's current (U411 ch3, 50 mΩ) |
+| 0x78 | BOOT_OPT | this board only: [0] nBOOT_SEL, [1] nBOOT1, [2] nBOOT0, [3] the BOOT0 pin, [7:4] the strap's state (0 ready, 1 waiting: the FPGA must not reset the pMCU, 2 done, 3 failed, 4 refused), [8] the option bytes did not load, [12] HEAT_ARM as driven, [13] WDT_EN as driven (rp15) |
+| 0x7A | HEAT_STATE | both boards: [0] armed, [1] autostart stored, [2] a loop at its floor or limit for 10 s, [3] ready to map with [9:8] its grade, [4] the set point off the calibration's by over 0.10 °C, [5] no calibration set point, [6] not armed, [7] parked, [15:12] the stuck-loop trip by group |
 
 The new readings read 8000h while their chip is missing or failed. FAULTS gains [10] U410, [11] U411, [12-15]
 U510-U513. ALERT_LATCH also carries [12], THERM_N. STATUS gains five bits, and [13] is reserved:
@@ -643,16 +651,27 @@ U510-U513. ALERT_LATCH also carries [12], THERM_N. STATUS gains five bits, and [
 - [14] a telemetry chip missing or failed;
 - [15] (rev B) +2V8_GNSS outside 2.7-2.9 V while it carries more than 5 mA.
 
-CONTROL gains [15], save CAL to flash (self-clearing). CONTROL's default is 0x0306: heaters on, REFCLK follows
-VIO, both ALERT masks on, outputs not requested. **On this board CONTROL's default is 0x0F06** (CONTROL[10] and [11],
-the latch taking the USB limit and SENS_ALARM, added; CONTROL[2] follows the PLL alone). Since 2026-11-27 CONTROL[8]-[11]
+CONTROL gains [15], save CAL to flash (self-clearing). **On this board CONTROL's power-up value is 0x0F04** (CONTROL[10]
+and [11], the latch taking the USB limit and SENS_ALARM, added; CONTROL[2] follows the PLL alone): the heaters off
+until commanded (0x0F06), unless CAL_HEAT_AUTO is set. CONTROL[12] (rp14 on) arms the heaters although a TMP117's
+limits could not be verified; CONTROL[13] (rp15) arms the FPGA's watchdog (WDT_EN, PA0) now, and at power-up it
+follows the stored flag CAL_WDT_ARM (CAL+0x28 = 0x0001; bring-up sets it once a production bitstream with the kicker
+is in the flash). Since 2026-11-27 CONTROL[8]-[11]
 gate what ALERT_LATCH takes, ALERT_N being gone. The CAL block (0x80-0xFF) is laid out in `src/regs.h`:
 
 - magic 0xCA1B;
 - per channel, the detector intercept (0.01 dBm) and slope (µV/dB);
 - four TMP117 offsets (0.01 °C);
-- four heater full-scale currents (mA, 0x92-0x99 in the block: group 4's was free);
+- four heater full-scale currents (mA, 0x92-0x99 in the block: group 4's was free; rp15's ladder: 553 mA, capped
+  at the 500 mA design current);
+- the slow ADC's two detectors (0x9A-0xA1);
+- CAL_HEAT_AUTO (0xA2), CAL_SETPOINT (0xA4: the set point at power-up, 2500-7000), CAL_AT_SETPOINT (0xA6: the
+  calibration's set point), CAL_WDT_ARM (0xA8: the FPGA's watchdog armed at power-up);
 - a CRC-16 at 0xFE.
+
+`tools/swd_regs.py` reads the register image over SWD with no FPGA: it finds regs.c's `img` by its ELF symbol and
+reads it with openocd without halting the chip. `make` builds rp16 (the default), `make BOARD_NETLIST=15`, `14` or `13` the
+superseded netlists in their own directories.
 
 ## Layout
 

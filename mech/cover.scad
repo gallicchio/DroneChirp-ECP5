@@ -65,6 +65,21 @@ PJ = SMA_SLOT_Y + SLOT_W - slot_clr - wall;          // the jack-end wall, y 142
 TIES = [40.0, 113.0];                                // the zip-tie grooves (clear of the ports and the GNSS notches)
 $fn = 40;
 
+// ---- the mid-span supports (the mode helper, 2026-12-01: review finding B7; mech/modes.py, mech/README.md) ------------------
+// Between the screws at y 6.5 and y 150.5 the board spans 144 mm.  The shells' walls are far stiffer than the board, but
+// the board only follows them where a ledge grips its edge, which the printed fit does not guarantee.  Two posts from
+// the bottom shell's floor, each with a silicone disc on its tip, press the board up against the top shell's ledge at
+// mid-span, so it follows the walls whatever the fit.  mech/check_cover.py checks them; mech/modes.py reads PROPS.
+props = true;                 // false: the bottom shell without them
+// where each prop's disc meets the board's BOTTOM face, [x, y]: bare there (check_cover.txt lists what is nearest)
+PROPS = [[7.5, 77.25], [76.0, 75.75]];
+prop_d = 2.6;                 // the post's neck: all the heat it leaks passes through this
+pad_d = 4.0;  pad_t = 2.0;    // the silicone disc on its tip, as bought (50 Shore A)
+pad_squeeze = 0.3;            // how far the board presses the disc in, nominal
+seat_d = 4.4;  seat_h = 0.9;  // the post flares at 45 degrees to a seat for the disc
+rib_w = 1.6;  rib_h = 1.5;  rib_wall_h = 4.0;   // a rib along the floor from the side wall to the post, taller at the wall;
+                              // it sits in a slit in the floor foam, the post in a 6.4 mm hole
+
 // ---- openings, by kind ------------------------------------------------------------------------------------------------
 // edge connectors: half width along the edge, and the top of the opening (top shell; the bottom shell's: EDGE_BOT)
 //   SMA: the plug's 8 mm hex nut (9.24 across corners) on the axis at z 6.5: 10.4 wide (the pod's 10), up to the roof
@@ -185,6 +200,19 @@ module label_cut(l) {                                // mirror([0, 1, 0]): undo 
         linear_extrude(LABEL_DEPTH + 1) label_lines(l);
 }
 
+// a prop: the rib on the floor from the side wall, the post, its seat.  Its tip stops pad_t - pad_squeeze short of the
+// board's bottom face
+module prop(p) {
+    zf = -T - bot_h;  zt = -T - (pad_t - pad_squeeze);
+    xw = p[0] < W / 2 ? -gap - 0.5 : W + gap;                       // 0.5 mm into the side wall
+    hull() {
+        translate([p[0] - rib_w / 2, p[1] - rib_w / 2, zf - 0.01]) cube([rib_w, rib_w, rib_h + 0.01]);
+        translate([xw, p[1] - rib_w / 2, zf - 0.01]) cube([0.5, rib_w, rib_wall_h + 0.01]);
+    }
+    translate([p[0], p[1], zf]) cylinder(d = prop_d, h = zt - seat_h - zf);
+    translate([p[0], p[1], zt - seat_h]) cylinder(d1 = prop_d, d2 = seat_d, h = seat_h);
+}
+
 // ---- the top shell: z = 0 is the board's top face ------------------------------------------------------------------------
 module top_shell() {
     difference() {
@@ -230,6 +258,7 @@ module bottom_shell() {
             tongues(-T - end_gap - 0.01, -T / 2);
             if (standoffs == "brass") bosses(-T - bot_h - 0.01, -T - standoff_gap, standoff_sleeve);
             else bosses(-T - bot_h - 0.01, -T);
+            if (props) for (p = PROPS) prop(p);
         }
         if (standoffs == "brass") standoff_sockets(); else screw_holes();
         for (c = EDGE_CONN) for (b = EDGE_BOT) if (c[1] == b[0])

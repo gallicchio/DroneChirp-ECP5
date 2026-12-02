@@ -183,7 +183,10 @@ def address(ref):
                     + 2 * (a1 in ("VS", "SCL")) + (a0 in ("VS", "SCL")))
         if v == "ADS7128":                         # ads7128.txt Table 2: ADDR to DECAP 0x17, to GND 0x10
             a, d = net_at(ref, "ADDR"), net_at(ref, "DECAP")
-            return 0x17 if a == d else 0x10 if short(a) == "GND" else None
+            # (Layout agent 11, 2026-12-01) ADDR open is 0x10 too (Table 2's DNP / DNP row): U1204, the CC monitor
+            return 0x17 if a == d else 0x10 if (short(a) == "GND" or not a or short(a).startswith("unconnected-")) else None
+        if v == "ADS112C04":                       # ads112c04.txt Table 14 (line 2378): A1 and A0 to DGND, DVDD, SDA, SCL
+            return 0x40 + 4 * CODE[L("A1")] + CODE[L("A0")]
         if v == "BME688":                          # bme688.txt: SDO to GND 0x76, VDDIO 0x77
             return {"GND": 0x76, "VS": 0x77}[L("SDO")]
         if v == "LSM6DSO":                         # lsm6dso.txt: SA0 to GND 0x6A, VDD 0x6B
@@ -289,11 +292,17 @@ def i2c_table(text):
 
 
 def adc_table(text):
-    """docs/INTERFACES.md 4.1: each ADS7128 channel's signal is the net on that AIN pin."""
+    """docs/INTERFACES.md 4.1: each ADS7128 channel's signal is the net on that AIN pin.  4.2 (Schematic agent 2,
+    2026-12-01, netlist rp13): each ADS112C04 input's signal is the net on its AIN pin, or the net one series resistor
+    before it (the detectors' 1 k)."""
     doc = text["docs/INTERFACES.md"]
     rows, bad = 0, []
-    adc = [r for r, (f, a) in I2C.items() if f == "ADS7128"]
-    for m in re.finditer(r"^\| AIN(\d)(?:-(\d))? \| `(\w+?)(\d*)`(?:-`\w+?(\d+)`)? \|", doc, re.M):
+    adc = [r for r, (f, a) in I2C.items() if f == "ADS7128" and r == "U1407"]   # (Layout agent 11, 2026-12-01: two
+    #                                    ADS7128s since rp10; section 4.1's table is the telemetry ADC's, U1407)
+    i41, i42, i5 = doc.find("### 4.1 "), doc.find("### 4.2 "), doc.find("## 5. ")
+    sec41 = doc[i41:i42 if i42 > 0 else i5]
+    sec42 = doc[i42:i5] if i42 > 0 else ""
+    for m in re.finditer(r"^\| AIN(\d)(?:-(\d))? \| `(\w+?)(\d*)`(?:-`\w+?(\d+)`)? \|", sec41, re.M):
         a, b, stem, n0, n1 = m.groups()
         chans = range(int(a), int(b or a) + 1)
         names = [stem + str(int(n0) + i) for i in range(len(chans))] if b else [stem + n0]
@@ -302,6 +311,22 @@ def adc_table(text):
             got = short(net_at(adc[0], "AIN%d" % ch)) if adc else None
             if got != name:
                 bad.append("AIN%d: the table says %s, the netlist has %s" % (ch, name, got))
+    lvl = sorted((r for r, (f, a) in I2C.items() if f == "ADS112C04"), key=lambda r: I2C[r][1] or 0)   # by address: lane A, lane B
+    for m in re.finditer(r"^\| AIN(\d) \| `(\w+)` \| `(\w+)` \|", sec42, re.M):
+        ch = m.group(1)
+        for u, name in zip(lvl, m.groups()[1:]):
+            rows += 1
+            n = net_at(u, "AIN" + ch)
+            got = {short(n)} if n else set()
+            for r, p in (B.nets.get(n, ()) if n else ()):      # one series resistor back
+                if re.match(r"^R\d+$", r) and len(B.pads[r]) == 2:
+                    got.add(short(B.pin_net[(r, [q for q in B.pads[r] if q != p][0])]))
+            if name not in got:
+                bad.append("4.2 %s AIN%s: the table says %s, the netlist has %s" % (u, ch, name, sorted(got)))
+    if lvl and not sec42:
+        bad.append("an ADS112C04 is on the bus and section 4.2 is missing")
+    if len(lvl) != 2:
+        bad.append("4.2 describes two ADS112C04s; the bus has %d" % len(lvl))
     return rows, bad
 
 
@@ -314,12 +339,17 @@ def pmcu_table(text):
         pins = [p for p in m.groups()[:2] if p]
         ports = [p.strip() for p in m.group(3).split(",")]
         nets = re.findall(r"`(\w+)`", m.group(4))
+        if m.group(4).strip().startswith("unused"):    # (Layout agent 11, 2026-12-01: "unused (it read `MON_CC1` ...)")
+            nets = [None] * len(pins)
         for pin, port, name in zip(pins, ports, nets):
             rows += 1
             f = re.sub(r"_%s$" % pin, "", B.pins.get(("U407", pin), ("", "", ""))[1])
             if alias.get(port, port) not in f.split("/"):
                 bad.append("pin %s: the table says %s, the netlist's U407 has %s" % (pin, port, f))
-            if short(B.pin_net.get(("U407", pin))) != name:
+            if name is None:
+                if not (short(B.pin_net.get(("U407", pin))) or "unconnected-").startswith("unconnected-"):
+                    bad.append("pin %s: the table says unused, the netlist has %s" % (pin, short(B.pin_net.get(("U407", pin)))))
+            elif short(B.pin_net.get(("U407", pin))) != name:
                 bad.append("pin %s: the table says %s, the netlist has %s" % (pin, name, short(B.pin_net.get(("U407", pin)))))
     return rows, bad
 
@@ -561,8 +591,12 @@ CLAIMS = [
     ("USB-C without the heaters, in the plan", r"without the heaters the board takes up to ([\d.]+) A \(docs/POWER_BUDGET\.md\)", ["PLAN.md"],
      ["%.2f" % PB["usb"]["no_heaters_max_a"]]),
     ("the GNSS LNAs (the netlist)", r"\| (\w+) BGA524N6 \|", ["docs/POWER_BUDGET.md"], [numword(count("BGA524N6"))]),
-    ("the +3V3 switches (the netlist)", r"HD3SS3212 x(\d), PE42540 x(\d)", ["docs/POWER_BUDGET.md"],
-     ["%d" % count("HD3SS3212"), "%d" % count("PE42540")]),
+    # (Schematic agent 2, 2026-12-01, netlist rp13) the tap switches U712/U812 moved to +3V3_RF: the RX muxes stay on +3V3
+    ("the +3V3 switches (the netlist)", r"HD3SS3212 x(\d) \(the RX muxes\), PE42540 x(\d)", ["docs/POWER_BUDGET.md"],
+     ["%d" % sum(1 for r, c in B.comps.items() if c["value"] == "HD3SS3212" and net_at(r, "VCC") == net("+3V3")),
+      "%d" % count("PE42540")]),
+    ("the tap switches on +3V3_RF (the netlist)", r"tap switches U712/U812 \(HD3SS3212 x(\d)\)", ["docs/POWER_BUDGET.md"],
+     ["%d" % sum(1 for r, c in B.comps.items() if c["value"] == "HD3SS3212" and net_at(r, "VCC") == net("+3V3_RF"))]),
     ("the samplers' rail (the netlist: what is on +2V5_SMP)", r"ADCLK944 \(second stage\), samplers x(\d), VT dividers( \| |, PE\w+ \|)",
      ["docs/POWER_BUDGET.md"],
      ["%d" % sum(1 for r, c in B.comps.items() if c["value"] == "NB7V52M" and net_at(r, "VCC") == net("+2V5_SMP")),
@@ -587,16 +621,19 @@ CLAIMS = [
     ("the pMCU's I2C pull-ups", r"(\d+(?:\.\d)?) k pull-ups to \+3V3 on the board", ["docs/INTERFACES.md"],
      [g(max(pulls(ball_net("PMCU_SCL"))["up"]) / 1e3)]),
     ("TX_EN's pull-down", r"`TX_EN`, the FPGA's ball directly \((\d+) k down\)", ["docs/INTERFACES.md"], [g(min(pulls(ball_net("TX_EN"))["down"]) / 1e3)]),
-    ("ALERT_N's pull-up", r"`ALERT_N` \((\d+) k to \+3V3\)", ["docs/INTERFACES.md"], [g(min(pulls(ball_net("ALERT_N"))["up"]) / 1e3)]),
-    ("the CC lines' resistors", r"`MON_CC(\d)`\*{0,2}: the USB-C's CC\d through (\d+) k", ["docs/INTERFACES.md"],
-     lambda m: [m.group(1), g([v for r, v, o in across(net("MON_CC" + m.group(1))) if "CC" in short(o)][0] / 1e3)]),
+    # (Layout agent 11, 2026-12-01: the ALERT_N row is gone with the net (rp10, 2026-11-27): its ball lookup raised
+    # KeyError and the whole check crashed.  INTERFACES.md says the pin is gone; nothing is left to compare.)
+    ("the CC lines' resistors", r"`MON_CC1`, `MON_CC2`: the USB-C's CC1/CC2 through (\d+) k", ["docs/INTERFACES.md"],
+     ["/".join(sorted({g(v / 1e3) for k in "12" for r, v, o in across(net("MON_CC" + k)) if "CC" in short(o)}))]),
     ("the ADC's address and step", r"The ADS7128's channels \((0x[0-9A-F]+); AVDD = (\+\w+) is its reference: ([\d.]+) mV a step\)",
-     ["docs/INTERFACES.md"], [("0x%02X" % [a for f, a in I2C.values() if f == "ADS7128"][0]), short(net_at("U1407", "AVDD")),
+     ["docs/INTERFACES.md"], [("0x%02X" % I2C["U1407"][1]), short(net_at("U1407", "AVDD")),
                               "%.2f" % (3300 / 4096)]),
     ("the new sensors' addresses (the straps)", r"(?s)an ADS7128 at (0x[0-9A-F]+) .*?seven TMP1075s \((0x[0-9A-F]+)-(0x[0-9A-F]+)\), a BME688 \((0x[0-9A-F]+);"
      r".*?an LSM6DSO \((0x[0-9A-F]+)\)", ["PLAN.md"],
-     ["0x%02X" % [a for f, a in I2C.values() if f == "ADS7128"][0],
-      "0x%02X" % min(a for f, a in I2C.values() if f == "TMP1075" and a >= 0x58), "0x%02X" % max(a for f, a in I2C.values() if f == "TMP1075" and a >= 0x58),
+     ["0x%02X" % I2C["U1407"][1],
+      # (Schematic agent 2, netlist rp14) the telemetry sheet's seven are U14xx; the pod's fourth, U513, is at 0x5F too now
+      "0x%02X" % min(a for r, (f, a) in I2C.items() if f == "TMP1075" and r.startswith("U14")),
+      "0x%02X" % max(a for r, (f, a) in I2C.items() if f == "TMP1075" and r.startswith("U14")),
       "0x%02X" % [a for f, a in I2C.values() if f == "BME688"][0], "0x%02X" % [a for f, a in I2C.values() if f == "LSM6DSO"][0]]),
     ("the heaters' INA226 (the straps)", r"measured by an INA226\s+at (0x[0-9A-F]+)", ["PLAN.md"],
      ["0x%02X" % [a for r, (f, a) in I2C.items() if f == "INA226" and net_at(r, "IN-") == net("+5V_HEAT")][0]]),
@@ -615,10 +652,12 @@ CLAIMS = [
     ("the eMMC's size (its part)", r"\): (\d+) GB, HS52 at", ["docs/INTERFACES.md"], [re.search(r"(\d+)GB", B.comps["U1505"]["value"]).group(1)]),
     ("the F9P buses' pull-ups", r"(\d+(?:\.\d)?) k up on the FPGA's side", ["docs/INTERFACES.md"],
      ["/".join(sorted({g(v / 1e3) for s in ("F9PA_SDA", "F9PA_SCL", "F9PB_SDA", "F9PB_SCL") for v in pulls(ball_net(s))["up"]}))]),
-    ("MON_SEL's pull-down", r"\*\*MON_SEL\*\* \(P20\): low \((\d+) k down\)", ["docs/INTERFACES.md"], [g(min(pulls(ball_net("MON_SEL"))["down"]) / 1e3)]),
+    # (Layout agent 11, 2026-12-01: MON_SEL left the FPGA with rp10 (U107's P16), so its net is read by name, not by ball)
+    ("MON_SEL's pull-down", r"\*\*MON_SEL\*\* \(since 2026-11-27 U107's P16[^)]*\): low \((\d+) k down\)", ["docs/INTERFACES.md"],
+     [g(min(pulls(net("MON_SEL"))["down"]) / 1e3)]),
     ("TRIG_OUT's pull-down", r"\*\*TRIG_OUT\*\* \(A2\): drive it \((\d+) k down while unconfigured\)", ["docs/INTERFACES.md"],
      [g(min(pulls(ball_net("TRIG_OUT"))["down"]) / 1e3)]),
-    ("the monitor taps", r"Each channel's (\d+) ohm tap always sees 50 ohm", ["docs/INTERFACES.md"], [g(tap_value("RF1"))]),
+    ("the monitor taps", r"Each channel's (\d+) ohm\s+tap always sees 50 ohm", ["docs/INTERFACES.md"], [g(tap_value("RF1"))]),
     ("the monitor switch and its tap (the netlist)", r"\*\*the fifth sampler\*\* into DCU1 ch0 RX through an? (?:absorptive )?(\w+)\s+from either channel's post-filter line \((\d+) ohm",
      ["PLAN.md"], [B.comps["U1402"]["value"], g(tap_value("RF1"))]),
     ("the terminations at the FPGA (P2C_CLK, REF_MON)", r"`(P2C_CLK|REF_MON)` on \w+/\w+ \([^)]*\), LVDS, terminated 2 x ([\d.]+) ohm at ([\d.]+) V", ["docs/INTERFACES.md"],
@@ -658,4 +697,34 @@ CHECKS = [
     ("docs/INTERFACES.md 4.1, the ADC's channels", adc_table),
     ("docs/HARNESS.md, the connectors", harness),
     ("docs/POWER_BUDGET.md, the regulators", budget_regulators),
+]
+
+
+# ---- docs/CAMPAIGN.md (shared; Thermal agent T2, 2026-12-01): the firmware's set-point limits and status criteria
+# (firmware/src/config.h), and this board's own set-point window (sim/thermal_window.py's run behind CAMPAIGN.md) ------
+DOCS.append("docs/CAMPAIGN.md")
+_CFG = {m.group(1): int(m.group(2)) for m in re.finditer(r"^#define (\w+) \(?(-?\d+)\)?", open(os.path.join(
+    ROOT, "firmware", "src", "config.h"), encoding="utf-8").read(), re.M)}
+_WIN = json.load(open(os.path.join(ROOT, "build", "thermal_t1", "window_pl_t1.json")))["ranges"]
+_c = lambda k: "%.2f" % (_CFG[k] / 100.0)
+_w = lambda k: ["%.1f" % v for v in _WIN[k]]
+CLAIMS += [
+    ("CAMPAIGN: the set point's limits", r"a commanded set point between ([\d.]+) and ([\d.]+) C", ["docs/CAMPAIGN.md"],
+     [_c("SETPOINT_MIN_C100"), _c("SETPOINT_MAX_C100")]),
+    ("CAMPAIGN: the calibration's set-point tolerance", r"the firmware flags a\s+difference of more than ([\d.]+) C",
+     ["docs/CAMPAIGN.md"], [_c("SETPOINT_CAL_TOL_C100")]),
+    ("CAMPAIGN: ready to map, 10^-3", r"changed by less than (\d+) mW over the last (\d+) s", ["docs/CAMPAIGN.md"],
+     [str(_CFG["HEATER_READY_MW"]), str(_CFG["HEATER_READY_S"])]),
+    ("CAMPAIGN: ready to map, 3 x 10^-4", r"tighter criterion is (\d+) mW over the last (\d+) s", ["docs/CAMPAIGN.md"],
+     [str(_CFG["HEATER_READY2_MW"]), str(_CFG["HEATER_READY2_S"])]),
+    ("CAMPAIGN: a loop at its floor or limit", r"stayed under (\d+) mW, or over (\d+) % of\s+its group's limit, or the "
+     r"heaters' total over (\d+) % of the cap, for (\d+) s", ["docs/CAMPAIGN.md"],
+     [str(_CFG["HEATER_FLOOR_MW"]), str(_CFG["HEATER_LIMIT_PCT"]), str(_CFG["HEATER_LIMIT_PCT"]),
+      str(_CFG["HEATER_LIMIT_HOLD_MS"] // 1000)]),
+    ("CAMPAIGN: the over-temperature levels", r"stay at (\d+) C \(trip\) and (\d+) C \(clear\)", ["docs/CAMPAIGN.md"],
+     [str(_CFG["HEATER_OVERTEMP_C100"] // 100), str(_CFG["HEATER_OVERTEMP_CLEAR_C100"] // 100)]),
+    ("CAMPAIGN: the ECP5's flight band", r"\| Flight band(?: of \(set point - air\))?, ECP5[^|]*\| ([\d.]+) to ([\d.]+) C \|",
+     ["docs/CAMPAIGN.md"], _w("flight")),
+    ("CAMPAIGN: the ECP5's calibration band", r"\| Calibration band, ECP5 \| ([\d.]+) to ([\d.]+) C \|", ["docs/CAMPAIGN.md"],
+     _w("lab")),
 ]

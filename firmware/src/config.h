@@ -7,6 +7,71 @@
 #define FW_VERSION_MINOR 0              /* 1.0: DroneChirp-ECP5 (CHANGES-ecp5.md); the pod's firmware is 0.x */
 #define POD_ID 0x44434852u              /* "DCHR": kept, so the gateware's and dctx.py's probe still matches */
 
+/* ---- the netlist this build is for.  16, the default, is rp16 (frozen 2026-12-01 by Schematic agent 4,
+ * build/frozen_hw_rp16; the board to be made): rp15 with THERM_N also cutting +5V_HEAT (U1314 inverts it onto the
+ * heaters' TPS2121 U1311, OV1/OV2), so the heaters' rail is there only while the arm line is up and no TMP117 has
+ * tripped (HEAT_SUPPLY_GATED, below), and the eMMC a Foresee FEMDRW128G-88A19.  15 is rp15 (frozen 2026-12-01,
+ * build/frozen_hw_rp15, netlist md5 2076401d): rp14 with the MAX6369's enable WDT_EN on PA0
+ * (below), the heater ladder's 6.81 k and BUK98150-55A pass devices.  14 is rp14 (frozen
+ * 2026-12-01 18:27, build/frozen_hw_rp14): a 16-bit converter a lane (U412, U413) with the thermistor under its
+ * transmit flip-flop, the TMP1075 U513 at 0x5F, the heater arm line HEAT_ARM on PA1, both LEDs lit by a low pin.  13 is
+ * rp13 (frozen the same day at 17:59 and superseded, never built): one converter with both detectors and both Kelvin
+ * taps, no arm line, the LEDs lit by a high pin.  It is kept as the driver's one-converter case: `make
+ * BOARD_NETLIST=13` builds it in build_rp13/, and `make test` runs its unit tests as well.  All have the BOOT0 strap.
+ * The heater ladder is rp15's in every build (HEATER_FS_MA_AT_3V3, below): rp13 and rp14 as frozen had 6.04 k. ---- */
+#ifndef BOARD_NETLIST
+#define BOARD_NETLIST 16
+#endif
+/* rp16: +5V_HEAT exists only while THERM_N is high, and comes up a few ms after it rises, so its range check
+ * (RAIL_BAD) runs only once the heaters have been armed and untripped for HEAT_SUPPLY_SETTLE_MS */
+#if BOARD_NETLIST >= 16
+#define HEAT_SUPPLY_GATED 1
+#define HEAT_SUPPLY_SETTLE_MS 500
+#endif
+
+/* ---- the boot strap (rp13: PA14-BOOT0 from the FPGA's ball P20 through 1 k, 10 k down; docs/RECOVERY.md).  The pin
+ * selects the ROM bootloader only with the option bit nBOOT_SEL at 0, and the chip leaves the factory with it at 1
+ * (RM0444 2.5, Table 8), so the firmware clears it, once in the board's life.  An option-byte write that is cut short
+ * (power, a reset) loads the "mismatch" values at the next reset: read protection level 1 and boot forced to the main
+ * flash, which nothing on the board can undo (RM0444 3.4.2, its Caution).  So the write waits for all of:
+ *   - +3V3 (from VREFINT) and +5V in range on every ADC scan, and the power source known, for BOOT_OPT_SETTLE_MS
+ *     without a break: past the plug-in's bounce and the regulators' soft starts;
+ *   - CONTROL[0] clear and TX_EN low: nothing is being transmitted, so nothing is lost to the reset that follows;
+ *   - the BOOT0 pin low on every pass of that time (were it stuck high, every later reset would end in the ROM);
+ *   - nBOOT1 set (with it clear the pin would select the SRAM) and no load error (OPTVERR) from the last reset;
+ *   - no attempt yet since power-up (a word in RAM the startup code does not clear), so a write that does not take
+ *     cannot become a reset loop.
+ * It then mutes everything, kicks the watchdog (500 ms; the erase and the programming take about 30 ms), writes
+ * FLASH_OPTR with only that bit changed, and sets OBL_LAUNCH: the reset that loads the new value.  BOOT_OPT reports
+ * the bits and the outcome.  The FPGA may reset the pMCU at any time (PMCU_NRST); its firmware holds off while
+ * BOOT_OPT says a write is pending (gateware/firmware/recover.c). ---------------------------------------------------- */
+#define BOOT0_STRAP 1
+#define BOOT_OPT_SETTLE_MS 3000
+
+/* ---- the heater arm line (rp14): HEAT_ARM, PA1, feeds THERM_N's 2.2 k pull-up and has 1 k to ground, so THERM_N is
+ * low, and every heater's gate shut, until this pin drives high: with the pMCU blank, in reset, or in its ROM
+ * bootloader (which drives PA9, HEAT2_SET, high and pulls PA10, HEAT3_SET, up: AN2606 Table 108).  The firmware raises
+ * it once the TMP117s' boot check is over and every sensor that answers holds the cut-off's limits (tmp117.c: found
+ * right, or programmed and verified), with at least one answering.  If a sensor's limits could not be verified, it
+ * stays low and FAULTS[8] says so; CONTROL[12] arms it all the same (the firmware's own 85 C cut-off still watches).
+ * While it is low THERM_N reads low without any sensor being hot, so STATUS[12] is taken only while armed. ---------- */
+/* ---- the FPGA's watchdog enable (rp15): WDT_EN, PA0 (pin 11), active high, 10 k to GND (R1027).  The MAX6369's SET2
+ * is DONE AND WDT_EN (U1005), SET0 its inverse (U1006), SET1 +3V3: with both high it runs (110: a 10-30 s start-up
+ * delay, then a 10-30 s time-out on WDT_KICK, the FPGA's ball V1), otherwise it is disabled (011).  A change applies
+ * 300 us later with no power cycle, and arming restarts the start-up delay.  A blank pMCU, one in reset or in its ROM
+ * bootloader leaves PA0 floating, so the watchdog stays off.  The firmware drives CONTROL[13]: at power-up the stored
+ * flag CAL_WDT_ARM (set by bring-up once a production bitstream with the kicker is in the flash); a host write of
+ * CONTROL[13] arms or disarms it at once (not stored: CAL_SAVE stores the flag) ------------------------------------ */
+#if BOARD_NETLIST >= 15
+#define WDT_EN_PIN 1
+#endif
+
+#if BOARD_NETLIST >= 14
+#define HEAT_ARM_PIN 1                  /* this board has the line (the pod's RC3 will name its own pin in board.h) */
+#define LED_ACTIVE_LOW 1                /* rp14: LED_LOCK (PC13) and LED_HEAT (PC14) sink their LEDs (DS12232: PC13-15
+                                         * must not source one); rp13 and the pod: the pins source them */
+#endif
+
 /* ---- the host's I2C: I2C1 on PB6/PB7 (pins 45/46, AF6), the pins the STM32's I2C bootloader also uses.  The FPGA
  * is the master (PMCU_SCL/PMCU_SDA, 4.7 k pull-ups on the board).  There is no SYZYGY connector and no R_GA, so the
  * address is fixed, and the slave answers from app_init().  0x31 is the address the pod's R_GA gave on the Brain-1's
@@ -101,7 +166,12 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 #define MON_INA226_ADDR 0x44            /* U1302, A1 to VS and A0 to GND: the drone input */
 #define MON_INA226_SMP_ADDR 0x45        /* U1420, A1 and A0 to VS: +2V5_SMP */
 #define MON_INA226_HEAT_ADDR 0x46       /* U1312, A1 to VS and A0 to SDA: +5V_HEAT, the heaters alone */
-#define MON_TMP1075_ADDR0 0x4C          /* U510-U513 at 0x4C-0x4F */
+#define MON_TMP1075_ADDR0 0x4C          /* U510-U512 at 0x4C-0x4E */
+#if BOARD_NETLIST >= 14
+#define MON_TMP1075_U513_ADDR 0x5F      /* rp14: U513's A1 to SCL, so 0x4F is free for the second ADS112C04 (U413) */
+#else
+#define MON_TMP1075_U513_ADDR 0x4F
+#endif
 #define MON_INA_CONFIG 0x7527u
 #define MON_INA226_CONFIG 0x4527u
 #define MON_PERIOD_MS 250
@@ -180,17 +250,24 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 #define BAND_EDGE_GAP_US 40u            /* 1 / 25 kHz */
 
 /* ---- heaters (schematic): four groups, TIM1 CH1-CH4 on PA8, PA9, PA10, PA11 (HEAT1-4_SET).  Each PWM's 0-3.3 V
- * passes a 74LVC1G08 gated by THERM_N, then 16.9 k + 1 uF + 16.9 k + 1 uF || 6.04 k (gain 6.04 / 39.84; the poles as
- * tools/heater_design.py prints them), setting 0-0.500 V across the group's 1 ohm sense, i.e. 0-0.500 A (2026-11-25: five
- * 1.5 ohm 2512s a string, up to 2.5 W a group, so lab-to-prop-wash reaches +-1.5 C).
+ * passes a 74LVC1G08 gated by THERM_N, then 16.9 k + 1 uF + 16.9 k + 1 uF || 6.81 k (gain 6.81 / 40.61; the poles as
+ * tools/heater_design.py prints them), setting 0-0.553 V across the group's 1 ohm sense, i.e. 0-0.553 A at 3.3 V
+ * (2026-11-25: five 1.5 ohm 2512s a string, up to 2.5 W a group, so lab-to-prop-wash reaches +-1.5 C).  rp15 raised the
+ * full scale from 0.500 A (6.04 k) to the design current x 3.3 / 3.0 (Simulation agent S6, the pod's build/s6/heater/:
+ * +3V3 can sag below 3.3 V, and a ladder sized for 0.50 A at 3.3 V would then cap the command); the design current
+ * stays the cap (HEATER_GROUP_MAX_MA).
  * HEATER_STRING_1R2 (opt-in: `DRONECHIRP_HEATER=1r2 make ...`, the name gen/ and sim/ use; 2026-11-27,
  * docs/STACK_8LAYER_PLAN.md 3 item 17; an option, not for release: docs/THERMAL.md 11): five 1.2 ohm 2512s and the divider's
  * 7.5 k (gain 7.5 / 41.3: 0-0.599 A), up to 3.0 W a group.  src/gen/heater_params.h holds both sets of gains. ------ */
 #if defined(HEATER_STRING_1R2)
 #define HEATER_FS_MA_AT_3V3 599         /* full-scale current with VDD = 3.3 V; scales with the measured VDD */
+#define HEATER_GROUP_MAX_MA 600         /* the design current: each group's cap whatever the full scale and the supply */
 #define HEATER_GROUP_MAX_MW 3000        /* 0.6 A x 5 V (the full scale gives 2995 mW at 5.0 V, so that limits first) */
 #else
-#define HEATER_FS_MA_AT_3V3 500         /* full-scale current with VDD = 3.3 V; scales with the measured VDD */
+#define HEATER_FS_MA_AT_3V3 553         /* full-scale current with VDD = 3.3 V; scales with the measured VDD */
+#define HEATER_GROUP_MAX_MA 500         /* the design current: each group's cap whatever the full scale and the supply (the
+                                         * ladder goes to 553 mA, design x 3.3 / 3.0, with S6's low-supply change: then
+                                         * a PWM at 100 % would give more than the strings are rated for) */
 #define HEATER_GROUP_MAX_MW 2500        /* 0.5 A x 5 V */
 #endif
 #define HEATER_SENSE_MOHM 1000          /* 1 ohm sense resistor */
@@ -220,8 +297,53 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 #define HEATER_WARMUP_TIMEOUT_S 1200    /* warm-up ends after 20 min even if the zone never reaches the set point */
 #define HEATER_I_FAULT_MA 40            /* |measured - commanded| beyond 40 mA + 10 % ... */
 #define HEATER_I_FAULT_MS 3000          /* ... for this long = heater fault */
+/* The stuck-loop trip (Thermal agent T2, 2026-12-01): a group's measured current above its command by more than
+ * HEATER_STUCK_MA, or above its design current (HEATER_GROUP_MAX_MA) by more than HEATER_STUCK_OVER_MA, for
+ * HEATER_STUCK_MS (well past the ladder's poles): its set line or its loop drives it whatever the firmware commands.
+ * rp14 drops HEAT_ARM, which shuts every group's gate; rp13, with no arm line, zeroes every PWM.  Latched until a reset,
+ * the group named in HEAT_STATE[15:12].  Without it, T2's fault bound (a loop stuck at half supply) is cut only when a
+ * loop sensor reaches 85 C, and for some groups never.  HEATER_STUCK_OVER_MA is this firmware's allowance for the
+ * current's measurement at the design current (the sense's 1 %, the ADC, the op-amp's offset): 25 mA, 5 % of 0.50 A.
+ * The same numbers as the pod's. */
+#define HEATER_STUCK_MA 50
+#define HEATER_STUCK_OVER_MA 25
+#define HEATER_STUCK_MS 2000
+/* The zone's set point is a number for each campaign (strategy review A12; thermal agent T1, 2026-12-01, docs/THERMAL.md
+ * 14, from the plate model, not measured).  Every loop regulates only while the set point is 26-61 C above the air in
+ * flight, so: set point = the flight's air + 55 C, held between 25 and 65 C; above 36 C air, the air + 29 C, up to
+ * 70 C (the coordinator, 2026-12-01: +55 C, not +58, keeps every loop regulating with +5V_HEAT at its 4.67 V drone
+ * minimum; docs/CAMPAIGN.md).  65 C, the default, serves air from about +10 to +36 C.
+ *   - SETPOINT_MAX 70 C: at 70 C on a 40 C day the parts rated for 85 C ambient that dissipate nothing (the PE42540s,
+ *     the HD3SS3212, the baluns, the SAWs) sit at 68-78 C, 7 C under their rating; the PLL's junction is near 92 C of
+ *     125.  SETPOINT_MIN 25 C: nothing limits it but use (25 C serves air down to about -30 C).
+ *   - The over-temperature levels stay 85 / 80 C at every set point.
+ *   - A calibration holds at the set point it was taken at: the level moves 0.010 dB a degree (0.048 at the flip-flop's
+ *     data-sheet bound) and the delay about 2 ps, so SETPOINT_CAL_TOL is 0.10 C (0.001 dB, 0.2 ps).  The CAL block
+ *     records that set point (CAL_AT_SETPOINT) and HEAT_STATE says when the one in use differs.
+ *   - A new set point is taken only with the outputs off (CONTROL[0] clear): it voids the calibration and the zone needs
+ *     minutes to settle again.  It restarts the warm-up.
+ * At power-up the set point is the stored one (CAL_SETPOINT) if that is inside the limits, else the default. */
 #define SETPOINT_DEFAULT_C100 6500
-#define SETPOINT_MAX_C100 8000
+#define SETPOINT_MIN_C100 2500
+#define SETPOINT_MAX_C100 7000
+#define SETPOINT_CAL_TOL_C100 10
+/* "A loop at its floor or its limit" (HEAT_STATE[2]): a running loop under HEATER_FLOOR_MW or over HEATER_LIMIT_PCT % of
+ * what its group can make, or the four together over that share of the cap in force, held HEATER_LIMIT_HOLD_MS either
+ * way: the set point is wrong for the air, or the supply is short, which the +-0.2 C band alone does not show (T1).
+ * "Ready to map" (HEAT_STATE[3]) is more than "warm-up over": all four loops inside the band for the whole window, no
+ * loop at a floor or limit, and the heaters' total, averaged over HEATER_AVG_S (one TMP117 step times Kp is 5 mW on a
+ * loop, so the raw total jitters), changed by less than HEATER_READY_MW between now and HEATER_READY_S ago.  In T1's
+ * transients (take-off and hover-to-transit, 0 and 40 C air, both boards' models) that marks the level within 10^-3
+ * of its end value: 5-7 min after a cold or mild take-off, 9-10 min after a hot one.  HEAT_STATE[9:8] grades it: 1
+ * that; 2 less than HEATER_READY2_MW over HEATER_READY2_S (3 x 10^-4); 3 grade 2 held HEATER_READY2_S more (10^-4). */
+#define HEATER_FLOOR_MW 50
+#define HEATER_LIMIT_PCT 95
+#define HEATER_LIMIT_HOLD_MS 10000
+#define HEATER_AVG_S 10
+#define HEATER_READY_MW 30
+#define HEATER_READY_S 120
+#define HEATER_READY2_MW 18
+#define HEATER_READY2_S 180
 
 /* ---- F1301, the drone input's fuse: the heaters' input-current cap (thermal agent 2, 2026-11-26; docs/THERMAL.md 7).
  * F1301 carries the board's whole drone current, heaters included (their buck is after U1302's shunt).  The 5 A part

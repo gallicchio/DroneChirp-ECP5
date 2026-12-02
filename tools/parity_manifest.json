@@ -126,6 +126,46 @@
    "home=DroneChirp-ECP5: the ECP5's 8-layer study; one copy"
   ],
   [
+   "home",
+   "docs/RECOVERY.md",
+   "home=DroneChirp-ECP5: the ECP5's golden image, watchdog and pMCU recovery; one copy"
+  ],
+  [
+   "home",
+   "docs/review/*",
+   "home=DroneChirp-TXR: the reviews and decisions for both boards; one copy"
+  ],
+  [
+   "home",
+   "tools/rc3/*",
+   "home=DroneChirp-TXR: the pod's RC3 build tools; no ECP5 meaning (the coordinator, 2026-12-01)"
+  ],
+  [
+   "home",
+   "docs/RC3_PLAN.md",
+   "home=DroneChirp-TXR: the pod's RC3 plan; one copy (the coordinator, 2026-12-01)"
+  ],
+  [
+   "home",
+   "tools/sch_tree.sh",
+   "home=DroneChirp-ECP5: it hard-codes the ECP5's tree, the sibling-pod link and before_rp12 (Schematic agent 4, 2026-12-01)"
+  ],
+  [
+   "home",
+   "docs/HANDOFF_AUDIT.md",
+   "home=DroneChirp-ECP5: the audit of its routing hand-off"
+  ],
+  [
+   "forked",
+   "docs/CLAUDE_PCB_AUDIT.md",
+   "each board's own audit against the group's rules"
+  ],
+  [
+   "forked",
+   "docs/DETAILS.md",
+   "each board's own long description: what its README's first page leaves out"
+  ],
+  [
    "forked",
    "docs/images/*",
    "each board's figures"
@@ -212,6 +252,41 @@
   ],
   [
    "forked",
+   "tools/make_placement.py",
+   "each board's placement record: its base file's md5, outline, frozen parts and STEPS are the board's own, and every placement step changes it (ECP5 layout agent 12, 2026-12-01)"
+  ],
+  [
+   "forked",
+   "tools/in4_*",
+   "the ECP5 board's In4 split-plane tools (gen/railplan.py's table: dump, fill, census); the pod's supply layer is its own"
+  ],
+  [
+   "forked",
+   "tools/rails_*",
+   "the ECP5 board's rail-plan gate and counters (gen/railplan.py)"
+  ],
+  [
+   "forked",
+   "tools/drain_pours.py",
+   "the ECP5 board's rail-plan checks (tools/rails_gate.sh): the heater FETs' drain pours"
+  ],
+  [
+   "forked",
+   "tools/lane_ref_check.py",
+   "the ECP5 board's rail-plan checks (tools/rails_gate.sh): In4 rails over planned lanes"
+  ],
+  [
+   "forked",
+   "tools/supply_vias.py",
+   "the ECP5 board's rail-plan checks (tools/rails_gate.sh): a rail via at each supply pin"
+  ],
+  [
+   "forked",
+   "tools/via_roles.py",
+   "the ECP5 board's rail-plan checks (tools/rails_gate.sh): vias by role and size (SIMULATION_PLAN 5)"
+  ],
+  [
+   "forked",
    "tools/podfix/*",
    "the pod's RC2 rework lineage, post-pass and gate scripts (its own; docs/LAYOUT.md, RC2's recipe)"
   ],
@@ -259,6 +334,31 @@
    "shared",
    "firmware/src/sensors.c",
    "one sensor driver; each board's addresses are in sensors_config.h"
+  ],
+  [
+   "shared",
+   "firmware/src/adc16.c",
+   "the ADS112C04 driver; each board's converters and channels are in sensors_config.h"
+  ],
+  [
+   "shared",
+   "firmware/src/adc16.h",
+   "the ADS112C04 driver's interface and register block"
+  ],
+  [
+   "shared",
+   "firmware/test/sim_adc16.c",
+   "the ADS112C04 model; each board's wiring is in its test/sim_sensors.c"
+  ],
+  [
+   "shared",
+   "firmware/test/sim_adc16.h",
+   "the ADS112C04 model's interface"
+  ],
+  [
+   "shared",
+   "firmware/test/test_adc16.c",
+   "the ADS112C04 tests (ADC16_PER_LANE: a converter a lane with its thermistor)"
   ],
   [
    "forked",

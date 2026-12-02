@@ -21,7 +21,8 @@ LAYER = {"F": "F.Cu", "In1": "In1.Cu", "In2": "In2.Cu", "In3": "In3.Cu", "In4": 
 def dump(board, box, out):
     import pcbnew
     import board_info as BI
-    ox, oy = BI.ORIGIN
+    import board_frame as BF        # (2026-12-01: the file says where its board sits on its page)
+    ox, oy = BF.origin(board, BI)
     x0, y0, x1, y1 = box
     b = pcbnew.LoadBoard(board)
     mm = pcbnew.ToMM

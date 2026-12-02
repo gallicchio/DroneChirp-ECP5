@@ -81,14 +81,21 @@ PARTS.update({
                  "Hirose DM3CS-SF microSD socket: a hinged metal lid that slides to LOCK over the card (vibration: the card "
                  "cannot walk out), push-pull, card-detect switch closing to the shell's ground with a card in "
                  "(datasheets/DM3CS-SF_C202111.pdf page 7); 6,692 in stock, $1.14 (the coordinator's choice, 2026-11-25)"),
-    "EMMC128": P("EMMC153", "LFBGA-153_11.5x13mm_Layout14x14_P0.5mm", STOCK + "Package_BGA", None, "EMMC128-IY29-5B111",
-                 "eMMC 128GB", ["EMMC128-IY29-5B111"],
-                 "Kingston 128 GB industrial eMMC 5.1 (-40 to 85 C), JEDEC FBGA-153 0.5 mm: the second recording target "
-                 "(docs/research/STORAGE_AND_F9P_LINK.md).  Consigned: JLCPCB lists C17534992 at $88.13 with none in "
-                 "stock; JLCPCB-stocked alternatives Samsung KLMDG4UCTB-B041 (C2920532, 9, $100.71, -25 C) and Foresee "
-                 "FEMDRW128G-88A19 (C719928, 125, $118.46, -40 C).  Its balls take via-in-pad (filled, capped)",
-                 consign=dict(digikey=None, mouser=None, lcsc="C17534992", dk_unit=88.13,
-                              seen="JLCPCB/LCSC listing C17534992, $88.13, 0 in stock (2026-11-25)")),
+    # (netlist rp16) the heater-supply cut's OR into U1311's OV2 (power sheet): Device:D, pin 1 K, pin 2 A
+    "D 1N4148WS": P("D", "D_SOD-323", STOCK + "Diode_SMD", "C2128", "1N4148WS", "1N4148WS", ["1N4148WS"],
+                    "100 V 150 mA switching diode, SOD-323 (Basic): HEAT_OFF into U1311's OV2 beside its VBUS divider "
+                    "(silicon: nanoamps of leakage, so the divider's 6.04 V threshold holds while HEAT_OFF is low)"),
+    # (netlist rp16, the coordinator, 2026-12-01) the Foresee part from JLCPCB's shelf: the Kingston EMMC128-IY29-5B111
+    # (C17534992) had none in stock and no distributor to consign from.  Its ball map is the one the symbol and the pin
+    # audit were already transcribed from (datasheets/txt/femdrw128g.txt Table 2: DAT0-7 A3-A5 B2-B6, CMD M5, CLK M6,
+    # DS H5, RSTN K5, VDDi C2, VCC E6 F5 J10 K9, VCCQ C6 M4 N4 P3 P5, VSS A6 C4 E7 G5 H10 J5 K8 N2 N5 P4 P6); the
+    # 128 GB part is 11.5 x 13.0 x 1.2 mm (Figure 3), on the same JEDEC FBGA-153 0.5 mm land
+    "EMMC128": P("EMMC153", "LFBGA-153_11.5x13mm_Layout14x14_P0.5mm", STOCK + "Package_BGA", "C719928", "FEMDRW128G-88A19",
+                 "eMMC 128GB", ["FEMDRW128G"],
+                 "Foresee (Longsys) 128 GB industrial eMMC 5.1 (-40 to 85 C), JEDEC FBGA-153 0.5 mm, 11.5 x 13 x 1.2 mm: the "
+                 "second recording target (docs/research/STORAGE_AND_F9P_LINK.md).  112 on JLCPCB's shelf (2026-12-01), about "
+                 "$118; the Kingston EMMC128-IY29-5B111 (C17534992, $88) it replaces had none and no source.  Its balls take "
+                 "via-in-pad (filled, capped)"),
     "TCA6416A": P("TCA6416A", "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm", QFN, "C182336", "TCA6416ARTWR", "TCA6416A",
                   ["TCA6416ARTWR"],
                   "16-bit I2C expander, two supplies (VCCI the bus's 3.3 V, VCCP the delay chip's +3V3_DLY): the MC100EP196B's "
@@ -120,6 +127,24 @@ PARTS.update({
                  "against the RF data; 23,326 in stock"),
     "LVC2G17": P("74LVC2G17", "SOT-363_SC-70-6", SOT, "C50714", "SN74LVC2G17DCKR", "74LVC2G17", ["SN74LVC2G17DCKR"],
                  "dual buffer, both halves in parallel through 68 ohm each: TRIG OUT (34 ohm out; 20 mA a gate into 50 ohm)"),
+    # --- netlist rp13 (2026-12-01; the strategy reviews' A4 and B8, ~/pcbs/DroneChirp-TXR/docs/review/DECISIONS.md) ------
+    "ADS112C04": P("ADS112C04", "Texas_RTE0016D_WQFN-16-1EP_3x3mm_P0.5mm_EP0.8x0.8mm", QFN, "C2670434", "ADS112C04IRTER",
+                   "ADS112C04", ["ADS112C04IRTER"],
+                   "16-bit delta-sigma I2C converter with its own 2.048 V reference (5 ppm/C typical, 30 maximum), four "
+                   "inputs against AVSS, 0x47 on the sensors' bus: both output detectors and a Kelvin tap of +2V5_CML at "
+                   "each transmit flip-flop.  WQFN-16 RTE0016D (a 0.8 mm pad, not the ADS7128's 1.68 mm).  886 in stock "
+                   "(2026-12-01); the TSSOP-16 ADS112C04IPWR (C701615, 1,396) is the same die.  The ADS1115's four "
+                   "addresses (0x48-0x4B) are the TMP117s'; the ADS1219 and ADS1119 had 5 and 49"),
+    # netlist rp14: the thermometer under each transmit flip-flop (the coordinator's item 7, from thermal agent T1's study)
+    "NTC 10k": P("Thermistor_NTC", "R_0402_1005Metric", STOCK + "Resistor_SMD", "C77131", "NCP15XH103F03RC", "10k NTC",
+                 ["NCP15XH103F03RC"],
+                 "0402 NTC thermistor, 10 k +-1 %, B(25/50) 3380 K +-1 % (B(25/85) 3434 K), 1 mW/C: on the bottom under "
+                 "each transmit flip-flop, read ratiometrically by its lane's ADS112C04 against a 200 k thin film.  "
+                 "307,554 in stock (2026-12-01)"),
+    "MAX6369": P("MAX6369", "SOT-23-8", SOT, "C128613", "MAX6369KA+T", "MAX6369", ["MAX6369KA+T"],
+                 "pin-selectable watchdog timer, open-drain output: pulls PROGRAMN low for 100-300 ms when the gateware "
+                 "stops toggling WDT_KICK for 10-30 s; held off (SET = 011) whenever DONE is low.  9,434 in stock "
+                 "(2026-12-01).  The TPS3431 had none"),
     # --- the power chain (sch_power.py; datasheets/ for each) ------------------------------------------------------
     "XT30PW": P("Conn_01x02", "AMASS_XT30PW-M_1x02_P2.50mm_Horizontal", STOCK + "Connector_AMASS", "C431092",
                 "XT30PW-M30.G.Y", "DRONE 7-26V", ["XT30PW-M"],
@@ -170,6 +195,11 @@ PARTS.update({
 RES = {
     "0.01 SNS": ("C7467248", "FRM121WFR010TM", "R_1206_3216Metric", ["10mΩ", "1206"], "current shunt, 10 mohm 1 % 50 ppm/C 1 W: VIN, +3V3, +1V2"),
     "68": ("C25131", "0402WGF680JTCE", "R_0402_1005Metric", ["68Ω", "0402"], "TRIG OUT: each buffer half's series resistor"),
+    # (netlist rp15, the rules audit's finding 2) a 1206: with J1401 shorted each half can put up to 3.3 V across its
+    # 68 ohm, 0.16 W (about 0.11 W with the gate's own 15-30 ohm); the 0402's rating is 0.0625 W and an 0805's 0.125 W
+    "68 1206": ("C2930011", "FRC1206F68R0TS", "R_1206_3216Metric", ["68Ω", "1206"],
+                "TRIG OUT: each buffer half's series resistor, 0.25 W 1 % 100 ppm/C (rp15: 0.16 W into a shorted jack at "
+                "most; the 0402 was rated 0.0625 W)"),
     "56k": ("C25796", "0402WGF5602TCE", "R_0402_1005Metric", ["56kΩ", "0402"], "the LM76005's PGOOD level (56 k over 100 k from 5 V: 3.2 V)"),
     "31.6k": ("C2998091", "FRC0402F3162TS", "R_0402_1005Metric", ["31.6kΩ", "0402"], "the heaters' TPS2121 current limit: 3.0-4.0 A"),
     "18.7k": ("C11476", "0402WGF1872TCE", "R_0402_1005Metric", ["18.7kΩ", "0402"], "the TPS2121's current limit: 4.6-5.8 A (5.2 typ)"),
@@ -177,6 +207,8 @@ RES = {
     "39k": ("C25783", "0402WGF3902TCE", "R_0402_1005Metric", ["39kΩ", "0402"], "the LM74800's UVLO ladder, top"),
     "220k": ("C25767", "0402WGF2203TCE", "R_0402_1005Metric", ["220kΩ", "0402"], "the LM74800's OV ladder, top"),
     "47k": ("C25792", "0402WGF4702TCE", "R_0402_1005Metric", ["47kΩ", "0402"], "the TPS2121's IN2 overvoltage ladder, top"),
+    "200k TF": ("C728556", "RT0402BRD07200KL", "R_0402_1005Metric", ["200kΩ", "0402"],
+                "the flip-flop thermometers' reference resistor on REFP/REFN (rp14): thin film 0.1 %, 25 ppm/C; 7,680 in stock"),
     "33k": ("C25779", "0402WGF3302TCE", "R_0402_1005Metric", ["33kΩ", "0402"], "the TPS2121's IN1 priority ladder, top"),
     "24.9k": ("C25874", "0402WGF2492TCE", "R_0402_1005Metric", ["24.9kΩ", "0402"], "the 5 V buck's FB, bottom (LM61460 Table 9-2)"),
     "43.2k": ("C2906870", "FRC0402F4322TS", "R_0402_1005Metric", ["43.2kΩ", "0402"], "the 3.3 V buck's FB, bottom (LM61460 Table 9-2)"),
@@ -193,7 +225,9 @@ CAPS = {
     "100nF 50V": ("C307331", "CL05B104KB54PNC", "C_0402_1005Metric", ["100nF", "0402"], "the 26 V side's HF bypass, X7R 50 V (Basic)"),
     "47pF": ("C1567", "0402CG470J500NT", "C_0402_1005Metric", ["47pF", "0402"], "the LM76005's CFF (its 8.2.2.7 example), C0G (Basic)"),
     "22nF": ("C1532", "0402B223K500NT", "C_0402_1005Metric", ["22nF", "0402"], "the LM76005's soft start: 11 ms (Basic)"),
-    "2.2uF 25V": ("C57895", "CL10A225KA8NNNC", "C_0603_1608Metric", ["2.2uF", "0603"], "the LM76005's VCC (2.2 uF, 10 V or more)"),
+    # (rp15, the Basic-parts pass) C23630, Basic, for C57895's 25 V part: VCC is the LM76005's internal 5 V bias and its
+    # data sheet asks 2.2 uF of 10 V or more; same value, X5R, 10 %, 0603
+    "2.2uF 25V": ("C23630", "CL10A225KO8NNNC", "C_0603_1608Metric", ["2.2uF", "0603"], "the LM76005's VCC (2.2 uF, 10 V or more): 16 V X5R (Basic)"),
     "47uF 1210": ("C5440143", "CS3225X7R476K160NRL", "C_1210_3225Metric", ["47uF", "1210"], "the LM76005's ceramic output, X7R 16 V"),
     "22pF": ("C1555", "0402CG220J500NT", "C_0402_1005Metric", ["22pF", "0402"], "the LM61460s' CFF (Table 9-5), C0G (Basic)"),
     "27pF": ("C1557", "0402CG270J500NT", "C_0402_1005Metric", ["27pF", "0402"], "the FT2232H crystal's loads (C0G, Basic)"),

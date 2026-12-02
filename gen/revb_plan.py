@@ -987,7 +987,7 @@ def vt_plan(lane):
     if lane not in _VT_ON:
         import json, os
         path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-            __file__))), "build", "placement.json")
+            __file__))), "hardware", "placement.json")
         try:
             place = json.load(open(path))["place"]
         except (OSError, ValueError, KeyError):
@@ -1029,13 +1029,17 @@ def vt_plan0b():
     if not _VT_ON0B:
         import json, os
         path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-            __file__))), "build", "placement.json")
+            __file__))), "hardware", "placement.json")
         try:
             place = json.load(open(path))["place"]
         except (OSError, ValueError, KeyError):
             place = {}
         at = lambda r, x, y: r in place and abs(place[r][0] - x) < 0.02 and abs(place[r][1] - y) < 0.02  # noqa: E731
-        r712 = [k for k, spots in VT_R712.items() if all(at(r, x, y) for r, (x, y) in spots.items())]
+        # (Layout agent 11, 2026-12-01) C1440 / C1444 are only what the plan's B.Cu link was threaded past (U1406's and
+        # U1407's decouplers).  When they have left the area with their chips (review B3: the ADC and the Vtune
+        # follower out from under the fan-outs), the link has more room, not less: gone counts as in place.
+        gone = lambda r: r in place and r.startswith("C14") and (abs(place[r][0] - 33.5) > 6.0 or abs(place[r][1] - 59.5) > 6.0)  # noqa: E731
+        r712 = [k for k, spots in VT_R712.items() if all(at(r, x, y) or gone(r) for r, (x, y) in spots.items())]
         _VT_ON0B.append(r712[0] if (os.environ.get("DRONECHIRP_P30_VT", "1") == "1" and r712 and
                                     pin_net("C729", "1") == "G0_VT" and pin_net("C729", "2") == "GND" and
                                     all(at(r, x, y) for r, (x, y) in VT_PLACE0B.items())) else "")
@@ -1046,7 +1050,7 @@ def _vt_opts():
     """The placement JSON's "p30_vt" record (options of the P30 VT plan a later placement adds), or {}."""
     import json, os
     path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-        __file__))), "build", "placement.json")
+        __file__))), "hardware", "placement.json")
     try:
         return json.load(open(path)).get("p30_vt") or {}
     except (OSError, ValueError):
@@ -1283,12 +1287,21 @@ def refclk_cross(pin):
         cu.append(("track", np_, 0, [a, vp], W_CLK))
         cu.append(("via", np_, vp))
         cu.append(("track", np_, 1, [vp, (vp2[0], vp2[1] - 0.3), vp2], W_CLK))
-        cu.append(("via", np_, vp2))
+        if not LANE_CROSS:
+            cu.append(("via", np_, vp2))
         cu.append(("track", nn, 0, pre_n + [(xn, y + 0.57), (x + 0.3, y + 1.37), vn], W_CLK))
         cu.append(("via", nn, vn))
         cu.append(("via", "GND", (x - 0.35, y + 1.67)))
-        cu.append(("via", "GND", ((xn + 0.65, y + 1.92) if not drop else (xn + 0.3, y + 1.52))))
+        if not LANE_CROSS:
+            cu.append(("via", "GND", ((xn + 0.65, y + 1.92) if not drop else (xn + 0.3, y + 1.52))))
     return cu
+
+
+# (ECP5 layout agent 12, 2026-12-01; the coordinator: both legs of a planned pair carry the same number of vias) with
+# U104's OUT0 / OUT3 laid as planned lanes on In2, the cross leaves P on In2 at V_P2's spot with no via there, and N at
+# its via V_N: one via a leg at the cross, and the lane takes both on from In2 (V_P2 had brought P back up for a router
+# that started on F.Cu: OUT3 4 / 3 and OUT0 5 / 4 vias a leg).  V_P2's ground via goes with it.  =0: the old cross.
+LANE_CROSS = __import__("os").environ.get("DRONECHIRP_LANE_CROSS", "1") == "1"
 
 
 def u104_supply(pin):
@@ -1309,7 +1322,7 @@ def return_vias():
     placement's JSON (DRONECHIRP_PLACEMENT, else build/placement.json; none if it has no "return_vias")."""
     import json, os
     path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-        __file__))), "build", "placement.json")
+        __file__))), "hardware", "placement.json")
     try:
         rv = json.load(open(path)).get("return_vias", [])
     except (OSError, ValueError):
@@ -1389,7 +1402,7 @@ def _p26_done():
     """The placement JSON's "p26" (gen/place_rf.p26's record), or None when it has none."""
     import json, os
     path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-        __file__))), "build", "placement.json")
+        __file__))), "hardware", "placement.json")
     try:
         return json.load(open(path)).get("p26")
     except (OSError, ValueError):
@@ -1400,7 +1413,7 @@ def _p26_sides():
     """Each placed part's side from the placement's JSON (as return_vias reads it), for p26_copper."""
     import json, os
     path = os.environ.get("DRONECHIRP_PLACEMENT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
-        __file__))), "build", "placement.json")
+        __file__))), "hardware", "placement.json")
     try:
         return {r: v[3] for r, v in json.load(open(path))["place"].items()}
     except (OSError, ValueError, KeyError):

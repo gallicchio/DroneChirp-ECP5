@@ -121,16 +121,17 @@ P_TOTAL_MAX = 9.0              # W: HEATER_MAX_MW default (this board's own heat
                                # 6 layers, 7.5-8.8 W on 8, sim/thermal_layout.py, either string)
 KR = None                      # the resistors' share: KR P^2 (thermal_layout.KR, set by load_modules)
 # the heater current set point (schematic, gen/sch_heat.py): PWM 0-3.3 V -> R1 16.9 k -> C1 1 uF -> R2 16.9 k -> C2 1 uF
-# || R3 6.04 k -> 0-0.500 V across the 1 ohm sense = 0-0.500 A (config.h HEATER_FS_MA_AT_3V3); select_string() sets R3
-PWM_R1, PWM_C1, PWM_R2, PWM_C2, PWM_R3 = 16.9e3, 1e-6, 16.9e3, 1e-6, 6.04e3
+# || R3 6.81 k -> 0-0.553 V across the 1 ohm sense = 0-0.553 A (config.h HEATER_FS_MA_AT_3V3; rp15, design x 3.3 / 3.0:
+# 6.04 k and 0.500 A before); select_string() sets R3
+PWM_R1, PWM_C1, PWM_R2, PWM_C2, PWM_R3 = 16.9e3, 1e-6, 16.9e3, 1e-6, 6.81e3
 RATE_W_PER_S = 0.2             # W/s per group
 # The heater strings (DRONECHIRP_HEATER, the name gen/ and sim/ read; the firmware's HEATER_STRING_1R2): each one's
 # group limit, set-point divider and layout file.  Every run derives both; the headers hold both, the default's under
 # #else.  The 1r2 layout file is the default's layout re-saved with DRONECHIRP_HEATER=1r2 (sim/thermal_layout.py
 # --show placed --json): the same heaters and sensors, the 1.2 ohm strings' heat split and limit.
 STRINGS = {
-    "1r5": dict(p_group_max=2.5, r3=6.04e3, layout=LAYOUT_ECP5,
-                label="five 1.5 ohm 2512s, 0.50 A full scale, 2.5 W a group (the default)"),
+    "1r5": dict(p_group_max=2.5, r3=6.81e3, layout=LAYOUT_ECP5,
+                label="five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default)"),
     "1r2": dict(p_group_max=3.0, r3=7.5e3, layout=os.path.join(ROOT, "build", "thermal_layout_ecp5_cover_1r2.json"),
                 label="five 1.2 ohm 2512s, 0.60 A full scale, 3.0 W a group (HEATER_STRING_1R2, opt-in)"),
 }
@@ -322,8 +323,12 @@ def derive(root, layout):
     fs_ma, gmax_mw = config_define("HEATER_FS_MA_AT_3V3"), config_define("HEATER_GROUP_MAX_MW")
     assert abs(3300 * fgain - fs_ma) < 1, "the filter's DC gain must give config.h's HEATER_FS_MA_AT_3V3 (%d mA)" % fs_ma
     assert abs(gmax_mw - P_GROUP_MAX * 1e3) < 0.5, "P_GROUP_MAX must be config.h's HEATER_GROUP_MAX_MW (%d mW)" % gmax_mw
-    assert root != ROOT or (abs(TL.I_MAX * 1e3 - fs_ma) < 2 and abs(TL.P_GROUP_MAX - P_GROUP_MAX) < 1e-9), \
-        "sim/thermal_layout.py's I_MAX / P_GROUP_MAX must match the full scale and P_GROUP_MAX"
+    # the thermal model's I_MAX is the most a group carries: the firmware's cap, the design current (HEATER_GROUP_MAX_MA),
+    # which rp15's ladder no longer equals (its full scale is the design x 3.3 / 3.0)
+    design_ma = config_define("HEATER_GROUP_MAX_MA")
+    assert design_ma <= fs_ma + 1, "the design current must be within the ladder's full scale"
+    assert root != ROOT or (abs(TL.I_MAX * 1e3 - design_ma) < 2 and abs(TL.P_GROUP_MAX - P_GROUP_MAX) < 1e-9), \
+        "sim/thermal_layout.py's I_MAX / P_GROUP_MAX must match the design current and P_GROUP_MAX"
     theta = [lg + SENSOR_LAG + T_SAMPLE / 2 + T_AVG / 2 + t_filter for lg in lags]
     print("2. dynamics: C_k = %.2f J/K (%.0f J/(m^2 K) over %.0f mm^2); time constants %s s; diffusivity %.2e m^2/s; "
           "nearest heater %s mm; diffusion lags %s s; dead time theta %s s" % (

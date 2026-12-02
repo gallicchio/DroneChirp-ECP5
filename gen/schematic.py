@@ -30,6 +30,9 @@ import sch_telem
 import sch_io
 
 HW = BI.HW
+# the title blocks carry the day the sheets were drawn (the coordinator, 2026-12-01); DRONECHIRP_DATE=YYYY-MM-DD pins it
+import datetime
+DATE = os.environ.get("DRONECHIRP_DATE") or datetime.date.today().isoformat()
 
 
 def company():
@@ -61,15 +64,21 @@ SHEETS = [
 ]
 
 
+# The sheets redrawn with wires (docs/SCHEMATIC_STYLE.md; Schematic agent 2, from 2026-12-01).  On these a wire through a
+# symbol or through text is an overlap, which fails the build; on the others it is only counted.
+WIRED = {"heat.kicad_sch"}
+
+
 def draw():
     """Draw the sheets, then the root: a row of sheet boxes, each pin with a short wire and a root label."""
     kisch.SYMS.load_library(os.path.join(HW, "lib", LIB + ".kicad_sym"), LIB)
-    root = kisch.Sch(BI.NAME, BI.NAME + ".kicad_sch", paper="A0", title=BI.TITLE, rev=BI.REV, date=BI.DATE,
+    root = kisch.Sch(BI.NAME, BI.NAME + ".kicad_sch", paper="A0", title=BI.TITLE, rev=BI.REV, date=DATE,
                      company=company(), comments=["Made by gen/schematic.py from gen/parts.py and the sim/ scripts", BI.LICENCE, "https://" + BI.URL])
     root.text(17.78, 21.59, "%s: %s" % (BI.TITLE, BI.TAGLINE), size=3.0, bold=True)
     sheets = []
+    U.WIRED = WIRED
     for i, (name, fn, paper, build) in enumerate(SHEETS):
-        s = kisch.Sch(BI.NAME, fn, paper=paper, title="%s: %s" % (BI.TITLE, name.lower()), rev=BI.REV, date=BI.DATE,
+        s = kisch.Sch(BI.NAME, fn, paper=paper, title="%s: %s" % (BI.TITLE, name.lower()), rev=BI.REV, date=DATE,
                       company=company(), comments=["Made by gen/%s.py" % build.__module__, BI.LICENCE, "https://" + BI.URL],
                       root=root.uuid, sheet_box_uuid=kisch.uuid_for(BI.NAME, "sheetbox", fn))
         build(s)
@@ -114,9 +123,18 @@ def main():
     bad = 0
     for s in [root] + sheets:
         touches, nets, over = s.touches(), s.nets(), s.overlaps()
+        faults = U.wire_faults(s)
+        if s.filename in WIRED:                      # a redrawn sheet: a wire through a symbol or through text fails
+            over += faults
+        named = U.joined_by_name(s)
+        n_lab = sum(1 for l in s.labelpts if l[3] == "label")
+        n_wire = len(s._segs)
         out = s.save(HW, is_root=(s is root))
-        print("%-28s %3d accidental touches, %3d net problems, %3d overlaps"
-              % (os.path.relpath(out, ROOT), len(touches), len(nets), len(over)))
+        print("%-28s %3d accidental touches, %3d net problems, %3d overlaps; %3d labels, %3d wires, %3d nets joined by name%s"
+              % (os.path.relpath(out, ROOT), len(touches), len(nets), len(over), n_lab, n_wire, len(named),
+                 "" if s.filename in WIRED else "   (not redrawn yet: %d wire faults)" % len(faults)))
+        if named and "--named" in sys.argv:
+            print("     joined by name: " + ", ".join("%s (%d)" % kv for kv in sorted(named.items())))
         for m in (touches + nets + over)[:80]:
             g = re.search(r"wire \(([-\d.]+),([-\d.]+)\)-\(([-\d.]+),([-\d.]+)\)", m)
             origin = ""

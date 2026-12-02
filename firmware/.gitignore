@@ -1,7 +1,19 @@
 # build products (make, make test)
 /build/
 /build_1r2/
+/build_rp13/
+/build_1r2_rp13/
+/build_rp14/
+/build_1r2_rp14/
+/build_rp15/
+/build_1r2_rp15/
 /test/build/
 /test/build_1r2/
+/test/build_rp13/
+/test/build_1r2_rp13/
+/test/build_rp14/
+/test/build_1r2_rp14/
+/test/build_rp15/
+/test/build_1r2_rp15/
 __pycache__/
 *.pyc

@@ -3,7 +3,7 @@
 	(paper "A0")
 	(title_block
 		(title "DroneChirp-ECP5: gnss: front ends, samplers, rx muxes")
-		(date "2026-11-25")
+		(date "2026-12-01")
 		(rev "A")
 		(company "Jason Gallicchio and Claude")
 		(comment 1 "Made by gen/sch_gnss.py")
@@ -2801,6 +2801,116 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "DroneChirp:PWR_+3V3_RF"
+			(power)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Value" "+3V3_RF"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(symbol "PWR_+3V3_RF_0_1"
+				(polyline
+					(pts
+						(xy -0.7620 1.2700)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 0.0000)
+						(xy 0.0000 2.5400)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.0000 2.5400)
+						(xy 0.7620 1.2700)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "PWR_+3V3_RF_1_1"
+				(pin power_in line
+					(at 0.00 0.00 90)
+					(length 0.00)
+					(name "+3V3_RF"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.02 1.02)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "DroneChirp:PWR_FLAG"
 			(power global)
 			(pin_numbers
@@ -5198,14 +5308,14 @@
 	(label "LOOP0_T_P" (at 392.4300 295.9100 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "a6306ca3-c9b5-d155-bb08-f286f1447822"))
 	(no_connect (at 387.3500 300.9900) (uuid "4362585e-90e2-193b-4993-ceabd5e39c5c"))
 	(no_connect (at 387.3500 303.5300) (uuid "98bbb6f0-d2f8-7218-8d98-ca427222cc03"))
-	(symbol (lib_id "DroneChirp:PWR_+3V3") (at 370.8400 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
-		(uuid "855479f8-455e-c295-4f81-42d97688c8a9")
+	(symbol (lib_id "DroneChirp:PWR_+3V3_RF") (at 370.8400 275.5900 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "5966f01f-f5f8-94b4-692e-6b560cba8ffa")
 		(property "Reference" "#PWR" (at 370.8400 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Value" "+3V3" (at 370.8400 271.7800 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "+3V3_RF" (at 370.8400 271.7800 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "" (at 370.8400 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 370.8400 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 370.8400 275.5900 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "1950c14b-aa0d-35a5-9ee6-e923467d1e9a"))
+		(pin "1" (uuid "8e0a820a-89dd-771b-96e4-0cc10544a005"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "#PWR") (unit 1)))))
 	(no_connect (at 373.3800 280.6700) (uuid "cc114699-43f7-562d-a025-47e1aaf35224"))
 	(no_connect (at 375.9200 280.6700) (uuid "2fad9ddf-0ff3-d9ed-7096-61d4e0991eef"))
@@ -5267,14 +5377,14 @@
 		(pin "1" (uuid "ac29fed7-ebde-edb2-3eaa-c49e28eb9ddd"))
 		(pin "2" (uuid "8a6f30cb-0a8e-9a3b-0d79-71530779d422"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "C737") (unit 1)))))
-	(symbol (lib_id "DroneChirp:PWR_+3V3") (at 430.5300 292.1000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
-		(uuid "25defe4d-7ed1-20a9-7170-3328d0c65a46")
+	(symbol (lib_id "DroneChirp:PWR_+3V3_RF") (at 430.5300 292.1000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "f6ada0a9-d096-8b75-d567-dbe1d9515461")
 		(property "Reference" "#PWR" (at 430.5300 292.1000 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Value" "+3V3" (at 430.5300 288.2900 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "+3V3_RF" (at 430.5300 288.2900 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "" (at 430.5300 292.1000 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 430.5300 292.1000 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 430.5300 292.1000 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "ce92b3dc-f7b7-8ebb-c746-4dbb88236fcb"))
+		(pin "1" (uuid "35977a3b-c4b2-3a8e-7942-ae159f1783a7"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "#PWR") (unit 1)))))
 	(symbol (lib_id "DroneChirp:PWR_GND") (at 430.5300 304.8000 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "4ff82f71-a2af-667c-3360-87af2a81e2d4")
@@ -5438,6 +5548,7 @@
 		(property "Description" "" (at 163.8300 331.4700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(property "LCSC" "C5137198" (at 163.8300 331.4700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(property "MPN" "BWMMCX-KE" (at 163.8300 331.4700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Production" "DNP" (at 163.8300 331.4700 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(pin "1" (uuid "8c146691-8a6d-cd6a-90be-3ea058e6d657"))
 		(pin "2" (uuid "df6332c3-e7a4-4a34-ed50-1dd092b58f85"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "J702") (unit 1)))))
@@ -7182,14 +7293,14 @@
 	(label "LOOP1_T_P" (at 392.4300 656.5900 0) (effects (font (size 1.00 1.00)) (justify left bottom)) (uuid "1ee32a6c-b130-8974-c67a-77a1dfc1bd7e"))
 	(no_connect (at 387.3500 661.6700) (uuid "fef3b6c4-3c5e-9592-d392-ef1fa9a24d5b"))
 	(no_connect (at 387.3500 664.2100) (uuid "7b5017bb-0cd3-fc4a-6a3f-bc003f4dc0c5"))
-	(symbol (lib_id "DroneChirp:PWR_+3V3") (at 370.8400 636.2700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
-		(uuid "04cee542-818e-7d3f-d852-137a72c01868")
+	(symbol (lib_id "DroneChirp:PWR_+3V3_RF") (at 370.8400 636.2700 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "bc261a40-510c-cb38-f5be-9570321588d2")
 		(property "Reference" "#PWR" (at 370.8400 636.2700 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Value" "+3V3" (at 370.8400 632.4600 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "+3V3_RF" (at 370.8400 632.4600 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "" (at 370.8400 636.2700 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 370.8400 636.2700 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 370.8400 636.2700 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "7d0f5cf2-ca2c-5263-5437-6f3f15428b72"))
+		(pin "1" (uuid "cce96567-deb0-eea1-0bcd-5d25ce61fcfe"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "#PWR") (unit 1)))))
 	(no_connect (at 373.3800 641.3500) (uuid "d06904b7-9437-2e5c-9a86-652a52f8fa95"))
 	(no_connect (at 375.9200 641.3500) (uuid "67922a6a-936a-377f-1927-d49304595b80"))
@@ -7251,14 +7362,14 @@
 		(pin "1" (uuid "b980dcd6-490f-3666-141e-10e7d06c17bd"))
 		(pin "2" (uuid "b9a04ef8-e9a5-2c5f-ebdb-8ee037556403"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "C837") (unit 1)))))
-	(symbol (lib_id "DroneChirp:PWR_+3V3") (at 430.5300 652.7800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
-		(uuid "7991bafb-46b9-c3c7-1880-6a39e81b89f7")
+	(symbol (lib_id "DroneChirp:PWR_+3V3_RF") (at 430.5300 652.7800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
+		(uuid "e38ab008-c4ab-4319-800b-fe3c89e7c23a")
 		(property "Reference" "#PWR" (at 430.5300 652.7800 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Value" "+3V3" (at 430.5300 648.9700 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "+3V3_RF" (at 430.5300 648.9700 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "" (at 430.5300 652.7800 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 430.5300 652.7800 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "" (at 430.5300 652.7800 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "bff03432-04a2-9c68-d161-db6e271ce05d"))
+		(pin "1" (uuid "2be92f84-fd2f-c4f4-9288-72c188ddc758"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "#PWR") (unit 1)))))
 	(symbol (lib_id "DroneChirp:PWR_GND") (at 430.5300 665.4800 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
 		(uuid "a105438a-d1b7-1e4e-3631-f18b85f0c933")
@@ -7422,6 +7533,7 @@
 		(property "Description" "" (at 163.8300 692.1500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(property "LCSC" "C5137198" (at 163.8300 692.1500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(property "MPN" "BWMMCX-KE" (at 163.8300 692.1500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
+		(property "Production" "DNP" (at 163.8300 692.1500 0) (effects (font (size 1.27 1.27)) (justify left) (hide yes)))
 		(pin "1" (uuid "2051c58e-ce1a-84c5-bb35-65beadd42b97"))
 		(pin "2" (uuid "79888965-ab95-f9f9-a38c-b2b43867cae3"))
 		(instances (project "DroneChirp-ECP5" (path "/37e1e548-a172-03e3-7147-aed20d3946b6/ba538554-a988-1620-0f7d-006161de1d25" (reference "J802") (unit 1)))))

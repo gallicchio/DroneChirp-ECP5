@@ -41,6 +41,9 @@ class Top(LiteXModule):
         x = Signal(40)
         self.sync.dp += [x.eq(dcu.rx_data[0] ^ dcu.rx_data[1]), acc.eq(acc ^ x[:4] ^ x[4:8] ^ x[36:40])]
         self.comb += leds.eq(Cat(dcu.init.tx_ready, acc[1:]))
+        # WDT_KICK in every bitstream (docs/INTERFACES.md 7): no CPU here, so it toggles for ever (cores/wdt.py)
+        from cores.wdt import WdtKicker, cycles
+        self.wdt = WdtKicker(platform.request("wdt_kick"), free_run=True, **cycles(62.5e6))
 
 
 def main():

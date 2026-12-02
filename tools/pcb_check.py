@@ -23,10 +23,43 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "gen"))
 import kienv
 import board_info as BI
+import board_frame as BF
 
 PCB = BI.PCB
 OUT = os.path.join(BI.CHECKS, "drc.json")
-ORIGIN = BI.ORIGIN                       # gen/board.py puts the board's corner here
+ORIGIN = BI.ORIGIN                       # gen/board.py puts the board's corner here (main() asks the file itself)
+
+
+def sheet_faults(pcb):
+    """(2026-12-01, after the board was moved on its sheet with tools/translate_board.py)  Where the board sits:
+    - the drill/place origin is the outline's bottom-left corner: the Gerbers, the drill files and the placement list
+      are all exported from it (mfg/make_release.py), and tools/launch_check.py reads the Gerbers that way;
+    - the board in hardware/ is where gen/board_info.ORIGIN says, since the generator's own modules and this check's
+      positions turn page into board coordinates with it.  (A scratch copy from before a move may sit elsewhere;
+      tools/board_frame.py finds it.)
+    Returns (the faults, a line to print)."""
+    box, a = BF.outline_box(pcb), BF.aux(pcb)
+    name, portrait, w, h = BF.paper(pcb)
+    faults = []
+    if abs(a[0] - box[0]) > 1e-6 or abs(a[1] - box[3]) > 1e-6:
+        faults.append("SHEET: the drill/place origin (%g, %g) is not the outline's bottom-left corner (%g, %g): the fab "
+                      "files' origin has moved off the board" % (a + (box[0], box[3])))
+    off = BF.off_generator(pcb, BI)
+    if os.path.abspath(pcb) == os.path.abspath(BI.PCB) and off != (0.0, 0.0):
+        faults.append("SHEET: the board sits (%+g, %+g) mm from gen/board_info.ORIGIN (%g, %g): move it with "
+                      "tools/translate_board.py, or correct ORIGIN" % (off + tuple(BI.ORIGIN)))
+    S = getattr(BI, "SHEET", {})
+    if os.path.abspath(pcb) == os.path.abspath(BI.PCB) and S.get("rule") == "hug":
+        # the page hugs the board by one rule (tools/board_frame.hug_sheet): the board must not have outgrown it
+        import translate_board
+        W, H, cx, cy, on = translate_board.hug_of(pcb)
+        if not on:
+            faults.append("SHEET: the board is not on the sheet that hugs it (%g x %g mm, the outline's corner at "
+                          "(%g, %g)): tools/translate_board.py IN OUT --hug, and gen/board_info.SHEET to match"
+                          % (W, H, cx, cy))
+    return faults, "sheet: %s%s, outline corner at (%g, %g), drill/place origin (%g, %g)" % (
+        "%s %g x %g mm" % (name, w, h) if name == "User" else name, " portrait" if portrait else "", box[0], box[1],
+        a[0], a[1])
 
 
 def pads_without_net(path):
@@ -75,6 +108,10 @@ def main():
         pcb = os.path.abspath(args[args.index("--board") + 1])
         out = os.path.join(os.path.dirname(pcb), "drc.json")
     nonet, notes = expected_no_net(pads_without_net(pcb))
+    ORIGIN = BF.origin(pcb, BI)          # this file's own (a scratch copy may be from before a move)
+    sheet, sheet_line = sheet_faults(pcb)
+    for f in sheet:
+        print("  " + f)
     for p in nonet:
         print("  PAD WITH NO NET: " + p)
     for n in notes:
@@ -104,12 +141,13 @@ def main():
             print("   - %s" % v.get("description", ""))
             for w in where:
                 print("       %s" % w)
+    print("  (%s%s)" % (sheet_line, "" if not sheet else "; %d SHEET fault(s) above" % len(sheet)))
     print("DRC%s: %d items (%d violations, %d unconnected, %d parity); %d copper pads with no net"
           % (" (placement gate: planned copper only, unconnected items and track ends not counted)" if placement else "",
              len(items), sum(1 for v in items if v["_group"] == "violations"),
              sum(1 for v in items if v["_group"] == "unconnected_items"),
              sum(1 for v in items if v["_group"] == "schematic_parity"), len(nonet)))
-    return 1 if items or nonet else 0
+    return 1 if items or nonet or sheet else 0
 
 
 if __name__ == "__main__":

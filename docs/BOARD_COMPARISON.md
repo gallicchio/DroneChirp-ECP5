@@ -22,9 +22,9 @@ parts at Digi-Key or Mouser, 35 % duty and shipping included.
 | consigned parts + fee | $421 (5 lines) | $1,031 (7 lines: the FPGA 3 x $92.50, the eMMC 3 x $88.13, 5 NB7V52M and 5 PE42540 a board) |
 | GNSS shield cans | $10 | $8 |
 | duty (35 %) and shipping | $497-545 | $811-863 |
-| **total, 5 PCBs with 2 assembled** | **$1,844-1,989** (+ 2 Brain-1s: **$880**) | **$3,031-3,237** |
-| per assembled board | $922-994 (+ Brain-1 $439.95) | $1,516-1,618 |
-| **a working unit, per board** | **about $1,360-1,435 with its Brain-1** | **about $1,520-1,620** |
+| **total, 5 PCBs with 2 assembled** | **$1,851-1,995** (+ 2 Brain-1s: **$880**) | **$3,031-3,237** |
+| per assembled board | $925-998 (+ Brain-1 $439.95) | $1,516-1,618 |
+| **a working unit, per board** | **about $1,365-1,440 with its Brain-1** | **about $1,520-1,620** |
 
 - **The ECP5 board costs more at this quantity** because:
   - it has 65 % more parts and 84 % more pads;

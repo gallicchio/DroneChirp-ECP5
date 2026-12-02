@@ -24,6 +24,7 @@
 #include "patterns.h"
 #include "eyescan.h"
 #include "pmcu.h"
+#include "safety.h"
 
 static uint16_t peer_port;
 
@@ -82,6 +83,17 @@ int main(void)
 	uart_init();
 	printf("\nDroneChirp-ECP5 firmware 1.0: %s\n", hw_ident());
 	printf("config: %s\n", config_load() ? "defaults (flash empty or invalid)" : "from flash");
+	/* The golden region's block protection in the flash itself (safety.c): written only if it differs */
+	{
+		static const char *const fp_name[] = {"not read", "set (left alone)", "SET NOW (written, verified)",
+		                                      "WRITE DID NOT TAKE", "LOCKED (SRL) until power-off",
+		                                      "NO ANSWER", "not as wanted"};
+		struct flash_prot fp;
+		int s = flash_protect(1, &fp);
+		printf("flash: golden region 0x%06lx-0xffffff protection %s; SR1 0x%02x SR2 0x%02x SR3 0x%02x%s%s\n",
+		       (unsigned long)hw_flash_offset("golden"), fp_name[s < 7 ? s : 0], fp.sr1, fp.sr2, fp.sr3,
+		       fp.problems & FPP_CMP ? " CMP!" : "", fp.problems & FPP_NOQE ? " QE CLEAR!" : "");
+	}
 	hw_pod_set(0, 0, 0, 0);                  /* the delay chip's lines stay low until the pMCU's PLL locks (below) */
 	for (int ln = 0; ln < 2; ln++)
 		lane_apply(ln);
@@ -135,6 +147,7 @@ int main(void)
 	boot_sequence();
 	printf("ready\n");
 	for (;;) {
+		wdt_service();                          /* WDT_KICK's lease, every 100 ms (cores/wdt.py) */
 		udp_service();
 		clocks_poll();
 		pod_power_poll();

@@ -28,7 +28,9 @@ CACHE = os.path.join(HERE, "jlc_cache.json")
 URL = ("https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood"
        "/selectSmtComponentList")
 MAX_AGE_H = 24
-UA = "Mozilla/5.0 (X11; Linux x86_64) kicad-release-tooling/1.0"
+# A plain client name: no browser-style header (the house rule on fetching; Schematic agent 4, 2026-12-01).  No
+# project or person is named in it.
+UA = "kicad-release-tooling/1.0 (Python-urllib)"
 
 
 def _load():

@@ -10,6 +10,7 @@
 #include <libliteeth/udp.h>
 #include <liblitespi/spiflash.h>
 #include "hw.h"
+#include "safety.h"
 
 #define CYCLES_PER_US (CONFIG_CLOCK_FREQUENCY / 1000000)          /* 62.5: kept exact below */
 
@@ -148,13 +149,28 @@ int hw_snapshot(struct hw_snapshot *s)
 }
 
 /* the pod's S lines ------------------------------------------------------------------------------------------ */
+static uint32_t pod_pmcu_bits;     /* CONTROL[4] PMCU_NRST held low, [5] PMCU_BOOT0 high: kept by hw_pod_set() */
 void hw_pod_set(int tx_en, int force, int rx_sel, int gnss_en)
 {
-	podio_control_write((tx_en & 1) | (force & 1) << 1 | (rx_sel & 1) << 2 | (gnss_en & 1) << 3);
+	podio_control_write((tx_en & 1) | (force & 1) << 1 | (rx_sel & 1) << 2 | (gnss_en & 1) << 3 | pod_pmcu_bits);
 }
 uint32_t hw_pod_control(void) { return podio_control_read() & 0xf; }
 uint32_t hw_pod_status(void) { return podio_status_read(); }     /* [0] TX_EN pin, [3] PWR_ST (ALERT_N: pmcu.c) */
-void hw_pmcu_reset(int on) { podio_control_write(hw_pod_control() | (on ? 1u << 4 : 0)); }
+void hw_pmcu_reset(int on)
+{
+	pod_pmcu_bits = (pod_pmcu_bits & ~(1u << 4)) | (on ? 1u << 4 : 0);
+	podio_control_write(hw_pod_control() | pod_pmcu_bits);
+}
+void hw_pmcu_boot0(int on)
+{
+	pod_pmcu_bits = (pod_pmcu_bits & ~(1u << 5)) | (on ? 1u << 5 : 0);
+	podio_control_write(hw_pod_control() | pod_pmcu_bits);
+}
+
+/* WDT_KICK's kicker (cores/wdt.py) */
+void hw_wdt_kick(void) { wdt_kick_write(WDT_KICK_KEY); }
+void hw_wdt_stop(void) { wdt_kick_write(WDT_STOP_KEY); }
+uint32_t hw_wdt_status(void) { return wdt_status_read(); }
 
 /* The MC100EP196B's word is an I2C write to its TCA6416A (U107, 0x20): delay.c, over hw_i2c_write1/hw_i2c_read1
  * below.  The gateware has no delay core since 2026-11-25. */
@@ -365,6 +381,64 @@ int hw_i2c_write1(unsigned addr7, unsigned cmd, const uint8_t *buf, unsigned n)
 	return i2c_write(addr7, cmd, buf, n, 1) ? 0 : -1;
 }
 
+/* Raw frames (the STM32 ROM bootloader's, recover.c): libbase's i2c_read always writes a sub-address first, so these
+ * drive the same bit-banged master (the i2c0 CSRs) themselves, with libbase's sequence and timing (100 kHz: a
+ * quarter period of 2.5 us, rounded up) and its bounded wait for a stretched SCL */
+#define I2C_W(oe, scl, sda) i2c0_w_write(((oe) << CSR_I2C0_W_OE_OFFSET) | ((scl) << CSR_I2C0_W_SCL_OFFSET) | \
+                                         ((sda) << CSR_I2C0_W_SDA_OFFSET))
+static void i2q(void) { busy_wait_us(3); }
+static int i2_sda(void) { return (i2c0_r_read() >> CSR_I2C0_R_SDA_OFFSET) & 1; }
+static void i2_scl_wait(void)
+{
+	for (int t = 0; t < 35000 && !((i2c0_r_read() >> CSR_I2C0_R_SCL_OFFSET) & 1); t++)
+		busy_wait_us(1);
+}
+static void i2_start(void) { I2C_W(1, 1, 1); i2q(); I2C_W(1, 1, 0); i2q(); I2C_W(1, 0, 0); i2q(); }
+static void i2_stop(void) { I2C_W(1, 0, 0); i2q(); I2C_W(1, 1, 0); i2_scl_wait(); i2q(); I2C_W(1, 1, 1); i2q(); I2C_W(0, 1, 1); }
+static void i2_txbit(int v) { I2C_W(1, 0, v); i2q(); I2C_W(1, 1, v); i2_scl_wait(); i2q(); i2q(); I2C_W(1, 0, v); i2q(); }
+static int i2_rxbit(void)
+{
+	I2C_W(0, 0, 0); i2q(); I2C_W(0, 1, 0); i2_scl_wait(); i2q();
+	int v = i2_sda();
+	i2q(); I2C_W(0, 0, 0); i2q();
+	return v;
+}
+static int i2_tx(uint8_t b)
+{
+	I2C_W(1, 0, 0);
+	for (int i = 0; i < 8; i++, b <<= 1)
+		i2_txbit((b >> 7) & 1);
+	I2C_W(0, 0, 0);
+	return i2_rxbit() == 0;                           /* ACK */
+}
+static uint8_t i2_rx(int ack)
+{
+	uint8_t d = 0;
+	for (int i = 0; i < 8; i++)
+		d = (uint8_t)(d << 1 | i2_rxbit());
+	i2_txbit(!ack);
+	I2C_W(0, 0, 0);
+	return d;
+}
+int hw_i2c_raw_write(unsigned addr7, const uint8_t *buf, unsigned n)
+{
+	i2_start();
+	int ok = i2_tx((uint8_t)(addr7 << 1));
+	for (unsigned i = 0; ok && i < n; i++)
+		ok = i2_tx(buf[i]);
+	i2_stop();
+	return ok ? 0 : -1;
+}
+int hw_i2c_raw_read(unsigned addr7, uint8_t *buf, unsigned n)
+{
+	i2_start();
+	int ok = i2_tx((uint8_t)(addr7 << 1 | 1));
+	for (unsigned i = 0; ok && i < n; i++)
+		buf[i] = i2_rx(i + 1 < n);                    /* ACK every byte but the last */
+	i2_stop();
+	return ok ? 0 : -1;
+}
+
 /* capture ------------------------------------------------------------------------------------------------- */
 #ifdef CSR_CAPTURE_BASE
 void hw_capture_arm(unsigned lanes, unsigned decim, unsigned trigger, unsigned source, uint32_t words,
@@ -411,31 +485,104 @@ const uint8_t *hw_sdram(uint32_t off)
 /* SPI flash: memory-mapped reads, liblitespi erases (64 kB blocks) and programs ----------------------------- */
 int hw_flash_read(uint32_t off, void *buf, uint32_t n)
 {
-	if (off + n > SPIFLASH_SIZE)
+	if (off > SPIFLASH_SIZE || n > SPIFLASH_SIZE - off)
 		return -1;
+	flush_cpu_dcache();                              /* the flash may have been written since it was cached */
 	memcpy(buf, (const void *)(SPIFLASH_BASE + off), n);
 	return 0;
 }
 int hw_flash_erase(uint32_t off, uint32_t n)
 {
-	uint32_t a = off & ~(SPIFLASH_MODULE_ERASE_SIZE - 1);
-	uint32_t e = (off + n + SPIFLASH_MODULE_ERASE_SIZE - 1) & ~(SPIFLASH_MODULE_ERASE_SIZE - 1);
-	if (a < FLASH_FIRMWARE_OFFSET || e > SPIFLASH_SIZE)        /* never the bitstream */
+	if (!flash_writable(off, n))                     /* never the bitstream, never the golden region (safety.c) */
 		return -1;
-	spiflash_erase_range(a, e - a);
+	uint32_t a = off & ~(SPIFLASH_MODULE_ERASE_SIZE - 1);
+	uint32_t e = (off + n - 1) | (SPIFLASH_MODULE_ERASE_SIZE - 1);      /* the last byte of the last block */
+	if (!flash_writable(a, e - a + 1))               /* the whole blocks too */
+		return -1;
+	spiflash_erase_range(a, e - a + 1);
 	return 0;
 }
 int hw_flash_write(uint32_t off, const void *buf, uint32_t n)
 {
-	if (off < FLASH_FIRMWARE_OFFSET || off + n > SPIFLASH_SIZE)
+	if (!flash_writable(off, n))
 		return -1;
-	return spiflash_write_stream(off, (uint8_t *)buf, n) ? -1 : 0;
+	return spiflash_write_stream(off, (uint8_t *)buf, n) < 0 ? -1 : 0;
 }
 uint32_t hw_flash_offset(const char *w)
 {
+	if (!strcmp(w, "bitstream")) return FLASH_BITSTREAM_OFFSET;
+	if (!strcmp(w, "pmcu")) return FLASH_PMCU_OFFSET;
 	if (!strcmp(w, "config")) return FLASH_CONFIG_OFFSET;
 	if (!strcmp(w, "patterns")) return FLASH_PATTERNS_OFFSET;
+	if (!strcmp(w, "golden")) return FLASH_GOLDEN_OFFSET;
+	if (!strcmp(w, "golden_firmware")) return FLASH_GOLDEN_FIRMWARE_OFFSET;
+	if (!strcmp(w, "golden_pmcu")) return FLASH_GOLDEN_PMCU_OFFSET;
+	if (!strcmp(w, "jump")) return FLASH_JUMP_OFFSET;
 	return FLASH_FIRMWARE_OFFSET;
+}
+
+/* The status registers, through the LiteSPI master's CSRs as liblitespi's transfer_cmd() drives them (its own
+ * helpers are static): 8-bit single-line transfers with CS held for the whole command.  Every wait is bounded. */
+#define SM_TIMEOUT 100000
+static void sm_phyconfig(void)
+{
+	spiflash_master_phyconfig_write(
+		(8u & ((1u << CSR_SPIFLASH_MASTER_PHYCONFIG_LEN_SIZE) - 1)) << CSR_SPIFLASH_MASTER_PHYCONFIG_LEN_OFFSET |
+		(1u & ((1u << CSR_SPIFLASH_MASTER_PHYCONFIG_WIDTH_SIZE) - 1)) << CSR_SPIFLASH_MASTER_PHYCONFIG_WIDTH_OFFSET |
+		(1u & ((1u << CSR_SPIFLASH_MASTER_PHYCONFIG_MASK_SIZE) - 1)) << CSR_SPIFLASH_MASTER_PHYCONFIG_MASK_OFFSET);
+}
+static int sm_ready(int bit_offset)
+{
+	for (int t = 0; t < SM_TIMEOUT; t++)
+		if ((spiflash_master_status_read() >> bit_offset) & 1)
+			return 1;
+	return 0;
+}
+static int sm_xfer(const uint8_t *tx, uint8_t *rx, unsigned n)
+{
+	int ok = 1;
+	for (int t = 0; t < 64 && ((spiflash_master_status_read() >> CSR_SPIFLASH_MASTER_STATUS_RX_READY_OFFSET) & 1); t++)
+		(void)spiflash_master_rxtx_read();               /* an empty receive queue first */
+	sm_phyconfig();
+	spiflash_master_cs_write(1);
+	for (unsigned i = 0; ok && i < n; i++) {
+		ok = sm_ready(CSR_SPIFLASH_MASTER_STATUS_TX_READY_OFFSET);
+		if (ok) spiflash_master_rxtx_write(tx[i]);
+		ok = ok && sm_ready(CSR_SPIFLASH_MASTER_STATUS_RX_READY_OFFSET);
+		if (ok) rx[i] = (uint8_t)spiflash_master_rxtx_read();
+	}
+	spiflash_master_cs_write(0);
+	return ok ? 0 : -1;
+}
+int hw_flash_sr_read(unsigned n, uint8_t *v)
+{
+	static const uint8_t cmd[3] = {0x05, 0x35, 0x15};
+	if (n < 1 || n > 3)
+		return -1;
+	/* the register repeats while CS stays low (data sheet 8.2.4): four bytes, and the last two must agree
+	 * (liblitespi takes the fourth byte too, its FIXME: the first after the command was not reliable) */
+	for (int t = 0; t < 3; t++) {
+		uint8_t tx[4] = {cmd[n - 1], 0, 0, 0}, rx[4] = {0};
+		if (sm_xfer(tx, rx, 4) == 0 && rx[2] == rx[3]) {
+			*v = rx[3];
+			return 0;
+		}
+	}
+	return -1;
+}
+int hw_flash_sr_write(unsigned n, uint8_t v)
+{
+	static const uint8_t cmd[3] = {0x01, 0x31, 0x11};
+	uint8_t rx[2], we = 0x06, tx[2] = {cmd[(n - 1) % 3], v};
+	if (n < 1 || n > 3 || sm_xfer(&we, rx, 1) || sm_xfer(tx, rx, 2))
+		return -1;
+	for (int ms = 0; ms < 50; ms++) {                     /* tW: 10 ms typical, 15 ms at most */
+		uint8_t s1;
+		busy_wait_us(1000);
+		if (hw_flash_sr_read(1, &s1) == 0 && !(s1 & SR1_BUSY))
+			return 0;
+	}
+	return -1;
 }
 
 void hw_eb_addr(const uint8_t *mac, uint32_t ip)
@@ -454,5 +601,8 @@ void hw_bus_write(uint32_t a, uint32_t v) { *(volatile uint32_t *)a = v; }
 /* the staging buffer: 128 kB of SDRAM above the firmware (which the BIOS loads at MAIN_RAM_BASE) */
 uint8_t *hw_stage(void) { return (uint8_t *)(MAIN_RAM_BASE + (12u << 20)); }
 uint32_t hw_stage_size(void) { return 128u << 10; }
+/* and a pMCU image's (recover.c), 1 MB above it */
+uint8_t *hw_pmcu_stage(void) { return (uint8_t *)(MAIN_RAM_BASE + (13u << 20)); }
+uint32_t hw_pmcu_stage_size(void) { return 128u << 10; }
 
 void hw_reboot(void) { ctrl_reset_write(1); }

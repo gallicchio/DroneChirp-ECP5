@@ -20,7 +20,7 @@ static void t_no_host(void)
     sim_run_ms(2000);
     /* the PLL runs, REFCLK and P2C_CLK with it (no VIO to wait for), the heaters work; the outputs wait for a host */
     CHECK_EQ(pll_locked(), 1);
-    CHECK_EQ(sim_pin(PIN_LED_LOCK), 1);
+    CHECK_EQ(sim_led(PIN_LED_LOCK), 1);
     CHECK_EQ(sim_refbuf(), REFBUF_INPUT);
     CHECK(pod_reg16(REG_STATUS) & ST_REFCLK_ON);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);
@@ -50,11 +50,11 @@ static void t_no_vio_gating(void)
     CHECK(pod_reg16(REG_STATUS) & ST_REFCLK_ON);
     CHECK_EQ(pod_reg16(REG_STATUS) & (1u << 2), 0);
     /* CONTROL[2] = 0 still holds REFCLK off, and gives it back */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_REFCLK_AUTO);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_REFCLK_AUTO);
     sim_run_ms(2);
     CHECK_EQ(sim_refbuf(), REFBUF_HIZ);
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_REFCLK_ON, 0);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(2);
     CHECK_EQ(sim_refbuf(), REFBUF_INPUT);
     /* the PLL lost: REFCLK goes with it (pll_ready), and returns with it */
@@ -71,7 +71,7 @@ static void t_no_vio_gating(void)
     sim_boot();
     warm_all(65.0);
     sim_run_ms(1000);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(2);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
     CHECK_EQ(sim_pin(PIN_FF_EN_B), 1);
@@ -84,7 +84,7 @@ static void t_outputs(void)
     sim_run_ms(1000);
     CHECK_EQ(app_view()->warmup, 0);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);              /* no request yet */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(2);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
     CHECK_EQ(sim_pin(PIN_FF_EN_B), 1);
@@ -101,14 +101,14 @@ static void t_outputs(void)
     sim_run_ms(50);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
     /* CONTROL[0] taken back mutes */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(2);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);
     /* warm-up mutes: cold board, outputs requested */
     sim_boot();
     warm_all(30.0);
     sim_run_ms(30);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(2000);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);
     CHECK(pod_reg16(REG_STATUS) & ST_WARMUP);
@@ -124,7 +124,7 @@ static void t_overtemp(void)
     sim_boot();
     warm_all(65.0);
     sim_run_ms(30);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(1000);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
     env.temp_c[3] = 86.0;                           /* loop 4's sensor (U508) */
@@ -202,10 +202,10 @@ static void t_heater_fault(void)
     CHECK_EQ(sim_pwm(2), 0);
     /* heaters off and on again clears it */
     env.heater_open[2] = 0;
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_HEATERS_ON);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_HEATERS_ON);
     sim_run_ms(600);
     CHECK_EQ(sim_pwm(0) | sim_pwm(1) | sim_pwm(2), 0);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(3000);
     CHECK_EQ(pod_reg16(REG_FAULTS) & (1u << 6), 0);
     CHECK(sim_pwm(2) > 0);
@@ -269,7 +269,7 @@ static void t_zone_alert(void)
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_ZONE_OK, 0);
     CHECK(pod_reg16(REG_ALERT_LATCH) & ST_ZONE_OK);
     CHECK_EQ(sim_alert_n(), 0);
-    CHECK_EQ(sim_pin(PIN_LED_HEAT) | 1, 1);
+    CHECK_EQ(sim_led(PIN_LED_HEAT) | 1, 1);
 }
 
 static void t_watchdog(void)

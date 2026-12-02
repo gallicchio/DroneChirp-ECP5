@@ -1,0 +1,25 @@
+* heater_loop_ecp5.cir - DroneChirp-ECP5: one heater current loop (of four), as gen/sch_heat.py draws it
+* Simulation agent S5, 2026-12-01.  A TLV9064 section on +5V_HEAT drives a BSP295's gate through 220 ohm; the 1 ohm
+* source resistor carries the set point as current (0-0.50 A); the drain pulls it from +5V_HEAT through five
+* 1.5 ohm 2512s (the heater).  1 k from the sense node to the inverting input, 1 nF C0G from the output to it.
+* Run: sim/spice/heater_loop_spice.py (libngspice), or ngspice with "set ngbehavior=psa" and analog.cm loaded.
+.param vheat=5.0 iset=0.25 rg=220 rstring=7.5 rs=1 rf=1k cf=1n
+* --- models.  TI's is the vendor's (TLV9062 PSpice model rev E, ti.com/lit/zip/SBOMAG1: one amplifier of the
+*     TLV906x family; unzip tlv9062.lib into datasheets/spice/TLV9062_ti/).  The BSP295 is a STAND-IN.
+.include ../../datasheets/spice/TLV9062_ti/tlv9062.lib
+.include standin_models.lib
+* vendor BSP295: .include ../../datasheets/spice/BSP295_infineon/<its file> and replace M1 by
+*     XQ1 d g e <its subcircuit name>      (Infineon's order is drain gate source)
+* --- supply and set point (the set point's filter ends in 1 uF at the + input: an ideal source here)
+VHEAT heat 0 dc {vheat} ac 0
+VSET  set  0 dc {iset*rs} ac 0
+* --- the loop.  VINJ is the loop-gain probe: with "ac 1" on it, T = -V(n)/V(inm)
+XU1   set inm heat 0 o TLV9062
+VINJ  n inm dc 0 ac 0
+CF    o n {cf}
+RF    e n {rf}
+RG    o g {rg}
+M1    d g e BSP295_SI
+RS    e 0 {rs}
+RSTR  heat d {rstring}
+.end

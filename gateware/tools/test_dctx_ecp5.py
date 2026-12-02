@@ -538,5 +538,293 @@ class TestSimDevice(unittest.TestCase):
         self.assertIn("GPSDO 1PPS", out)
 
 
+UNPROTECTED = 0x600200          # the model's SR1 | SR2 << 8 | SR3 << 16 (hook 0x9F000404): BP 000, QE 1, 25 % drive
+PMCU_BIN = os.path.normpath(os.path.join(GW, "..", "firmware", "build", "firmware.bin"))   # the pMCU's own build
+
+
+def pmcu_image():
+    """The pMCU's real firmware image if it is built, else a stand-in with a G0 vector table."""
+    if os.path.exists(PMCU_BIN):
+        with open(PMCU_BIN, "rb") as f:
+            return f.read()
+    rnd = random.Random(7)
+    return bytes([0x00, 0x90, 0x00, 0x20, 0xCD, 0x68, 0x00, 0x08]) + bytes(rnd.getrandbits(8) for _ in range(40000))
+
+
+class TestFlashMap(unittest.TestCase):
+    """One map: soc.py FLASH (the SoC's FLASH_*_OFFSET constants) and the PC model's hw_flash_offset() agree."""
+    def test_soc_and_model_agree(self):
+        import ast, re
+        src = readtext(os.path.join(GW, "soc.py"))
+        node = [n for n in ast.parse(src).body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "FLASH"][0]
+        soc = ast.literal_eval(node.value)
+        sim = {k: int(v, 16) for k, v in re.findall(r'if \(!strcmp\(w, "(\w+)"\)\) return (0x[0-9A-Fa-f]+);',
+                                                   readtext(os.path.join(SIMDIR, "hw_sim.c")))}
+        sim["firmware"] = 0x200000                       # hw_flash_offset's fall-through
+        self.assertEqual(soc, sim)
+        self.assertEqual(soc["golden"], 0xE00000)
+        self.assertEqual((soc["golden"] - soc["patterns"]) // 0x10000, 176)
+        order = sorted(soc.values())
+        self.assertEqual(order, [soc[k] for k in ("bitstream", "firmware", "pmcu", "config", "patterns", "golden",
+                                                  "golden_firmware", "golden_pmcu", "jump")])
+        self.assertLessEqual(soc["pmcu"] + 0x100 + proto.PMCU_IMAGE_MAX, soc["config"])
+        self.assertLessEqual(soc["golden_pmcu"] + 0x100 + proto.PMCU_IMAGE_MAX, soc["jump"])
+
+
+class TestSafety(unittest.TestCase):
+    """The first-bitstream safety items on the simulated device (a sim of its own): the flash map's guard and the
+    golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, recover.c against the
+    ROM bootloader's model (firmware/sim/stm32_bl.c), and the watchdog's kicker and arm state."""
+    @classmethod
+    def setUpClass(cls):
+        cls.sim = SimDevice()
+        cls.d = dctx_ecp5.Device("127.0.0.1", cls.sim.port, timeout=1.0)
+        # far from the time-seeded seqs of the host tool's own Devices (run_cli): the firmware answers a repeated
+        # (seq, cmd) from its reply cache, so a shared Device whose count caught up with the clock would get the
+        # tool's last reply instead of acting
+        cls.d.seq = 0x10000000
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.d.sock.close()
+        cls.sim.close()
+
+    def run_cli(self, *args):
+        f = io.StringIO()
+        with redirect_stdout(f):
+            dctx_ecp5.main(["-H", "127.0.0.1", "-P", str(self.sim.port)] + list(args))
+        return f.getvalue()
+
+    def rd(self, addr):
+        return struct.unpack("<I", self.d.call("REG_READ", addr=addr, n=1)["words"])[0]
+
+    def wr(self, addr, v):
+        self.d.call("REG_WRITE", addr=addr, value=v, timeout=5.0)
+
+    def flash_op(self, op, off, n):
+        self.wr(0x9F000410, off)
+        self.wr(0x9F000414, n)
+        self.wr(0x9F000418, op)
+        return self.rd(0x9F00041C)
+
+    def model_crc(self, n):
+        self.wr(0x9F000540, n)
+        return self.rd(0x9F000540)
+
+    def tearDown(self):                                  # every test leaves the pMCU powered up afresh and READY
+        self.wr(0x9F000500, 0x0006)
+        self.wr(0x9F000504, 0)
+
+    # -- the flash ------------------------------------------------------------------------------------------------
+    def test_flash_last_slot_cannot_touch_golden(self):
+        golden = self.rd(0x9F000400)
+        for prot in (True, False):                       # with the block protection, then with it off (JTAG's state)
+            if not prot:
+                self.wr(0x9F000404, UNPROTECTED)         # SR1 0: unprotected, as --unprotect-flash leaves it
+            rnd = random.Random(11)
+            bits = [rnd.getrandbits(1) for _ in range(409559)]     # the longest pattern: 51,195 bytes
+            r = self.d.load_pattern(0, bits, save_slot=175)
+            self.assertEqual(r["verify_errors"], 0)
+            self.assertRegex(self.run_cli("pattern", "slots"), r"slot 175: +409559 bits")
+            r = self.d.call("PAT_BEGIN", lane=1, save=1, slot=176, nbits=80, p0=0, check=False)
+            if r["status"] == 0:                          # the slot is checked at commit
+                self.d.call("PAT_DATA", lane=1, offset=0, data=bytes(10))
+                r = self.d.call("PAT_COMMIT", lane=1, crc32=binascii.crc32(bytes(10)), check=False, timeout=5.0)
+            self.assertEqual(r["status_name"], "BAD_ARG")
+            self.assertEqual(self.rd(0x9F000400), golden, "the golden region changed")
+        self.assertEqual(self.d.call("FLASH", action=1)["prot_state"], 2)    # protected again
+        self.assertEqual(self.d.call("FLASH")["slots"], 176)
+
+    def test_flash_out_of_range_refused(self):
+        golden = self.rd(0x9F000400)
+        self.wr(0x9F000404, UNPROTECTED)                 # unprotected: the firmware's own guard alone
+        bad = (1 << 32) - 1
+        cases = [(1, 0xDF0000, 0x10000, 0), (2, 0xDFFF00, 0x100, 0),          # the last pattern block: allowed
+                 (1, 0xDF0000, 0x10001, bad), (2, 0xDFFF00, 0x101, bad),       # one byte into the golden region
+                 (1, 0xE00000, 1, bad), (2, 0xFFFF00, 0x100, bad), (1, 0xFF0000, 0x10000, bad),
+                 (1, 0x1F0000, 0x10000, bad), (2, 0x1FFFFF, 2, bad),           # the bitstream
+                 (1, 0x200000, 0, bad), (2, 0xFFFFFFFF, 2, bad), (1, 0x300000, 0xFFFFFFFF, bad),   # empty, wrapping
+                 (2, 0x2C0000, 0x100, 0)]
+        for op, off, n, want in cases:
+            self.assertEqual(self.flash_op(op, off, n), want, f"{'erase' if op == 1 else 'write'} {off:#x}+{n:#x}")
+        self.assertEqual(self.rd(0x9F000400), golden)
+        self.d.call("FLASH", action=1)
+
+    def test_flash_protection_at_boot_and_left_alone(self):
+        r = self.d.call("FLASH")
+        self.assertEqual(r["boot_state"], 2, "the model's flash starts unprotected: the boot sets SR1 = 0x10")
+        self.d.call("FLASH", action=1)
+        w0 = self.rd(0x9F000408)
+        for action in (0, 1, 1):                         # read, and set twice: no write when it is right already
+            r = self.d.call("FLASH", action=action)
+            self.assertEqual((r["prot_state"], r["sr1"] & 0xFC, r["sr2"] & 0x43, r["problems"]), (1, 0x10, 0x02, 0))
+        self.assertEqual(self.rd(0x9F000408), w0, "a status-register write although it was right")
+        self.assertIn("already set (left alone)", self.run_cli("flash"))
+        self.wr(0x9F000404, UNPROTECTED)                 # JTAG unprotected it: one write puts it back
+        r = self.d.call("FLASH", action=1)
+        self.assertEqual((r["prot_state"], r["sr1"], self.rd(0x9F000408) - w0), (2, 0x10, 1))
+        self.wr(0x9F000404, 0x600300)                    # SRL set (and SR1 0): locked until power-off
+        r = self.d.call("FLASH", action=1)
+        self.assertEqual((r["prot_state"], r["problems"] & 0x08, self.rd(0x9F000408) - w0), (4, 0x08, 1))
+        self.wr(0x9F000404, 0x604210)                    # CMP set: inverted; SR2 written with QE kept
+        r = self.d.call("FLASH", action=1)
+        self.assertEqual((r["prot_state"], r["sr2"] & 0x43, self.rd(0x9F000408) - w0), (2, 0x02, 2))
+        self.assertEqual(self.d.call("FLASH", action=1)["prot_state"], 1)
+
+    # -- the pMCU's reset and BOOT_OPT ----------------------------------------------------------------------------
+    def test_pod_reset_holds_off_while_waiting(self):
+        n0 = self.rd(0x9F000500)
+        self.wr(0x9F000500, 0x0017)                      # nBOOT_SEL 1, state WAITING: the option write is coming
+        r = self.d.call("PMCU_RESET", check=False, timeout=8.0)
+        self.assertEqual(r["status_name"], "BUSY")
+        self.assertEqual(self.d.call("RECOVER", action=1, check=False, timeout=8.0)["status_name"], "BUSY")
+        self.assertEqual(self.d.call("RECOVER", action=6, source=2, check=False, timeout=8.0)["status_name"], "BUSY")
+        self.wr(0x9F000504, 3)                           # and silent: what it said last still holds
+        self.assertEqual(self.d.call("PMCU_RESET", check=False, timeout=8.0)["status_name"], "BUSY")
+        self.assertEqual(self.d.call("RECOVER", action=1, method=2, check=False, timeout=8.0)["status_name"], "BUSY")
+        self.assertEqual((self.rd(0x9F000500) - n0, self.rd(0x9F00050C)), (0, 0))   # no pulse; none while WAITING
+        self.wr(0x9F000504, 0)
+        self.wr(0x9F000500, 0x0026)                      # DONE: free to reset
+        self.assertGreaterEqual(self.d.call("PMCU_RESET", timeout=8.0)["relock_ms"], 100)
+        self.assertEqual(self.rd(0x9F000500) - n0, 1)
+
+    # -- recover.c against the bootloader's model -----------------------------------------------------------------
+    def check_model_clean(self):
+        for addr, what in ((0x9F000510, "protocol errors"), (0x9F00051C, "I2C time-outs"), (0x9F000520, "CAL page"),
+                           (0x9F00053C, "long clock stretches"), (0x9F00050C, "resets while WAITING")):
+            self.assertEqual(self.rd(addr), 0, what)
+
+    def test_recover_flash_staged_image(self):
+        img = pmcu_image()
+        key0, busy0, pages0 = self.rd(0x9F00052C), self.rd(0x9F000518), self.rd(0x9F000544)
+        out = self.run_cli("pmcu-flash", PMCU_BIN if os.path.exists(PMCU_BIN) else self.write_tmp(img))
+        self.assertIn(f"staged {len(img)} bytes", out)
+        npages = (len(img) + 2047) // 2048
+        self.assertIn(f"{npages} pages erased", out)
+        self.assertIn("0 differences", out)
+        self.assertIn("in: BOOT_KEY", out)               # its firmware answered: the key, no reset
+        self.assertIn("out: a PMCU_NRST pulse", out)
+        self.assertEqual(self.model_crc(len(img)), binascii.crc32(img))
+        self.assertEqual((self.rd(0x9F00052C) - key0, self.rd(0x9F000504)), (1, 0))   # entered once, running again
+        self.assertEqual(self.rd(0x9F000544) - pages0, npages)
+        self.assertGreater(self.rd(0x9F000518) - busy0, 0, "the no-stretch commands' BUSY was never polled")
+        self.assertEqual(self.d.call("DELAY", value=0, enable=3)["enabled"], 1)   # the delay chip driven again
+        self.check_model_clean()
+
+    def write_tmp(self, data):
+        import tempfile
+        f = tempfile.NamedTemporaryFile(delete=False, suffix=".bin")
+        f.write(data)
+        f.close()
+        return f.name
+
+    def test_recover_from_flash_region_and_golden(self):
+        img = pmcu_image()[:30000]
+        r = dctx_ecp5.pmcu_stage(self.d, img, save=True)
+        self.assertEqual((r["flash_size"], r["flash_crc"]), (len(img), binascii.crc32(img)))
+        blob = dctx_ecp5.pmcu_region_blob(img)           # the same layout as `pmcu-image pack` writes for JTAG
+        self.assertEqual(r["golden_size"], 6000)         # the model's golden copy
+        self.assertEqual(blob[:16], struct.pack("<IIII", 0x4D504344, len(img), binascii.crc32(img), 0))
+        self.assertEqual((len(blob), blob[0x100:]), (0x100 + len(img), img))
+        self.d.call("PMCU_IMAGE", action=1, size=100)    # the staged image replaced: the flash copy is the source
+        r = self.d.call("RECOVER", action=6, source=1, timeout=60.0)
+        self.assertEqual((r["errors"], r["pages"]), (0, 15))
+        self.assertEqual(self.model_crc(len(img)), binascii.crc32(img))
+        r = self.d.call("RECOVER", action=6, source=2, timeout=60.0)
+        g = self.d.call("PMCU_IMAGE")
+        self.assertEqual((r["errors"], r["pages"], self.model_crc(6000)), (0, 3, g["golden_crc"]))
+        self.check_model_clean()
+
+    def test_recover_blank_pmcu(self):
+        """A blank pMCU starts its bootloader by itself; after flashing, its empty-check flag (latched at power-up)
+        sends a reset back to the ROM, so the firmware uses Go."""
+        self.wr(0x9F000508, 1)
+        out = self.run_cli("pmcu-boot", "probe")
+        self.assertIn("answering: the ROM bootloader (0x51); bootloader protocol 1.2, 18 commands, PID 0x460", out)
+        r = self.d.call("RECOVER", action=6, source=2, timeout=60.0)
+        self.assertEqual((r["method"] & 15, r["method"] >> 4, r["errors"]), (0, 5, 0))
+        self.assertEqual(self.rd(0x9F000504), 0)
+        self.assertTrue(r["state"] & 2)
+        g0 = self.rd(0x9F000548)                          # until a power cycle every reset starts the ROM again:
+        self.d.call("PMCU_RESET", timeout=8.0)            # PMCU_RESET sends Go
+        self.assertEqual((self.rd(0x9F000548) - g0, self.rd(0x9F000504)), (1, 0))
+        self.check_model_clean()
+
+    def test_recover_pin_path(self):
+        """A pMCU whose firmware hangs: the pin.  BOOT0 high, PMCU_NRST low 1 ms or more, BOOT0 held 10 ms after."""
+        self.wr(0x9F000504, 3)
+        pins0 = self.rd(0x9F000538)
+        out = self.run_cli("pmcu-boot", "enter")
+        self.assertIn("entered: the pin", out)
+        self.assertEqual(self.rd(0x9F000538) - pins0, 1)
+        self.assertGreaterEqual(self.rd(0x9F000528), 1000)
+        self.assertGreaterEqual(self.rd(0x9F000524), 10000)
+        r = self.d.call("RECOVER", action=3, addr=0x08000000, n=16)
+        self.assertEqual(len(r["data"]), 16)
+        self.assertEqual(self.d.call("DELAY", value=0, enable=3)["enabled"], 0)   # undriven while its PLL is off
+        self.assertIn("left: a PMCU_NRST pulse", self.run_cli("pmcu-boot", "exit"))
+        self.assertEqual(self.rd(0x9F000504), 0)
+        self.assertEqual(self.d.call("DELAY", value=0, enable=3)["enabled"], 1)
+        self.check_model_clean()
+
+    def test_recover_refusals(self):
+        """No mass erase or CAL page, double-word alignment, no image that does not start like a G0's."""
+        self.d.call("RECOVER", action=1, timeout=8.0)
+        for kw in (dict(action=5, addr=63, n=1), dict(action=5, addr=60, n=4), dict(action=5, addr=0, n=64),
+                   dict(action=5, addr=0xFFFFFFFF, n=2),
+                   dict(action=4, addr=0x08000004, data=bytes(8)), dict(action=4, addr=0x08000000, data=bytes(12))):
+            self.assertEqual(self.d.call("RECOVER", check=False, **kw)["status_name"], "BAD_ARG", str(kw))
+        self.d.call("RECOVER", action=2, timeout=8.0)
+        e0 = self.rd(0x9F000544)
+        dctx_ecp5.pmcu_stage(self.d, bytes(range(256)) * 8)
+        self.assertEqual(self.d.call("RECOVER", action=6, source=0, check=False, timeout=8.0)["status_name"], "BAD_ARG")
+        self.assertEqual(self.rd(0x9F000544), e0, "a page was erased for an image that was refused")
+        self.check_model_clean()
+
+    def test_recover_resync_on_another_get_length(self):
+        """Get read with the wrong guess (a V1.1 bootloader lists 17 commands): resync and read again."""
+        self.wr(0x9F00050C, 0x11)
+        try:
+            o0 = self.rd(0x9F000530)
+            self.d.call("RECOVER", action=1, timeout=8.0)
+            r = self.d.call("RECOVER", action=0, timeout=8.0)
+            self.assertEqual((r["bl_version"], r["ncmds"], r["pid"]), (0x11, 17, 0x460))
+            self.assertGreaterEqual(self.rd(0x9F000530) - o0, 1)     # the guess, longer than its answer
+            self.d.call("RECOVER", action=2, timeout=8.0)
+        finally:
+            self.wr(0x9F00050C, 0x12)
+        self.check_model_clean()
+
+    # -- the watchdog ---------------------------------------------------------------------------------------------
+    def test_wdt_kicker_and_arm(self):
+        self.wr(0x9F000420, 1)                           # the FPGA reloads: the grace
+        k = self.d.call("WDT")["kicker"]
+        self.assertEqual(k & 0xE, 0x6)                   # toggling, in the grace (no kick yet)
+        l0 = k >> 16
+        self.wr(0x9F000100, 1_000_000)                   # 1 s of main loop
+        k = self.d.call("WDT")["kicker"]
+        self.assertEqual(k & 0xE, 0x2)                   # toggling on leases
+        self.assertTrue(9 <= (k >> 16) - l0 <= 12, (k >> 16) - l0)   # every 100 ms
+        out = self.run_cli("wdt", "arm", "--save")
+        self.assertIn("CONTROL[13] ARMED", out)
+        self.assertIn("WDT_EN driven high", out)
+        self.assertIn("CAL_WDT_ARM 0x0001 (armed at power-up)", out)
+        self.d.call("PMCU_RESET", timeout=8.0)           # the stored flag arms it again at start
+        r = self.d.call("WDT")
+        self.assertEqual((r["pmcu_control"] & 0x2000, r["boot_opt"] & 0x2000, r["cal_wdt_arm"]), (0x2000, 0x2000, 1))
+        self.run_cli("wdt", "disarm")                    # now, not stored
+        r = self.d.call("WDT")
+        self.assertEqual((r["pmcu_control"] & 0x2000, r["cal_wdt_arm"]), (0, 1))
+        self.run_cli("wdt", "disarm", "--save")
+        self.d.call("PMCU_RESET", timeout=8.0)
+        r = self.d.call("WDT")
+        self.assertEqual((r["pmcu_control"] & 0x2000, r["cal_wdt_arm"]), (0, 0))
+        self.assertEqual(self.d.call("WDT", action=0, save=1, check=False)["status_name"], "BAD_ARG")
+        self.assertIn("STOPPED", self.run_cli("wdt", "stop"))
+        self.wr(0x9F000100, 3_000_000)                   # the main loop still kicks: nothing restarts it
+        self.assertEqual(self.d.call("WDT")["kicker"] & 0xA, 0x8)
+        self.wr(0x9F000420, 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

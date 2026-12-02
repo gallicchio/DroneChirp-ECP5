@@ -79,6 +79,18 @@ uint32_t hw_pod_status(void);             /* [0] TX_EN pin [3] PWR_ST.  ([1] ALE
                                              count went with the ALERT_N ball on 2026-11-27: pmcu.c's pod_alert_word()
                                              fills them from its poll of ALERT_LATCH) */
 void hw_pmcu_reset(int on);               /* hold PMCU_NRST low (open drain) */
+void hw_pmcu_boot0(int on);               /* PMCU_BOOT0 (ball P20, rp13) high: the pMCU's ROM bootloader at its next reset
+                                             (recover.c; INTERFACES.md 7).  hw_pod_set() keeps both of these as they are */
+
+/* WDT_KICK's kicker (cores/wdt.py; INTERFACES.md 7).  The firmware kicks from its main loop (wdt_service(), safety.c)
+ * and from loops that run longer; a lease lasts 2.1 s, the MAX6369 fires after 10-30 s without an edge */
+void hw_wdt_kick(void);                   /* a lease from now; ends the boot grace */
+void hw_wdt_stop(void);                   /* no kicks until the FPGA's next reset (the watchdog test) */
+uint32_t hw_wdt_status(void);             /* [0] pin [1] toggling [2] no lease since reset [3] stopped [4] free-run
+                                             [15:8] bad writes [31:16] leases */
+#define WDT_ST_TOGGLING (1u << 1)
+#define WDT_ST_GRACE    (1u << 2)
+#define WDT_ST_STOPPED  (1u << 3)
 
 /* the MC100EP196B delay, through its TCA6416A (U107) on the pMCU's I2C: delay.c, the same code on the SoC and in the
  * PC model, over hw_i2c_write1/hw_i2c_read1 */
@@ -155,6 +167,10 @@ int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n);
 /* the same bus with a one-byte command (the TCA6416A's); the read sends a repeated start (its data sheet 8.6.4.2) */
 int hw_i2c_read1(unsigned addr7, unsigned cmd, uint8_t *buf, unsigned n);
 int hw_i2c_write1(unsigned addr7, unsigned cmd, const uint8_t *buf, unsigned n);
+/* the same bus, raw: START, address, n bytes, STOP, nothing else (the STM32 ROM bootloader's frames, ST AN4221:
+ * recover.c).  0, or -1 if the address or a written byte was not acknowledged */
+int hw_i2c_raw_write(unsigned addr7, const uint8_t *buf, unsigned n);
+int hw_i2c_raw_read(unsigned addr7, uint8_t *buf, unsigned n);
 
 /* RX capture (cores/capture.py) */
 void hw_capture_arm(unsigned lanes, unsigned decim_index, unsigned trigger, unsigned source, uint32_t words,
@@ -168,11 +184,18 @@ const uint8_t *hw_sdram(uint32_t offset); /* a pointer into the SDRAM (capture b
 uint32_t hw_sdram_capture_offset(void);
 uint32_t hw_sdram_capture_bytes(void);    /* per lane */
 
-/* SPI flash */
+/* SPI flash (the map: soc.py FLASH; safety.h).  Erase and write refuse anything outside [firmware, golden):
+ * flash_writable() (safety.c), the same check on the SoC and in the PC model */
 int hw_flash_read(uint32_t offset, void *buf, uint32_t n);
-int hw_flash_erase(uint32_t offset, uint32_t n);            /* 4 kB sectors */
+int hw_flash_erase(uint32_t offset, uint32_t n);            /* whole 64 kB blocks (the SoC's erase size) */
 int hw_flash_write(uint32_t offset, const void *buf, uint32_t n);
-uint32_t hw_flash_offset(const char *what);                 /* "config", "patterns", "firmware" */
+uint32_t hw_flash_offset(const char *what);   /* "bitstream" "firmware" "pmcu" "config" "patterns" "golden"
+                                                 "golden_firmware" "golden_pmcu" "jump"; anything else: "firmware" */
+/* the W25Q128JV's status registers (its data sheet 7.1, 8.2.4, 8.2.5): n = 1 (05h/01h), 2 (35h/31h), 3 (15h/11h).
+ * The write is non-volatile: 06h, then the register's command with one byte (on the JV, 01h with one byte leaves
+ * SR2 alone), then BUSY polled until clear (tW 15 ms at most).  0, or -1 (no answer, a time-out) */
+int hw_flash_sr_read(unsigned n, uint8_t *v);
+int hw_flash_sr_write(unsigned n, uint8_t v);
 
 /* the Etherbone core's addresses, and raw bus access */
 void hw_eb_addr(const uint8_t *mac, uint32_t ip);
@@ -182,6 +205,9 @@ void hw_bus_write(uint32_t addr, uint32_t value);
 /* a scratch buffer in the SDRAM for pattern staging (at least 64 kB) */
 uint8_t *hw_stage(void);
 uint32_t hw_stage_size(void);
+/* another for a pMCU image (recover.c), 128 kB */
+uint8_t *hw_pmcu_stage(void);
+uint32_t hw_pmcu_stage_size(void);
 
 void hw_reboot(void);
 #endif

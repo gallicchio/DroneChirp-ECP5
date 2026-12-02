@@ -55,6 +55,18 @@ CUTAWAY = []
 # digital region and the cold end, so the 236 mm board is held at its middle as well
 HOLES = [(4.0, DIG_Y0 + 4.0), (W - 4.0, DIG_Y0 + 4.0), (24.0, L - 5.0), (56.0, L - 5.0), (3.5, 6.5), (W - 3.5, 6.5)]
 HOLE_KEEP = [3.4] * len(HOLES)   # radius kept clear round each hole (M3: head 5.5, pad 6)
+# (Layout agent 11, 2026-12-01; strategy review B, "Robust and remote": the XT30 has no latch and the board had no
+# tie-down for any cable) three lacing holes at the north edge, plain 3.0 mm holes for a cable tie or lacing cord: by
+# the XT30 and TRIG OUT, between the USB-C and the RJ45, and east of the RJ45.  Each stands where the planned board
+# of pl_tap19 has nothing on any layer for 2.2 mm round its centre.
+LACING = [(6.0, DIG_Y0 + 11.0), (52.0, DIG_Y0 + 4.2), (76.5, DIG_Y0 + 15.0)]
+LACING_D = 3.0
+LACING_KEEP = 2.2                # radius kept clear of parts, tracks and vias round each
+# (review B12; CLAUDE_PCB.md 5) the copper layer numbers: "1" on F.Cu down to "8" on B.Cu, one under the other along the
+# west edge of the digital region, each in copper on its own layer in a strip no layer fills, so the stack's order can
+# be read on the bare board and on an X-ray.  (x centre, the first digit's y, the pitch, the digit's height)
+LADDER = (2.0, DIG_Y0 + 9.5, 1.5, 1.1)
+LADDER_BOX = (0.9, DIG_Y0 + 8.5, 3.1, DIG_Y0 + 9.5 + 1.5 * 7 + 1.0)
 
 # the regulated zone and the slots that cut it off
 SLOT_W = 3.0
@@ -65,7 +77,9 @@ ZONE = (0.0, W, COLD_SLOT_Y + SLOT_W, SMA_SLOT_Y)
 COLD_BRIDGES = [(0.0, 1.5), (11.0, 18.0), (30.0, 50.0), (62.0, 69.0), (78.5, 80.0)]
 #   11-18 lane 0 (TX0, RX0); 30-50 REFCLK, P2C_CLK, the supplies, the SYZYGY I2C, TX_EN, PPS, the heaters' 5 V;
 #   62-69 lane 1
-SMA_BRIDGES = [(0.0, 1.5), (12.0, 16.0), (32.0, 36.0), (44.0, 48.0), (64.0, 68.0), (78.5, 80.0)]
+# (ECP5 layout agent 12, 2026-12-01: the rules audit, SMA jacks 14 mm apart) REF IN and PPS IN 1 mm outward each, and
+# their two bridges with them
+SMA_BRIDGES = [(0.0, 1.5), (12.0, 16.0), (31.0, 35.0), (45.0, 49.0), (64.0, 68.0), (78.5, 80.0)]
 
 
 def slot_pieces(y0, bridges):
@@ -82,7 +96,7 @@ SLOTS = slot_pieces(COLD_SLOT_Y, COLD_BRIDGES) + slot_pieces(SMA_SLOT_Y, SMA_BRI
 # the jacks on the far end, left to right as seen from the top: OUT A, REF IN, PPS IN, OUT B
 SMA_Y = L - 7.0                # the jacks' centre pins: rot 270, the barrel 4.6 mm past the edge (body to 11.63)
 SMA_ROT = 270
-SMA_X = {"OUT_A": 14.0, "REF_IN": 34.0, "PPS_IN": 46.0, "OUT_B": 66.0}
+SMA_X = {"OUT_A": 14.0, "REF_IN": 33.0, "PPS_IN": 47.0, "OUT_B": 66.0}
 LINE_X = {"A": 14.0, "B": 66.0}  # each channel's RF line (its switch column), straight down to its jack
 
 

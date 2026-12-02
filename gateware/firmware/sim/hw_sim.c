@@ -14,16 +14,28 @@
  *     request is not acted on twice), ALERT_LATCH write-1-to-clear (an event set by a test hook, 0x9F000108, latched
  *     again by the "pMCU" while the hook's condition 0x9F00010C holds);
  *   - a 16 MB flash (erase to 0xFF, program ANDs), a 32 MB SDRAM, a capture that fills it at once with
- *     byte i of lane L = (i * 7 + L * 101) & 0xff. */
+ *     byte i of lane L = (i * 7 + L * 101) & 0xff;
+ *   - (2026-12-01) the flash's status registers (W25Q128JVSIQ: QE = 1 from the factory) and their block protection,
+ *     which makes the chip ignore an erase or program touching a protected block (its data sheet 7.1.8, note 5); a
+ *     golden region already written (a pattern, and a pMCU image at "golden_pmcu");
+ *   - the pMCU's ways into its ROM bootloader (stm32_bl.c, at 0x51): PMCU_NRST released with PMCU_BOOT0 high and
+ *     nBOOT_SEL clear (BOOT_OPT [0]), BOOT_KEY 0xB007, an empty flash (latched at power-up), and out (Go, a reset with
+ *     BOOT0 low); its firmware answers at 0x31 only while it runs; BOOT_OPT (0x78) as a test sets it, [13] following
+ *     CONTROL[13]; CONTROL[15] saving the CAL block, whose CAL_WDT_ARM sets CONTROL[13] at every start;
+ *   - WDT_KICK's kicker (cores/wdt.py): a 60 s grace from the FPGA's reset, a 2.147 s lease a kick, STOP. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "../hw.h"
 #include "../proto.h"
 #include "../pmcu.h"
+#include "../safety.h"
+#include "../recover.h"
+#include "../dc_crc32.h"
+#include "stm32_bl.h"
 
 #define DEPTH 10240
-static uint64_t vt_us;                       /* virtual time */
+uint64_t vt_us;                              /* virtual time (stm32_bl.c's too) */
 static uint64_t ram[2][DEPTH];
 static uint32_t len_k[2], len_r[2], st_q0[2], st_s0[2], src[2];
 static int running, txready = 1;
@@ -119,10 +131,138 @@ int hw_i2c_read1(unsigned addr7, unsigned cmd, uint8_t *buf, unsigned n)
 	return 0;
 }
 
+/* the pMCU: its firmware, its ROM bootloader (stm32_bl.c), or held in reset */
+enum { PM_APP = 0, PM_BL = 1, PM_RESET = 2, PM_HUNG = 3 };
+static int pm_mode, pm_boot0, pm_empty;
+static uint64_t pm_nrst_low_us, pm_release_us;
+static uint8_t cal_flash[0x80];              /* the pMCU's CAL page as saved */
+uint32_t sim_nrst_pulses, sim_resets_waiting, sim_key_entries, sim_app_starts, sim_pin_entries;
+uint32_t sim_nrst_low_us, sim_boot0_hold_us;  /* the last pulse's length; BOOT0 high after the last release */
+static uint32_t sim_crc_len = 0;
+static int pm_waiting(void) { return ((podreg[0x78] >> 4) & 0xF) == 1; }
+static void pmcu_app_start(void)
+{
+	pm_mode = PM_APP;
+	memcpy(podreg + 0x80, cal_flash, sizeof(cal_flash));
+	uint16_t c = 0x0706 | ((cal_flash[0x28] | cal_flash[0x29] << 8) == 0x0001 ? 0x2000 : 0);   /* CAL_WDT_ARM */
+	podreg[0x08] = c & 0xff; podreg[0x09] = c >> 8;
+	sim_app_starts++;
+}
+static void pmcu_boot(void)                  /* the chip leaves reset: RM0444 2.5's choice, with the empty check */
+{
+	if (pm_empty || !blm_flash_valid() || (!(podreg[0x78] & 1) && pm_boot0)) {
+		pm_mode = PM_BL;
+		blm_enter();
+		if (pm_boot0) sim_pin_entries++;
+	} else
+		pmcu_app_start();
+}
+void sim_blm_go(void) { if (blm_flash_valid()) pmcu_app_start(); }
+void sim_blm_timeout(void) { pmcu_boot(); }
+void hw_pmcu_boot0(int on)
+{
+	if (pm_boot0 && !on && pm_release_us)
+		sim_boot0_hold_us = (uint32_t)(vt_us - pm_release_us);
+	pm_boot0 = on;
+}
+int hw_i2c_raw_write(unsigned addr7, const uint8_t *buf, unsigned n)
+{
+	vt_us += 20 + 90 * (1 + n);
+	if (addr7 != BL_I2C_ADDR || pm_mode != PM_BL) return -1;
+	return blm_write(buf, n);
+}
+int hw_i2c_raw_read(unsigned addr7, uint8_t *buf, unsigned n)
+{
+	vt_us += 20 + 90 * (1 + n);
+	if (addr7 != BL_I2C_ADDR || pm_mode != PM_BL) return -1;
+	return blm_read(buf, n);
+}
+
+/* the flash's status registers and their protection (W25Q128JV 7.1, 7.1.8, 7.1.9) */
+static uint8_t f_sr1 = 0x00, f_sr2 = 0x02, f_sr3 = 0x60;   /* unprotected; QE 1 and 25 % drive from the factory ("IQ") */
+uint32_t sim_sr_writes, sim_flash_op_result;
+static void prot_range(uint32_t *lo, uint32_t *hi)          /* the protected [lo, hi) */
+{
+	unsigned bp = (f_sr1 >> 2) & 7, tb = (f_sr1 >> 5) & 1, sec = (f_sr1 >> 6) & 1, cmp = (f_sr2 >> 6) & 1;
+	uint32_t size = bp == 0 ? 0 : bp == 7 ? 0x1000000u : sec ? (bp >= 4 ? 0x8000u : 0x1000u << (bp - 1))
+	                                                          : 0x40000u << (bp - 1);
+	uint32_t a = tb ? 0 : 0x1000000u - size, b = tb ? size : 0x1000000u;
+	if (size == 0x1000000u) { a = 0; b = 0x1000000u; }
+	if (cmp) {                                              /* the complement */
+		if (size == 0) { a = 0; b = 0x1000000u; }
+		else if (size == 0x1000000u) { a = b = 0; }
+		else if (tb) { a = size; b = 0x1000000u; }
+		else { b = a; a = 0; }
+	}
+	*lo = a; *hi = b;
+}
+static int prot_hit(uint32_t a, uint32_t e)
+{
+	uint32_t lo, hi;
+	prot_range(&lo, &hi);
+	return lo < hi && a < hi && e > lo;
+}
+int hw_flash_sr_read(unsigned n, uint8_t *v)
+{
+	if (n < 1 || n > 3) return -1;
+	*v = n == 1 ? f_sr1 : n == 2 ? f_sr2 : f_sr3;
+	return 0;
+}
+int hw_flash_sr_write(unsigned n, uint8_t v)
+{
+	if (n < 1 || n > 3) return -1;
+	vt_us += 10000;                                        /* tW */
+	if (f_sr2 & 0x01) return 0;                            /* SRL: the chip ignores it (the read-back shows it) */
+	sim_sr_writes++;
+	if (n == 1) f_sr1 = (f_sr1 & 0x03) | (v & 0xFC);
+	else if (n == 2) f_sr2 = (uint8_t)((f_sr2 & 0x38) | (v & 0x7B));   /* LB3-1 are OTP: they only ever set */
+	else f_sr3 = (f_sr3 & 0x9B) | (v & 0x64);
+	return 0;
+}
+
+/* the golden region as a release leaves it: a pattern, and a pMCU image with its header at "golden_pmcu" */
+static uint32_t golden_img_len = 6000;
+static void golden_fill(void)
+{
+	for (uint32_t i = 0xE00000; i < 0x1000000; i++)
+		flash[i] = (uint8_t)(i * 13 + 7);
+	uint8_t *g = flash + 0xFC0000;
+	memset(g, 0xFF, 0x20000);
+	uint8_t *im = g + PMCU_IMG_HDR;
+	for (uint32_t i = 0; i < golden_img_len; i++)
+		im[i] = (uint8_t)(i * 29 + 3);
+	static const uint8_t vec[8] = {0x00, 0x90, 0x00, 0x20, 0xC1, 0x00, 0x00, 0x08};   /* SP 0x20009000, PC 0x080000C1 */
+	memcpy(im, vec, 8);
+	struct pmcu_img_hdr h = {PMCU_IMG_MAGIC, golden_img_len, dc_crc32(0, im, golden_img_len), 0};
+	memcpy(g, &h, sizeof(h));
+}
+
+/* the kicker (cores/wdt.py) */
+static uint64_t wdt_reset_us, wdt_kick_us;
+static int wdt_kicked, wdt_stopped;
+static uint32_t wdt_leases;
+void hw_wdt_kick(void) { wdt_kick_us = vt_us; wdt_kicked = 1; wdt_leases++; }
+void hw_wdt_stop(void) { wdt_stopped = 1; }
+uint32_t hw_wdt_status(void)
+{
+	int tog = !wdt_stopped && (wdt_kicked ? vt_us - wdt_kick_us < 2147000 : vt_us - wdt_reset_us < 60000000);
+	return (tog ? (uint32_t)((vt_us / 125000) & 1) : 0) | (tog ? 2u : 0) | (wdt_kicked ? 0 : 4u) |
+	       (wdt_stopped ? 8u : 0) | (wdt_leases & 0xffff) << 16;
+}
+
 void sim_init(void)
 {
 	tca_por();
 	memset(flash, 0xff, sizeof(flash));
+	golden_fill();
+	/* the pMCU's flash: a 46 kB image (its vector table, then a pattern), its CAL page a pattern of its own */
+	memset(blm_flash, 0xFF, sizeof(blm_flash));
+	for (uint32_t i = 8; i < 46608; i++)
+		blm_flash[i] = (uint8_t)(i * 7 + 1);
+	static const uint8_t vec[8] = {0x00, 0x90, 0x00, 0x20, 0xC1, 0x00, 0x00, 0x08};
+	memcpy(blm_flash, vec, 8);
+	for (uint32_t i = 63 * BLM_PAGE; i < BLM_FLASH_SIZE; i++)
+		blm_flash[i] = 0xCA;
 	memset(podreg, 0, sizeof(podreg));
 	uint32_t id = 0x44434852u;
 	memcpy(podreg + 0x00, &id, 4);
@@ -131,6 +271,8 @@ void sim_init(void)
 	podreg[0x06] = 0x07;                               /* STATUS: PLL locked, reference present, VIO good */
 	podreg[0x5A] = 0x0E; podreg[0x5C] = 0x0E;          /* BAND power-on 0x000E */
 	podreg[0x08] = 0x06; podreg[0x09] = 0x07;          /* the ECP5 board's CONTROL default 0x0706 ([10] ALERT on USB) */
+	podreg[0x78] = 0x06;                               /* BOOT_OPT: nBOOT_SEL 0 (written long ago), READY */
+	pm_mode = PM_APP;
 	/* the power block: on the drone, 7200 mW allowed, rails at their nominal voltages */
 	static const uint16_t pw[8] = {2, 0, 7200, 7200, 0, 0, 0, 0};
 	static const int16_t mv[7] = {15800, 0, 1200, 1200, 2500, 5000, 3300};
@@ -265,7 +407,8 @@ uint32_t hw_freq_eth_rx(void) { return 125000000; }
 int hw_i2c_read(unsigned addr7, unsigned sub, uint8_t *buf, unsigned n)
 {
 	if (addr7 == HW_DELAY_I2C_ADDR) { sim_tca_misuse++; return -1; }   /* a two-byte sub-address to the expander */
-	if (addr7 != 0x31 || sub < 0x4000 || sub + n > 0x4000 + sizeof(podreg)) return -1;
+	if (addr7 != 0x31 || pm_mode != PM_APP || sub < 0x4000 || sub + n > 0x4000 + sizeof(podreg)) { vt_us += 30; return -1; }
+	podreg[0x79] = (uint8_t)((podreg[0x79] & ~0x20) | (podreg[0x09] & 0x20));   /* BOOT_OPT[13] = CONTROL[13] */
 	if (band_written_us && vt_us - band_written_us >= 1000) {   /* the switches have moved */
 		podreg[0x5C] = band_pending & 0xff; podreg[0x5D] = band_pending >> 8;
 		band_written_us = 0;
@@ -277,7 +420,15 @@ int hw_i2c_read(unsigned addr7, unsigned sub, uint8_t *buf, unsigned n)
 int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n)
 {
 	if (addr7 == HW_DELAY_I2C_ADDR) { sim_tca_misuse++; return -1; }
-	if (addr7 != 0x31 || sub < 0x4000 || sub + n > 0x4100) return -1;     /* the 0x41xx block is read-only */
+	if (addr7 != 0x31 || pm_mode != PM_APP || sub < 0x4000 || sub + n > 0x4100) { vt_us += 30; return -1; }   /* (0x41xx: read-only) */
+	if (sub == 0x4000 + POD_BOOT_KEY && n == 2 && (buf[0] | buf[1] << 8) == POD_BOOT_KEY_ROM) {
+		if (pm_waiting()) sim_resets_waiting++;
+		pm_mode = PM_BL;                                        /* the firmware jumps to its ROM */
+		blm_enter();
+		sim_key_entries++;
+		vt_us += 50 + 25 * n;
+		return 0;
+	}
 	uint16_t latch = podreg[0x1A] | podreg[0x1B] << 8;
 	memcpy(podreg + (sub - 0x4000), buf, n);
 	if (sub <= 0x401A && sub + n >= 0x401C) {                   /* ALERT_LATCH: write 1 to clear */
@@ -290,6 +441,11 @@ int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n)
 	if (sub == 0x4000 + 0x5A) {
 		band_pending = buf[0] | (n > 1 ? buf[1] << 8 : 0); band_written_us = vt_us;
 		if (band_pending == 0) sim_band_a_writes++;
+	}
+	if (sub <= 0x4009 && sub + n >= 0x400A && (podreg[0x09] & 0x80)) {   /* CONTROL[15]: save the CAL block */
+		memcpy(cal_flash, podreg + 0x80, sizeof(cal_flash));
+		podreg[0x09] &= 0x7F;
+		vt_us += 30000;
 	}
 	if ((sub == 0x4010 || sub == 0x4012) && n == 2 && (buf[0] | buf[1] << 8) == 127) sim_atten_max_writes++;
 	if (sub == 0x4008 && n == 2 && (buf[0] & 1) && !(pod_band_now() == 0 && atten_max_now())) sim_unguarded_tx++;
@@ -324,29 +480,48 @@ const uint8_t *hw_sdram(uint32_t off) { return sdram + off; }
 uint32_t hw_sdram_capture_offset(void) { return 16u << 20; }
 uint32_t hw_sdram_capture_bytes(void) { return 8u << 20; }
 
+/* the map: soc.py FLASH (tools/test_dctx_ecp5.py checks that the two agree) */
 uint32_t hw_flash_offset(const char *w)
 {
+	if (!strcmp(w, "bitstream")) return 0x000000;
+	if (!strcmp(w, "pmcu")) return 0x2C0000;
 	if (!strcmp(w, "config")) return 0x2F0000;
 	if (!strcmp(w, "patterns")) return 0x300000;
+	if (!strcmp(w, "golden")) return 0xE00000;
+	if (!strcmp(w, "golden_firmware")) return 0xF80000;
+	if (!strcmp(w, "golden_pmcu")) return 0xFC0000;
+	if (!strcmp(w, "jump")) return 0xFFFF00;
 	return 0x200000;
 }
-int hw_flash_read(uint32_t off, void *buf, uint32_t n) { if (off + n > sizeof(flash)) return -1; memcpy(buf, flash + off, n); return 0; }
+int hw_flash_read(uint32_t off, void *buf, uint32_t n)
+{
+	if (off > sizeof(flash) || n > sizeof(flash) - off) return -1;
+	memcpy(buf, flash + off, n);
+	return 0;
+}
+/* as the SoC's: the guard (safety.c), whole 64 kB blocks erased, a write verified (liblitespi reads it back); the
+ * chip itself ignores a command that touches a protected block */
 int hw_flash_erase(uint32_t off, uint32_t n)
 {
-	uint32_t a = off & ~0xfffu, e = (off + n + 0xfff) & ~0xfffu;
-	if (e > sizeof(flash)) return -1;
-	memset(flash + a, 0xff, e - a);
-	vt_us += 45000 * ((e - a) / 4096);       /* W25Q128JV sector erase ~45 ms typical */
+	if (!flash_writable(off, n)) return -1;
+	uint32_t a = off & ~0xffffu, e = ((off + n - 1) | 0xffffu) + 1;
+	if (!flash_writable(a, e - a)) return -1;
+	for (uint32_t b = a; b < e; b += 0x10000) {
+		if (!prot_hit(b, b + 0x10000))
+			memset(flash + b, 0xff, 0x10000);
+		vt_us += 150000;                     /* W25Q128JV 64 kB block erase, 150 ms typical */
+	}
 	return 0;
 }
 int hw_flash_write(uint32_t off, const void *buf, uint32_t n)
 {
 	const uint8_t *b = buf;
-	if (off + n > sizeof(flash)) return -1;
-	for (uint32_t i = 0; i < n; i++)
-		flash[off + i] &= b[i];
+	if (!flash_writable(off, n)) return -1;
+	if (!prot_hit(off, off + n))
+		for (uint32_t i = 0; i < n; i++)
+			flash[off + i] &= b[i];
 	vt_us += n / 256 * 700;
-	return 0;
+	return memcmp(flash + off, b, n) ? -1 : 0;
 }
 
 void hw_eb_addr(const uint8_t *mac, uint32_t ip) { (void)mac; (void)ip; }
@@ -366,6 +541,33 @@ uint32_t hw_bus_read(uint32_t a)
 	if (a == 0x9F000210u) return sim_tca_writes;
 	if (a == 0x9F000214u) return sim_tca_misuse;
 	if (a == 0x9F000218u) return mon_channel();      /* the monitor switch's channel: 0 A (RF1), 1 B (RF2) */
+	/* the flash (2026-12-01): [0x400] CRC-32 of the golden region; [0x404] SR1 | SR2 << 8 | SR3 << 16; [0x408] the
+	 * status-register writes; [0x41C] the result of the erase/write asked at 0x418 */
+	if (a == 0x9F000400u) return dc_crc32(0, flash + 0xE00000, 0x200000);
+	if (a == 0x9F000404u) return f_sr1 | f_sr2 << 8 | (uint32_t)f_sr3 << 16;
+	if (a == 0x9F000408u) return sim_sr_writes;
+	if (a == 0x9F00041Cu) return sim_flash_op_result;
+	/* the pMCU and its bootloader: [0x500] NRST pulses, [0x504] its mode (0 firmware, 1 ROM, 2 reset, 3 hung),
+	 * [0x50C] resets or BOOT_KEYs while BOOT_OPT said WAITING, [0x510..] the bootloader model's counts, [0x540] the
+	 * CRC-32 of its flash's first n bytes (n written there) */
+	if (a == 0x9F000500u) return sim_nrst_pulses;
+	if (a == 0x9F000504u) return (uint32_t)pm_mode;
+	if (a == 0x9F00050Cu) return sim_resets_waiting;
+	if (a == 0x9F000510u) return blm.proto_errors;
+	if (a == 0x9F000514u) return blm.nacks;
+	if (a == 0x9F000518u) return blm.busy;
+	if (a == 0x9F00051Cu) return blm.timeouts;
+	if (a == 0x9F000520u) return blm.cal_touched;
+	if (a == 0x9F000524u) return sim_boot0_hold_us;
+	if (a == 0x9F000528u) return sim_nrst_low_us;
+	if (a == 0x9F00052Cu) return sim_key_entries;
+	if (a == 0x9F000530u) return blm.overreads;
+	if (a == 0x9F000534u) return sim_app_starts;
+	if (a == 0x9F000538u) return sim_pin_entries;
+	if (a == 0x9F00053Cu) return blm.long_stretch;
+	if (a == 0x9F000540u) return dc_crc32(0, blm_flash, sim_crc_len < BLM_FLASH_SIZE ? sim_crc_len : BLM_FLASH_SIZE);
+	if (a == 0x9F000544u) return blm.erased_pages;
+	if (a == 0x9F000548u) return blm.gos;
 	if (a == 0x9F000110u) return sim_alert_clears;   /* writes to the pMCU's ALERT_LATCH */
 	if (a == 0x9F000114u) return podreg[0x1A] | podreg[0x1B] << 8;
 	if ((a & 0xFFFFFF00u) == 0x9F000300u) return tca_log[(a >> 2) & 63];
@@ -378,8 +580,38 @@ uint32_t hw_bus_read(uint32_t a)
 	return 0;
 }
 void clocks_poll(void);
+static uint32_t sim_flash_op_off, sim_flash_op_n;
 void hw_bus_write(uint32_t a, uint32_t v)
 {
+	/* the flash (2026-12-01): [0x404] set SR1/SR2/SR3 as JTAG would (no write counted); [0x410] offset, [0x414]
+	 * length, [0x418] 1 erase or 2 write that many zero bytes through hw_flash_erase/write, the result at [0x41C];
+	 * [0x420] the FPGA reloads: the kicker starts its grace again */
+	if (a == 0x9F000404u) { f_sr1 = v & 0xFF; f_sr2 = (v >> 8) & 0xFF; f_sr3 = (v >> 16) & 0xFF; }
+	if (a == 0x9F000410u) sim_flash_op_off = v;
+	if (a == 0x9F000414u) sim_flash_op_n = v;
+	if (a == 0x9F000418u) {
+		static uint8_t zeros[0x20000];
+		if (v == 1) sim_flash_op_result = (uint32_t)hw_flash_erase(sim_flash_op_off, sim_flash_op_n);
+		else sim_flash_op_result = sim_flash_op_n > sizeof(zeros) ? 0xEEEEEEEEu :
+		                           (uint32_t)hw_flash_write(sim_flash_op_off, zeros, sim_flash_op_n);
+	}
+	if (a == 0x9F000420u) { wdt_reset_us = vt_us; wdt_kicked = wdt_stopped = 0; }
+	/* the pMCU: [0x500] BOOT_OPT's value; [0x504] its mode: 0 its firmware runs, 3 hung (it answers nothing);
+	 * [0x508] blank: its flash erased, the empty check latched, the ROM bootloader running, as at power-up;
+	 * [0x50C] the bootloader's protocol version (0x12, 0x11); [0x540] n for the CRC at [0x540] */
+	if (a == 0x9F000500u) { podreg[0x78] = v & 0xff; podreg[0x79] = (v >> 8) & 0xff; }
+	if (a == 0x9F000504u) {
+		if (v == PM_HUNG) pm_mode = PM_HUNG;
+		else if (v == PM_APP) { pm_empty = 0; pmcu_app_start(); }
+	}
+	if (a == 0x9F000508u) {
+		memset(blm_flash, 0xFF, sizeof(blm_flash));
+		pm_empty = 1;
+		pm_mode = PM_BL;
+		blm_enter();
+	}
+	if (a == 0x9F00050Cu) blm_version = (int)v;
+	if (a == 0x9F000540u) sim_crc_len = v;
 	if (a == 0x9F000104u)                            /* test hook: the expander's power-on reset (+3V3_DLY cycled) */
 		tca_por();
 	if (a == 0x9F000108u) {                          /* test hook: the pMCU latches events v (STATUS positions) */
@@ -394,6 +626,8 @@ void hw_bus_write(uint32_t a, uint32_t v)
 			vt_us += v - t < 100000 ? v - t : 100000;
 			clocks_poll();
 			pod_alert_poll();                    /* and the pMCU's alerts (pmcu.c), every 100 ms too */
+			pod_power_poll();
+			wdt_service();                       /* and the watchdog's lease (safety.c) */
 		}
 }
 
@@ -498,17 +732,24 @@ int hw_imu_events(int n, uint32_t *count, uint64_t *stamp)
 	*stamp = vt_us * 125;
 	return 0;
 }
-static int pmcu_in_reset;
 void hw_pmcu_reset(int on)
 {
-	if (pmcu_in_reset && !on) {                    /* released: CONTROL back to its default */
-		podreg[0x08] = 0x06; podreg[0x09] = 0x07;
+	if (on && pm_mode != PM_RESET) {
+		if (pm_waiting()) sim_resets_waiting++;     /* the option write pending: what the firmware must never do */
+		pm_nrst_low_us = vt_us;
+		pm_mode = PM_RESET;
+	} else if (!on && pm_mode == PM_RESET) {        /* released */
+		sim_nrst_low_us = (uint32_t)(vt_us - pm_nrst_low_us);
+		sim_nrst_pulses++;
+		pm_release_us = vt_us;
+		pmcu_boot();
 	}
-	pmcu_in_reset = on;
 }
 void hw_dcu1_tx(unsigned source, int idle) { (void)source; (void)idle; }
 
-static uint8_t stage_buf[2 * 65536];
+static uint8_t stage_buf[2 * 65536], pmcu_stage_buf[128 << 10];
 uint8_t *hw_stage(void) { return stage_buf; }
 uint32_t hw_stage_size(void) { return sizeof(stage_buf); }
+uint8_t *hw_pmcu_stage(void) { return pmcu_stage_buf; }
+uint32_t hw_pmcu_stage_size(void) { return sizeof(pmcu_stage_buf); }
 void hw_reboot(void) { }

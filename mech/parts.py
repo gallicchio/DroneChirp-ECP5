@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """DroneChirp-ECP5 mech: every part's envelope on the board, and each connector's mating envelope.
 
-Read from the placement (build/pl_tap13.json by default since 2026-11-27, the TRIG OUT move; build/la6/pl_la6a.json before, or $MECH_PLACEMENT), the netlist
+Read from the placement (hardware/placement.json by default since 2026-12-01 19:54: the frozen placement,
+tools/make_placement.py's base and steps; build/pl_tap19.json before that, the 8-layer campaigns' placement and
+hardware/placement_base.json's content; build/pl_tap13.json before, since 2026-11-27, the TRIG OUT move;
+build/la6/pl_la6a.json before that; or $MECH_PLACEMENT), the netlist
 (hardware/checks/netlist.net: ref -> footprint), the footprints (hardware/lib/DroneChirp.pretty) and their 3D models
 (hardware/lib/DroneChirp.3dshapes).  A part is a list of boxes, one per solid of its model:
   - STEP models: each solid's bounding box, from FreeCAD (cached in mech/model_boxes.json; `--models` remakes it);
@@ -28,7 +31,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "gen"))
 import outline as O  # noqa: E402
 
-PLACEMENT = os.environ.get("MECH_PLACEMENT", os.path.join(ROOT, "build", "pl_tap13.json"))
+PLACEMENT = os.environ.get("MECH_PLACEMENT", os.path.join(ROOT, "hardware", "placement.json"))
 NETLIST = os.path.join(ROOT, "hardware", "checks", "netlist.net")
 PRETTY = os.path.join(ROOT, "hardware", "lib", "DroneChirp.pretty")
 SHAPES = os.path.join(ROOT, "hardware", "lib", "DroneChirp.3dshapes")
@@ -168,6 +171,9 @@ HEIGHTS = {
     "Texas_RJR0014A_VQFN-HR-14_4x3.5mm": (1.0, "TI RJR0014A, 1.0 max"),
     "Texas_RKS0020A_VQFN-20-1EP_2.5x4.5mm_P0.5mm_EP1x3mm": (1.0, "TI RKS0020A, 1.0 max"),
     "TMP117_WSON-6_2x2mm_P0.65mm_NoEP": (0.8, "TI DRV WSON-6, 0.8 max"),
+    "SOT-553": (0.6, "TI DRL (SOT-553), 0.6 max: U1205, TPD2E2U06, in the placement since pl_tap19"),
+    "SOT-23-8": (1.45, "U1004, MAX6369KA (rp13): Maxim 8 SOT23, JEDEC MO-178, 1.45 max"),
+    "D_SOD-323": (1.1, "D1304, 1N4148WS (rp16, C2128): SOD-323, 1.10 the tallest outline in common use (no data sheet in datasheets/)"),
     "microSD_Hirose_DM3CS-SF": (1.83, "Hirose DM3CS-SF drawing: 1.83 (lid closed)"),
     "MountingHole_3.2mm_M3_Pad_Via": (0.0, "a hole"),
     "TestPoint_Pad_D1.5mm": (0.0, "a pad"),

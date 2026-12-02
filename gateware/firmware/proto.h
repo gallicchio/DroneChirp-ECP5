@@ -21,6 +21,7 @@
 #define ST_NOT_READY 8
 #define ST_TOO_LONG 9
 #define ST_CRC_ERROR 10
+#define ST_NACK 11
 
 #define CMD_INFO 0x01
 #define CMD_STATUS 0x02
@@ -41,6 +42,10 @@
 #define CMD_PMCU_RESET 0x33
 #define CMD_ALERT_USB 0x34
 #define CMD_ALERT 0x35
+#define CMD_RECOVER 0x36
+#define CMD_PMCU_IMAGE 0x37
+#define CMD_WDT 0x38
+#define CMD_FLASH 0x39
 #define CMD_BAND 0x32
 #define CMD_DELAY 0x40
 #define CMD_EYESCAN 0x41
@@ -312,6 +317,84 @@ struct __attribute__((packed)) rep_alert {
 	uint8_t flags;
 	uint8_t pad[3];
 	uint32_t age_ms;
+};
+struct __attribute__((packed)) req_recover {
+	uint8_t action;
+	uint8_t method;
+	uint8_t source;
+	uint8_t flags;
+	uint32_t addr;
+	uint32_t n;
+	uint8_t data[0];
+};
+struct __attribute__((packed)) rep_recover {
+	uint8_t state;
+	uint8_t method;
+	uint8_t bl_version;
+	uint8_t ncmds;
+	uint16_t pid;
+	uint16_t boot_opt;
+	uint32_t bytes;
+	uint16_t pages;
+	uint16_t errors;
+	uint16_t app_version;
+	uint8_t pad[2];
+	uint8_t data[0];
+};
+struct __attribute__((packed)) req_pmcu_image {
+	uint8_t action;
+	uint8_t save;
+	uint8_t pad[2];
+	uint32_t offset;
+	uint32_t size;
+	uint32_t crc32;
+	uint8_t data[0];
+};
+struct __attribute__((packed)) rep_pmcu_image {
+	uint32_t staged_size;
+	uint32_t staged_crc;
+	uint32_t flash_size;
+	uint32_t flash_crc;
+	uint32_t golden_size;
+	uint32_t golden_crc;
+};
+struct __attribute__((packed)) req_wdt {
+	uint8_t action;
+	uint8_t save;
+	uint8_t pad[2];
+};
+struct __attribute__((packed)) rep_wdt {
+	uint32_t kicker;
+	uint16_t pmcu_control;
+	uint16_t boot_opt;
+	uint16_t cal_wdt_arm;
+	uint8_t answered;
+	uint8_t pad[1];
+};
+struct __attribute__((packed)) req_flash {
+	uint8_t action;
+	uint8_t pad[3];
+};
+struct __attribute__((packed)) rep_flash {
+	uint32_t bitstream;
+	uint32_t firmware;
+	uint32_t pmcu;
+	uint32_t config;
+	uint32_t patterns;
+	uint32_t golden;
+	uint32_t golden_firmware;
+	uint32_t golden_pmcu;
+	uint32_t jump;
+	uint16_t slots;
+	uint8_t pad[2];
+	uint8_t sr1;
+	uint8_t sr2;
+	uint8_t sr3;
+	uint8_t prot_state;
+	uint8_t problems;
+	uint8_t boot_state;
+	uint8_t pad2[2];
+	uint32_t sr_writes;
 };
 struct __attribute__((packed)) req_band {
 	uint8_t mask;

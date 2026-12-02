@@ -1,0 +1,31 @@
+* standin_models.lib - STAND-IN device models for the heater loops' pass devices.  NOT vendor models.
+* Simulation agent S5, 2026-12-01.  Written from data-sheet figures only, because neither vendor's SPICE model is
+* held (docs/TO_FETCH.md: Nexperia's BCP56 and Infineon's BSP295 model files need a person with a browser).
+* When a vendor file arrives, .include it in the deck instead and point the pass device's line at its name.
+*
+* BSP295 (Infineon, data sheet rev 2.3): VGS(th) 0.8 / 1.1 / 1.8 V at 400 uA; RDS(on) 0.39 typ / 0.5 max ohm at
+* VGS 4.5 V; gfs 0.8 min / 1.7 typ S at 1.8 A; Ciss 295, Coss 95, Crss 45 pF at VDS 25 V; Fig 7: 0.6 A at about
+* 2.45 V of VGS; Fig 8: about 0.1 S at 10 mA and 1.0 S at 0.6 A.  A square law through those: Kp 0.85 A/V2 (gm
+* sqrt(2 Kp Id): 0.13 S at 10 mA, 1.0 S at 0.6 A, 1.75 S at 1.8 A), Vto 1.25 V, 0.41 ohm on at 4.5 V.
+* Cgs = Ciss - Crss; Cgd from Crss at 25 V up to Cgdmax toward VDS 0 (Fig 11 is not tabulated: 500 pF taken,
+* the _hi and _lo variants bracket it at 800 and 250 pF).
+.model BSP295_SI    VDMOS(Rg=5 Vto=1.25 Kp=0.85 Rd=0.04 Rs=0.02 Rb=0.1 Lambda=0.02 Mtriode=1 Ksubthres=0.08
++ Cgs=250p Cgdmin=45p Cgdmax=500p A=0.5 Cjo=60p Is=1p)
+.model BSP295_SI_HI VDMOS(Rg=5 Vto=1.25 Kp=0.85 Rd=0.04 Rs=0.02 Rb=0.1 Lambda=0.02 Mtriode=1 Ksubthres=0.08
++ Cgs=350p Cgdmin=67p Cgdmax=800p A=0.5 Cjo=60p Is=1p)
+.model BSP295_SI_LO VDMOS(Rg=5 Vto=1.25 Kp=0.85 Rd=0.04 Rs=0.02 Rb=0.1 Lambda=0.02 Mtriode=1 Ksubthres=0.08
++ Cgs=150p Cgdmin=45p Cgdmax=250p A=0.5 Cjo=60p Is=1p)
+* the threshold's spread (the data sheet's 0.8 and 1.8 V at 400 uA, about -0.3 and +0.7 V from typical)
+.model BSP295_SI_VTHI VDMOS(Rg=5 Vto=1.95 Kp=0.60 Rd=0.06 Rs=0.02 Rb=0.1 Lambda=0.02 Mtriode=1 Ksubthres=0.08
++ Cgs=250p Cgdmin=45p Cgdmax=500p A=0.5 Cjo=60p Is=1p)
+*
+* BCP56 (Nexperia, data sheet rev 9): hFE 63-250 at 150 mA and 2 V (-16: 100-250), at least 40 at 500 mA;
+* VBE at most 1 V at 500 mA; VCEsat at most 0.5 V at 500 mA / 50 mA; Cc 6 pF typ at VCB 10 V; fT 100 min / 180 typ
+* MHz at 50 mA and 5 V.  A Gummel-Poon set through those (TF = 1 / (2 pi fT); CJC 22 pF at 0 V is 6.9 pF at 10 V;
+* RB 5 ohm as the hand-built loop model's r_b).  No quasi-saturation terms (RCO, VO, GAMMA): the data sheet gives
+* nothing to set them, and the loop runs the device near saturation at full scale, so that corner needs the
+* vendor's model.  _LOW: the fitted clone's listed hFE of 25 and the hand model's 50 MHz.
+.model BCP56_SI     NPN(IS=5e-14 BF=160 NF=1 VAF=80 IKF=0.9 ISE=5e-14 NE=1.6 BR=10 RB=5 RE=0.08 RC=0.25
++ CJE=110p VJE=0.75 MJE=0.36 CJC=22p VJC=0.6 MJC=0.4 TF=0.88n XTF=3 VTF=4 ITF=1.2 TR=60n)
+.model BCP56_SI_LOW NPN(IS=5e-14 BF=42 NF=1 VAF=80 IKF=0.6 ISE=5e-14 NE=1.6 BR=4 RB=5 RE=0.08 RC=0.25
++ CJE=110p VJE=0.75 MJE=0.36 CJC=22p VJC=0.6 MJC=0.4 TF=3.2n XTF=3 VTF=4 ITF=1.2 TR=150n)

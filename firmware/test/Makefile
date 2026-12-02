@@ -16,12 +16,21 @@ else
 B        := build
 HEATDEF  :=
 endif
+# BOARD_NETLIST=13, 14 or 15: the unit tests built for a superseded netlist (../src/config.h; unset or 16: rp16), in
+# their own directory
+ifneq ($(filter-out 16,$(BOARD_NETLIST)),)
+ifeq ($(filter 13 14 15,$(BOARD_NETLIST)),)
+$(error BOARD_NETLIST=$(BOARD_NETLIST): expected 16, 15, 14 or 13)
+endif
+B        := $(B)_rp$(BOARD_NETLIST)
+HEATDEF  += -DBOARD_NETLIST=$(BOARD_NETLIST)
+endif
 FWSRC    := ../src/app.c ../src/heater.c ../src/lmx2572.c ../src/pe43711.c ../src/regs.c \
             ../src/host_i2c_isr.c ../src/host_slave.c ../src/telemetry.c ../src/tmp117.c \
-            ../src/sensbus.c ../src/monitor.c ../src/sensors.c
-SIMSRC   := sim.c sim_sensors.c i2c_slave_model.c
+            ../src/sensbus.c ../src/monitor.c ../src/sensors.c ../src/adc16.c
+SIMSRC   := sim.c sim_sensors.c sim_adc16.c i2c_slave_model.c
 TESTSRC  := test_main.c test_slave.c test_regs.c test_lmx2572.c test_pe43711.c test_tmp117.c test_app.c test_band.c \
-            test_monitor.c test_power.c test_sensors.c test_heater.c
+            test_monitor.c test_power.c test_sensors.c test_heater.c test_adc16.c test_boot.c
 CFLAGS   := -std=c11 -O2 -g -Wall -Wextra -Wshadow -Werror -Wno-unused-function -I. -I../src -DHOST_TEST \
             -fsanitize=address,undefined -fno-omit-frame-pointer $(HEATDEF)
 .PHONY: all run bands unit words clean
@@ -45,4 +54,4 @@ $(B)/unit_tests: $(FWSRC) $(SIMSRC) $(TESTSRC) $(wildcard *.h ../src/*.h ../src/
 	$(HOSTCC) $(CFLAGS) $(FWSRC) $(SIMSRC) $(TESTSRC) -o $@ -lm
 
 clean:
-	rm -rf build build_1r2 *.o
+	rm -rf build build_1r2 build_rp13 build_1r2_rp13 build_rp14 build_1r2_rp14 build_rp15 build_1r2_rp15 *.o

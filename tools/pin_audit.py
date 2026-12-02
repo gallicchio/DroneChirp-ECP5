@@ -15,6 +15,11 @@
    pins (PASSTHRU, e.g. USBLC6-2: 1<->6, 3<->4), stopping at rails; the chip pins it reaches are listed with their
    functions, and it fails unless the expected chip pin is among them and no forbidden one is.
 
+2b. Pair coverage and polarity.  Every complementary pin pair on a part (X / X_N, XP / XN, X+ / X-, XP / XM, Xp / Xn),
+   both legs wired and neither on a rail, is listed with the part pair it reaches at the far end of each leg's walk and
+   whether it lands straight (+ to +) or swapped (+ to -), so the gateware reads every polarity from one output.  A
+   pair whose two nets no PAIRS row walks is "not walked"; it fails when the config sets PAIR_COVERAGE = True.
+
 3. Rails joined.  Nets tied together by a ferrite, an inductor or a resistor of 10 ohm or less form one group; a
    group holding two RAILS whose ranges do not overlap fails (a 0 ohm option that shorts +3V3 to +1V8).
 4. Diodes across rails.  Each diode's junctions come from the data sheet's pinning where the value is known
@@ -45,6 +50,8 @@ The config is a Python file defining:
     FITTED    {ref: why} (or a set): parts the netlist marks DNP that are fitted all the same (optional)
     VARIANTS  {name: [refs]}: DNP parts fitted together, checked as one variant (optional)
     DIODES    {part value or re:...: ([(anode pin, cathode pin), ...], 'file:line "quote"')} (optional)
+    PAIR_COVERAGE  True: a complementary pin pair that no PAIRS row walks fails (default: it is listed only)
+    PAIR_IGNORE    {(ref, '+function'): why}: complementary-looking pins that are not a pair (optional)
 """
 import importlib.util
 import os
@@ -258,6 +265,108 @@ def check_pairs(cfg, comps, nets, pins):
     return rows, fails
 
 
+_LEG = ((r'^(.+?)_N$', '-'), (r'^(.+?)[_]?P$', '+'), (r'^(.+?)[_]?N$', '-'), (r'^(.+?)\+$', '+'), (r'^(.+?)-$', '-'),
+        (r'^(.+?)M$', '-'), (r'^(.+?)p$', '+'), (r'^(.+?)n$', '-'), (r'^(.+)$', '+'))
+
+
+def complementary_pairs(cfg, comps, pins):
+    """{(ref, base): (('+', pin, func, net), ('-', pin, func, net))} for every pair of pins on one part whose names are
+    the two legs of one signal, both wired and neither on a rail (the rules auditor's census, build/audit/cov_pairs.py,
+    2026-12-01), and {(ref, pin): (base, sign)} for every such pin."""
+    by = {}
+    for (ref, pin), (net, func, typ) in pins.items():
+        if func and not (ref.startswith(('R', 'C', 'L', 'FB', 'TP', 'D', 'SH', 'H')) and not ref.startswith('DS')):
+            by.setdefault(ref, {})[pin] = (net, func)
+    ignore = getattr(cfg, 'PAIR_IGNORE', {})
+    walk_nets = getattr(cfg, 'WALK_NETS', set())
+    rail = lambda n: n in cfg.RAILS and n not in walk_nets       # a pulled-up output a line walks through is a signal
+    out, sign = {}, {}
+    for ref, pp in by.items():
+        legs = {}
+        for pin, (net, func) in pp.items():
+            f = re.sub(r'_%s$' % re.escape(pin), '', func)
+            for pat, pol in _LEG:
+                m = re.match(pat, f)
+                if m:
+                    legs.setdefault(m.group(1).rstrip('_'), {}).setdefault(pol, []).append((pin, f, net))
+        for base, d in legs.items():
+            if '+' not in d or '-' not in d:
+                continue
+            for p1, f1, n1 in d['+']:
+                for p2, f2, n2 in d['-']:
+                    if f1 == f2 or n1 == n2 or n1.startswith('unconnected') or n2.startswith('unconnected'):
+                        continue
+                    if rail(n1) or rail(n2) or (ref, f1) in ignore or (ref, base) in out:
+                        continue
+                    out[(ref, base)] = (('+', p1, f1, n1), ('-', p2, f2, n2))
+                    sign[(ref, p1)], sign[(ref, p2)] = (base, '+'), (base, '-')
+    return out, sign
+
+
+def _walk_stops(cfg, nets, pins, path):
+    """What a walk could not pass: a capacitor (not in SERIES_C) or a diode between the path and another signal net, or
+    a net of RAILS that is not a supply (a pulled-up node, a bias), where the line may carry on."""
+    net_nodes = dict(nets)
+    series_c = getattr(cfg, 'SERIES_C', set())
+    supply = lambda n: n.split('/')[-1].startswith(('+', '-', 'GND', 'VIO', 'VCC', 'VDD')) or n in ('GND',)
+    out = []
+    for net in path:
+        for ref, pin, func, typ in net_nodes.get(net, []):
+            two = [p for (r, p) in pins if r == ref]
+            if len(two) != 2 or ref in series_c or not ref.startswith(('C', 'D')):
+                continue
+            other = pins[(ref, [p for p in two if p != pin][0])][0]
+            if other not in path and not supply(other) and other not in cfg.RAILS:
+                out.append('%s (to %s)' % (ref, other.split('/')[-1]))
+            elif other in cfg.RAILS and not supply(other) and other not in path:
+                out.append('%s (to %s, a node of RAILS)' % (ref, other.split('/')[-1]))
+    return sorted(set(out))
+
+
+def check_cover(cfg, comps, nets, pins):
+    """Section 2b: each complementary pin pair, whether PAIRS walks it, and the polarity it lands with at the far end."""
+    walked = set()
+    for label, start, expect, forbid, *needs in getattr(cfg, 'PAIRS', []):
+        if start in pins:
+            walked |= set(walk(cfg, comps, nets, pins, start)[1])
+    pairs, sign = complementary_pairs(cfg, comps, pins)
+    gate = bool(getattr(cfg, 'PAIR_COVERAGE', False))
+    rows, fails = [], 0
+    for (ref, base), legs in sorted(pairs.items(), key=lambda kv: (re.sub(r'\d', '', kv[0][0]), int(re.sub(r'\D', '', kv[0][0]) or 0), kv[0][1])):
+        far, reach, stop = {}, {}, {}
+        for pol, pin, func, net in legs:
+            ends, path = walk(cfg, comps, nets, pins, (ref, pin))
+            ends = [e for e in ends if e[0] != ref]
+            reach[pol] = ends
+            stop[pol] = _walk_stops(cfg, nets, pins, path)
+            for r, p, f in ends:
+                if (r, p) in sign:
+                    b, s2 = sign[(r, p)]
+                    far.setdefault((r, b), {})[pol] = (s2, p, f)
+        lands = []
+        for (r, b), d in sorted(far.items()):
+            if '+' in d and '-' in d:
+                how = 'straight' if (d['+'][0], d['-'][0]) == ('+', '-') else 'swapped' if (d['+'][0], d['-'][0]) == ('-', '+') else 'one net'
+                lands.append('%s %s %s/%s: %s' % (r, comps.get(r, {}).get('value', '?'), re.sub(r'_\d+$', '', d['+'][2] or d['+'][1]),
+                                                  re.sub(r'_\d+$', '', d['-'][2] or d['-'][1]), how))
+        if not lands:                              # each leg on its own: say where each goes
+            for pol, pin, func, net in legs:
+                lands.append('%s -> %s' % (func, ', '.join('%s.%s' % (r, re.sub(r'_\d+$', '', f or p)) for r, p, f in reach[pol][:4])
+                                            or ('the walk stops at %s' % ', '.join(stop[pol][:4]) if stop[pol] else
+                                                'no pin (terminated: resistors to rails or ground only)')))
+        # a leg that reaches no other pin and stops at nothing it could not pass (a termination, an unused input's bias)
+        # has nothing to swap: it counts as walked.  One that stops at a capacitor or a pulled-up node between two
+        # signal nets is not terminated: the walk could not see past it
+        ok = all(net in walked or (not reach[pol] and not stop[pol]) for pol, pin, func, net in legs)
+        status = 'pass' if ok else ('FAIL' if gate else 'note')
+        fails += 0 if ok or not gate else 1
+        rows.append((status, '%s %s/%s' % (ref, legs[0][2], legs[1][2]), comps.get(ref, {}).get('value', '?'),
+                     ('walked by PAIRS' if all(l[3] in walked for l in legs) else 'walked (a terminated leg needs no row)') if ok
+                     else 'NOT WALKED by any PAIRS row', '; '.join(lands),
+                     '%s | %s' % (legs[0][3].split('/')[-1], legs[1][3].split('/')[-1])))
+    return rows, fails
+
+
 def is_joiner(ref, comps, pins):
     """A part that ties its two nets to one voltage: a ferrite, an inductor, or a resistor of 10 ohm or less."""
     if len([p for (r, p) in pins if r == ref]) != 2:
@@ -379,20 +488,21 @@ def without(comps, nets, refs):
     return comps2, nets2, pins2
 
 
-SECTIONS = [('power', '1. power pins by voltage'), ('pairs', '2. pair polarity'), ('joins', '3. rails joined'),
-            ('diodes', '4. diodes across rails')]
+SECTIONS = [('power', '1. power pins by voltage'), ('pairs', '2. pair polarity'), ('cover', '2b. pair coverage and polarity'),
+            ('joins', '3. rails joined'), ('diodes', '4. diodes across rails')]
 
 
 def run_checks(cfg, comps, nets, pins):
     out = {'power': check_power(cfg, comps, nets, pins),
            'pairs': check_pairs(cfg, comps, nets, pins) if getattr(cfg, 'PAIRS', None) else ([], 0),
+           'cover': check_cover(cfg, comps, nets, pins),
            'joins': check_joins(cfg, comps, nets, pins),
            'diodes': check_diodes(cfg, comps, nets, pins)}
     return out
 
 
 def row_key(section, row):
-    return (section,) + (row[1:3] if section in ('pairs', 'joins', 'diodes') else (row[1], row[3]))
+    return (section,) + (row[1:3] if section in ('pairs', 'cover', 'joins', 'diodes') else (row[1], row[3]))
 
 
 def print_row(section, r):
@@ -400,6 +510,8 @@ def print_row(section, r):
         print('%-4s %-7s %-16s %-4s %-12s %-28s %s' % r)
     elif section == 'pairs':
         print('%-4s %-28s from %-8s reaches %s  [%s]\n       path: %s' % r)
+    elif section == 'cover':
+        print('%-4s %-26s %-14s %s: %s\n       nets: %s' % r)
     elif section == 'joins':
         print('%-4s %s\n       %s' % r)
     else:
@@ -428,7 +540,7 @@ def main(argv):
         total += nf
         print('\n== %s, as built: %d rows, %d FAIL ==' % (title, len(rows), nf))
         for r in rows:
-            if r[0] != 'pass' or '-v' in argv or sec == 'pairs':
+            if r[0] != 'pass' or '-v' in argv or sec in ('pairs', 'cover'):
                 print_row(sec, r)
         if sec == 'power':
             print('(%d pass rows hidden; -v shows them)' % sum(1 for r in rows if r[0] == 'pass') if '-v' not in argv else '')

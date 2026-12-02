@@ -6,9 +6,11 @@
  * (8000 0000h for the 32-bit pressure) while a chip is missing or failed:
  *
  *   0x00 SENS_ALARM     [0] Vtune outside SENS_VTUNE_MIN_MV..MAX_MV, [1] DET_REF, [2] DET_CLK outside their windows;
- *                       held two slow cycles either way
+ *                       held two slow cycles either way; [3] a 16-bit converter's channel outside its window (adc16.h
+ *                       A16_ALARM says which; always 0 on a board without SENS_ADC16)
  *   0x02 SENS_FAULTS    [0] the ADC, [1] the BME68x, [2] the IMU, [3] the CC lines' ADC (SENS_CC_ADDR: DroneChirp-ECP5's
- *                       U1204; always 0 on a board without one), [8 + k] extra TMP1075 k: missing or failed
+ *                       U1204; always 0 on a board without one), [4 + k] 16-bit converter k (adc16.h: the ADS112C04s,
+ *                       ADC16_ADDRS order; always 0 without SENS_ADC16), [8 + k] extra TMP1075 k: missing or failed
  *   0x04 SENS_INFO      [1:0] the ADC: 0 not yet seen, 1 TLA2528, 2 ADS7128; [2] the environment sensor is a BME688
  *                       (variant 01h; 0 a BME680); [11:8] SENS_TMPX_N
  *   0x06 IMU_SAMPLES    acceleration samples in the last vibration window (about 50: 50 Hz over 1 s)
@@ -57,10 +59,12 @@
 #define SA_VTUNE    (1u << 0)
 #define SA_DET_REF  (1u << 1)
 #define SA_DET_CLK  (1u << 2)
+#define SA_ADC16    (1u << 3)
 #define SF_ADC      (1u << 0)
 #define SF_ENV      (1u << 1)
 #define SF_IMU      (1u << 2)
 #define SF_CC       (1u << 3)
+#define SF_ADC16(k) (1u << (4 + (k)))
 #define SF_TMPX(k)  (1u << (8 + (k)))
 
 enum { SENS_ADC_NONE = 0, SENS_ADC_TLA2528 = 1, SENS_ADC_ADS7128 = 2 };

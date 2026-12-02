@@ -19,6 +19,7 @@ run capture   $PYTHON sim/run_capture.py
 run ddc       $PYTHON sim/run_ddc.py
 run monitor   $PYTHON sim/run_monitor.py
 run clkmon    $PYTHON sim/run_clkmon.py
+run wdt       $PYTHON sim/run_wdt.py         # WDT_KICK's kicker: boot grace, lease, stop, free-run
 run host      /usr/bin/python3 tools/test_dctx_ecp5.py     # the system Python: numpy, matplotlib
 [ $fail = 0 ] && echo "all tests pass" || echo "SOME TESTS FAILED"
 exit $fail

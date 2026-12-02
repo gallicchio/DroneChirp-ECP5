@@ -30,6 +30,7 @@ import heapq, math, os, time
 from array import array
 
 import router as RR
+import coarse as CM                    # (Layout agent 11's long-nets helper) the long searches' map
 import board_info as BI                # (layout agent 8: NEG_SAVE's rebuild path)
 
 NL = RR.NL
@@ -52,11 +53,12 @@ def knobs():
 
 # ---- the soft search -------------------------------------------------------------------------------------------
 def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers=None, allow_via=True, max_pop=600000,
-               bbox=None, via_cost=RR.VIA_COST, layer_cost=None, own=0, via_cls="via"):
+               bbox=None, via_cost=RR.VIA_COST, layer_cost=None, own=0, via_cls="via", hmap=None, via_extra=None):
     """router.Grid.route with the rippable copper passable: soft[L] / softv[L] count, per cell, the obstacle stamps of
     rippable items in class `cls` / `via_cls` on layer L.  A cell whose whole count is soft costs pres * (1 + hw *
     hist[state]) more to enter, and entry more again where the step comes from a cell clear of other copper.  Keep-outs,
-    pours and every other obstacle stay hard; the via ban (novia) stays hard.  Returns the path or None."""
+    pours and every other obstacle stay hard; the via ban (novia) stays hard.  via_extra: as router.Grid.route's (a
+    fast single-ended net's change of reference plane, routes.SE_VIA_EXTRA).  Returns the path or None."""
     nx, n = G.nx, G.n
     if bbox is None:
         i0, j0, i1, j1 = 0, 0, nx - 1, G.ny - 1
@@ -93,6 +95,22 @@ def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers
         m -= slack
         return m * 0.98 if m > 0 else 0.0
 
+    # (Layout agent 11's long-nets helper) hmap: gen/coarse.map's cost-to-goal as the estimate (router.Grid.route's)
+    hd = None
+    if hmap is not None:
+        hd, cs, nxc, npl, hfar, hwt = hmap.table, hmap.c, hmap.nxc, hmap.npl, hmap.far, hmap.w
+
+        def h3(i, j, L):
+            v = hd.get(L * npl + (j // cs) * nxc + i // cs)
+            if v is None:
+                return hfar(i, j) * hwt
+            if v.__class__ is float:
+                return v * hwt
+            b = 1 << ((j % cs) * cs + i % cs)
+            for m, val in v:
+                if m & b:
+                    return val * hwt
+            return hfar(i, j) * hwt
     pq = []
     push, pop = heapq.heappush, heapq.heappop
     for (L, k) in starts:
@@ -102,7 +120,7 @@ def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers
         if L not in use:
             continue
         best[st], stamp[st], par[st] = 0.0, gen, -1
-        push(pq, (h(k % nx, k // nx), 0.0, st, -1))
+        push(pq, ((h(k % nx, k // nx) if hd is None else h3(k % nx, k // nx, L)), 0.0, st, -1))
     NB = [(1, 0, 1.0, 0), (-1, 0, 1.0, 0), (0, 1, 1.0, 1), (0, -1, 1.0, 1),
           (1, 1, 1.414, 2), (1, -1, 1.414, 3), (-1, 1, 1.414, 3), (-1, -1, 1.414, 2)]
     NB = [(di, dj, c, nd, dj * nx + di) for di, dj, c, nd in NB]
@@ -162,7 +180,7 @@ def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers
             ng = gc + cc + pen
             if stamp[s2] != gen or ng < best[s2]:
                 best[s2], stamp[s2], par[s2] = ng, gen, st
-                push(pq, (ng + h(ii, jj), ng, s2, nd))
+                push(pq, (ng + (h(ii, jj) if hd is None else h3(ii, jj, L)), ng, s2, nd))
         if allow_via and not novia[k]:
             vsoft = False
             ok = True
@@ -186,12 +204,16 @@ def soft_route(G, starts, goals, cls, soft, softv, hist, pres, entry, hw, layers
                     if keep[LL][k] or (zone[LL][k] and zone[LL][k] != own) or grid[LL][k] != soft[LL][k]:
                         continue
                     pen += pres * (1.0 + hw * hist[s2])
-                ng = gc + via_cost + pen
+                ng = gc + via_cost + pen if via_extra is None else gc + via_cost + pen + via_extra[L][LL]
                 if stamp[s2] != gen or ng < best[s2]:
                     best[s2], stamp[s2], par[s2] = ng, gen, st
+                    if hd is not None:
+                        push(pq, (ng + h3(i, j, LL), ng, s2, -1))
+                        continue
                     if hv is None:
                         hv = h(i, j)
                     push(pq, (ng + hv, ng, s2, -1))
+    G.last_pops = pops
     if found < 0:
         if pops <= max_pop:
             G.last_why = "walled in (%d steps)" % pops
@@ -402,9 +424,37 @@ def neg_route_net(R, S, net, width, P, hist, layers=RR._ST.ALL, layer_cost=None,
                                    max(p[0] for p in pts) + m, max(p[1] for p in pts) + m)
                 guard = R.own_via_guard(net)
                 try:
-                    path = soft_route(R.g, starts, goals, cls, soft, softv, hist, P["pres"], P["entry"], P["hw"],
-                                      layers=layers, allow_via=allow_via, max_pop=max_pop, bbox=bbox,
-                                      via_cost=via_cost, layer_cost=layer_cost, own=R.nid(net), via_cls=vcls)
+                    # (Layout agent 11's long-nets helper) a long join, or one out of its budget, with gen/coarse.py's
+                    # map of the soft grid as the estimate (DRONECHIRP_LONG_MAP, DRONECHIRP_MAP_RESCUE)
+                    mapped = None
+                    if CM.LONG_MM > 0 and CM.apart(starts, goals, R.g.nx) >= CM.LONG_MM:
+                        mapped = "long"
+                    while True:
+                        hm = None
+                        if mapped:
+                            hm = CM.map(R.g, starts, goals, cls, layers=layers, layer_cost=layer_cost, via_cost=via_cost,
+                                        own=R.nid(net), via_cls=vcls, allow_via=allow_via, soft=soft, softv=softv,
+                                        pres=P["pres"], entry=P["entry"])
+                            if CM.VERBOSE:
+                                print("   MAP soft %s (%s): %d nodes, cost %s%s, %.1f s" % (
+                                    net.split("/")[-1], mapped, hm.nodes, "%.0f" % hm.cost if hm.cost is not None else
+                                    "-", ", shut" if hm.shut else "", hm.secs), flush=True)
+                            if hm.shut:               # hard copper alone shuts it: no price opens a way
+                                path = None
+                                R.g.last_why = "walled in (the map: no way for a %s line)" % cls
+                                break
+                        path = soft_route(R.g, starts, goals, cls, soft, softv, hist, P["pres"], P["entry"], P["hw"],
+                                          layers=layers, allow_via=allow_via, max_pop=max_pop,
+                                          bbox=None if hm is not None else bbox,
+                                          via_cost=via_cost, layer_cost=layer_cost, own=R.nid(net), via_cls=vcls, hmap=hm,
+                                          via_extra=R.__dict__.get("via_extra", {}).get(net))
+                        if CM.VERBOSE and hm is not None:
+                            print("   MAP soft %s: fine search %s, %d steps" % (net.split("/")[-1], "found" if path else
+                                  R.g.last_why, R.g.last_pops), flush=True)
+                        if path is None and not mapped and CM.RESCUE and R.g.last_why.startswith("search budget"):
+                            mapped = "rescue"
+                            continue
+                        break
                     if path is not None:
                         track, via = _conflicts(R, path, soft, softv)
                 finally:

@@ -2849,6 +2849,27 @@ static, coherent offset that the injection fold measures. No re-pin.
     | coupled at 86 ohm | 401.5 / 405.0 mV | 4.1 dB | 1.58 / 1.51 V/ns |
     | coupled at 82 ohm | 402.6 / 406.1 mV | 4.2 dB | 1.57 / 1.48 V/ns |
 
+  - **Corrected 2026-12-01 (S5), two things in this run:**
+    - The requirement is **350 mV**, not 250: the Brain-1's FPGA is a Zynq Z-7015, whose GTP reference input needs
+      VIDIFF 350-2000 mV (DS187 Table 86; docs/research/SYZYGY_TXR_FACTS.md:54). 250 mV is the GTX's (DS191).
+    - "Worst p-p after each edge" ran to the next crossing and so read the next edge's start as a dip. Taken over
+      the flat top only (0.6 ns after one crossing to 0.6 ns before the next; sim/refclk_zdiff.py, pushed), on RC2.1
+      (the pod's build/s5/refclk_zdiff_rc21.json):
+
+      | case (back-matched / current-mode) | lowest point of the top, VOD 250 mV | over 350 mV | the same at VOD 350 mV | settled p-p, VOD 250 mV |
+      |---|---|---|---|---|
+      | models' ideal (107 ohm) | 459.3 / 473.3 mV | 2.4 / 2.6 dB | 643.0 / 662.6 mV | 488 / 515 mV |
+      | coupled at 86 ohm | 456.5 / 430.9 mV | 2.3 / 1.8 dB | 639.1 / 603.3 mV | 487 / 496 mV |
+      | coupled at 82 ohm | 454.6 / 415.3 mV | 2.3 / 1.5 dB | 636.5 / 581.4 mV | 486 / 493 mV |
+
+    - So the GTP's REFCLK has **1.8-2.3 dB at the buffer's minimum VOD** (1.5 dB at the 82 ohm corner with a
+      high-impedance driver) and 4.7-5.2 dB at its typical VOD. Nothing is lost on the way: the settled swing is
+      486-496 mV of the buffer's 500 mV; the rest is the top's ripple from the 86 ohm sections. The pod's 16-pin
+      LMK1D1204 has no AMP_SEL pin (the coordinator), so this is what RC2.1 has.
+    - The ECP5's DCU needs 200 mV differential p-p (FPGA-DS-02012-3.4, VREF-IN-DIFF), 8 dB under the same buffer's
+      minimum before copper. Its REFCLK and REFCLK1 pairs are not routed end to end on la10_k2 s2 or la10_p1 (U104 to
+      its blocks), so the as-routed run waits for the next board.
+
   - **The margin change is nil:** within 0.1 dB, and 7.0 dB at the typical VOD. The crossing slope falls 2-7 %, worth
     under 0.1 ps of added jitter per mV of input noise. Return loss at the driver is -30 dB at 117 MHz and -11 dB at
     the 9th harmonic (1.05 GHz).
@@ -3197,3 +3218,467 @@ The F.Cu geometry of each jack is the six-layer one; the planes under it are eig
   models' XML, the region models' XML on the pod's RC2) on a mirror of the pod carrying the new code, against the
   15:10 baseline kept beside it (base_pod/, base_pod_rg/); cmpconst.py compares the constants, circ.sh the circuit
   tools. The mirror itself was in the session scratchpad: rebuild it from the pod (sim, tools, gen, build/*.json).
+
+## 11.16 Simulation agent S5 (2026-12-01, from 16:40): the bridge pair, the pod's MMCX jacks, the heater loops in SPICE, B5, P30 from the sampler's outputs
+
+S5 took over from S4 after the pause. The coordinator's list changed during the day; this section is in the order
+the results matter. Working files: the ECP5's build/s5/ and the pod's build/s5/.
+
+### 11.16.1 The In2 pair across a cold-slot bridge on eight layers (lines.py kinds pair_In2_bridge*, In5_bridge, pair_In5_bridge; build/s5/bridge_report.py, build/s5/bridge_pair.json)
+
+A bridge's rule area has no fill on F, In2-In6 or B (gen/routes.BRIDGE_LAYERS), 9 mm long: the 3 mm slot and 3 mm
+either side. In1 is whole. So an In2 pair crossing it is a buried pair under In1 alone (0.2 mm core above; 1.03 mm of
+laminate, B's mask and air below). 85 new 2D solves (xsec.py, as built), at 1 GHz:
+
+| legs, mm | 0.10 | 0.12 | 0.13 | 0.14 | 0.15 | 0.17 | 0.20 | 0.24 | 0.28 | 100 ohm at |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| gap 0.15, no In2 copper beside | 112.4 | **105.9** | 103.1 | **100.5** | 98.1 | 93.8 | 88.2 | 82.1 | 76.9 | 0.142 mm |
+| gap 0.15, In2 copper 0.20 off | 110.0 | 103.5 | 100.7 | 98.2 | 95.8 | 91.5 | 86.1 | 80.1 | 75.1 | 0.133 mm |
+| gap 0.20, no In2 copper beside | 120.5 | 113.3 | 110.2 | 107.4 | 104.7 | **99.9** | 93.8 | 87.0 | 81.4 | 0.170 mm |
+| gap 0.20, In2 copper 0.20 off | 117.5 | 110.5 | 107.4 | 104.6 | 102.0 | 97.3 | 91.3 | 84.7 | 79.2 | 0.158 mm |
+
+- **The pair as laid (0.12/0.15) is 105.9 ohm on a bridge**, against 101.1 ohm as a stripline (100.1 with the fill
+  0.20 mm off): +4.7 %, inside S1's 100 ohm +-10 %. At 5 GHz it is 106.4 ohm; its loss is 0.037 dB/mm there.
+- **For 100 ohm:** 0.14/0.15 (100.5 ohm) or 0.17/0.20 (99.9). The gap alone also does it: 0.12 mm legs at 0.125 mm are
+  101.1 ohm (at 0.10 mm, 95.3).
+- **A crossing left at 0.12/0.15** between striplines reflects -26.7 dB to 2.5 GHz and -25.2 dB to 5 GHz over the whole
+  9 mm; over 3 mm, -34.8 and -29.3 dB. Re-sized to 0.14/0.15 over 9 mm: -49 and -47 dB. **So no width step is
+  needed; one is free to take.**
+- **Why so little, when a single 0.17 mm line goes from 51 to 63 ohm there** (11.15.2): the odd mode's field ends on
+  the other leg, 0.15 mm away, as much as on In3, 0.21 mm away. The common mode has no such partner: Zeven/2 goes
+  from 34.0 to 44.8 ohm.
+- **Sensitivities:** a supply run left on In4 under the crossing, 105.0 ohm; the core's er 4.16 / 4.56, 107.2 /
+  104.7 ohm.
+- **In5 must not cross a bridge:** with In4 and In6 cut its pair is 114.6 ohm (108.1 with In5 copper 0.20 off) and a
+  0.17 mm line 106 ohm (0.28 mm: 93 ohm). In1, 0.83 mm up, is the only plane.
+- **Checked independently:** a finite-difference solve of the same two cross-sections (build/s5/fd_check.py, 5 um
+  grid, rectangular copper) gives the bridge-to-stripline ratio 1.049 for 0.12/0.15 and 1.080 for 0.20/0.15; the
+  library gives 1.047 and 1.087.
+
+### 11.16.2 The P29 pre-check on la10_k2 s2: started, then dropped
+
+Both lanes ran from 16:47 (gnss_e5x and gnss1_e5x on build/s5/boards/la10k2s2.kicad_pcb, md5 5f4f3bdcd5ff, the
+corrected model). At 17:50 the coordinator dropped it: the board is superseded and both TX lanes are to be re-planned
+over the lane bridges. The runs were stopped at step 9,080 of the first excitation and their scratch deleted; nothing
+was analysed. S4's queued ab8s1 jobs (11.15.9 item 3) were never restarted. The final board's P29 is in the release set.
+
+### 11.16.3 The pod's BWMMCX-KE test jacks on six layers, as laid on RC2.1 (launch_sma presets pod_mmcx_*; the pod's build/s5/mmcx/analyse_mmcx.py, mmcx_rc21.json)
+
+The pod has ten MMCX jacks: five through-hole BWMMCX-KE (J202/J302 FF, J203/J303 POST, J404 TRIG OUT) and five
+surface-mount Samtec MMCX-J-P-H-ST-SM1 on B.Cu (J102-J104, J702, J802). Measured off RC2.1: each BWMMCX-KE pin has its
+1.52 mm pad on all six layers, every plane and pour 0.96 mm from its centre (0.20 mm off the pad; the ECP5's first
+8-layer jacks had 0.10 mm on eight layers), no fence and no other via within 3 mm. J404's line is 0.20/0.20 mm on F,
+with no In3 or In4 copper at the cold end. J203's branch arrives on In3 (0.15 mm), so launch_sma gained a line on an
+inner layer (`line_layer`).
+
+| run | what | C at the pin (the C-L-C fit) | S11 to 0.35 / 1 / 1.875 / 2.5 GHz, dB |
+|---|---|---|---|
+| `pod_mmcx_trig_c` | J404 (TRIG OUT, a direct port), as laid | 1.33 pF | -25.2 / -16.0 / -10.7 / -8.3 |
+| `pod_mmcx_post_c` | J203 (POST A, the 1 k pick-off), as laid, fed on In3 | 1.07 pF | -25.4 / -16.1 / -10.9 / -8.6 |
+| for scale: the ECP5's `e8_mmcx_r_c` (11.15.3) | eight layers, planes 0.10 mm off | 2.7 pF | -5.8 to 1.875 |
+
+- **The direct port passes as laid.** TRIG OUT is a 3.3 V CMOS edge of about 1 ns through 68 ohm: -25 dB over its
+  band, and -10.7 dB even to 1.875 GHz, where the ECP5's direct ports are held to -10 dB.
+- **The pick-off** (S1b's fp_taps_fixed.s4p with the detector port open, as S4's taps_mmcx8.py; port 3 loaded by
+  the branch as laid, 0.98 mm of F, an F-In3 via and 13.97 mm of In3, into the jack):
+
+  | load behind the 1 k | main line's IL, 10 MHz-1.875 GHz | RL |
+  |---|---|---|
+  | J203 as laid, jack open (flight) | **0.357 dB** (0.007 over 0.35) | 22.6 dB |
+  | J203 as laid, jack in 50 ohm (bench) | **0.345 dB** | 22.7 dB |
+  | an ideal open / 50 ohm / a short at R140's far pad | 0.295 / 0.347 / 0.357 dB | 22.2-22.7 dB |
+
+  - No jack can leave the 0.295-0.357 dB range: the 1 k and the two resistors' lands set it, and at 1.875 GHz the
+    14 mm branch turns an open jack's capacitance into a near short. The 0.007 dB excess is that limit, not this jack.
+  - **A void cannot help a pick-off.** The spec's 0.35 dB sits 0.007 dB under the worst any load can give; it wants
+    restating as "at most 0.36 dB", or as the range above.
+- **A void on J404** (1.6 mm on In1, In2 and B, the F pour 1.2 mm off) lowers the pin to 1.02 pF and buys 2.7 dB
+  of return loss, which TRIG OUT does not need (11.16.8).
+- **Not solved:** the five surface-mount jacks. Their 1.2 mm pad over In4 is about 0.3 pF by the parallel-plate
+  estimate; they are 1 k pick-offs but for J104 (REFCLK, an LVDS edge).
+
+### 11.16.4 The heater loops in ngspice (sim/spice/; the ECP5's docs/THERMAL.md 11.4 and the pod's THERMAL.md section 11 have the tables)
+
+- **How it runs:** no ngspice binary is on bell, so sim/spice/ngspice_lib.py drives KiCad 10's libngspice (45.2) with
+  PSpice compatibility on and the XSPICE code models loaded. The decks are heater_loop_ecp5.cir and
+  heater_loop_pod.cir; heater_loop_spice.py runs them and prints each point beside the hand-built nodal model.
+- **Models:** TI's own op-amp model (TLV9062 PSpice rev E, fetched by part number). The BSP295 and BCP56 are data-sheet
+  stand-ins (standin_models.lib), because Nexperia's server refuses automated clients and Infineon's page gave no
+  link; both are in each repo's docs/TO_FETCH.md, and each deck has the line to change.
+- **Two things the macromodel needs:** an operating point reached by continuation (a DC sweep of the set point from
+  10 mA, then every node as the .nodeset: a plain .op fails at most set points), and its open-loop gain taken with
+  the signal on the inverting input (driven on the other input, its common-mode gain comes too: 83 deg as a follower
+  instead of 72.5).
+- **Result:** phase margin 70.7-76.3 deg (ECP5, 24 points) and 53.6-79.3 deg (pod, 14 points), against the nodal
+  model's 62.8-68.9 and 48.4-75.3 at the same device points. The difference is the op-amp alone; with TI's gain and
+  output impedance in the nodal model the two agree to 0.4 deg. No peaking and no overshoot anywhere.
+- **Two disagreements, both at full scale on a low supply:** the ECP5's MOSFET is in its linear region there (the
+  loop slows to 7-20 kHz and the highest-threshold part needs 4.49 V of gate drive at 4.75 V, not 3.79 V), and the
+  pod's BCP56 is left 0.35 V of VCE at 4.75 V, which the stand-in cannot judge.
+
+### 11.16.5 Strategy review B's finding B5: pair copper with no plane next to it (tools/pair_planes.py; the pod's build/s5/b5/)
+
+The review measured that the pod's In3 and In4 ground fills stop short of the connector end (In3 at board y 27, In4
+at y 35), and estimated 115-140 ohm for the pairs on B.Cu there. S5's scan agrees with the geometry and not with the
+impedance.
+
+- **The scan** (`tools/pair_planes.py BOARD [--name ...] [--gate] [--patch ...] [--solve CLASSES.json]`, shared): each
+  leg of each pair in pair_skew's list is sampled every 0.25 mm; at each sample the copper layer above and below is
+  tested for fill under the track and 0.30 mm beyond its edges. Stretches are "none" (no plane on either neighbour),
+  "one-sided" or "edge", and each gets a cross-section class (its layer, the nearest filled layer above and below,
+  its own layer's fill).
+  - Pod RC2.1: **6 of 23 pairs** have a stretch of 1 mm or more with no plane next to it: RX0 (B 8.4 mm, In3
+    11.4 mm), RX1 (B 13.7 mm), REFCLK (B 7.1 mm), P2C_CLK (B 6.7, In3 5.6), TX0 (In3 8.3), TX1 (In3 6.5).
+  - ECP5 la10_k2 s2: 4 of 31, each under 1.6 mm; its bridge crossings show as 20 mm of In2 one-sided.
+- **The classes, field-solved** (0.20/0.15 mm legs unless noted; the pod's build/s5/b5/pair_classes_rc21.json):
+
+  | cross-section | on RC2.1 | Zdiff | Zcomm | one leg alone |
+  |---|---|---|---|---|
+  | B over In4, fill 0.25 off (what the models assumed, and what a patch restores) | | 97.1 ohm | 38 ohm | 62 ohm |
+  | B, In2 0.84 mm up, B fill 0.25 off | RX0, RX1, REFCLK: 19.7 mm | **106.0** | 60 | 81 |
+  | B, In1 1.26 mm up, no B fill | RX1 over the bridge: 6.5 mm | **113.0** | 93 | 124 |
+  | the same, 0.15 mm legs | P2C_CLK: 6.7 mm | 120.7 | 100 | 132 |
+  | In3 between In2's fill and In4 (assumed) | | 87.0 | 31 | 54 |
+  | In3, In1 0.62 mm up, nothing else | TX0, TX1, RX0 at the bridges: 23 mm | 94.1-98.8 | 50-65 | 69-91 |
+  | In3 under In2's fill, no In4 | TX0's 36 mm, TX1, the clocks | 87.2-88.6 | 33-37 | 56-60 |
+  | In2 under In1, In3's fill cut | the TX clocks' 6.5-7.4 mm, REFCLK | 92.8-96.5 | 42-53 | 63-78 |
+
+  A tightly coupled pair barely needs its plane, as on the ECP5's bridges (11.16.1). The common mode and a single
+  leg do.
+- **The eye and clock models with every such stretch at its own solve** (`--planes CLASSES.json` on serdes_eye and
+  clock_paths; a pair's legs where they part are taken as single legs; `--plane-patch` adds fill first):
+
+  | path, worst case: height / margin / width margin | as modelled before | as laid | with an In4 patch, board x 30-50, y 0-24 |
+  |---|---|---|---|
+  | RX0 from loopback 0 | 184.9 mV / 1.8 dB / 61.7 ps | 187.1 / 1.9 / 53.3 | 190.4 / 2.1 / 53.3 |
+  | RX1 from loopback 1 | 205.7 / 2.7 / 78.3 | 205.2 / 2.7 / 70.0 | 207.2 / 2.8 / 78.3 |
+  | RX0 from sampler 0 | 302.8 / 6.1 / 128.3 | 296.8 / 5.9 / 128.3 | 306.3 / 6.2 / 128.3 |
+  | RX1 from sampler 1 | 311.7 / 6.4 / 120.0 | 309.1 / 6.3 / 128.3 | 309.2 / 6.3 / 128.3 |
+  | TX0 / TX1 at the flip-flops' D | 11.3 / 11.1 dB | 11.3 / 11.2 dB | 11.3 / 11.2 dB |
+  | TX clock, lanes 0 / 1 (typical, differential) | 1006 / 896 mV p-p | 971 / 860 | 971 / 860 |
+
+  - **No eye moves by more than 0.2 dB as laid.** (The width margins move in 8.3 ps steps, the eye's time grid.)
+  - **The patch** restores 97 ohm on the B stretches under it and the common-mode impedance (60 to 38 ohm), and adds
+    0.2 dB to RX0's loopback eye. It does not reach RX1's bridge crossing (board y 23.5-28), which stays 113 ohm.
+  - On a real cut across the corridor at board y 14 (the pod's build/s5/b5/corridor_xtalk.py: RX0 and RX1's four legs
+    as signals, everything else on the cut at ground), RX0-to-RX1 differential coupling is -64 dB near-end as laid
+    and -72 dB with the patch; common-mode to common-mode, -46 and -52 dB.
+- **For RC3:** the patch costs nothing and tidies the return path; it is not an eye-margin fix.
+
+### 11.16.6 P30 from the sampler's outputs (strategy review A, finding A6): the limit, and the runs
+
+- **Why the node matters:** P30 closes the loop at the sampler's D. Its Q and Q-bar carry the L1 band too, as a
+  hard-limited copy: 400 mV of swing, 8/pi^2 of it in the fundamental zone, less the NRZ droop at 1.575 GHz
+  (sinc(0.42), 2.7 dB): about -4.6 dBm a leg in band, 5 dB above D's -9.8 dBm. The two legs together are 3 dB more:
+  FRONTEND.md 3.4's 8 dB is the pair's power. No EM port had sat on it.
+- **The limit (the coordinator, 2026-12-01, from S5's derivation):** a limiter's output level is fixed, so the
+  requirement follows the noise at the chain's input, not the chain's gain:
+  isolation >= (Q's in-band power) - (input noise power) + margin.
+  - With the 28 dB antenna powered the input noise is -72.3 dBm: 67-70 dB to break even, **85 dB** with 15 dB of margin.
+    That is the review's 62.5 + 8 + 15.
+  - With the input terminated or the antenna unpowered the noise is the chain's own, about -95 dBm: break-even is
+    90-93 dB. On P30's own basis (73 dB, no pad) the sum is 96 dB.
+  - **Judged in three bands: at least 95 dB passes in every state; 85-95 dB passes with the antenna powered, and the
+    chain would regenerate its own bit stream with no antenna (a bring-up note); under 85 dB fails.**
+  - At 15 dB of margin the leak is a copy of the received signal at -15 dB with a fixed delay. It is inside the heated
+    zone, so it calibrates out (about 0.5 ps/K by the SAWs' delay tempco); FRONTEND.md 3.4's -30 dB is for the copy
+    that goes through the air.
+- **The model** (strip_iso gnss / gnss1 with `--ports U?10.11 U?10.10 U?11.4 U?11.3 --terms U?11.15 U?11.14`, the
+  corrected model, the L1 pulse): excitations 11 and 12 drive Q and Q-bar at the sampler's pins, through C?30/C?31
+  (shorts) to the mux's inputs, ended there in 50 ohm; 13 and 14 drive the RX pair at the mux's outputs, which runs
+  out of the window toward J1 and into the absorber. The mux is not a through path in the model (a strip between its
+  pads would cross its ground pad), so a lane's figure adds the two parts' couplings in magnitude.
+  - The lane windows hold all of Q and Q-bar (2-4 mm on F) and 31 of RX0's 55 mm (30 mm of it on In3) and 41 of
+    RX1's 62 mm (30 mm on B.Cu). The last 20-24 mm of each, north of board y 27 to J1, is outside.
+  - Reported: each leg, the true differential coupling |S_P - S_N| / sqrt 2, and the P29-style bound (the worse leg
+    + 6 dB) (the pod's build/s5/p30q/analyse_p30q.py).
+- **The seamed can** (`--seam`: p30_diag.seam_cans on any board): lane 0, excitation 9, against RC2's 106.1 dB with
+  PEC cans (lane 0's window is the same copper on RC2.1) and the 85 dB seamed limit.
+- Results: 11.16.8.
+
+### 11.16.7 Shared code changed by S5 (each pushed with parity_check; the pod's existing outputs checked unchanged)
+
+- **sim/em_lib/lines.py:** the bridge kinds and cases (eight layers only; 262 entries). **launch_sma.py:** the
+  pod_mmcx_* presets and `line_layer`. Regression on a pod mirror (S4's regress.py): no existing constant differs and
+  all eight geometry XMLs are identical; five eight-layer presets' XML identical before and after.
+- **sim/pair_skew.py:** the default board is hardware/<repo>.kicad_pcb, not build/tx_path_12g_board.kicad_pcb (a copy
+  from 2026-11-25 on the pod, absent on the ECP5); clock_paths, serdes_eye, gnss_chain and p28_options take theirs from
+  it. With --board its output is byte-identical. Also the `ANNOTATE` hook. (On top of Layout agent 11's lane-match row.)
+- **sim/clock_paths.py, serdes_eye.py:** `--planes`, `--plane-patch` (off by default: RC2.1's results identical to
+  S4's). **sim/em_region/strip_iso.py:** `--ports`, `--terms`, `--seam` (the pod's models; model.xml identical
+  without them).
+- **New:** tools/pair_planes.py; sim/spice/ (ngspice_lib.py, heater_loop_spice.py, two decks, standin_models.lib).
+- strip_iso.py, bank_leak.py, region_guard.py and tx_path_12g.py still default to build/tx_path_12g_board.kicad_pcb;
+  every EM run names its board.
+- **bell's load:** from 17:50 S5 runs at most 10 threads at nice 15 whatever the load (the coordinator), in place of
+  nice 10 and the load-30 hold. Before that, S5's jobs were stopped several times for the load (two 33-thread xz
+  runs at 16:58, then the layout campaigns): build/s5/runs/s5_hold.log.
+
+### 11.16.8 Later results, and S5's state at hand-back (2026-12-01, about 18:50)
+
+- **The void on J404** (`pod_mmcx_trig_v16_c`: 1.6 mm on In1, In2 and B, the F pour 1.2 mm off): 1.02 pF at the pin
+  against 1.33 pF, and S11 -27.9 / -19.0 / -13.5 / -11.0 dB to 0.35 / 1 / 1.875 / 2.5 GHz against -25.2 / -16.0 /
+  -10.7 / -8.3 dB. It buys 2.7 dB that TRIG OUT's 1 ns edge does not need. **No MMCX void on the pod.**
+- **Four figures two documents gave differently, settled** (the coordinator adopted them; Pod agent 8 corrected the
+  documents):
+  - the TX eye's window as laid is 63.3 ps (+-32 ps) worst case and 71.7 ps typical (serdes_eye.py:330-331 on
+    RC2.1); PLAN's 86 ps was a 0.66 UI eye measured through 1 m of cable (budget.py:293-296). With typical setup and
+    hold the same eye leaves 118-127 ps. THERMAL 8.2's P3, a third of the half-window, is 10.6 ps;
+  - the GNSS chain is 62.5 dB as built (the 10 dB pad is fitted: 95.3 / 75 / 95.3 ohm, 10.3 dB). P30's 95 dB stays
+    as the test limit: 32.5 dB over the built chain. Margins over 62.5 dB: pod RC2.1 43.6 dB (lane 0) and 52.1 dB
+    (lane 1); ECP5 la10_p1 51.0 and 41.5 dB;
+  - the sampler's output is 8 dB above D for the pair and 5 dB for one leg;
+  - the GTP's REFCLK needs 350 mV (DS187 Table 86), and has 1.8-2.3 dB at the buffer's minimum VOD (11.14.19's
+    corrected table).
+- **Bring-up:** the pod's docs/BRINGUP.md steps 5.21-5.22 (the pairs with no plane) and 6.13-6.15 (the echo in the
+  bit stream's autocorrelation as the measure of both isolations) are S5's; fifteen more pass numbers went to Pod
+  agent 8 with their derivations (row D's duty-cycle limit is 0.38 ps: jacobs_requirements.duty_cycle on D_3g75.txt
+  over 300-1500 MHz).
+- **Running when S5 handed back, unattended** (the ECP5's build/s5/runs/: queues qc and qd, PID files, logs; at most
+  9 threads at nice 15):
+  - `p30q_rc21_L0`, `p30q_rc21_L1`: P30 from the sampler's outputs on RC2.1, excitations 13, 14 (the RX pair), then
+    11, 12 (Q, Q-bar), each lane. **They are slow:** at 18:45 lane 1's first excitation was at step 15,965 and
+    -25 dB of its -60 dB (the D runs ended at 9,000-23,000 steps), about 2 h an excitation at 0.23 s a step, so
+    roughly 8 h a lane.
+  - `p30_rc21_seam`: the seamed cans on lane 0 from D, after lane 1.
+  - `refit_rc21`: rows A and B refitted through RC2.1's copper (sim/as_laid_fit.py), then as_laid_rows.
+  - **build/s5/runs/s5_finish.sh** copies each result into the pod as it lands (sim/em_region/out/gnssQrc21_p*.npz,
+    gnss1Qrc21_p*.npz, gnssL1rc21seam_p9.npz; build/s5/as_laid_fit_rc21.json) and reruns the pod's
+    build/s5/p30q/analyse_p30q.py into **build/s5/p30q/p30_outputs_rc21.json / .txt** (each pair's legs, its true
+    differential coupling and the worse-leg + 6 dB bound, each lane's sum, the three bands' verdict; the seam's cost
+    against 106.1 dB). When everything has ended it stops the queue runners and writes build/s5/runs/s5_finish.done.
+  - To stop them early: `touch qc.stop qd.stop`, then `kill -- -$(cat NAME.pid)` for each of p30q_rc21_L0,
+    p30q_rc21_L1, refit_rc21 (process groups), and `kill $(cat s5_finish.fpid)`.
+  - **Read the refit thus:** as_laid_fit_rc21.log prints each value "before->after"; a value that changes is a BOM
+    change for the release (Pod agent 8).
+- **Not done:** the ECP5's P30 from the outputs and its REFCLK level as routed (both wait for Layout agent 11's next
+  board; REFCLK and REFCLK1 are open at U104 on la10_k2 s2 and la10_p1); the ECP5's release set; the five
+  surface-mount MMCX jacks; the heater loops on the vendors' pass-device models (docs/TO_FETCH.md).
+- **The mirror** the pod's reruns used is in the session scratchpad (s5/DroneChirp-TXR, the pod's sim/, tools/ and gen/
+  as of 16:53 with S5's edits): a reboot loses it; rebuild it as 11.15.9 says.
+
+## 11.17 Simulation agent S6 (2026-12-01, from 18:48): the heater groups at the low supply corner, S5's queue, RC3 and the ECP5
+
+S6 took over from S5 at 18:47. S5's unattended queue (11.16.8) runs on; its results are judged in 11.17.2 as they land.
+
+### 11.17.1 What each heater group delivers at the low supply corner (sim/spice/heater_headroom.py; the pod's build/s6/heater/)
+
+The question (the coordinator, for RC3's netlist): with the BSP295 and the TLV9064 on the heaters' own 5 V on both
+boards, the maximum current and power a group delivers at the supply's low corner, the worst threshold, the FET at
+-20 C (a cold start) and in regulation, and the op-amp's real swing.
+
+- **Method.** Each board's heater network in ngspice (libngspice, as 11.16.4) with every group at full command at
+  once and its loop saturated: the supply's low corner, the chain to the strings' top carrying all the groups'
+  current, each string at +1 % and its temperature (200 ppm/K), each sense at +1 %, the gate at the op-amp's supply
+  node less 20 mV (TLV9064: 20 mV from the rail into 10 k; a gate is no DC load). A second solve with the gate at
+  20 V gives the headroom limit alone. The delivered current is the least of the loop's limit, the design current
+  and the set point's ceiling (below); P_zone = V(string top) x I (string, sense and FET are all in the zone).
+- **The FET.** No vendor BSP295 model can be had (docs/TO_FETCH.md: Infineon answers curl with an empty HTTP 202; the
+  Wayback Machine's index has Infineon's 240-800 V OptiMOS small-signal models but no SIPMOS 60 V file). Schematic
+  agent 2's VDMOS fit to the data sheet's typical curves (the ECP5's build/sa2_item6/) is used, and **its worst part is
+  pinned to both table maxima at 25 C:** VGS(th) 1.80 V at 400 uA (a Vto shift of 0.633 V) and RDS(on) 0.50 ohm at
+  4.5 V, 1.8 A (0.493 in ngspice); then the data sheet's RDS(on)(T) (0.78 at -40 C, 1.42 at 100 C) and -3.45 mV/K.
+  At 1.8 A and VDS 24 V it needs 3.61 V against the plateau's 3.8 V maximum. The typical part reads 1.17 V at 400 uA
+  and 0.39 ohm. The candidate BUK98150-55A/CUF (C458219) is built the same way (2.0 V at 1 mA, 0.161 ohm at 4.5 V),
+  and Nexperia's own model of it (typical) agrees with its typical stand-in to 2 mA.
+- **The op-amp's swing.** TI's TLV9062 model stops 51 mV under its rail with no load (4.449 V at 4.50 V), more than
+  the data sheet's 20 mV bound. With 51 mV every current below moves by 2 mA or less (build/s6/heater/voh051).
+- **The supplies, each number's source:**
+  - ECP5: +5V_HEAT_BUCK's minimum 4.872 V, U1311 and R1344 105 mohm (Schematic agent 2's 4.67 V at 1.93 A), then the
+    trunk copper to the worst string, 77.5 mV at 2.0 A on the last routed board (build/pi/dc_ecp5_pwr7.json, R522):
+    39 mohm. String top 4.58-4.59 V.
+  - Pod RC3: SYZYGY's 5 V at J1.2 at -10 % (4.50 V), F401 at R1max 0.080 ohm (ASMD1206-200 data sheet; sim/pi lumps
+    0.1), R497 20 mohm, RC2.1's copper to the worst string, 58.9 mV at 1.6 A (build/pi/dc_pod_fix21.log): 37 mohm.
+    String top 4.30-4.31 V. The 3.3 V group from J1.40 at -5 % (3.135 V) through 25 mohm of its own path (not laid
+    yet), T1's example string 5 x 0.56 ohm with a 0.5 ohm sense: string top 3.12 V. U501 on the pod's +5V.
+  - The set point's ceiling: each loop's full scale is its ladder's share of the 74LVC1G08's high level, i.e. of
+    +3V3. Drawn for the design current at 3.3 V, it caps the command at design x VDDA / 3.3: on the pod +3V3 is
+    3.135 V less FB401 (25 mohm) and R498 (50 mohm) at 0.72 A, about 3.08 V (93 %); on the ECP5 3.24 V is taken
+    (2 % low, 98 %).
+
+| board, group | FET | cold start (-20 C): A, W zone | in regulation (FET 100 / 125 C, strings 100 C): A, W zone | headroom alone (gate 20 V), A |
+|---|---|---|---|---|
+| ECP5, each of 4 (0.50 A, 2.5 W at 5.0 V) | BSP295 typ / worst | 0.516 / 0.511 (loop limit) | 0.496-0.494 / **0.491-0.488** | 0.510-0.527 |
+| | BUK98150 worst | 0.528 | 0.513-0.511 | 0.514-0.530 |
+| | as planned (BSP295, ladder drawn) | **0.491, 2.25** (set point) | **0.488-0.491, 2.24-2.25** | |
+| | BUK98150, full scale raised | 0.500, 2.29 | 0.500, 2.29 | |
+| Pod, each of 3 on 5 V (0.50 A, 2.5 W) | BSP295 typ / worst | 0.483 / **0.477** | 0.465-0.463 / **0.458-0.456** | 0.479-0.496 |
+| | BUK98150 worst | 0.496 | 0.481-0.480 | 0.483-0.498 |
+| | BSP295, 0.5 ohm sense | 0.512 / 0.507 | 0.492 / 0.486 | 0.508-0.525 |
+| | as planned (BSP295, 1 ohm, ladder drawn) | **0.467, 2.01** (set point) | **0.456-0.465, 1.97-2.00** (loop) | |
+| | BUK98150, 0.5 ohm, full scale raised | 0.500, 2.15 | 0.500, 2.15 | |
+| Pod, the 3.3 V group (0.75 A, 2.48 W at 3.3 V) | BSP295 typ / worst | 0.843 / 0.816 | 0.788-0.779 / 0.759-**0.750** | 0.851-0.900 |
+| | BUK98150 worst | 0.900 | 0.862-0.857 | 0.871-0.912 |
+| | as planned (ladder drawn) | **0.700, 2.18** (set point) | **0.700, 2.18** | |
+| | full scale raised | 0.750, 2.34 | 0.750, 2.34 | |
+
+- **Gate drive is not the limit on either board; headroom is.** The worst BSP295 sees VGS 3.8 V (pod) and 4.0-4.1 V
+  (ECP5) and runs in its linear region; the gate at 20 V adds at most 0.02 A. S5's 4.49 V (11.16.4) was its first
+  stand-in's (SA2 corrected it, THERMAL 11.4); near the headroom limit a "gate needed" figure is ill-conditioned, so
+  this section gives currents instead.
+- **The pod's three 5 V groups cannot reach 0.50 A at SYZYGY's floor with any FET:** 0.50 A through 7.5 + 1 ohm needs
+  4.25-4.35 V and the string top is 4.30 V. The BSP295 gives 0.456-0.483 A (3-9 % short), the BUK98150 0.480-0.497 A.
+  A 0.5 ohm sense frees 0.25 V: with the BUK98150, 0.500 A at every corner. At SYZYGY -5 % (4.75 V) the BSP295 gives
+  0.486-0.500 A. F401 at sim/pi's 0.1 ohm costs 3 mA more. Even at 0.50 A the zone gets only 0.50 x 4.30 = 2.15 W:
+  2.5 W is a 5.0 V figure.
+- **The pod's 3.3 V group reaches 0.75 A everywhere** (worst part at 125 C: 0.750 A, no margin; with 50 mohm of path,
+  0.755 A at 100 C), but the drawn ladder caps it at 0.700 A.
+- **The ECP5 is short only hot with a worst BSP295 (1.9-2.3 %)**, and by 1.8 % at its set point's ceiling.
+- **The firmware's heater-fault check** (40 mA + 10 % for 3 s) does not trip at the corner on either board: on the
+  pod the command is clipped at fs x v5; on the ECP5 it is 535 mA at 4.67 V against 488-500 mA delivered.
+- **Proposed (to Schematic agents 3 and 4, T2 and FG2, 2026-12-01 19:05; all three adopted by the coordinator at
+  19:20 on 11.17.3's two checks, which pass; (3) taken as design x 3.3/3.0 on both boards):** (1) BUK98150-55A/CUF on both boards (the
+  same SOT-223 pads; a third of the on-resistance; Rth(j-sp) 15 K/W max against 25, about 9-10 C less at the I*
+  point); (2) the pod's three 5 V groups on a 0.5 ohm sense (0.125 W at 0.5 A: N11's larger package not needed for
+  them); (3) each ladder's full scale at the design current with +3V3 at 3.0 V (pod) or 3.23 V (ECP5): bottom resistor
+  3.09 k (0.5 ohm sense), 6.81 k (1 ohm) or 4.87 k (the 3.3 V group) on the pod, 6.19 k on the ECP5. Moving the
+  op-amp's supply does not help (headroom). With all three the pod's zone gets 3 x 2.15 + 2.34 = 8.79 W at the corner
+  (8.09-8.21 W as planned; 9.98 W at nominal supply), the ECP5's 4 x 2.29 = 9.16 W (its firmware cap is 9 W).
+- **Bring-up:** SYZYGY's -10 % is a floor, not the Brain-1's figure. Port B's 5 V at J1.2 with the heaters at 1.84 A
+  replaces the 4.50 V here.
+- **Rerun:** `~/.local/micromamba/envs/em/bin/python sim/spice/heater_headroom.py [--quick] --out DIR [--set
+  pod_5v_sense=0.5 pod_f401=0.10 pod_33path=0.05 pod_v5=4.75 voh_loss=0.051 ...]`; outputs heater_headroom.json/.txt.
+  When Infineon's model arrives, its subcircuit goes in like the BUK98150's (VENDOR in the script).
+
+### 11.17.3 The BUK98150-55A/CUF: linear-mode SOA, ZTC, and the loops' phase margin (sim/spice/heater_pm.py; the pod's build/s6/heater/pm/)
+
+The coordinator's two conditions for adopting it (19:20). Data sheet: the ECP5's datasheets/BUK98150-55A_Nexperia_2014-03-19.pdf.
+
+- **The worst linear points** (I* = V / 2R at the high supply): ECP5 0.324 A, VDS 2.75 V, 0.89 W (5.5 V, 7.5 + 1 ohm);
+  pod 5 V groups 0.344 A, 2.75 V, 0.95 W (7.5 + 0.5 ohm: the halved sense raises it from 0.89 W); pod 3.3 V group 0.525 A,
+  1.73 V, 0.91 W (3.465 V, 2.8 + 0.5 ohm). Every full-scale point (0.50-0.83 A, VDS 0.1-1.1 V, at most 0.6 W) is below
+  these.
+- **DC SOA (Fig. 3, Fig. 1):** the DC line is a constant 8 W at Tsp 25 C (1.5 V, 5.3 A to 55 V, 0.145 A), derated
+  linearly to zero at Tsp 150 C (15.6 K/W, matching Rth(j-sp) 15 K/W max). So inside the derated DC SOA is the same
+  condition as Tj <= 150 C: Tsp <= 150 - 15.6 P*, 135-136 C here. At the hot cases' solder points from T1's plate
+  figures (ECP5 89.5 C plate + 0.89 W x 15.9 K/W = 104 C; pod about 94 C + 0.95 W x 17 K/W = 110 C) the derated limit is
+  2.96 W and 2.55-2.59 W: 2.7-3.3 x each P* (in current at that VDS: 1.08, 0.93 and 1.50 A against 0.32, 0.34 and
+  0.53 A). The Tj gate's fault-bound line (T2's rerun at 15 K/W) is the binding number.
+  - **Corrected 2026-12-01 19:40 with T2's rerun** (its plate under the devices in the hot-day bound is 94-110 C, not the
+    94 C taken above): pod layout A fault bound 124-140 C, so Tsp up to about 126 C, where the derated DC SOA allows
+    1.55 W against 0.945 W: inside by 1.6 x, not 2.7 x. ECP5 pl_t1 fault bound 125.0 C (Tsp about 112 C): 2.4 W against
+    0.89 W, 2.7 x. Steady 103-114 C (pod) and 108.6 C (ECP5), under 125 C. Every point is inside, as Tj < 150 C says.
+- **The ZTC point:** Fig. 10 (typical, VDS 25 V) has the 25 C and 150 C transfer curves crossing at about 4.2 A, VGS
+  3.0 V. The worst points sit 8-13 x below it. There VGS falls about 2.0 mV/K at a constant current (0.24-0.25 V between
+  the curves at 0.3-0.5 A), and with gm 2.5-3.3 S, dID/dT at a fixed gate is +5 to +6.5 mA/K (+1.2 to 1.6 %/K).
+  - **The die as a whole cannot run away while the loop works:** the loop regulates the source current through the
+    sense resistor and eases the gate by about 2 mV/K. With the gate frozen, the electrothermal loop gain
+    S = VDS x dID/dT x Rth(junction to plate, about 32 K/W) is 0.48 (5 V groups) and 0.36 (3.3 V group): under 1.
+  - **Within the die** (current crowding, the Spirito effect), S with the die's own 15 K/W is 0.23 and 0.17: a 4-6 x
+    margin. S scales with VDS and would reach 1 near 12 V at this current; the loops never put more than 2.75 V across
+    the FET at I*. At this die size and under 1 W against an 8 W rating, running below ZTC is harmless.
+  - Outside the stuck-gate bound: a string bypassed entirely (a short from the supply to a drain pour) puts V x I in
+    the FET, 2.75 W at 0.5 A and 5.5 V, past the hot DC SOA; the current check cannot see it (the loop still
+    regulates), only THERM_N ends it. Flagged to T2.
+- **Phase margin, R_G 220 ohm (need 45 deg).** ngspice: TI's TLV9062 model; the BUK98150 stand-in typical and worst at
+  -20, 25 and 100 C, the high capacitance bracket (Cgs 330 pF, Cgd to 560 pF) cold, and Nexperia's own model at 25 C;
+  supplies low / nominal / high; 5-6 set points from 10 mA to the raised full scale. Nodal: 4,320-5,184 corners of the
+  op-amp (down to a 45 deg follower) and the device.
+
+  | group | ngspice: points, phase margin, gain margin, peaking | nodal minimum at the op-amp's 45 / 55 / 63 deg; peaking |
+  |---|---|---|
+  | ECP5, 7.5 + 1 ohm | 126 (9 saturated*), **72.4-76.4 deg**, >= 15 dB, <= 1.12 dB | **51.4** / 58.4 / 63.8 deg; 1.64 dB |
+  | pod 5 V, 7.5 + 0.5 ohm | 126 (9 saturated*), **72.7-76.6 deg**, >= 15 dB, <= 0.88 dB | **51.7** / 58.7 / 64.2 deg; 1.62 dB |
+  | pod 3.3 V, 2.8 + 0.5 ohm, op-amp on +5V | 162, **72.5-76.2 deg**, >= 15 dB, <= 0.06 dB | **49.5** / 56.6 / 62.2 deg; 0.41 dB |
+
+  *Saturated: the low supply at the raised 0.553 A set point, where the group delivers 0.52-0.53 A (above 0.50).
+  All pass. The worst peaking is of the order the coordinator accepted for the BSP295 at 220 ohm (1.27 dB).
+- **Sent** (19:25) to Schematic agents 3 and 4 (change the parts), T2 (Tj at 15 K/W, the window), FG2 (full-scale
+  constants 553 / 831 mA, and a current cap at the design current beside the mW cap: at a low supply mW / V asks for
+  more than 0.50 A), and Pod release agent 2 (a bring-up step: Port B's 5 V at J1.2 at 1.84 A, J1.40's 3.3 V).
+- Rerun: `~/.local/micromamba/envs/em/bin/python sim/spice/heater_pm.py --groups ecp5_5v,pod_5v,pod_3v3 [--rg 220]
+  [--device BUK98150|BSP295] --out DIR` (about 6 min a group, one thread).
+
+### 11.17.4 Job 3: the Q-bar feeds' rail-end bypass (RC3 list N12; the pod's build/s6/job3/qbar_feed.py)
+
+- Each flip-flop output feed as on the board (100 nH; 330 nH || 680 ohm; 10 uH || 680 ohm: L286-L291, R287-R291 and their
+  channel-B twins) with a real capacitor at its rail end in place of bias_lb.py's ideal AC ground: C at 0.4-1.2 x
+  (DC bias, tolerance), ESL 0.6-1.6 x, ESR 0.01-0.1 ohm, the rail's other decoupling near (0.1 ohm) or absent; worst
+  |Z| from the output, 10 MHz-1.5 GHz, over bias_lb's corners of the string.
+  - 100 nF, 10 nF or 1 nF: **414 ohm**, unchanged from the ideal rail end. 100 pF alone: 302 ohm at 10 MHz (not an AC
+    ground at the low band's bottom).
+- **RC3 revision 2 (build/rc3/frozen_hw_rc3_2, Schematic agent 3): C289 and C389, 100 nF 0402 (C1525, as C286/C386),
+  +2V5_CML to GND at the L291/L391 ends; DNP spares C218, C219, C318, C319 on +2V5_CML; no part on any intermediate
+  node. PASS** (confirmed 19:25 against the frozen netlist).
+- Revision 2's changes inside EM boxes (for the planned board's reruns, RC3_PLAN section 5): P30 both lanes (C740/C840
+  series blocks to J702/J802; the sampler-bias decoupling C?36-C?39); P27 (C380 at R301); P28 (U712/U812 on +3V3_RF with
+  C735/C835). Noted for the planned board: the unfitted links R143/R144 round the LTC6957-1 put output copper beside
+  its input; their pads' coupling is to be estimated there.
+
+### 11.17.2 S5's queue (11.16.8): status
+- 18:50: p30q_rc21_L0 and _L1 running (each lane's first excitation at -20 to -25 dB of its -60 dB end), the seam
+  queued after lane 1, refit_rc21 fitting row A (from 18:57). Results not yet landed.
+- 19:13: lane 1's first excitation at -31.6 dB after 1 h 16 min (about 0.2 s a step); row A's fit done (cost 97.4 to
+  69.7), row B fitting. The refit is judged when as_laid_fit_rc21.log and the rows rerun are complete.
+- **The rows A/B refit, judged (19:36-19:55; the pod's build/s6/refit/: compare.txt, single/score.txt).** S5's fit
+  (as_laid_fit on RC2.1's copper: row A cost 97.4 -> 69.7, 8 values; row B 163.7 -> 141.1, 6 values) by 11.9.4's
+  yardstick, today's values and the refit's through as_laid_rows --mc 300 (seed 11, EM pads, built line) in S6's copy of
+  S5's mirror:
+  - **The full refit: not adopted.** Row A pass worst -3.51 -> -2.78 dB, but its 420-3700 MHz stop worst 40.42 ->
+    **38.31** (asked 40); row B pass worst -4.65 -> -4.92, 1.3-3.7 GHz stop worst 32.9 -> 30.3. The fit minimises a
+    12-board mean; it also moves 11-26's pick C9 back to 6.6 pF.
+  - **Each change alone:** one helps both of row A's masks: **L2104/L3104 (lpA L7, the 445 MHz trap with C2104/C3104)
+    39 -> 37 nH** (LQW18AN37NG80D, C2050434, same family and footprint): pass worst -3.51 -> -3.08 dB (nominal -2.61 ->
+    -2.43), 420-3700 MHz stop worst 40.42 -> 40.81 (nominal 45.44 -> 45.92); rows B-D identical. C9 -> 6.6 pF and C11
+    -> 5 pF each put that stop under 40; row B's L2, L4 and L5 deepen its 1.3-3.7 GHz short (L4 by 3.5 dB); C4 costs
+    2.4 dB of pass band; the rest are neutral.
+  - **Sent (19:55)** to Pod release agent 2 and the coordinator: no change but for the optional L7 pick (recommended if
+    the release can take a two-part value change; RC3 inherits it; record it in build/as_laid_fit.json as 11-26's pick
+    was, never by copying as_laid_fit_rc21.json over it).
+
+### 11.17.6 Job 6: tools/pair_planes.py folded into tools/launch_check.py (--pair-planes; pushed about 19:31)
+
+- launch_check.py was free by about 19:28 (ECP5 layout agent 12 folded Layout agent 11's --outer-ref and --in2 bridge
+  hunks first). S5's pair_planes code now sits in launch_check.py as its own section, unchanged but for main ->
+  main_pair_planes, an argparse import, and a fixed description string; sim/em_lib is appended to sys.path (it shadows
+  nothing). `tools/launch_check.py --pair-planes [board] [--name] [--json] [--patch ...] [--frame] [--min-mm] [--gate]
+  [--all] [--solve ...]` is the new command; tools/pair_planes.py is a shim that re-exports Scan, solve_classes and the
+  rest, so `import pair_planes` (sim/clock_paths.py, serdes_eye --planes) and the command line (tools/rules_check.py,
+  the ECP5's tools/route_gates.sh) work unchanged.
+- **Regression** (build/s6/fold/): on the pod's hardware board and the ECP5's, the old pair_planes, the shim and
+  launch_check --pair-planes give byte-identical JSON and text (pod 6 of 23 pairs, ECP5 3 of 31); the import gives the
+  same objects; --gate still exits 1 on the pod; launch_check's other modes are untouched (the diff against the
+  pre-fold file is the docstring paragraph, the appended section and the dispatch line) and --in2 runs as before.
+
+### 11.17.7 The pod's heater-feed high-side switches (the coordinator, 2026-12-01 19:33): how much on-resistance the groups take
+
+A switch enabled by THERM_N goes in the pod's 5 V heater bus (after F401 and R497: the three 5 V groups' current) and in
+group 1's +3V3_HEAT branch. Its part is Schematic agent 3's to send. heater_headroom.py gained pod_sw5 / pod_sw33;
+the sweep on the adopted set (BUK98150, 0.5 ohm sense, full scale raised), SYZYGY at its floor (build/s6/heater/sw/):
+
+| switch on-resistance (hot, its maximum) | 0 | 25 mohm | 50 mohm | 75 mohm | 100 mohm | 150 mohm |
+|---|---|---|---|---|---|---|
+| each 5 V group, worst BUK98150, strings hot (A) | 0.509 | 0.505 | 0.501 | **0.497** | **0.492** | **0.484** |
+| the same, cold start (A) | 0.528 | 0.521 | 0.516 | 0.512 | 0.507 | 0.499 |
+| zone power a 5 V group at its delivered current (W) | 2.15 | 2.13 | 2.11 | 2.08 | 2.04 | 1.98 |
+| group 1 (3.3 V), worst BUK98150, hot (A; design 0.75) | 0.862 | 0.856 | 0.850 | 0.844 | 0.838 | 0.826 |
+| group 1's zone power at 0.75 A (W) | 2.34 | 2.32 | 2.31 | 2.29 | 2.28 | 2.25 |
+
+- **The 5 V switch must be 55 mohm or less at its hot maximum** for the 5 V groups to keep 0.50 A at SYZYGY's floor;
+  each 25 mohm costs about 0.02 W a group. Group 1 keeps its 0.75 A up to 150 mohm and beyond.
+
+### 11.17.8 rc3_5's Basic-parts questions (the coordinator, 2026-12-01 about 20:05; build/s6/heater/pm/cf_sens.txt)
+
+- **C298, C398, C734, C834** (1 uF on +2V5_CML at the flip-flops' and samplers' pin 12; X7R 6.3 V CL05B105KQ5NQNC) ->
+  X5R 25 V CL05A105KA5NQNC (C52923): electrically acceptable (2.5 V is 10 % of its rating against 40 %; +-15 % either
+  way inside 85 C; one decoupler of many on the rail). But X5R is rated to 85 C beside the zone's hottest parts (68-78 C
+  on a 40 C day at the 70 C set point; 81-85 C in T2's switch-fault case). Recommended: keep X7R (it saves one line).
+- **C503, C506, C509, C517** (the heater loops' 1 nF C0G compensation) -> X7R +-10 % (C1523): the cautious nodal phase
+  margin at 0.75 / 1.0 / 1.25 nF is 52.0 / 51.4 / 51.0 deg (ECP5), 52.5 / 51.7 / 51.3 (pod 5 V), 50.1 / 49.5 / 49.2
+  (pod group 1), all >= 45; peaking up to 2.4 dB at 0.75 x (harmless behind the set point's 10 Hz filter). Acceptable,
+  but it saves no line while the RF injection blocks keep the C0G code: no change recommended.
+
+### 11.17.5 S6's state (kept current; last update 2026-12-01 19:58, at S6's hand-back)
+
+- **Done:** job 2 (11.17.1, 11.17.3, 11.17.7: adopted; RC3 rev 4 carries it with TPS22975N switches, every group at its
+  design current at the corner, T2's cold end 56.2 C against air + 55 C); job 3 (11.17.4: PASS on rc3_2); job 6 (11.17.6);
+  the rows A/B refit (11.17.2: no change but the optional L7 pick).
+- **Running, S5's (11.16.8; the ECP5's build/s5/runs/, untouched by S6):** p30q_rc21_L0 and _L1 (about 8 h a lane from
+  17:56 / 18:04, so about 02:00; then p30_rc21_seam after lane 1, about 2 h more). refit_rc21 has ended. s5_finish.sh
+  syncs the results into the pod and writes s5_finish.done when all have ended. Nothing of S6's is running.
+- **P30 from the outputs, when it lands:** build/s5/p30q/p30_outputs_rc21.txt (written by s5_finish.sh) carries each
+  lane's legs, true differential and bound, and the verdict against 95 / 85 dB; the seam's cost against 106.1 dB. Judge
+  both legs and the true differential at 95 dB pass / 85 dB floor; send the verdicts to the coordinator directly.
+- **Waiting on others:** Pod layout agent 10's planned RC3 board and its boxes (job 4: P27-P30 reruns for rc3_2's
+  changes, voids, bank refits, the release set); ECP5 layout agent 12's board with planned lanes (job 5); Schematic agent 3's rc3_4 refs (recheck the heater
+  values against heater_headroom.py / heater_pm.py).

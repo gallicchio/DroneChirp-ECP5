@@ -56,8 +56,16 @@ KEEPOUTS = [(x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3) for (x0, y0, x1, y1) in O.S
 KEEPOUTS += [(x - r, y - r, x + r, y + r) for (x, y), r in zip(O.HOLES, O.HOLE_KEEP)]
 KEEPOUTS += [(x0 - EDGE_KEEP, y0 - 1.0, x1 + EDGE_KEEP, y1 + EDGE_KEEP) for (x0, y0, x1, y1) in O.CUTAWAY]   # off the T
 KEEPOUTS += [(x - 1.5, y - 1.5, x + 1.5, y + 1.5) for x, y in FIDUCIALS]
+# (ECP5 layout agent 12, 2026-12-01: the rules audit, CLAUDE_PCB.md 5) two local fiducials within 6 mm of the courtyard of
+# each BGA and 0.4 mm pitch part, on its face only: U1001 (the ECP5), U1505 (the eMMC), U1101 (the RTL8211, 0.4 mm).
+# Each spot is a part-free 3 x 3 mm square on that face in hardware/placement.json (build/la12/place/fid_spots.py).
+LOCAL_FIDUCIALS = [(29.45, -1.05, "F"), (53.2, -27.55, "F"), (13.95, -16.55, "F"), (34.45, -33.05, "F"),
+                   (53.36, -45.59, "F"), (57.36, -49.34, "F")]
 
 MARK_KEEP = []
+# (Layout agent 11, 2026-12-01) the lacing holes and the layer numbers' strip (gen/outline.py)
+KEEPOUTS += [(x - O.LACING_KEEP, y - O.LACING_KEEP, x + O.LACING_KEEP, y + O.LACING_KEEP) for x, y in getattr(O, "LACING", ())]
+MARK_KEEP += [O.LADDER_BOX] if hasattr(O, "LADDER_BOX") else []
 # the RF lines' corridors: only a part ON the line may stand in one (the line, its coplanar gaps)
 LB_JUNCTION = 0.6                    # the row's length a junction takes (its shunts stand beside the next series part)
 SNUG = 0.04                          # the courtyard spacing a hand-placed RF part keeps (gen/placement.ff_legs, compact_row)

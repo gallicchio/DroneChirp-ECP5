@@ -36,7 +36,7 @@ static void boot_running(void)
     env.tx_en = 1;
     warm_all(65.0);
     sim_run_ms(1000);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(2);
 }
 
@@ -277,7 +277,7 @@ static void t_change_sequence(void)
     CHECK_EQ(sim_pin(PIN_FF_EN_A) & sim_pin(PIN_FF_EN_B), 1);
 
     /* a muted channel still waits (the gate could open on the next pass), and is not enabled by the change */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(2);
     CHECK_EQ(sim_pin(PIN_FF_EN_A) | sim_pin(PIN_FF_EN_B), 0);
     sim_edges_clear();
@@ -288,7 +288,7 @@ static void t_change_sequence(void)
     CHECK_EQ(find_edge(0, PIN_FF_EN_A, 1), -1);
     CHECK_EQ(find_edge(0, PIN_FF_EN_B, 1), -1);
     check_bands(BAND_DEFAULT);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);    /* and the outputs come back on request */
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);    /* and the outputs come back on request */
     sim_run_ms(2);
     CHECK(pod_reg16(REG_STATUS) & ST_OUTPUTS_ON);
 
@@ -349,9 +349,9 @@ static void t_led_tx_and_filtb_gone(void)
     CHECK_EQ(pod_reg16(REG_STATUS) & ST_OUTPUTS_ON, 0);
     env.tx_en = 1;
     sim_run_ms(5);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN);
     sim_run_ms(5);
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_OUTPUT_EN);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_OUTPUT_EN);
     sim_run_ms(5);
     CHECK(pod_reg16(REG_STATUS) & ST_OUTPUTS_ON);
     uint16_t bad0 = pod_reg16(REG_BAD_WRITES);

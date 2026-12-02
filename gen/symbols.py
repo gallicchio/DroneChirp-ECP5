@@ -349,7 +349,7 @@ CUSTOM = {"INA3221": ina3221, "TMP1075": tmp1075, "ADRF5040": adrf5040, "ADRF504
 
 # KiCad's own symbols, by our name (gen/library.py vendors them, flattened)
 STOCK = {
-    "R": "Device:R", "C": "Device:C", "L": "Device:L", "LED": "Device:LED", "D_TVS": "Device:D_TVS",
+    "R": "Device:R", "C": "Device:C", "L": "Device:L", "LED": "Device:LED", "D_TVS": "Device:D_TVS", "D": "Device:D",
     "Polyfuse": "Device:Polyfuse", "Ferrite_Bead": "Device:FerriteBead",
     "Conn_Coaxial": "Connector:Conn_Coaxial", "Conn_02x03_Odd_Even": "Connector_Generic:Conn_02x03_Odd_Even",
     "MountingHole": "Mechanical:MountingHole", "MountingHole_Pad": "Mechanical:MountingHole_Pad", "PWR_FLAG": "power:PWR_FLAG", "TestPoint": "Connector:TestPoint",
@@ -358,6 +358,7 @@ STOCK = {
     "TLV9064": "Amplifier_Operational:LM2902",              # the standard quad op-amp pinout (checked)
     "BCP56": "Transistor_BJT:Q_NPN_BCE",                            # SOT-223: 1 B, 2 C (and the tab), 3 E
     "BSP295": "Transistor_FET:Q_NMOS_GDS",                          # SOT-223: 1 G, 2 D (and the tab), 3 S: the BCP56's places
+    "BUK98150": "Transistor_FET:Q_NMOS_GDS",                        # SC-73 (SOT-223): 1 G, 2 D, 3 S, 4 (mb) D: the BSP295's places
     "74LVC1G08": "74xGxx:74LVC1G08", "74LVC1G17": "74xGxx:74LVC1G17",
     "74LVC1T45": "Logic_LevelTranslator:SN74LVC1T45DCK",
     "LP5907MFX-2.8": "Regulator_Linear:LP5907MFX-2.8",       # TI's SOT-23-5 pins: IN 1, GND 2, EN 3, NC 4, OUT 5 (checked)

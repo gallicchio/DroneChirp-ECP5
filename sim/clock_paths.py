@@ -162,13 +162,13 @@ def leg_abcd(f, hops, lab=False, taps=True, tand=TAN_D):
             for b in cuts:
                 seg = b["at_mm"] - start
                 if seg > 1e-6:
-                    mats.append(piece(f, q, seg, tand))
+                    mats.append(piece(f, q, seg, tand, start - pos))
                 y = branch_z(f, b, lab)
                 if y is not None:
                     mats.append(rp.shunt(y))
                 start = b["at_mm"]
             if pos + L - start > 1e-6:
-                mats.append(piece(f, q, pos + L - start, tand))
+                mats.append(piece(f, q, pos + L - start, tand, start - pos))
             pos += L
         for b in br:                                 # a branch at the very end of a net
             if b["at_mm"] >= pos - 1e-6:
@@ -195,7 +195,61 @@ def _with_z(m, z_new):
     return np.array([[a, z_new * sh], [sh / z_new, a]])
 
 
-def piece(f, q, mm, tand):
+# S5, 2026-12-01 (strategy review B, finding B5): pair copper with no plane on the layer next to it, at its own
+# cross-section's field solve.  tools/pair_planes.py marks each piece's "runs" [(mm, class or None), ...] in the order
+# the leg is walked (use_planes sets it up: --planes CLASSES.json), and PLANES holds each class's solved odd mode
+# (Z_odd, gamma on f).  A class with no solve, and every run whose planes are there, is modelled as before.  PLANES
+# None (the default): nothing changes.
+PLANES = None
+PLANES_USED = {}         # class -> mm modelled from its solve (both legs, every lane); "unsolved <class>" -> mm left as before
+
+
+def use_planes(board, classes_json, name=None, patches=()):
+    """Model the board's unreferenced pair copper from classes_json (tools/pair_planes.py --solve)."""
+    global PLANES
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import pair_planes
+    S = pair_planes.Scan(board, name or PS.BOARD_NAME, patches=patches, pairs=[])
+    PS.ANNOTATE = S.annotate
+    PLANES = json.load(open(classes_json))
+    return S
+
+
+def _class_abcd(f, name, mm, coupled=1.0):
+    """`mm` of a leg on the class's cross-section: the share `coupled` as the pair's odd mode, the rest as the leg
+    alone (where the legs part), each from its own solve."""
+    c = PLANES[name]
+    ff = np.array(c["f"])
+    out = []
+    for share, zk, gk in ((coupled, "z_odd", "gamma"), (1.0 - coupled, "z_se", "gamma_se")):
+        if share * mm <= 1e-6:
+            continue
+        z = np.interp(f, ff, c[zk + "_re"]) + 1j * np.interp(f, ff, c[zk + "_im"])
+        gl = (np.interp(f, ff, c[gk + "_re"]) + 1j * np.interp(f, ff, c[gk + "_im"])) * share * mm * 1e-3
+        out.append(np.array([[np.cosh(gl), z * np.sinh(gl)], [np.sinh(gl) / z, np.cosh(gl)]]))
+    return rp.cascade(*out)
+
+
+def piece(f, q, mm, tand, off=0.0):
+    """`mm` of the line piece q, starting `off` mm into it."""
+    if PLANES is not None and q.get("runs"):
+        parts, pos, q1 = [], 0.0, dict(q, runs=None)
+        for d, nm in q["runs"]:
+            a, b = max(pos, off), min(pos + d, off + mm)
+            pos += d
+            if b - a <= 1e-6:
+                continue
+            if nm is not None and nm in PLANES:
+                cs = (min(1.0, q.get("coupled_mm", 0.0) / q["len_mm"]) if (COUPLED and q["len_mm"] > 1e-6) else 0.0)
+                parts.append(_class_abcd(f, nm, b - a, cs))
+                PLANES_USED[nm] = PLANES_USED.get(nm, 0.0) + (b - a)
+            else:
+                if nm is not None:
+                    PLANES_USED["unsolved " + nm] = PLANES_USED.get("unsolved " + nm, 0.0) + (b - a)
+                parts.append(piece(f, q1, b - a, tand))
+        if pos < off + mm - 1e-3:                    # the runs fall short of the piece (rounding): the rest as before
+            parts.append(piece(f, q1, off + mm - max(pos, off), tand))
+        return rp.cascade(*parts)
     c = q.get("coupled_mm", 0.0) if COUPLED else 0.0
     if c > 1e-3 and q["len_mm"] > 1e-6:
         fr = min(1.0, c / q["len_mm"])
@@ -260,7 +314,14 @@ def main():
                     "(a coupled In2/In3 pair then counts as about 107 ohm)")
     ap.add_argument("--zdiff-inner", type=float, default=None, help="S2h: the coupled In2/In3 pair's Zdiff (default "
                     "86 ohm, Layout agent 9's 2D solves; 82 is the corner)")
+    ap.add_argument("--planes", default=None, metavar="CLASSES.json", help="S5: model pair copper with no plane next "
+                    "to it from tools/pair_planes.py --solve's classes")
+    ap.add_argument("--plane-patch", nargs="*", default=[], metavar="LAYER:x0,y0,x1,y1", help="S5: with --planes, a "
+                    "rectangle of fill added first (KiCad's frame): what a ground patch restores")
     a = ap.parse_args()
+    if a.planes:
+        use_planes(a.board, a.planes, patches=[(p.split(":")[0],) + tuple(float(v) for v in p.split(":")[1].split(","))
+                                                for p in a.plane_patch])
     if a.uncoupled:
         globals()["COUPLED"] = False
     if a.zdiff_inner:
@@ -324,6 +385,9 @@ def main():
         out["crosstalk"] = dict(skipped=str(e))
     for k, v in out["crosstalk"].items():
         print("xtalk", k, v)
+    if PLANES is not None:                          # (S5) what --planes modelled from its solves, mm over every leg walked
+        out["planes"] = {k: round(v, 1) for k, v in sorted(PLANES_USED.items())}
+        print("planes:", json.dumps(out["planes"]), flush=True)
     json.dump(out, open(OUT, "w"), indent=1, default=float)
     plot(curves)
 

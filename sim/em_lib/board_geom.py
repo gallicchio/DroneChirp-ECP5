@@ -14,7 +14,9 @@ KiCad needed) and caches a compact list of items in build/em_lib/<board>.items.p
     w.copper["F.Cu"]["GND"]                 # every GND copper on F.Cu inside the window
     B.footprint("J201")                     # the footprint's position, rotation, layer and pads
 
-Coordinates are the board file's (mm, y down).  Nothing here edits a board.
+Coordinates are mm, y down, in the design frame (tools/board_frame.py: the outline's top-left corner at (25, 25),
+wherever the file's board sits on its page; the file's own coordinates for a board that was never moved).  Nothing
+here edits a board.
 """
 import hashlib
 import math
@@ -81,10 +83,10 @@ def _layers_of(names, cu=CU):
 
 
 def read_items(path):
-    from sexp import parse, kids, kid, val, head
+    from sexp import kids, kid, val, head
+    import board_frame                    # tools/board_frame.py (2026-12-01): every board is read in the design frame
     cu = cu_of(path)
-    text = open(path, encoding="utf-8").read()
-    root = parse(text)[0]
+    root = board_frame.parse(path)[0]
     tracks, vias, pads, fills = [], [], [], []
     for n in root[1:]:
         if not isinstance(n, list):
@@ -220,6 +222,9 @@ class Board:
         self.cu = cu_of(path)
         st = os.stat(path)
         key = hashlib.sha1(("%s %d %d" % (os.path.abspath(path), st.st_size, int(st.st_mtime))).encode()).hexdigest()[:12]
+        import board_frame                # a moved board's cache has its own name: one written by a copy of this file
+        if board_frame.shift(path) != (0.0, 0.0):       # from before the design frame (page positions) is never read
+            key += "d"
         os.makedirs(CACHE, exist_ok=True)
         cp = os.path.join(CACHE, "%s.%s.items.pkl" % (os.path.basename(path), key))
         if os.path.exists(cp):

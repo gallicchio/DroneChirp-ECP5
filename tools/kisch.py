@@ -215,22 +215,23 @@ def _pins_of(node):
     for sub in kids(node, "symbol"):
         m = re.match(r".*_(\d+)_(\d+)$", val(sub))
         unit = int(m.group(1)) if m else 0
+        style = int(m.group(2)) if m else 0          # the body style (KiCad's alternate drawing of one part): 0 = both
         for p in kids(sub, "pin"):
             at = kid(p, "at")
             pins.append(dict(num=val(kid(p, "number")), name=val(kid(p, "name")),
                              x=num(at, 1), y=num(at, 2), angle=num(at, 3),
-                             etype=val(p, 1), unit=unit))
+                             etype=val(p, 1), unit=unit, style=style))
     return pins
 
 
 SYMS = SymCache()
 
 
-def pin_xy(lib_id, at, pin_number, mirror=None, unit=None):
+def pin_xy(lib_id, at, pin_number, mirror=None, unit=None, style=1):
     X, Y, rot = at
     _, pins = SYMS.get(lib_id)
     for p in pins:
-        if p["num"] == str(pin_number) and (unit is None or p["unit"] in (0, unit)):
+        if p["num"] == str(pin_number) and (unit is None or p["unit"] in (0, unit)) and p.get("style", 0) in (0, style):
             dx, dy = _xform(p["x"], p["y"], rot, mirror)
             return (snap(X + dx), snap(Y + dy))
     raise KeyError("pin %s not on %s" % (pin_number, lib_id))
@@ -522,14 +523,17 @@ class Sch:
     def sym(self, lib_id, x, y, rot=0, ref=None, value="", footprint="", unit=1,
             mirror=None, dnp=False, in_bom=True, on_board=True, fields=None,
             ref_at=None, val_at=None, hide_value=False, hide_ref=False, lcsc=None,
-            desc=None, fsize=1.27, justify="left"):
+            desc=None, fsize=1.27, justify="left", style=1):
         """Place a symbol.  Field positions are ABSOLUTE sheet coordinates when
         given (ref_at/val_at), else to the upper left / lower left of the body.
+        style 2 places the symbol's alternate body style (the same part and pin
+        numbers drawn another way: a switch with its throws in the other order).
         Returns a handle with .pin(n) -> (x, y)."""
         x, y = snap(x), snap(y)
         self.libs.add(lib_id)
         u = self._u("s", ref or lib_id, x, y, unit)
         node, pins = SYMS.get(lib_id)
+        pins = [p for p in pins if p.get("style", 0) in (0, style)]
         fang = (-rot) % 360
         if fang >= 180:
             fang -= 180
@@ -588,10 +592,10 @@ class Sch:
                          for p in pins)
         mir = " (mirror %s)" % mirror if mirror else ""
         self.body.append(
-            '\t(symbol (lib_id %s) (at %s %s %d)%s (unit %d) (exclude_from_sim no) (in_bom %s) (on_board %s) (dnp %s)\n'
+            '\t(symbol (lib_id %s) (at %s %s %d)%s (unit %d)%s (exclude_from_sim no) (in_bom %s) (on_board %s) (dnp %s)\n'
             '\t\t(uuid %s)\n%s\n%s'
             '\t\t(instances (project %s (path %s (reference %s) (unit %d)))))'
-            % (q(lib_id), g(x), g(y), rot, mir, unit, "yes" if in_bom else "no",
+            % (q(lib_id), g(x), g(y), rot, mir, unit, " (convert %d)" % style if style != 1 else "", "yes" if in_bom else "no",
                "yes" if on_board else "no", "yes" if dnp else "no", q(u), "\n".join(props), pintxt,
                q(self.project), q(self.inst_path), q(ref or "#U"), unit))
         if ref:
@@ -600,7 +604,7 @@ class Sch:
             if p["unit"] in (0, unit):
                 px, py = _xform(p["x"], p["y"], rot, mirror)
                 self.pinpts.append((snap(x + px), snap(y + py), ref or lib_id, p["num"], False))
-        return Placed(self, lib_id, (x, y, rot), mirror, ref, unit)
+        return Placed(self, lib_id, (x, y, rot), mirror, ref, unit, style)
 
     def power(self, net, x, y, down=None, rot=0):
         """A power-symbol flag for `net` with its pin at (x, y).  `down` picks
@@ -983,11 +987,12 @@ def _body_bbox(node, unit, with_pins=True):
 
 
 class Placed:
-    def __init__(self, sch, lib_id, at, mirror, ref, unit):
+    def __init__(self, sch, lib_id, at, mirror, ref, unit, style=1):
         self.sch, self.lib_id, self.at, self.mirror, self.ref, self.unit = sch, lib_id, at, mirror, ref, unit
+        self.style = style
 
     def pin(self, n):
-        return pin_xy(self.lib_id, self.at, n, self.mirror, self.unit)
+        return pin_xy(self.lib_id, self.at, n, self.mirror, self.unit, self.style)
 
     @property
     def x(self):

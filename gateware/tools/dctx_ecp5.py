@@ -28,6 +28,16 @@
     dctx_ecp5.py pmcu-reset | alert-usb on|off [--save]  PMCU_NRST pulse; alerts on the USB heater limit
     dctx_ecp5.py alert [--clear]                       the pMCU's alerts (its ALERT_LATCH, polled at 10 Hz)
     dctx_ecp5.py monsel A|B                            the monitor's RF switch (U107 P16)
+    dctx_ecp5.py wdt [status|arm|disarm|stop] [--save]  WDT_KICK's kicker and the pMCU's WDT_EN (CONTROL[13]); --save
+                                                       stores CAL_WDT_ARM (armed at every power-up); stop: no more
+                                                       kicks (the FPGA reloads 10-30 s later if armed)
+    dctx_ecp5.py flash [status|protect]                 the flash map and the golden region's block protection
+    dctx_ecp5.py pmcu-image [status | load FILE [--save] | pack FILE -o OUT]   stage a pMCU image (.bin from
+                                                       0x08000000), store it, or pack it for a flash region (JTAG)
+    dctx_ecp5.py pmcu-flash [FILE] [--source staged|flash|golden] [--save] [--no-verify] [--stay] [--force]
+                                                       reflash the pMCU through its ROM bootloader (recover.c)
+    dctx_ecp5.py pmcu-boot probe | enter [--method auto|key|pin] | exit [--method reset|go] | read ADDR [N] |
+                           erase FIRST COUNT              the ROM bootloader, a step at a time
 
 The protocol is tools/proto.py (the firmware's firmware/proto.h is generated from it).  Patterns are ASCII 0/1
 files, first bit on the wire first (tools/patlib.py).  Board IP and port: -H/-P, or DCTX_HOST/DCTX_PORT.
@@ -406,6 +416,138 @@ def cmd_alert(d, a):
           f"{'yes' if r['flags'] & 2 else 'no'}")
     print(f"  collected: 0x{r['bits']:04x} ({names(r['bits'])}); last latch 0x{r['latch']:04x}; "
           f"pMCU STATUS 0x{r['pmcu_status']:04x}{'; cleared' if a.clear else ''}")
+
+
+# -- the first-bitstream safety items (docs/RECOVERY.md) ------------------------------------------------------------
+def fmt_kicker(k):
+    return (f"kicker {k:#010x}: WDT_KICK {'toggling' if k & 2 else 'STILL'}"
+            f"{', in the boot grace' if k & 6 == 6 else ', grace ran out with no kick' if k & 6 == 4 else ''}"
+            f"{', STOPPED' if k & 8 else ''}{', free-running' if k & 16 else ''}; {k >> 16} leases, {k >> 8 & 255} bad writes")
+
+
+def cmd_wdt(d, a):
+    r = d.call("WDT", action=proto.WDT_ACTIONS[a.action], save=int(a.save), timeout=3.0)
+    print(fmt_kicker(r["kicker"]))
+    if not r["answered"]:
+        print("pMCU: no answer (blank, in reset or in its bootloader: WDT_EN floats low, the watchdog is off)")
+        return
+    c, bo, ca = r["pmcu_control"], r["boot_opt"], r["cal_wdt_arm"]
+    print(f"pMCU: CONTROL[13] {'ARMED' if c & 0x2000 else 'disarmed'} (CONTROL {c:#06x}); WDT_EN driven "
+          f"{'high' if bo & 0x2000 else 'low'} (BOOT_OPT {bo:#06x}); stored CAL_WDT_ARM {ca:#06x} "
+          f"({'armed at power-up' if ca == 1 else 'off at power-up'})")
+    if a.action == "stop":
+        print("kicks stopped: with the watchdog armed the FPGA reloads in 10-30 s (from the address its image names)")
+
+
+def cmd_flash(d, a):
+    r = d.call("FLASH", action=1 if a.action == "protect" else 0, timeout=3.0)
+    m = [("bitstream", r["bitstream"]), ("firmware", r["firmware"]), ("pmcu image", r["pmcu"]),
+         ("config", r["config"]), ("patterns", r["patterns"]), ("golden bitstream", r["golden"]),
+         ("golden firmware", r["golden_firmware"]), ("golden pMCU image", r["golden_pmcu"]), ("jump block", r["jump"])]
+    print("flash map: " + ", ".join(f"{n} {v:#08x}" for n, v in m) + f"; {r['slots']} pattern slots")
+    probs = [t for b, t in proto.FLASH_PROBLEMS.items() if r["problems"] >> b & 1]
+    print(f"golden region {r['golden']:#08x}-0xffffff: {proto.FLASH_PROT_STATES.get(r['prot_state'], '?')}"
+          f" (at boot: {proto.FLASH_PROT_STATES.get(r['boot_state'], '?')}); SR1 {r['sr1']:#04x} SR2 {r['sr2']:#04x} "
+          f"SR3 {r['sr3']:#04x}; {r['sr_writes']} status-register writes since power-up"
+          + (f"; PROBLEMS: {', '.join(probs)}" if probs else ""))
+
+
+def pmcu_stage(d, data, save=False):
+    if len(data) > proto.PMCU_IMAGE_MAX:
+        raise DeviceError(f"image of {len(data)} bytes: the pMCU takes {proto.PMCU_IMAGE_MAX} at most "
+                          "(its last 2 kB page is the CAL block)")
+    d.call("PMCU_IMAGE", action=1, size=len(data))
+    for off in range(0, len(data), 1024):
+        d.call("PMCU_IMAGE", action=2, offset=off, data=data[off:off + 1024])
+    return d.call("PMCU_IMAGE", action=3, save=int(save), crc32=binascii.crc32(data) & 0xffffffff,
+                  timeout=10.0 if save else 2.0)
+
+
+def fmt_images(r):
+    f = lambda n, c: f"{n} bytes, CRC {c:#010x}" if n else "none"
+    return (f"pMCU images: staged {f(r['staged_size'], r['staged_crc'])}; flash {f(r['flash_size'], r['flash_crc'])}; "
+            f"golden {f(r['golden_size'], r['golden_crc'])}")
+
+
+PMCU_IMG_MAGIC, PMCU_IMG_HDR = 0x4D504344, 0x100     # firmware/recover.h: "DCPM", the header's room
+
+
+def pmcu_region_blob(data):
+    """A pMCU image as a flash region holds it (recover.h): magic, size, CRC-32, 0, padded to 256 bytes, the image."""
+    if not 8 <= len(data) <= proto.PMCU_IMAGE_MAX:
+        raise DeviceError(f"image of {len(data)} bytes: 8 to {proto.PMCU_IMAGE_MAX}")
+    hdr = struct.pack("<IIII", PMCU_IMG_MAGIC, len(data), binascii.crc32(data) & 0xffffffff, 0)
+    return hdr + b"\xff" * (PMCU_IMG_HDR - len(hdr)) + data
+
+
+def cmd_pmcu_image(d, a):
+    if a.action == "pack":                              # no board: a file for openFPGALoader (docs/RECOVERY.md 4)
+        with open(a.file, "rb") as f:
+            blob = pmcu_region_blob(f.read())
+        with open(a.out, "wb") as f:
+            f.write(blob)
+        print(f"{a.out}: {len(blob)} bytes, for the flash's golden_pmcu (0xFC0000) or pmcu (0x2C0000) region")
+        return
+    if a.action == "load":
+        with open(a.file, "rb") as f:
+            r = pmcu_stage(d, f.read(), a.save)
+    else:
+        r = d.call("PMCU_IMAGE", action=0)
+    print(fmt_images(r))
+
+
+def fmt_recover(r):
+    st = r["state"]
+    who = ", ".join(n for b, n in ((1, "the ROM bootloader (0x51)"), (2, "the pMCU's firmware")) if st & b) or "nobody"
+    out = f"answering: {who}"
+    if st & 1:
+        out += f"; bootloader protocol {r['bl_version'] >> 4}.{r['bl_version'] & 15}, {r['ncmds']} commands, PID {r['pid']:#05x}"
+    if st & 2:
+        out += f"; firmware {r['app_version'] >> 8}.{r['app_version'] & 255}"
+    if st & 4:
+        bo = r["boot_opt"]
+        out += f"; BOOT_OPT {bo:#06x} (nBOOT_SEL {bo & 1}, state {bo >> 4 & 15}{' WAITING' if bo >> 4 & 15 == 1 else ''})"
+    return out
+
+
+def cmd_pmcu_boot(d, a):
+    act = a.action
+    if act == "probe":
+        r = d.call("RECOVER", action=0, timeout=5.0)
+    elif act == "enter":
+        r = d.call("RECOVER", action=1, method=proto.RECOVER_ENTER[a.method or "auto"], timeout=8.0)
+        print(f"entered: {proto.RECOVER_METHODS[r['method']]}")
+    elif act == "exit":
+        r = d.call("RECOVER", action=2, method=proto.RECOVER_EXIT[a.method or "reset"], timeout=10.0)
+        print(f"left: {proto.RECOVER_METHODS[r['method']]}")
+    elif act == "read":
+        addr, n = int(a.args[0], 0), int(a.args[1], 0) if len(a.args) > 1 else 16
+        r = d.call("RECOVER", action=3, addr=addr, n=n, timeout=3.0)
+        for o in range(0, len(r["data"]), 16):
+            print(f"  {addr + o:08x}: " + " ".join(f"{b:02x}" for b in r["data"][o:o + 16]))
+        return
+    elif act == "erase":
+        first, count = int(a.args[0], 0), int(a.args[1], 0)
+        r = d.call("RECOVER", action=5, addr=first, n=count, timeout=10.0)
+        print(f"erased pages {first}-{first + count - 1}")
+    print(fmt_recover(r))
+
+
+def cmd_pmcu_flash(d, a):
+    src = a.source
+    if a.file:
+        with open(a.file, "rb") as f:
+            r = pmcu_stage(d, f.read(), a.save)
+        print(fmt_images(r))
+        src = src or "staged"
+    flags = (1 if a.no_verify else 0) | (2 if a.stay else 0) | (4 if a.force else 0)
+    r = d.call("RECOVER", action=6, source=proto.RECOVER_SOURCES[src or "staged"], flags=flags, timeout=120.0)
+    m = r["method"]
+    back = "not read back" if a.no_verify else f"read back, {r['errors']} differences"
+    print(f"pMCU flashed from the {src or 'staged'} image: {r['pages']} pages erased, {r['bytes']} bytes written, {back}")
+    print(f"  in: {proto.RECOVER_METHODS.get(m & 15, '?')}" +
+          ("; still in the bootloader (--stay)" if a.stay else f"; out: {proto.RECOVER_METHODS.get(m >> 4, '?')}"))
+    print("  " + fmt_recover(r))
 
 
 def cmd_monsel(d, a):
@@ -814,7 +956,27 @@ def main(argv=None):
     p = sub.add_parser("monsel"); p.add_argument("chan", choices=["A", "B", "a", "b"]); p.set_defaults(fn=cmd_monsel)
     p = sub.add_parser("dcu1tx"); p.add_argument("source", choices=["zeros", "lane0", "lane1"])
     p.add_argument("--idle", action="store_true"); p.set_defaults(fn=cmd_dcu1tx)
+    p = sub.add_parser("wdt"); p.add_argument("action", nargs="?", choices=["status", "arm", "disarm", "stop"],
+                                              default="status")
+    p.add_argument("--save", action="store_true", help="also store CAL_WDT_ARM in the pMCU (arm or disarm)")
+    p.set_defaults(fn=lambda d, a: cmd_wdt(d, argparse.Namespace(action="read" if a.action == "status" else a.action,
+                                                                 save=a.save)))
+    p = sub.add_parser("flash"); p.add_argument("action", nargs="?", choices=["status", "protect"], default="status")
+    p.set_defaults(fn=cmd_flash)
+    p = sub.add_parser("pmcu-image"); p.add_argument("action", nargs="?", choices=["status", "load", "pack"],
+                                                     default="status")
+    p.add_argument("file", nargs="?"); p.add_argument("--save", action="store_true")
+    p.add_argument("-o", "--out", help="pack: the region's file to write"); p.set_defaults(fn=cmd_pmcu_image)
+    p = sub.add_parser("pmcu-flash"); p.add_argument("file", nargs="?")
+    p.add_argument("--source", choices=list(proto.RECOVER_SOURCES)); p.add_argument("--save", action="store_true")
+    p.add_argument("--no-verify", action="store_true"); p.add_argument("--stay", action="store_true")
+    p.add_argument("--force", action="store_true", help="skip the vector-table check"); p.set_defaults(fn=cmd_pmcu_flash)
+    p = sub.add_parser("pmcu-boot"); p.add_argument("action", choices=["probe", "enter", "exit", "read", "erase"])
+    p.add_argument("args", nargs="*"); p.add_argument("--method", choices=["auto", "key", "pin", "reset", "go"])
+    p.set_defaults(fn=cmd_pmcu_boot)
     a = ap.parse_args(argv)
+    if a.cmd == "pmcu-image" and a.action == "pack":
+        return cmd_pmcu_image(None, a)
     d = Device(a.host, a.port)
     try:
         return a.fn(d, a)

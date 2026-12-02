@@ -18,6 +18,9 @@ from parts import PARTS, LIB
 kisch.POWER_LIB = LIB
 
 G = 2.54
+RC3 = 0                  # the netlist revision being drawn: 0 is RC2.1 (hardware/, never changed by RC3's work); N >= 1
+#                          is RC3's netlist revision N, drawn into build/rc3/frozen_hw_rc3_N by `gen/schematic.py --rc3 N`.
+#                          A sheet tests `U.RC3 >= n` round each change, with the item's number from docs/review/DECISIONS.md
 NOTE = (255, 255, 194)
 SIG = (214, 236, 255)          # the signal on a wire: frequency, level, bandwidth, DC (gen/levels.py)
 S = None                 # the sheet being drawn
@@ -38,17 +41,31 @@ def tag(name):
     _tag = name
 
 
+WIRED = set()            # the sheets redrawn with wires (gen/schematic.py sets it): they take a part's name and value on
+#                          two grid rows; a sheet not yet redrawn keeps the offsets it was laid out with
+_two_rows = False
+
+
 def begin(sch, ref_base=0):
     """Start drawing `sch`; its automatically numbered references (R, C, D, TP) start
     after ref_base (0 for the base board, 100 for the tree, 200 for the perch...)."""
     global S, _flags, _base
+    global _two_rows
     S = sch
+    _two_rows = sch.filename in WIRED
     _flags = iter("#FLG_%s%02d" % (sch.filename.split(".")[0], i) for i in range(1, 99))
     _base = ref_base
     _n.clear()
 
 
-def part(key, ref, x, y, rot=0, unit=1, value=None, mirror=None, text="auto", fsize=1.27, sym=None, **kw):
+# Parts a prototype carries and a production build leaves off: the MMCX test jacks (CLAUDE_PCB.md section 9, "every
+# test point a jack, unpopulated in production").  Each gets the field Production = DNP, which the netlist carries;
+# mfg/make_release.py --production drops them from the BOM and the placement list.  production="fit" keeps one that
+# uses the same part for a working output (TRIG OUT).
+PRODUCTION_DNP = {"MMCX"}
+
+
+def part(key, ref, x, y, rot=0, unit=1, value=None, mirror=None, text="auto", fsize=1.27, sym=None, production=None, **kw):
     """Place PARTS[key] as `ref`.  text: "auto" (reference above, value below), "right"
     (both to the right of a vertical part), "left", or "hide"."""
     assert ref not in REFS or REFS[ref] == key, "reference %s used twice" % ref
@@ -56,15 +73,17 @@ def part(key, ref, x, y, rot=0, unit=1, value=None, mirror=None, text="auto", fs
     if sym:
         p["sym"] = LIB + ":" + sym
     fields = {"MPN": p["mpn"]} if p.get("mpn") else {}
+    if (key in PRODUCTION_DNP and production != "fit") or production == "dnp":
+        fields["Production"] = "DNP"
     value = p["value"] if value is None else value
     if text == "right":
         dx = 2.8 if p["sym"].endswith(":C") or p["sym"].endswith(":C_Polarized") else (3.4 if p["sym"].endswith(":LED") or p["sym"].endswith(":D_TVS") or p["sym"].endswith(":Ferrite_Bead") else 1.9)
-        kw.setdefault("ref_at", (x + dx, y - 0.3))
-        kw.setdefault("val_at", (x + dx, y + 0.3))
+        kw.setdefault("ref_at", (x + dx, y - (1.27 if _two_rows else 0.3)))   # two grid rows: kisch snaps a field's anchor
+        kw.setdefault("val_at", (x + dx, y + (0.0 if _two_rows else 0.3)))    # to 1.27 mm, and a name and a value on one anchor touch
     elif text == "left":
         dx = 2.8 if p["sym"].endswith(":C") or p["sym"].endswith(":C_Polarized") else 1.9
-        kw.setdefault("ref_at", (x - dx, y - 0.3))
-        kw.setdefault("val_at", (x - dx, y + 0.3))
+        kw.setdefault("ref_at", (x - dx, y - (1.27 if _two_rows else 0.3)))
+        kw.setdefault("val_at", (x - dx, y + (0.0 if _two_rows else 0.3)))
         kw.setdefault("justify", "right")
     elif text == "hide":
         kw["hide_ref"] = kw["hide_value"] = True
@@ -87,18 +106,18 @@ def part_at_pin(key, ref, pin, x, y, rot=0, **kw):
     node, pins = kisch.SYMS.get(lib_id)
     unit = kw.get("unit", 1)
     for p in pins:
-        if p["num"] == str(pin) and p["unit"] in (0, unit):
+        if p["num"] == str(pin) and p["unit"] in (0, unit) and p.get("style", 0) in (0, kw.get("style", 1)):
             dx, dy = kisch._xform(p["x"], p["y"], rot, kw.get("mirror"))
             return part(key, ref, x - dx, y - dy, rot=rot, **kw)
     raise KeyError("pin %s not on %s" % (pin, lib_id))
 
 
-def pin_at(key, pin, x, y, rot=0, mirror=None, unit=1, sym=None):
+def pin_at(key, pin, x, y, rot=0, mirror=None, unit=1, sym=None, style=1):
     """Where PARTS[key]'s `pin` lands if the part is placed at (x, y): for laying out round a part before it is drawn."""
     lib_id = PARTS[key]["sym"] if not sym else LIB + ":" + sym
     node, pins = kisch.SYMS.get(lib_id)
     for p in pins:
-        if p["num"] == str(pin) and p["unit"] in (0, unit):
+        if p["num"] == str(pin) and p["unit"] in (0, unit) and p.get("style", 0) in (0, style):
             dx, dy = kisch._xform(p["x"], p["y"], rot, mirror)
             return (x + dx, y + dy)
     raise KeyError("pin %s not on %s" % (pin, lib_id))
@@ -108,7 +127,7 @@ def _pins(pl):
     _, pins = kisch.SYMS.get(pl.lib_id)
     seen, out = set(), []
     for p in pins:
-        if p["unit"] in (0, pl.unit):
+        if p["unit"] in (0, pl.unit) and p.get("style", 0) in (0, getattr(pl, "style", 1)):
             xy = pl.pin(p["num"])
             if xy not in seen:
                 seen.add(xy)
@@ -256,7 +275,7 @@ def box(x, y, w, h):
     S.rect(x, y, w, h, style="dash", width=0.2)
 
 
-def decouple(xpin, ypin, caps, refs, rail, gnd_net="GND", side=+1, dy=7.62, pitch=10.16):
+def decouple(xpin, ypin, caps, refs, rail, gnd_net="GND", side=+1, dy=7.62, pitch=10.16, fsize=1.0):
     """Decoupling at a supply pin that points UP: a short riser to a junction, the rail's
     flag above, and each capacitor hanging to one side of the riser to its own ground.
     caps: part keys, nearest first; refs: their references; side: +1 right, -1 left."""
@@ -269,7 +288,7 @@ def decouple(xpin, ypin, caps, refs, rail, gnd_net="GND", side=+1, dy=7.62, pitc
         x2 = xpin + side * (k + 1) * pitch
         W((x, yj), (x2, yj))
         x = x2
-        t, b = vpart(key, ref, x2, yj + 3.81, fsize=1.0, text="right" if side > 0 else "left")
+        t, b = vpart(key, ref, x2, yj + 3.81, fsize=fsize, text="right" if side > 0 else "left")
         gnd(*b, net=gnd_net)
     J(xpin, yj)
     return yj
@@ -321,8 +340,10 @@ def series(key, xc, y, ref=None, above=True, fsize=1.0, **kw):
     (or below); returns (left, right).  kw go to part() (dnp=True)."""
     ref = ref or nref(kind(key))
     if above:
-        return hpart(key, ref, xc, y, ref_at=(xc, y - 4.3), val_at=(xc, y - 3.9), fsize=fsize, justify="center", **kw)
-    return hpart(key, ref, xc, y, ref_at=(xc, y + 3.9), val_at=(xc, y + 4.3), fsize=fsize, justify="center", **kw)
+        r_, v_ = (5.08, 3.81) if _two_rows else (4.3, 3.9)
+        return hpart(key, ref, xc, y, ref_at=(xc, y - r_), val_at=(xc, y - v_), fsize=fsize, justify="center", **kw)
+    r_, v_ = (3.81, 5.08) if _two_rows else (3.9, 4.3)
+    return hpart(key, ref, xc, y, ref_at=(xc, y + r_), val_at=(xc, y + v_), fsize=fsize, justify="center", **kw)
 
 
 def tp(x, y, value, ref=None, key="TP"):
@@ -359,7 +380,7 @@ def block(ref_base):
     _n.clear()
 
 
-def chain(x, y, items, pitch=10.16):
+def chain(x, y, items, pitch=10.16, fsize=1.0):
     """Draw a left-to-right ladder on the line y, starting at the node (x, y).  items:
         ("S", key, ref)            a series part on the line
         ("P", key, ref)            a shunt part hanging to ground from a junction on the line
@@ -367,27 +388,29 @@ def chain(x, y, items, pitch=10.16):
         ("PS", lkey, lref, ckey, cref)  a shunt series resonator: L down from the line, C on down to ground
         ("U", key, ref, text)      a part hanging from the line with one pin (a printed stub)
         ("W", dx)                  just wire
+    fsize: the size of every reference and value in the ladder (1.27 where the pitch gives room).
     Returns the end node (x, y)."""
     xc = x
     for it in items:
         k = it[0]
         if k == "S":
-            a, b = series(it[1], xc + pitch / 2, y, ref=it[2])
+            a, b = series(it[1], xc + pitch / 2, y, ref=it[2], fsize=fsize)
             W((xc, y), a)
             xc = b[0]
         elif k == "P":
             xn = xc + pitch / 2
             W((xc, y), (xn, y))
             J(xn, y)
-            down(it[1], xn, y, ref=it[2])
+            down(it[1], xn, y, ref=it[2], fsize=fsize)
             xc = xn
         elif k == "T":
-            a, b = series(it[1], xc + pitch / 2, y, ref=it[2], above=True)
+            a, b = series(it[1], xc + pitch / 2, y, ref=it[2], above=True, fsize=fsize)
             W((xc, y), a)
-            ca, cb = hpart(it[3], it[4], (a[0] + b[0]) / 2, y - 7.62, ref_at=((a[0] + b[0]) / 2, y - 7.62 - 4.3),
-                           val_at=((a[0] + b[0]) / 2, y - 7.62 - 3.9), fsize=1.0, justify="center")
-            W(a, (a[0], y - 7.62), ca)
-            W(b, (b[0], y - 7.62), cb)
+            yt = y - 10.16                       # the bridging capacitor's row: clear of the inductor's name and value
+            ca, cb = hpart(it[3], it[4], (a[0] + b[0]) / 2, yt, ref_at=((a[0] + b[0]) / 2, yt - 5.08),
+                           val_at=((a[0] + b[0]) / 2, yt - 3.81), fsize=fsize, justify="center")
+            W(a, (a[0], yt), ca)
+            W(b, (b[0], yt), cb)
             J(*a)
             J(*b)
             xc = b[0]
@@ -395,26 +418,26 @@ def chain(x, y, items, pitch=10.16):
             xn = xc + pitch / 2
             W((xc, y), (xn, y))
             J(xn, y)
-            t, b = down(it[1], xn, y, net=None, ref=it[2], text="left")
-            down(it[3], b[0], b[1], ref=it[4], text="left")
+            t, b = down(it[1], xn, y, net=None, ref=it[2], text="left", fsize=fsize)
+            down(it[3], b[0], b[1], ref=it[4], text="left", fsize=fsize)
             xc = xn
         elif k == "PP":                  # a shunt parallel L-C: both from one node to ground, side by side
             xn = xc + pitch / 2
             W((xc, y), (xn, y))
             J(xn, y)
-            down(it[1], xn, y, ref=it[2])
+            down(it[1], xn, y, ref=it[2], text="left", fsize=fsize)
             W((xn, y), (xn + 5.08, y))
-            down(it[3], xn + 5.08, y, ref=it[4])
+            down(it[3], xn + 5.08, y, ref=it[4], fsize=fsize)
             xc = xn + 5.08
         elif k == "PCT":                 # Cc down from the line to a node; L and C from the node to ground, side by side
             xn = xc + pitch / 2 + 5.08       # room for the tank inductor's label beside the step before
             W((xc, y), (xn, y))
             J(xn, y)
-            t, b = down(it[1], xn, y, net=None, ref=it[2], text="left")
+            t, b = down(it[1], xn, y, net=None, ref=it[2], text="left", fsize=fsize)
             J(*b)
-            down(it[3], b[0], b[1], ref=it[4], text="left")
+            down(it[3], b[0], b[1], ref=it[4], text="left", fsize=fsize)
             W(b, (b[0] + 7.62, b[1]))
-            down(it[5], b[0] + 7.62, b[1], ref=it[6])
+            down(it[5], b[0] + 7.62, b[1], ref=it[6], fsize=fsize)
             W((xn, y), (xn + 7.62, y))       # the line carries on over the tank
             xc = xn + 7.62
         elif k == "U":
@@ -439,8 +462,8 @@ def chain(x, y, items, pitch=10.16):
                 gx, gy = p.pin(pin_named(key, "GNSS"))
                 down(it[3], gx, gy, ref=it[4], text="right")
             _, (_, by0, _, by1) = None, kisch._body_bbox(kisch.SYMS.get(p.lib_id)[0], 1, with_pins=False)
-            S.text((xin + ox) / 2, y - by1 - 3.2, ref, size=1.0)        # above the symbol's body (library y up)
-            S.text((xin + ox) / 2, y - by1 - 1.7, PARTS[key]["value"], size=1.0)
+            S.text((xin + ox) / 2, y - by1 - 1.7 - 1.5 * fsize, ref, size=fsize, justify="bottom")   # above the body
+            S.text((xin + ox) / 2, y - by1 - 1.7, PARTS[key]["value"], size=fsize, justify="bottom")
             xc = ox
         elif k == "W":
             W((xc, y), (xc + it[1], y))
@@ -452,7 +475,11 @@ def pins_named(key, name, sym=None):
     """The pin numbers of PARTS[key]'s symbol named `name`, in order."""
     lib_id = PARTS[key]["sym"] if not sym else LIB + ":" + sym
     node, pins = kisch.SYMS.get(lib_id)
-    return [p["num"] for p in pins if p.get("name") == name]
+    out = []
+    for p in pins:                                   # (once each: a symbol with two body styles lists its pins twice)
+        if p.get("name") == name and p["num"] not in out:
+            out.append(p["num"])
+    return out
 
 
 def pin_named(key, name, sym=None):
@@ -517,7 +544,8 @@ def across(p_pt, n_pt, x_r, key="R 100", ref=None, text="right"):
 def pin_dir(pl, n):
     """Where pin n of the placed part pl is, and the unit step pointing away from the body on the sheet."""
     _, pins = kisch.SYMS.get(pl.lib_id)
-    p = next(q for q in pins if q["num"] == str(n) and q["unit"] in (0, pl.unit or 1))
+    p = next(q for q in pins if q["num"] == str(n) and q["unit"] in (0, pl.unit or 1)
+             and q.get("style", 0) in (0, getattr(pl, "style", 1)))
     a = math.radians(p["angle"])
     ox, oy = -math.cos(a), -math.sin(a)                        # library y up: from the pin's end, away from the body
     dx, dy = kisch._xform(ox, oy, pl.at[2], pl.mirror)
@@ -555,7 +583,7 @@ def pins_to(pl, key, by_name, default=None):
     _, pins = kisch.SYMS.get(pl.lib_id)
     done = set()
     for p in pins:
-        if p["unit"] not in (0, pl.unit or 1):
+        if p["unit"] not in (0, pl.unit or 1) or p.get("style", 0) not in (0, getattr(pl, "style", 1)):
             continue
         net = by_name.get(p["name"], default)
         if net is None:
@@ -664,3 +692,119 @@ def bead(x, y, key, ref, rail_in, rail_out):
     flag(rail_in, a[0] - 2.54, y)
     W(b, (b[0] + 2.54, y))
     flag(rail_out, b[0] + 2.54, y)
+
+
+# ---- drawing with wires (docs/SCHEMATIC_STYLE.md) --------------------------------------------------------------------
+def take(spec):
+    """Reserve references in the order an earlier drawing numbered them ("R C R R"), before anything is drawn: the
+    block can then be drawn in any order, at any place, and no reference moves (the board is placed by reference)."""
+    return [nref(p) for p in spec.split()]
+
+
+def hier(x, y, name, shape, rot):
+    """A hierarchical label: where a net leaves the sheet.  rot 180: the flag points left (an input at the left edge)."""
+    S.hlabel(x, y, name, shape=shape, rot=rot)
+
+
+def name(x, y, net, justify="left bottom", size=1.27, rot=0):
+    """Name the wire through (x, y).  A name is put on a net once per sheet, on its wire: it does not join anything."""
+    S.label(x, y, net, rot=rot, justify=justify, size=size)
+
+
+def tap(pin, x, y_rail):
+    """From a pin sideways to the column x, then up or down to a horizontal rail at y_rail (the rail's own wire makes
+    the junction).  Returns the point on the rail."""
+    W(pin, (x, pin[1]), (x, y_rail))
+    return (x, y_rail)
+
+
+def _groups(S):
+    """Union-find over the sheet's wires alone (no names, no pins): {point -> group id}, and a function giving the
+    group of any point on a wire (None off every wire).  Wires join where an end of one lies on another, or at a
+    junction that was asked for."""
+    segs = list(S._segs)
+    parent = list(range(len(segs)))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    def on(sg, p, ends=True):
+        x0, y0, x1, y1 = sg
+        px, py = p
+        if abs(x0 - x1) < 1e-6 and abs(px - x0) < 1e-6:
+            return min(y0, y1) - 1e-6 <= py <= max(y0, y1) + 1e-6
+        if abs(y0 - y1) < 1e-6 and abs(py - y0) < 1e-6:
+            return min(x0, x1) - 1e-6 <= px <= max(x0, x1) + 1e-6
+        return False
+    js = list(S._manual_j)
+    for i, a in enumerate(segs):
+        for j in range(i + 1, len(segs)):
+            b = segs[j]
+            if (on(b, a[:2]) or on(b, a[2:]) or on(a, b[:2]) or on(a, b[2:])
+                    or any(on(a, q) and on(b, q) for q in js)):
+                ra, rb = find(i), find(j)
+                if ra != rb:
+                    parent[ra] = rb
+
+    def group(p):
+        for i, sg in enumerate(segs):
+            if on(sg, p):
+                return find(i)
+        return None
+    return group
+
+
+def joined_by_name(S):
+    """The nets a sheet joins by NAME instead of by wire: {name: pieces}, for every local or hierarchical label name
+    that sits on two or more separate pieces of wire.  Call before the sheet is saved."""
+    group = _groups(S)
+    pieces = {}
+    for k, (x, y, nm, kind) in enumerate(S.labelpts):
+        g = group((x, y))
+        pieces.setdefault(nm, set()).add(("lone", k) if g is None else g)
+    return {nm: len(v) for nm, v in pieces.items() if len(v) > 1}
+
+
+def wire_faults(S):
+    """Wires drawn through a symbol's body or through text (a reference, a value, a net name, a title): the things a
+    drawing joined by wires gets wrong and one joined by names never does.  Returns messages; call before saving."""
+    msgs = []
+
+    def hits(sg, box, m):
+        a, b, c, d = sg
+        x0, y0, x1, y1 = box[0] + m, box[1] + m, box[2] - m, box[3] - m
+        if x1 <= x0 or y1 <= y0:
+            return False
+        return min(a, c) < x1 and x0 < max(a, c) and min(b, d) < y1 and y0 < max(b, d) or \
+            (a == c and x0 < a < x1 and min(b, d) < y1 and y0 < max(b, d)) or \
+            (b == d and y0 < b < y1 and min(a, c) < x1 and x0 < max(a, c))
+    pins = {}
+    for (px, py, ref, num, pw) in S.pinpts:
+        pins.setdefault(ref, set()).add((round(px, 2), round(py, 2)))
+
+    def own_pin(sg, it):
+        """A wire that ends on one of the symbol's own pins and reaches under 1 mm into its box: a symbol whose box
+        overhangs a pin (the LED's runs 0.76 mm past its cathode), not a wire through the part."""
+        ends = {(round(sg[0], 2), round(sg[1], 2)), (round(sg[2], 2), round(sg[3], 2))}
+        if not ends & pins.get(it[4], set()):
+            return False
+        inside = min(max(sg[0], sg[2]), it[2]) - max(min(sg[0], sg[2]), it[0]) if abs(sg[1] - sg[3]) < 1e-6 else \
+            min(max(sg[1], sg[3]), it[3]) - max(min(sg[1], sg[3]), it[1])
+        return inside < 1.0
+    for sg in S._segs:
+        if abs(sg[0] - sg[2]) > 1e-6 and abs(sg[1] - sg[3]) > 1e-6:
+            msgs.append("diagonal wire (%.1f,%.1f)-(%.1f,%.1f): two points that were meant to share a row or a column" % tuple(sg))
+        for it in S.items:
+            if it[4].startswith("sheet:"):
+                continue
+            if hits(sg, it, 0.3 if it[4] != "#gnd" else 0.6) and not own_pin(sg, it):
+                msgs.append("wire through %s: wire (%.1f,%.1f)-(%.1f,%.1f)" % ((it[4],) + tuple(sg)))
+        for t in S.texts:
+            if t[4].startswith("note:"):
+                continue                               # kisch.overlaps() has those
+            if hits(sg, t, 0.25):
+                msgs.append("wire through text %r: wire (%.1f,%.1f)-(%.1f,%.1f)" % ((t[4][:24],) + tuple(sg)))
+    return msgs

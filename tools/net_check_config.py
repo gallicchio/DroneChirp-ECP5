@@ -368,7 +368,82 @@ def heater_paths():
     return out
 
 
+def rp13_paths():
+    """Netlists rp13 and rp14 (2026-12-01; the strategy reviews' A4, A5, A10 and B8, and the coordinator's item 7): one
+    16-bit level converter a lane (U412 at 0x47, U413 at 0x4F; ADS112C04) beside its transmit flip-flop, reading the
+    thermistor under the flip-flop against a 200 k thin film on REFP/REFN, a Kelvin tap of +2V5_CML from the
+    flip-flop's VCC pin (16.9 k at the pin into 16.9 k and 100 nF at the converter) and the lane's detector through
+    1 k with 100 nF AT THE PIN; the two unfitted links round the LTC6957-1; the configuration watchdog U1004 (MAX6369)
+    on PROGRAMN; the FPGA's strap on the pMCU's BOOT0."""
+    out = {}
+    for ch, det, ff, u, th, tap, d in (("A", "U203", "U201", "U412", "TH201", "R295",
+                                        dict(rs="R440", cd="C442", rb="R442", cb="C444", rt="R446", rr="R447", cr="C446", cp="C447")),
+                                       ("B", "U303", "U301", "U413", "TH301", "R395",
+                                        dict(rs="R450", cd="C452", rb="R452", cb="C454", rt="R456", rr="R457", cr="C456", cp="C457"))):
+        # the detector's RMS output: to the pMCU's 12-bit ADC as before, and to the converter's AIN3; the capacitor on
+        # the PIN's net (a walk from the pin reaches ground through it alone: the resistor's far end is the detector's)
+        out["DET_%s to the pMCU" % ch] = [(det, "10"), ("U407", "13" if ch == "A" else "14", r"^R\d+ 1k$")]
+        out["DET_%s to its converter" % ch] = [(det, "10"), (u, "4", r"^%s 1k$" % d["rs"]), ("=NET", "GND", r"^%s 100nF$" % d["cd"])]
+        # the tap: pad 1 of the 16.9 k on +2V5_CML with the flip-flop's VCC pin, pad 2 to the converter's AIN2
+        out["Kelvin tap %s" % ch] = [(ff, "12"), (tap, "1"), (tap, "2"), (u, "5")]
+        out["Kelvin tap %s, the divider's lower half at the converter" % ch] = [(u, "5"), (d["rb"], "1"), (d["rb"], "2"), ("=NET", "GND")]
+        out["Kelvin tap %s, 100 nF at the converter" % ch] = [(u, "5"), (d["cb"], "1"), (d["cb"], "2"), ("=NET", "GND")]
+        # the thermometer: +3V3_RF, 100 k, AIN0, the NTC, AIN1 and REFP, 200 k thin film, REFN on ground
+        out["thermometer %s, the chain" % ch] = [(u, "10"), (d["rt"], "1"), (d["rt"], "2"), (u, "9"), (th, "1"), (th, "2"),
+                                                 (u, "8"), (d["rr"], "1"), (d["rr"], "2"), (u, "6"), ("=NET", "GND")]
+        out["thermometer %s, REFP on the NTC's lower end" % ch] = [(u, "7"), (th, "2"), (d["rr"], "1"), (u, "8")]
+        out["thermometer %s, 10 nF across the pair" % ch] = [(u, "9"), (d["cp"], "1"), (d["cp"], "2"), (u, "8")]
+        out["thermometer %s, 10 nF across the reference" % ch] = [(u, "7"), (d["cr"], "1"), (d["cr"], "2"), (u, "6")]
+        out["converter %s SDA" % ch] = [("U407", "26"), (u, "13")]
+        out["converter %s SCL, and A0 on it" % ch] = [("U407", "25"), (u, "14"), (u, "15"), ("U407", "25")]
+        out["converter %s RESET on DVDD" % ch] = [(u, "1"), (u, "11"), ("=NET", "+3V3_RF")]
+    out["converter A, A1 on DVDD (0x47)"] = [("U412", "16"), ("U412", "11"), ("=NET", "+3V3_RF")]
+    out["converter B, A1 on SCL (0x4F)"] = [("U407", "25"), ("U413", "16")]
+    out["TMP1075 U513, A1 on SCL (0x5F; it was 0x4F)"] = [("U407", "25"), ("U513", "6")]
+    # rp14, item 8: each heater set line held low at its gate while the pMCU is blank, in reset or halted; the pMCU's
+    # reset line held high while the FPGA is unconfigured
+    for n, gate in ((1, "U502"), (2, "U503"), (3, "U504"), (4, "U509")):
+        out["HEAT%d_SET pull-down at its gate" % n] = [(gate, "1"), ("=NET", "GND", r"^R%d 100k$" % (547 + n))]
+    out["PMCU_NRST pull-up"] = [("U407", "10"), ("=NET", "+3V3", r"^R460 2.2k$")]
+    out["PMCU_NRST 100 nF at the pMCU"] = [("U407", "10"), ("=NET", "GND", r"^C460 100nF$")]
+    # the heater arm line: the pMCU's PA1 feeds THERM_N's pull-up (2.2 k) and has 1 k to ground
+    out["HEAT_ARM to THERM_N's pull-up"] = [("U407", "12"), ("R536", "1"), ("R536", "2"), ("U502", "2"), ("U505", "3"), ("U407", "23")]
+    out["HEAT_ARM pull-down"] = [("U407", "12"), ("=NET", "GND", r"^R552 1k$")]
+    # the LTC6957-1's bypass: IN+ to OUT1+ through R180, IN- (its 100 nF to ground) to OUT1- through R181, both DNP
+    out["LTC6957-1 bypass, + leg (R180, DNP)"] = [("U101", "3"), ("R180", "1"), ("R180", "2"), ("U101", "11")]
+    out["LTC6957-1 bypass, - leg (R181, DNP)"] = [("U101", "4"), ("R181", "1"), ("R181", "2"), ("U101", "10")]
+    DNP_OK.update(("LTC6957-1 bypass, + leg (R180, DNP)", "LTC6957-1 bypass, - leg (R181, DNP)"))
+    out["LTC6957-1 IN- at AC ground"] = [("U101", "4"), ("=NET", "GND", r"^C\d+ 100nF$")]
+    # the configuration watchdog
+    out["watchdog kick"] = [fb("WDT_KICK"), ("U1004", "1"), ("=NET", "GND", r"^R1026 10k$")]
+    out["watchdog onto PROGRAMN"] = [("U1004", "7"), fb("PROGRAMN", r"^R1028 0$")]
+    # (rp15) armed by the pMCU: SET2 = DONE AND WDT_EN (U1005), SET0 = NOT SET2 (U1006 gate 1), WDT_EN 10 k down
+    out["watchdog arm: DONE into the AND"] = [fb("DONE"), ("U1005", "1")]
+    out["watchdog arm: WDT_EN (PA0) into the AND"] = [("U407", "11"), ("U1005", "2")]
+    out["watchdog arm: WDT_EN pull-down"] = [("U1005", "2"), ("=NET", "GND", r"^R1027 10k$")]
+    out["watchdog SET2 = DONE AND WDT_EN"] = [("U1005", "4"), ("U1004", "6"), ("U1006", "1")]
+    out["watchdog SET0 = NOT SET2"] = [("U1006", "6"), ("U1004", "4")]
+    out["watchdog SET1 high"] = [("U1004", "5"), ("=NET", "+3V3")]
+    out["watchdog arm gates' supplies"] = [("U1005", "5"), ("U1006", "5"), ("=NET", "+3V3")]
+    # (rp16) THERM_N low cuts +5V_HEAT at the heaters' mux: HEAT_OFF = NOT THERM_N into OV1, and into OV2 through D1304
+    out["heater cut: THERM_N into U1314"] = [("U407", "23"), ("U1314", "1")]
+    out["heater cut: HEAT_OFF onto OV1, 100 k down"] = [("U1314", "6"), ("U1311", "5"), ("=NET", "GND", r"^R1351 100k$")]
+    out["heater cut: HEAT_OFF through D1304 onto OV2"] = [("U1314", "6"), ("U1311", "4", r"^D1304 1N4148WS$")]
+    out["heater cut: OV2's VBUS divider kept"] = [("U1311", "4"), ("=NET", "GND", r"^R1342 10k$")]
+    # (rp16) each channel's TX gate's own 100 nF
+    for u, c in (("U202", "C298"), ("U302", "C398")):
+        out["%s's 100 nF on its VCC pin's net" % u] = [(u, "5"), (c, "1")]
+        out["%s's 100 nF to ground" % u] = [(c, "2"), ("=NET", "GND")]
+    # the boot strap: the FPGA's ball through 1 k to PA14-BOOT0, which is also the Tag-Connect's SWCLK; 10 k down
+    out["PMCU_BOOT0"] = [fb("PMCU_BOOT0"), ("U407", "36", r"^R444 1k$"), ("J403", "4")]
+    out["PMCU_BOOT0 pull-down"] = [("U407", "36"), ("=NET", "GND", r"^R445 10k$")]
+    # A5: the tap switches on +3V3_RF (their VCC pins and each one's 100 nF)
+    for u, c in (("U712", "C737"), ("U812", "C837")):
+        out["tap switch %s on +3V3_RF" % u] = [(u, "6"), (c, "1"), ("=NET", "+3V3_RF")]
+    return out
+
+
 PATHS = {}
 for _f in (channel_paths, bank_paths, gnss_paths, clock_paths, monitor_paths, io_paths, storage_paths, digital_paths,
-           power_paths, heater_paths):
+           power_paths, heater_paths, rp13_paths):
     PATHS.update(_f())

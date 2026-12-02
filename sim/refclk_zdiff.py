@@ -16,7 +16,8 @@ clock_paths.via; C135 100 nF; J1 and the carrier as serdes_eye.carrier; the rece
 two bounds, back-matched (50 ohm a leg) and current-mode (1 k a leg), each scaled to its VOD at DC.  The clock:
 alternating bits at UI = 1 / (2 x 117.1875 MHz), 0.25 ns 20-80 % edges (serdes_eye.waveform).
 
-Judged against the 7-series MGTREFCLK input: 250 mV differential p-p at least (DS181/DS191 VIDIFF), as the swing's
+Judged against the Brain-1's MGTREFCLK input, a Zynq Z-7015 GTP: 350 mV differential p-p at least (DS187 Table 86,
+VIDIFF 350-2000 mV; docs/research/SYZYGY_TXR_FACTS.md.  250 mV, used here until 2026-12-01, is the GTX's, DS191), as the swing's
 worst point after each edge; and the crossing slope (V/ns), which sets the input's added jitter.
 
     ~/.local/micromamba/envs/em/bin/python sim/refclk_zdiff.py [--board B] [--zdiff 86] [--out build/refclk_zdiff.json]
@@ -45,7 +46,7 @@ import tx_path_12g as TP        # noqa: E402
 F = np.arange(5e6, 6e9 + 1, 5e6)
 W = 2 * np.pi * F
 FCLK = 117.1875e6
-VOD_TYP, VOD_MIN, VID_REQ = 0.350, 0.250, 0.250
+VOD_TYP, VOD_MIN, VID_REQ = 0.350, 0.250, 0.350      # VID_REQ: DS187 Table 86 (S5, 2026-12-01; 0.250 until then)
 
 
 def coupled_mm(board, p_net, n_net, gap_max=0.3):
@@ -133,10 +134,11 @@ def clock_metrics(H, rs, vod):
     zc = np.where(np.diff(np.sign(vd)) != 0)[0]
     slopes = [abs(vd[i + 1] - vd[i]) / (t[1] - t[0]) * 1e-9 for i in zc]   # V/ns at each crossing
     worst = []
-    for a, b in zip(zc[:-1], zc[1:]):                       # each half period, from 0.6 ns after its crossing
-        k0 = a + int(0.6e-9 / (t[1] - t[0]))
-        if k0 < b:
-            worst.append(np.min(np.abs(vd[k0:b])))
+    for a, b in zip(zc[:-1], zc[1:]):                       # each half period's flat top: from 0.6 ns after its crossing
+        k0 = a + int(0.6e-9 / (t[1] - t[0]))                # to 0.6 ns before the next (S5, 2026-12-01: it ran to the
+        k1 = b - int(0.6e-9 / (t[1] - t[0]))                # next crossing and so read the next edge's start as a dip:
+        if k0 < k1:                                         # 400 mV where the top's lowest point is 434-478 mV)
+            worst.append(np.min(np.abs(vd[k0:k1])))
     return dict(vdiff_pp_worst_mV=round(2e3 * float(min(worst)), 1), vdiff_pp_max_mV=round(2e3 * float(np.max(np.abs(vd))), 1),
                 slope_v_per_ns=round(float(np.median(slopes)), 3))
 

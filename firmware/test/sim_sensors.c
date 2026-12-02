@@ -4,6 +4,10 @@
 #include "sim.h"
 #include "sim_sensors.h"
 #include "sensors.h"
+#ifdef SENS_ADC16
+#include "sim_adc16.h"
+#include "adc16.h"
+#endif
 
 sens_env_t senv;
 uint32_t sim_env_heat_writes, sim_env_measurements, sim_imu_reads, sim_adc_conversions, sim_cc_conversions;
@@ -301,10 +305,43 @@ static int imu_access(const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
     return I2CM_DONE;
 }
 
+/* ---- the 16-bit converters' pins (sim_adc16.c's model; DroneChirp-ECP5, docs/INTERFACES.md 4.2) ------------------- */
+#ifdef SENS_ADC16
+void sim_adc16_pins(int dev, sim_a16_pins_t *p)
+{
+    memset(p, 0, sizeof *p);
+    p->avdd_mv = env.v3v3_rf_mv;
+    p->temp_c = senv.a16_temp_c[dev];
+#ifdef ADC16_PER_LANE
+    /* a converter a lane: +3V3_RF, 100 k, the thermistor (AIN0 above it, AIN1 = REFP below), 200 k to GND; AIN2 the
+     * lane's tap, AIN3 its detector */
+    int lane = dev;
+    double rn = senv.ntc_short[lane] ? 0.0
+              : 10000.0 * exp(3434.0 * (1.0 / (senv.ff_temp_c[lane] + 273.15) - 1.0 / 298.15));
+    double i_ma = senv.ntc_open[lane] ? 0.0 : p->avdd_mv / (100000.0 + rn + 200000.0);
+    p->refp_mv = i_ma * 200000.0;
+    p->ain_mv[1] = p->refp_mv;
+    p->ain_mv[0] = senv.ntc_open[lane] ? p->avdd_mv : i_ma * (200000.0 + rn);
+    p->ain_mv[2] = senv.cml_ff_mv[lane] / 2.0;
+    p->ain_mv[3] = env.det_mv[lane];
+#else
+    /* rp13: U412 alone: AIN0 DET_A, AIN1 DET_B, AIN2 and AIN3 the two taps; REFP/REFN open */
+    p->ain_mv[0] = env.det_mv[0];
+    p->ain_mv[1] = env.det_mv[1];
+    p->ain_mv[2] = senv.cml_ff_mv[0] / 2.0;
+    p->ain_mv[3] = senv.cml_ff_mv[1] / 2.0;
+#endif
+}
+#endif
+
 /* ---- the bus ------------------------------------------------------------------------------------------------------ */
 int sim_sensors_access(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn, int *state)
 {
     int dev = -1;
+#ifdef SENS_ADC16
+    if (sim_adc16_access(addr7, w, wn, r, rn, state))
+        return 1;
+#endif
     if (addr7 == SENS_ADC_ADDR) dev = SIM_S_ADC;
 #ifdef SENS_CC_ADDR
     else if (addr7 == SENS_CC_ADDR) dev = SIM_S_CC;
@@ -359,6 +396,10 @@ int sim_sensors_general_call(const uint8_t *w, uint8_t wn)
         any = 1;
     }
 #endif
+#ifdef SENS_ADC16
+    if (sim_adc16_general_call(w, wn))                  /* and the ADS112C04s (8.5.1.6) */
+        any = 1;
+#endif
     return any;
 }
 
@@ -380,6 +421,15 @@ void sim_sensors_reset(void)
     senv.env_variant = 1;
     senv.acc_mg[2] = 1000.0;                            /* lying flat: 1 g on Z */
     senv.imu_t_c = 31.0;
+    senv.cml_ff_mv[0] = 2531.0;                         /* U406's 2.54 V less a little copper, lane B's a little more */
+    senv.cml_ff_mv[1] = 2523.0;
+    senv.ff_temp_c[0] = 65.0;
+    senv.ff_temp_c[1] = 64.2;
+    for (int k = 0; k < 4; k++)
+        senv.a16_temp_c[k] = 64.0 - 0.5 * k;
+#ifdef SENS_ADC16
+    sim_adc16_reset();
+#endif
     sim_env_heat_writes = sim_env_measurements = sim_imu_reads = sim_adc_conversions = sim_cc_conversions = 0;
     sim_cc_config_writes = 0;
     sim_env_heat_off = 0;

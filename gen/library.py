@@ -67,6 +67,8 @@ STAND_IN = {
     # x -7.45..2.45, y -13.1..-4.1 from pad 1; it was a 10.2 x 13.95 box centred on pad 1, 8.6 mm off the housing
     ("Connector_AMASS", "AMASS_XT30PW-M_1x02_P2.50mm_Horizontal.step"): ("XT30PW_box.wrl", (BOX, (9.9, 9.0, 5.2), (0.9, 0.75, 0.1), (-2.5, -8.6))),
     ("Package_DFN_QFN", "Texas_RNP0030B_WQFN-30-1EP_4x6mm_P0.5mm_EP1.8x4.5mm.step"): ("RNP30_box.wrl", (BOX, (4.0, 6.0, 0.8), (0.15, 0.15, 0.15))),
+    # (rp13) the ADS112C04's RTE0016D: the same 3 x 3 x 0.8 mm body as the ADS7128's RTE0016C, whose model ships
+    ("Package_DFN_QFN", "Texas_RTE0016D_WQFN-16-1EP_3x3mm_P0.5mm_EP0.8x0.8mm.step"): ("WQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm.step", "Package_DFN_QFN"),
 }
 
 
@@ -82,6 +84,7 @@ EP_PAD = {"Texas_RHA0040B_VQFN-40-1EP_6x6mm_P0.5mm_EP4.15x4.15mm": "41", "Texas_
           # stays unconnected, as its data sheet asks.  The pod's TLA2528 numbers its WQFN-16 pad 17 in its own table)
           "Texas_RNP0030B_WQFN-30-1EP_4x6mm_P0.5mm_EP1.8x4.5mm": "31",       # the LM76005s
           "WQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm": "17",                     # the ADS7128
+          "Texas_RTE0016D_WQFN-16-1EP_3x3mm_P0.5mm_EP0.8x0.8mm": "17",        # the ADS112C04 (rp13)
           "WSON-12-1EP_3x3mm_P0.5mm_EP1.5x2.5mm": "13"}                       # the LM74800 (RTN pad, left floating)
 
 
@@ -119,7 +122,7 @@ def build_symbols(share):
     for name, stock_id in sorted(symbols.STOCK.items()):
         node = kisch.SYMS.stock(stock_id, os.path.join(share, "symbols"))
         node = _rename_symbol(node, stock_id.split(":")[1], name)
-        if name in ("STM32G071CBUx", "TMP117", "TLV9064", "BCP56", "BSP295"):
+        if name in ("STM32G071CBUx", "TMP117", "TLV9064", "BCP56", "BSP295", "BUK98150"):
             _set_prop(node, "Value", name)
         entries.append((name, node))
     for name, fn in sorted(symbols.CUSTOM.items()):

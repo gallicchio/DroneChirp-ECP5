@@ -149,6 +149,15 @@ static void t_cutoff_without_the_pmcu(void)
     for (int k = 0; k < 4; k++)                 /* all four groups, HEAT4_SET (PA11) through U509 included */
         hw_heater_pwm(k, HEATER_PWM_TOP);
     sim_advance_us(5000);                           /* no app_poll(): nothing on the pMCU runs */
+#ifdef HEAT_ARM_PIN
+    /* rp14: in reset, blank or in the ROM bootloader (which drives HEAT2_SET high and pulls HEAT3_SET up) HEAT_ARM is
+     * low, THERM_N with it, and no group heats whatever its set line does */
+    CHECK_EQ(sim_therm_n(), 0);
+    for (int k = 0; k < 4; k++)
+        CHECK_EQ(sim_heater_mw(k), 0.0);
+    hw_pin_write(PIN_HEAT_ARM, 1);                  /* crashed after arming, the pin still driven: the sensors' turn */
+    sim_advance_us(1000);
+#endif
     CHECK(sim_heater_mw(0) > 1900.0);
     CHECK(sim_heater_mw(3) > 1900.0);
     env.temp_c[0] = 90.0;
@@ -168,6 +177,11 @@ static void t_cutoff_without_the_pmcu(void)
         hw_heater_pwm(k, HEATER_PWM_TOP);
     env.temp_c[0] = 90.0;
     sim_advance_us(1000);
+#ifdef HEAT_ARM_PIN
+    CHECK_EQ(sim_heater_mw(0), 0.0);                /* rp14: not armed, so even these cannot overheat the board */
+    hw_pin_write(PIN_HEAT_ARM, 1);                  /* (the firmware never arms with limits like these: test_boot.c) */
+    sim_advance_us(1000);
+#endif
     CHECK_EQ(sim_therm_n(), 1);
     CHECK(sim_heater_mw(0) > 1900.0);
 }

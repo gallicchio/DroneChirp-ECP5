@@ -172,7 +172,7 @@ static void t_delay_mapping(void)
     CHECK_EQ(lmx.r[74], (62 << 6) | 0);
     CHECK_EQ(pll_locked(), 1);
     /* and a re-program keeps the delay */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_PLL_REPROG);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_PLL_REPROG);
     sim_run_ms(20);
     CHECK_EQ(lmx.r[73], (0 << 6) | 1);
     CHECK_EQ(lmx.r[74], (62 << 6) | 0);

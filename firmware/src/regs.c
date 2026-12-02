@@ -54,6 +54,9 @@ static void cal_defaults(uint8_t *c)
         wr16(c + CAL_TEMP_OFFSET(k), 0);
     for (int k = 0; k < HEATER_N; k++)
         wr16(c + CAL_HEATER_FS_MA(k), HEATER_FS_MA_AT_3V3);
+    wr16(c + CAL_HEAT_AUTO, 0);                     /* the heaters wait for a command */
+    wr16(c + CAL_SETPOINT, SETPOINT_DEFAULT_C100);  /* (CAL_AT_SETPOINT stays FFFFh: no calibration recorded) */
+    wr16(c + CAL_WDT_ARM, 0);                       /* the FPGA's watchdog off until bring-up arms it */
     for (int k = 0; k < 2; k++) {                   /* the slow ADC's detectors: the ADL5904's defaults too */
         wr16(c + SENS_CAL_DET_INTERCEPT(k), (uint16_t)(int16_t)DET_INTERCEPT_CDBM);
         wr16(c + SENS_CAL_DET_SLOPE(k), DET_SLOPE_UV_PER_DB);
@@ -185,10 +188,13 @@ void regs_commit(void)
         }
     }
     if (touched(REG_SETPOINT, 2)) {
+        /* inside the limits, and only with the outputs off (config.h): CONTROL as this same write may have left it */
         v = merged(REG_SETPOINT, 2);
-        if ((int16_t)v >= 0 && (int16_t)v <= SETPOINT_MAX_C100) {
+        if ((int16_t)v >= SETPOINT_MIN_C100 && (int16_t)v <= SETPOINT_MAX_C100 &&
+            !(rd16(img + REG_CONTROL) & CTL_OUTPUT_EN)) {
+            if (v != rd16(img + REG_SETPOINT))
+                ev |= EV_SETPOINT;
             wr16(img + REG_SETPOINT, (uint16_t)v);
-            ev |= EV_HEATER_CFG;
         } else {
             bad_writes++;
         }
@@ -238,8 +244,13 @@ void regs_commit(void)
         clear_stage(REG_BAND, 2);
     }
     if (touched(REG_BOOT_KEY, 2)) {
-        if (merged(REG_BOOT_KEY, 2) == BOOT_KEY_VALUE)
+        uint32_t key = merged(REG_BOOT_KEY, 2);
+        if (key == BOOT_KEY_VALUE)
             ev |= EV_BOOTLOADER;
+        else if (key == KEY_WDT_TEST)
+            ev |= EV_WDT_TEST;
+        else if (key == KEY_IDENTIFY)
+            ev |= EV_IDENTIFY;
         else
             bad_writes++;
         clear_stage(REG_BOOT_KEY, 2);

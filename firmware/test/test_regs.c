@@ -23,7 +23,7 @@ static void t_defaults(void)
     pod_read(0x4000, id, 4);
     CHECK(memcmp(id, "RHCD", 4) == 0);                  /* little-endian "DCHR" */
     CHECK_EQ(pod_reg16(REG_VERSION), 0x0100);         /* 1.0: DroneChirp-ECP5 */
-    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_DEFAULT);
+    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_RUN);
     CHECK_EQ(pod_reg32(REG_REF_HZ), 10000000);
     CHECK_EQ(pod_reg16(REG_SYSREF_DELAY), 100);
     CHECK_EQ(pod_reg16(REG_ATTEN_A), 127);
@@ -104,17 +104,17 @@ static void t_read_only_and_control(void)
     CHECK_EQ(pod_reg16(REG_BAD_WRITES), bad0 + 2);
     /* CONTROL[3] re-programs the PLL and clears itself */
     uint32_t p0 = pll_program_count();
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_PLL_REPROG);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_PLL_REPROG);
     sim_run_ms(5);
     CHECK_EQ(pll_program_count(), p0 + 1);
-    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_DEFAULT);
+    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_RUN);
     /* CONTROL[4]: a SYNC pulse on PB5 */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_PLL_SYNC);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_PLL_SYNC);
     sim_run_ms(1);
     CHECK_EQ(sim_pin(PIN_PLL_SYNC), 1);
     sim_run_ms(5);
     CHECK_EQ(sim_pin(PIN_PLL_SYNC), 0);
-    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_DEFAULT);
+    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_RUN);
     /* setpoint and limits */
     pod_wreg16(REG_SETPOINT, 7000);
     pod_wreg16(REG_HEATER_MAX_MW, 3000);
@@ -164,7 +164,7 @@ static void t_alert_latch_and_bootkey(void)
     CHECK_EQ(pod_reg16(REG_LOCK_LOSSES), 1);
     /* the masked case: CONTROL[8] off, a lock loss is not latched (the latch takes what ALERT_N showed; the pin is
      * gone since 2026-11-27), though LOCK_LOSSES counts it */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT & ~CTL_ALERT_LOCK);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN & ~CTL_ALERT_LOCK);
     lmx.force_unlock = 1;
     sim_run_ms(10);
     lmx.force_unlock = 0;
@@ -186,17 +186,22 @@ static void t_alert_latch_and_bootkey(void)
 static void t_cal(void)
 {
     boot_ready();
-    CHECK(pod_reg16(REG_FAULTS) & (1u << 9));           /* erased flash: defaults, flagged */
+    CHECK_EQ(pod_reg16(REG_FAULTS) & FAULT_CAL, 0);     /* a board in service: its CAL block is valid */
+    sim_reset();
+    sim_cal_blank();
+    app_init();
+    sim_run_ms(SIM_BOOT_MS);
+    CHECK(pod_reg16(REG_FAULTS) & FAULT_CAL);           /* erased flash: defaults, flagged */
     /* a temperature offset of +0.5 C on sensor 2, a different detector intercept on channel B */
     pod_wreg16(REG_CAL + CAL_TEMP_OFFSET(2), 50);
     pod_wreg16(REG_CAL + CAL_DET_INTERCEPT(1), (uint16_t)(int16_t)-3400);
     sim_run_ms(300);
     CHECK_NEAR((int16_t)pod_reg16(REG_TEMP + 4), 2550, 1);
     CHECK_NEAR((int16_t)pod_reg16(REG_DET_B), -1680, 3);            /* 628 / 36.5 - 34.0 */
-    pod_wreg16(REG_CONTROL, CONTROL_DEFAULT | CTL_CAL_SAVE);
+    pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_CAL_SAVE);
     sim_run_ms(2);
     CHECK_EQ(sim_cal_saves, 1);
-    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_DEFAULT);
+    CHECK_EQ(pod_reg16(REG_CONTROL), CONTROL_RUN);
     CHECK_EQ(pod_reg16(REG_FAULTS) & (1u << 9), 0);
     CHECK_EQ(crc16_ccitt(sim_cal_flash, CAL_CRC_OFF), (sim_cal_flash[CAL_CRC_OFF] << 8) | sim_cal_flash[CAL_CRC_OFF + 1]);
     /* a reset keeps the flash: the calibration comes back */

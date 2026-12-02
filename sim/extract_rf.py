@@ -46,6 +46,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "gen"))
 sys.path.insert(0, HERE)
 from sexp import parse, kids, kid, val  # noqa: E402
+import board_frame as BF  # noqa: E402   tools/board_frame.py: every board is read in the design frame (2026-12-01)
 import bank as BK  # noqa: E402          gen/bank.py: no imports, safe to read
 import rf_lines  # noqa: E402
 
@@ -95,7 +96,12 @@ def _stack_keys(path, d):
 
 
 def load(path):
-    """Footprints, pads, F.Cu/other segments, vias and zone fills; cached next to the file."""
+    """Footprints, pads, F.Cu/other segments, vias and zone fills; cached next to the file.
+
+    Every position is in the DESIGN frame (tools/board_frame.py: the outline's top-left corner at (25, 25)), wherever
+    the file's board sits on its page: a board moved with tools/translate_board.py loads with the same numbers, to the
+    bit, as before the move.  d["page_shift"] is the file's page - design (add it to find a point in KiCad);
+    d["origin"] is the outline's corner in the frame the positions are in."""
     return _stack_keys(path, _load(path))
 
 
@@ -110,10 +116,16 @@ def _load(path):
         try:
             c = pickle.load(open(cache, "rb"))
             if isinstance(c, tuple) and len(c) == 2 and c[0] == stamp:
-                return c[1]
+                # (2026-12-01) a cache from before the design frame has no "page_shift": it holds page positions,
+                # which are the design frame's only for a board that has not been moved
+                if "page_shift" in c[1]:
+                    return c[1]
+                if tuple(c[1].get("origin", ())) == BF.DESIGN_CORNER:
+                    c[1]["page_shift"] = (0.0, 0.0)
+                    return c[1]
         except Exception:
             pass
-    root = parse(open(path, encoding="utf-8").read())[0]
+    root, page_shift = BF.parse(path)
     fps, pads, segs, vias, fills = {}, {}, [], [], []
     for fp in kids(root, "footprint"):
         fx, fy, fr = _at(fp)
@@ -153,7 +165,8 @@ def _load(path):
                               pts=np.array([_xy(q) for q in kids(kid(fpoly, "pts"), "xy")])))
     edge = [_xy(kid(g, "start")) for g in kids(root, "gr_line") + kids(root, "gr_rect") if val(kid(g, "layer"), 1) == "Edge.Cuts"]
     out = dict(fps=fps, pads=pads, segs=segs, vias=vias, fills=fills,
-               origin=(min(p[0] for p in edge), min(p[1] for p in edge)) if edge else (0.0, 0.0))
+               origin=(min(p[0] for p in edge), min(p[1] for p in edge)) if edge else (0.0, 0.0),
+               page_shift=page_shift)
     pickle.dump((stamp, out), open(cache, "wb"))
     return out
 

@@ -54,7 +54,7 @@ if os.environ.get("DRONECHIRP_HW_FROZEN"):
     NETLIST = os.path.join(os.environ["DRONECHIRP_HW_FROZEN"], "netlist.net")
     LIBDIR = os.path.join(os.environ["DRONECHIRP_HW_FROZEN"], "lib", BI.LIB + ".pretty")
 ORIGIN = BI.ORIGIN
-PLAN = os.path.join(ROOT, "build", "placement.json")
+PLAN = os.path.join(ROOT, "hardware", "placement.json")   # (ECP5 layout agent 12, 2026-12-01: the frozen placement, tools/make_placement.py)
 # DroneChirp-ECP5: DRONECHIRP_PLACEMENT=<json> places (and plans the escapes on) a candidate placement instead, for a
 # trial while build/placement.json stays as it is (gen/routes.plan_obj reads the same)
 PLAN = os.path.abspath(os.environ.get("DRONECHIRP_PLACEMENT", PLAN))
@@ -108,12 +108,14 @@ STACKUP = list(ST.STACKUP)
 
 def setup(board):
     board.SetCopperLayerCount(ST.N_CU)
-    try:                                           # DroneChirp-ECP5: 80 x 236 mm stands up on an A3 page
-        pi = pcbnew.PAGE_INFO("A3")
-        pi.SetPortrait(True)
-        board.SetPageSettings(pi)
-    except Exception as e:
-        print("board: page size not set (%s)" % e)
+    # the sheet (board_info.SHEET, 2026-12-01): the title block here; the paper on the saved file (set_sheet_paper),
+    # because pcbnew's Python has no PAGE_INFO (the A3 request that stood here until then never took)
+    S = BI.SHEET
+    t = board.GetTitleBlock()
+    t.SetTitle(S["title"]); t.SetRevision(S["rev"]); t.SetDate(S["date"]); t.SetCompany(S["company"])
+    for k, c in enumerate(S["comments"]):
+        t.SetComment(k, c)
+    board.SetTitleBlock(t)
     ds = board.GetDesignSettings()
     ds.SetBoardThickness(mm(1.6))
     # DroneChirp-ECP5: the board's own minimums are gen/project.LIMITS' (0.1 mm and 0.3/0.15 mm vias for the BGA escapes;
@@ -131,6 +133,22 @@ def setup(board):
         board.SetLayerType(board.GetLayerID(name), pcbnew.LT_SIGNAL)
     ds.SetAuxOrigin(P(0, O.L))
     ds.SetGridOrigin(P(0, O.L))
+
+
+def set_sheet_paper():
+    """The saved board's page, from board_info.SHEET (a board loaded and saved again keeps it)."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import translate_board
+    translate_board.set_paper(PCB, BI.SHEET["paper"], bool(BI.SHEET.get("portrait")), BI.SHEET.get("size"))
+
+
+def same_sheet(src):
+    """A routed board whose copper is reused or refilled must sit where this generator puts its own.  A board from
+    before the sheet (2026-12-01: origin (25, 105) -> board_info.SHEET's) is moved first, with
+    `tools/translate_board.py SRC OUT --sheet`."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import board_frame
+    board_frame.need_generator_frame(src, BI, "board")
 
 
 def edge_segment(board, a, b):
@@ -178,6 +196,12 @@ def outline(board):
         s.SetStart(P(x0, y0)); s.SetEnd(P(x1, y1))
         s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1))
         board.Add(s)
+    for (x, y) in getattr(O, "LACING", ()):        # (Layout agent 11: the cable tie-down holes, plain, in the outline)
+        s = pcbnew.PCB_SHAPE(board)
+        s.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        s.SetCenter(P(x, y)); s.SetEnd(P(x + O.LACING_D / 2, y))
+        s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(mm(0.1))
+        board.Add(s)
 
 
 def marks(board):
@@ -189,14 +213,34 @@ def marks(board):
         s.SetFilled(True); s.SetWidth(0)
         s.SetLayer(layer)
         board.Add(s)
+    # (Layout agent 11, 2026-12-01; review B12) the same three on the bottom: 449 parts are placed there
     for x, y in PL.FIDUCIALS:
-        disc(pcbnew.F_Cu, x, y, 0.5)
-        disc(pcbnew.F_Mask, x, y, 1.0)
+        for cu, mask in ((pcbnew.F_Cu, pcbnew.F_Mask), (pcbnew.B_Cu, pcbnew.B_Mask)):
+            disc(cu, x, y, 0.5)
+            disc(mask, x, y, 1.0)
+            z = pcbnew.ZONE(board)
+            z.SetIsRuleArea(True)
+            z.SetDoNotAllowZoneFills(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
+            z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+            z.SetLayer(cu)
+            z.SetZoneName("fiducial")
+            ol = z.Outline()
+            ol.NewOutline()
+            for k in range(16):
+                a = 2 * math.pi * k / 16
+                v = P(x + 1.5 * math.cos(a), y + 1.5 * math.sin(a))
+                ol.Append(v.x, v.y)
+            board.Add(z)
+    # (ECP5 layout agent 12) the local fiducials, on their part's face only
+    for x, y, side in getattr(PL, "LOCAL_FIDUCIALS", ()):
+        cu, mask = (pcbnew.F_Cu, pcbnew.F_Mask) if side == "F" else (pcbnew.B_Cu, pcbnew.B_Mask)
+        disc(cu, x, y, 0.5)
+        disc(mask, x, y, 1.0)
         z = pcbnew.ZONE(board)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowZoneFills(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
         z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
-        z.SetLayer(pcbnew.F_Cu)
+        z.SetLayer(cu)
         z.SetZoneName("fiducial")
         ol = z.Outline()
         ol.NewOutline()
@@ -205,6 +249,103 @@ def marks(board):
             v = P(x + 1.5 * math.cos(a), y + 1.5 * math.sin(a))
             ol.Append(v.x, v.y)
         board.Add(z)
+    ladder(board)
+    stackup_block(board)
+
+
+def stackup_block(board):
+    """(ECP5 layout agent 12's gates helper, 2026-12-01; review B12, tools/rules_check.py layer_marks) the stack-up as a
+    printed block on User.Comments beside the board, on the sheet (board_info.SHEET: 20 mm free right of the outline),
+    from gen/stack.STACKUP: what the file's (setup (stackup ...)) holds (set_stackup), where a person reading the
+    drawing sees it.  Nothing on copper, mask or silk."""
+    rows = ["STACK-UP", ST.NAME, "%.2f mm, %d layers" % (sum(t for _, _, t in ST.STACKUP), ST.N_CU)]
+    role = {L: "GND" for L in ST.PLANES}
+    if ST.POWER:
+        role[ST.POWER] = "supplies"
+    k = 0
+    for name, kind, th in ST.STACKUP:
+        if kind == "copper":
+            k += 1
+            outer = name in ("F.Cu", "B.Cu")
+            rows.append("%d %s %s" % (k, name if outer else name.split(".")[0],
+                                      "%gum" % round(th * 1000) if outer else role.get(name, "sig")))
+        else:
+            rows.append("  %s %g" % ("7628" if kind == "prepreg" else "core", th))
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText("\n".join(rows))
+    t.SetLayer(pcbnew.Cmts_User)
+    t.SetPosition(P(O.W + 2.0 if hasattr(O, "W") else 82.0, O.DIG_Y0 + 2.0 if hasattr(O, "DIG_Y0") else -78.0))
+    t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
+    t.SetTextThickness(mm(0.12))
+    t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+    t.SetVertJustify(pcbnew.GR_TEXT_V_ALIGN_TOP)
+    board.Add(t)
+
+
+def ladder(board):
+    """The copper layer numbers (gen/outline.LADDER; review B12): each copper layer's number, top down, in copper on
+    that layer, in a strip where no layer has fill, track or via (a rule area on every copper layer)."""
+    if not hasattr(O, "LADDER"):
+        return
+    x, y0, pitch, h = O.LADDER
+    for k, name in enumerate(ST.CU):
+        layer = board.GetLayerID(name)
+        t = pcbnew.PCB_TEXT(board)
+        t.SetText(str(k + 1))
+        t.SetLayer(layer)
+        t.SetPosition(P(x, y0 + k * pitch))
+        t.SetTextSize(pcbnew.VECTOR2I(mm(h * 0.8), mm(h)))
+        t.SetTextThickness(mm(0.2))
+        t.SetMirrored(name == "B.Cu")
+        board.Add(t)
+    z = pcbnew.ZONE(board)
+    z.SetIsRuleArea(True)
+    z.SetDoNotAllowZoneFills(True); z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True)
+    z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
+    ls = pcbnew.LSET()
+    for name in ST.CU:
+        ls.AddLayer(board.GetLayerID(name))
+    z.SetLayerSet(ls)
+    z.SetZoneName("layer numbers")
+    ol = z.Outline()
+    ol.NewOutline()
+    x0, ya, x1, yb = O.LADDER_BOX
+    for px, py in ((x0, ya), (x1, ya), (x1, yb), (x0, yb)):
+        v = P(px, py)
+        ol.Append(v.x, v.y)
+    board.Add(z)
+
+
+def stackup_text():
+    """The board's stack-up as KiCad stores it in (setup ...), from gen/stack.STACKUP (review B12: the file had none,
+    so KiCad showed its default).  JLC08161H-7628's figures: 7628 prepreg er 4.4, the 0.2 mm cores 4.36 (sim/em_lib/
+    stacks.py); the mask 0.01 mm nominal."""
+    er = {"prepreg": 4.4, "core": 4.36 if ST.L8 else 4.6}
+    rows = ['(layer "F.SilkS" (type "Top Silk Screen"))', '(layer "F.Paste" (type "Top Solder Paste"))',
+            '(layer "F.Mask" (type "Top Solder Mask") (thickness 0.01))']
+    for name, kind, t in ST.STACKUP:
+        if kind == "copper":
+            rows.append('(layer "%s" (type "copper") (thickness %g))' % (name, t))
+        else:
+            rows.append('(layer "%s" (type "%s") (thickness %g) (material "FR4") (epsilon_r %g) (loss_tangent 0.02))' % (
+                name, kind, t, er[kind]))
+    rows += ['(layer "B.Mask" (type "Bottom Solder Mask") (thickness 0.01))', '(layer "B.Paste" (type "Bottom Solder Paste"))',
+             '(layer "B.SilkS" (type "Bottom Silk Screen"))', '(copper_finish "ENIG")', '(dielectric_constraints yes)']
+    return "\t\t(stackup\n" + "".join("\t\t\t%s\n" % r for r in rows) + "\t\t)\n"
+
+
+def set_stackup():
+    """Write the stack-up into the saved board's (setup ...) where it has none (pcbnew's Python does not build one)."""
+    text = open(PCB, encoding="utf-8").read()
+    if "(stackup" in text:
+        return False
+    i = text.find("\n\t(setup\n")
+    if i < 0:
+        print("board: no (setup ...) to put the stack-up in")
+        return False
+    j = i + len("\n\t(setup\n")
+    open(PCB, "w", encoding="utf-8").write(text[:j] + stackup_text() + text[j:])
+    return True
 
 
 def load_fp(fpid):
@@ -379,6 +520,7 @@ def rule_areas(board, fps):
 
 
 def refill_only():
+    same_sheet(PCB)
     board = pcbnew.LoadBoard(PCB)
     # round five (the pod, 2026-11-25), on the routed board before its last fill; neither moves any other net's copper,
     # so the route is the same with them or without: each clock pair's legs matched to 0.25 mm by meanders on the short
@@ -386,6 +528,11 @@ def refill_only():
     import tune, silk
     print("clock pairs, as routed (gen/tune.py):")
     tune.report(board)
+    # (ECP5 layout agent 12, 2026-12-01: Layout agent 11's lane match, HANDOFF_ROUTING 18.3) the lanes' data-minus-clock
+    # delays brought within 5 ps by trombones on the early lane's data pair first; match() then trims single legs
+    lm = tune.lane_match(board)
+    if lm:
+        print("   lane match: %.1f -> %.1f ps" % lm)
     tune.match(board)
     silk.tidy_silk(board)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
@@ -467,6 +614,7 @@ def main():
         print("   PLACEMENT: " + p)
     if probs:
         board.Save(PCB)
+        set_sheet_paper()
         raise SystemExit("board: the placement plan and pcbnew disagree; fix gen/placement.py's model")
     R = None
     if "--place" in args:
@@ -475,7 +623,13 @@ def main():
     else:
         import routes as RS
         seed("copper")
-        R = RS.build(board, fps, netinfo, P, B, planned_only="--planned" in args)
+        rework = None
+        if "--rework" in args:                    # (ECP5 layout agent 12) gen/rework.py: SRC's route but for the nets named
+            src = os.path.abspath(args[args.index("--rework") + 1])
+            names = args[args.index("--rip") + 1].split(",") if "--rip" in args else []
+            print("board: rework of %s, ripping %s" % (src, ",".join(names) or "nothing named"), flush=True)
+            rework = (src, names)
+        R = RS.build(board, fps, netinfo, P, B, planned_only="--planned" in args, rework=rework)
     pcbnew.ZONE_FILLER(board).Fill(board.Zones())
     if R is not None:
         import tidy
@@ -500,6 +654,8 @@ def main():
                   nv, na, antipads.ANTIPAD_R, antipads.ANTIPAD_R_IN4, antipads.SPAN, antipads.LAST.get("shrunk", -1),
                   antipads.LAST.get("below_floor", -1), antipads.ANTIPAD_R_MIN, antipads.ANTIPAD_R_MIN_IN4))
     board.Save(PCB)
+    set_sheet_paper()
+    set_stackup()
     import project
     project.write(PRJ_DIR)
     if R is not None:

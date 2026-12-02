@@ -1,7 +1,7 @@
 /* sensors.c - the telemetry additions on the sensors' bus, without blocking (sensors.h).  The same file on
  * DroneChirp-ECP5 and DroneChirp-TXR; sensors_config.h has each board's map.
  *
- * Three schedules share the bus (through sensbus.c, with the TMP117s and monitor.c), one operation at a time:
+ * These schedules share the bus (through sensbus.c, with the TMP117s and monitor.c), one operation at a time:
  *   - on a board with a second ADS7128 for the USB-C's CC lines (sensors_config.h SENS_CC_ADDR: DroneChirp-ECP5's
  *     U1204, since 2026-11-27), every SENS_CC_PERIOD_MS its two lines, first when it is due: the heaters' cap on USB
  *     power depends on them.  The slow ADC's driver, with its auto-sequence mode (SBASA82 8.4.3) so that one
@@ -15,6 +15,9 @@
  *   - every SENS_IMU_PERIOD_MS, the LSM6DSO's acceleration (OUTX_L_A 28h, 6 bytes), for the vibration RMS; every
  *     SENS_VIB_WINDOW_MS the whole output block instead (OUT_TEMP_L 20h, 14 bytes: temperature, rate, acceleration),
  *     its control registers checked (CTRL1_XL..CTRL3_C, 10h-12h) and the window's RMS published;
+ *   - on a board with 16-bit converters (sensors_config.h SENS_ADC16: the ADS112C04s of adc16.c, which holds their
+ *     protocol, table and readings), a scan of their channels every ADC16_PERIOD_MS: a few short operations a
+ *     channel, 50 ms apart, so the slow cycle below runs between them;
  *   - every SENS_PERIOD_MS the slow cycle: the BME68x triggered (forced mode), the ADC's channels, the TMP1075s, then
  *     the BME68x read once its measurement is done.
  *
@@ -45,6 +48,9 @@
 #include "board.h"
 #include "config.h"
 #include "sensbus.h"
+#ifdef SENS_ADC16
+#include "adc16.h"
+#endif
 
 #define ADC_OP_READ   0x10
 #define ADC_OP_WRITE  0x08
@@ -71,7 +77,7 @@ static sdev_t dv[DV_N];
 static uint8_t img[SENS_SIZE];
 static uint8_t wbuf[4], rbuf[24];
 static int busy, busy_who, started;
-enum { W_SLOW, W_IMU, W_CC };                 /* whose operation is on the bus */
+enum { W_SLOW, W_IMU, W_CC, W_ADC16 };        /* whose operation is on the bus */
 static uint32_t t_next, t_imu, t_env_due, t_win, cycles;
 /* the slow cycle: job (0 ENV trigger, 1 ADC, 2.. TMP1075s, then ENV read), and its step */
 static int job = -1, step;
@@ -161,12 +167,20 @@ uint16_t sensors_faults(void)
     for (int k = 0; k < SENS_TMPX_N; k++)
         if (dv[DV_TMPX0 + k].failed)
             f |= (uint16_t)SF_TMPX(k);
+#ifdef SENS_ADC16
+    f |= (uint16_t)((adc16_faults() & 0xFu) << 4);      /* SF_ADC16(k) */
+#endif
     return f;
 }
 
 uint16_t sensors_alarm(void)
 {
-    return (uint16_t)((al_vtune.on ? SA_VTUNE : 0) | (al_ref.on ? SA_DET_REF : 0) | (al_clk.on ? SA_DET_CLK : 0));
+    uint16_t a = (uint16_t)((al_vtune.on ? SA_VTUNE : 0) | (al_ref.on ? SA_DET_REF : 0) | (al_clk.on ? SA_DET_CLK : 0));
+#ifdef SENS_ADC16
+    if (adc16_alarm())
+        a |= SA_ADC16;
+#endif
+    return a;
 }
 
 void sensors_init(void)
@@ -194,6 +208,9 @@ void sensors_init(void)
     memset(acc_sum, 0, sizeof acc_sum);
     memset(acc_sq, 0, sizeof acc_sq);
     al_vtune = al_ref = al_clk = (hold_t){ 0, 0 };
+#ifdef SENS_ADC16
+    adc16_init();
+#endif
 }
 
 static void dev_fail(int k)
@@ -814,6 +831,10 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
         else if (who == W_CC)
             cc_after(r, now);
 #endif
+#ifdef SENS_ADC16
+        else if (who == W_ADC16)
+            adc16_done(r == I2CM_DONE, now, calp);
+#endif
         else
             slow_after(r, now);
         return;                                 /* the next operation on a later call: the bus is free meanwhile */
@@ -856,6 +877,25 @@ void sensors_poll(uint32_t now, uint32_t vdda_mv, const uint8_t *cal)
         busy_who = W_IMU;
         return;
     }
+#ifdef SENS_ADC16
+    /* the 16-bit converters, when one has an operation due (adc16.c) */
+    {
+        uint8_t addr, wn, rn, *r;
+        const uint8_t *w;
+        if (adc16_next(now, &addr, &w, &wn, &r, &rn)) {
+            int s = sb_start(SB_SENSORS, addr, w, wn, rn ? r : 0, rn, now);
+            if (s == SB_TAKEN)
+                return;
+            if (s == SB_REFUSED) {
+                adc16_done(0, now, calp);
+                return;
+            }
+            busy = 1;
+            busy_who = W_ADC16;
+            return;
+        }
+    }
+#endif
     if (job < 0) {
         if ((int32_t)(now - t_next) < 0)
             return;

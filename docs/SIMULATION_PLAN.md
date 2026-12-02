@@ -178,26 +178,42 @@ section.
 - **Coordinator's placement rule (both boards):** every CML, LVPECL or PLL supply pin has its smallest decoupling
   capacitor (100 pF-class) and its 100 nF within 1 mm, on the same side or directly beneath on a shared via. Add 1 uF
   per flip-flop pair.
-- **Why +2V5_CML senses remotely, and +3V3_PLL's waiver (pod power helper, 2026-11-27; rule (b) at the regulator's corners):**
-  - Set points 2.535 V and 3.30 V (150 uA x 16.9 k / 22 k), ±1.1 % (NR/SS current ±1 %, the 0.1 % resistor).
-  - Each load's worst supply-pin voltage, at 70 °C copper and full load (dc.py on the freeze), against its data sheet:
+- **Rule (b) at the regulators' corners, and the two waivers (pod power helper, 2026-11-27; the coordinator's decisions):**
+  - **Both precision LDOs sense locally on RC2** (SNS on OUT). +2V5_CML's set point is raised to 2.580 V (R418 17.2 k,
+    from 16.9 k); +3V3_PLL stays at 3.30 V (22 k).
+  - **Corners:** INR/SS ±1 % (tps7a94.txt:280-283), the resistor's 0.1 % and 25 ppm/°C over 50 °C, VOS ±2 mV
+    (:289-290): ±1.225 % ±2 mV, i.e. 2.546-2.614 V and 3.257-3.342 V at the regulators.
+  - **Each load's worst supply-pin voltage** at 70 °C copper and full load (dc.py on the freeze), against its data
+    sheet:
 
-    | rail, load (range) | local sense: low / high | remote sense: low / high |
+    | rail, load (range) | low corner | high corner |
     |---|---|---|
-    | +2V5_CML, ADCLK944 U103 (2.375-3.63 V) | 2.360 V (**-15 mV, below range**) / 2.563 V | 2.493 V (+118 mV) / 2.566 V |
-    | +2V5_CML, NB7V52M (1.71-2.625 V) | 2.358 V (+648 mV) / 2.563 V (+62 mV) | 2.491 V / 2.566 V (+59 mV) |
-    | +3V3_PLL, LMX2572 (3.0-3.5 V) | 3.18 V (+180 mV) / 3.336 V (+164 mV) | 3.264 V (+264 mV) / 3.336 V |
+    | +2V5_CML, ADCLK944 U103 (2.375-3.63 V) | 2.399 V (+24 mV) | 2.614 V |
+    | +2V5_CML, NB7V52M U201/U301/U710/U810 (1.71-2.625 V) | 2.40 V | 2.614 V with no drop (+11 mV); 2.583 V with the CML's static 31 mV in R496 (+42 mV) |
+    | +3V3_PLL, LMX2572 (3.0-3.5 V) | 3.175 V (+175 mV) | 3.342 V (+158 mV) |
 
-  - The ADCLK944's 2.375 V minimum is why +2V5_CML needs remote sense: 31 mV in R496 and up to 116 mV of copper to the
-    fanout, with no room for wider copper under the flip-flop row.
-  - The sense is split: 100 ohm at the load (R481), 1 uF from SNS to OUT (C480), so the loop senses locally above
-    1.6 kHz. Remote sense alone would put 0.2-0.4 ohm into several uF (a pole near 120 kHz) inside the TPS7A94's
-    MHz-wide loop.
-  - **Waiver, +3V3_PLL for RC2:** about 2.2 % of copper drop against its 1 %, with U404 sensing locally (SNS on OUT).
+    - For comparison, local sense at 2.535 V put the ADCLK944 at 2.360 V, 15 mV under its minimum. That was the case
+      for remote sense.
+    - The ADCLK944's low corner is 31 mV in R496 plus 116 mV of copper to the fanout. There is no room for wider copper
+      under the flip-flop row.
+  - **Waiver 1, +2V5_CML:** about 4.7 % of copper drop against its 1 %; sim/pi's ceiling is 5 %.
+    - Remote sense was designed (SNS split 100 ohm / 1 uF; pw5's import test passed it), but at U406 pin 8 (SNS) was
+      OUT's only way out to C418, its only output capacitor (10 uF, before the 50 mohm shunt).
+    - The one whole route then reached C418 by a 25 mm detour: about 50-80 mohm and 20 nH between the LDO and its
+      output capacitor, outside the TPS7A94's ESR range (1-20 mohm). That stability risk is worse than thinner range
+      margins.
+    - Remote sense with U410/J902 moved, or a second output capacitor at U406's north exit, is an RC3 candidate
+      (docs/LAYOUT.md).
+  - **Waiver 2, +3V3_PLL:** about 2.2 % against its 1 %; sim/pi's ceiling is 2.5 %.
     - Its sense line had no route on this placement: every path ran 100-110 mm round heater 1 and blocked slow nets.
-    - Accepted because the LMX2572 keeps +180 mV at the low corner (3.18 V against its 3.0 V minimum) and runs its
-      cores from internal LDOs. For it the 1 % bought only reference stability, not range.
-    - sim/pi still judges the rail against 1 %, so its FAIL there is this waiver.
+    - The LMX2572 keeps +175 mV at the low corner and runs its cores from internal LDOs. For it the 1 % bought only
+      reference stability, not range.
+  - **Waiver 3, +3V3_RF:** 1.126 % against its 1 % on pw5; sim/pi's ceiling is 1.5 %.
+    - The drop is the feed to the fanout's LTC6957-1 and LMK1D1204: 69 mm of 0.4 mm F.Cu and 45 mm of 0.8 mm In2.
+      Its second feed finds no path outside bank B's box, which it must stay out of.
+    - Its loads stay 65-123 mV inside their ranges at both corners: LTC6957-1 3.215 V low (3.15 V minimum) and
+      3.342 V high (3.45 V maximum); LMK1D1204 3.216 V low (3.135 V) and 3.342 V high (3.465 V).
+  - sim/pi/cases_pod.py carries all three waivers. dc.py reports a drop under the ceiling as WAIVED and fails past it.
 - **S3's power-class widths:** 0.6 mm or more at 0.3 A or less; 1.0 mm up to 1 A; 1.5 mm or a pour at 2 A. Use the 35 um
   outer layers or pours for long runs. Put 2 or more vias per layer change at 1 A or more, and 3 or more at 2 A.
 
@@ -254,6 +270,16 @@ leg) / 42 dB (two-leg bound) of isolation at L1 against FRONTEND 3.3's 59 dB. On
 - every fast lane routed as a coupled, delay-matched pair, so its common-mode radiation stays small;
 - checked by `tools/launch_check.py --gnss-keepout` on every board, and confirmed by EM (strip_iso p5/p6) on the
   final copper: at least 59 dB at L1 (67 dB at L5 for a tri-band lane).
+- **How a coupled pair crosses (coordinator, 2026-12-01, from DroneChirp-ECP5's planned lanes).** The routers hold the
+  rule as per-net zones: inside the 3 mm band the inner layers are open to a single track only along one-cell channels
+  at right angles to the input. A pair's centreline is kept a leg's offset off every keep-out, so it can never use a
+  channel: until this date every coupled pair went round the jacks on the outer layers instead (on the ECP5, both
+  transmit lanes down the 1.5 mm edge rails).
+  - A planned lane names a **crossing window**: a box where the inner layers' band is lifted for that lane's two nets
+    only.
+  - The window is drawn where the lane meets the input at 60 deg or more, under solid In1.
+  - The jack's 5 mm disc, the via ban inside the band and the outer layers' band all stay.
+  - `--gnss-keepout` checks the angle on the copper, and the EM run on the planned copper judges the result.
 
 **Waiver, the pod's QTH lane breakout (coordinator, 2026-11-26, from S1c's synthetic models):** the via spec (-20 dB
 to 6 GHz, -15 dB at 6-12 GHz) is waived at J1's GTP lane breakout.
@@ -289,6 +315,30 @@ input isolation (sampler D into the first SAW's input) must be at least 95 dB ov
     held it at 96.7 dB. Lane 0, with VT on F.Cu only, gives 117.5 dB.
   - **Pod:** its VT hops (In3/B.Cu) pass P30 by 10-19 dB on frz35, so there the rule adds margin but isn't a release
     blocker. The final-copper EM decides.
+
+**Return vias at a shared-reference transition (coordinator, 2026-11-27):** a signal via between two layers that
+reference the same plane, one on each face, needs no return via. An example is F.Cu and In2 around In1 on a cold-slot
+bridge, where In3/In4 and the F/B fills are cut. The return current passes from one face to the other around the
+via's antipad edge. --return-vias lists such vias; the gate accepts them with this reason. First case: the pod's
+REFCLK_P/N vias on the centre bridge (pw5d).
+
+**Return vias for the fast single-ended class (coordinator, 2026-12-01, on the rules audit; both boards):** SDRAM,
+RGMII, SD and eMMC lines (the HS class, and the eMMC's nets by name until they bind to it). A via between two layers
+that share one reference plane needs no return via, as above. A via that changes reference plane needs a ground via
+within 1.5 mm. In a BGA's ball field, the BGA's own ground-ball vias count. Gated by tools/rules_check.py
+(fast_se_via). Coupled pairs and RF lines keep their own rule: a ground via within 1.0 mm of each fast via (gated);
+"within 1.5 mm, or the partner via" is reported beside it.
+
+**Power and ground via sizes, by role (coordinator, 2026-12-01; both boards):** the net classes keep their sizes
+(gen/project.py: Power, Power_5V and GND vias 0.60/0.30), and the gate classifies each via by what it does:
+- (a) **trunk vias** at class size, 0.60/0.30. These are regulator outputs, In4 (or the pod's supply-layer) spines,
+  hops and feeds, and any rail track of 0.5 mm or more changing layer. Each layer change has at least two, and enough
+  for the rail's current from the supply-plan table at 1.0 A or less per 0.30 mm drill (0.7 A per 0.25 mm), so a
+  heater or core-rail trunk may need three or more.
+- (b) **every other power and ground via** outside a ball field at 0.45/0.25 or more. These are pad fan-outs,
+  stitching, and the return vias beside fast vias (gen/fastvia.py; S4's models).
+- (c) **a ball field** at 0.30/0.15, listed for the order notes (filled and capped).
+- (d) after closure, the grow pass (tools/route_grow_vias.py) takes what it can to the next size.
 
 **PDN target on passive bias ports (coordinator, 2026-11-26, from the pod power helper):** pdn.py's flat 0.269 ohm to
 100 MHz isn't applied to passive bias ports (VT termination resistors, pull-ups, output feed chokes). One 0402 100 nF
@@ -337,3 +387,40 @@ derived, and on both boards it bound no net, because the pairs were written as c
 - **F-B through vias:** leave them unholed (-29.5 dB).
 - **F-In5 and In2-In5:** 0.6 mm on their passed layers passes.
 - **GNSS jack launches:** the voids stay on all six inner layers and B (with In4-In6 not voided: -10.9 dB, a fail).
+
+**Level in the thermal gate (coordinator, 2026-12-01, from strategy review A3 and Thermal agent T1):**
+`sim/thermal_timing.py --level` reports three lab-to-flight level paths per channel and row, beside the timing paths.
+Each term is |dB/°C| times that part's own temperature change. No coefficient is measured yet.
+- **Ls** (the flip-flop's swing at its sibling's 0.0013 dB/°C; every coefficient published, sibling or modelled):
+  **gated at 0.030 dB or less, worst over the variants.** That is the lab-to-flight figure the README quotes, and the
+  one JACOBS row 15 sets against 10^-3. Target: 0.013 dB or less.
+- **LM** (the level monitor's own drift): target 0.0043 dB or less (10^-3 in power), so the monitor can carry the
+  flip-flop's level into flight.
+- **L** (the swing at its data-sheet bound, 0.0392 dB/°C): reported against 0.030 dB, not gated, until board 1
+  measures the swing's tempco. Heater layout can't meet it on either board; if the measured tempco is near the bound,
+  the fix is a loop sensor at each transmit flip-flop.
+- **First results:** pod RC2.1 Ls 0.029 dB, LM 0.008, L 0.137. ECP5 as placed (pl_tap19) Ls 0.034, a fail; with
+  T1's eight heater and sensor moves Ls 0.015, LM 0.006, L 0.086, and P2f 3.44 ps, P3 5.35, P4 1.30.
+- **Within a map:** a hover-to-transit change shifts Ls by 0.0017 dB on a cold day and by 0.010 dB on the hot day at a
+  65 °C set point, where a loop sits at its floor. So the set point is chosen per campaign (see THERMAL.md).
+
+**The heater pass devices' junctions, the Tj gate (coordinator, 2026-12-01, from Thermal agents T1 and T2; both
+boards):** two lines, both at the heater supply's high bound, 5.5 V (the pod's 3.3 V group at 3.465 V):
+- **Steady:** every flight and lab case at the per-campaign rule's set points (58, 65 and 70 C), each pass device at its
+  own share of its group's solved power: **Tj at or below 125 C.**
+- **Fault bound:** one loop stuck at half supply (I* = V / 2 R_total), on the 40 C day at the 70 C set point, the other
+  loops as solved: **Tj under the part's 150 C, with the margin reported,** and the time from the stuck gate to THERM_N
+  falling, with the junction's peak until then.
+- Tj = the plate under the device + P x theta; theta = the device's Rth(j-sp) maximum (BUK98150-55A/CUF, 15 K/W, since
+  2026-12-01) + its drain pour's net path.
+- **Placement rule:** each pass device's drain pour is 120 mm2 or more of compact B.Cu, planned before routing.
+- **Tools:** the ECP5's sim/thermal_passdev.py (sim/thermal_timing.py's TJ lines); the pod's
+  `DRONECHIRP_REV=rc3 tools/podfix/heater_tj.sh` on a routed RC3 board. The pod's RC2.1 keeps its released single line
+  (125 C at the 5.5 V hot-day bound, Q501 accepted past it).
+- **First results** (THERMAL.md 15 in each repo): pod RC3 layout A with 120 mm2 pours, steady 103-114 C, fault bound
+  124-140 C; ECP5 pl_t1 with 10 x 10 mm pours, 108.6 C and 125.0 C. In time, THERM_N falls after 73-321 s for two
+  groups on each board and never for the other two, whose junctions then hold at 113-120 C.
+- **Outside both lines, recorded:** a shorted pass device (THERM_N cannot end it, and 85 C-rated parts pass their rating
+  by 10-25 C on a 40 C day: the coordinator's question of a high-side switch on each heater feed, opened by HEAT_ARM);
+  a string bypassed by a supply-to-drain short (an assembly fault: a bring-up resistance check of each string and a
+  layout rule keeping supply copper off the drain pours).

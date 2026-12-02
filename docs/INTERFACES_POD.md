@@ -27,7 +27,7 @@ for the Brain-1 (`docs/research/SYZYGY_TXR_FACTS.md` section 2).
 | 28 | S13 | L5 (MRCC) | `S_PPS` | pod to carrier | **PPS**: the GPSDO's 1PPS, buffered, at VIO |
 | 26 | S11 | L4 (MRCC) | `S_PPS_F9P` | pod to carrier | **rev B: the ZED-F9P's TIMEPULSE**, from J901 through a 74LVC1G17 at VIO (U902): labels GPS seconds on the GNSS sample counter (FRONTEND.md I8) |
 | 17 | S2 | N1 | `S_RX_SEL` | carrier to pod | **rev B: RX mode**: low (the pod's 10 k pull-down, R907) = loopback, high = GNSS samplers on RX0/RX1 (FRONTEND.md I2) |
-| 18 | S3 | N3 | `S_GNSS_EN` | carrier to pod | **rev B: GNSS LNAs on**: high = the eight BGA524N6 on, through 2.2 k / 10 k (2.70 V at their PON pins); low or undriven = off (FRONTEND.md I3) |
+| 18 | S3 | N3 | `S_GNSS_EN` | carrier to pod | **rev B: GNSS LNAs on**: high = the eight BGA524N6 on: S3 drives the EN pin of their LP5907-2.8 (U901, +2V8_GNSS) through 2.2 k / 10 k (R902, R903: 2.70 V at EN), and the LNAs' PON pins are tied to their own supply (this row said the divider fed the PON pins until 2026-12-01); low or undriven = off. The gateware's `IO_CTRL[17]` (FRONTEND.md I3) |
 | 19-25, 27, 29-32 | S4-S10, S12, S14-S17 | | | | not connected on the pod |
 | 34, 36 | C2P_CLK P/N | M2/M1 | | | not connected |
 | 37, 38 | RSVD | | | | not connected |

@@ -34,7 +34,25 @@ OUTLINE_DESC = "an 80 x 236 mm rectangle"
 # their notice, $0-40 kept as the range until the cart says
 PCB_MODEL = dict(ref_price=60.0, ref_area_cm2=100.0, per_m2_low=300.0, per_m2_high=900.0, enig_extra=(0.0, 25.0),
                  via_in_pad=(0.0, 40.0))
-ORIGIN = (25.0, 105.0)                  # the pod frame's (0, 0) on KiCad's page: the digital region's top edge (y -80) at 25
+# The PCB's sheet (Layout agent 11, 2026-12-01; the owner: "Make the sheet of the PCB the correct size and move the PCB
+# to fit just within the margins"): KiCad's page, where the board sits on it, and its title block, as ONE constant, by
+# the rule both DroneChirp boards share (tools/board_frame.hug_sheet: the page hugs the whole drawing, 2 mm of air
+# inside the frame, the title block below the board, each side rounded up to 5 mm, the outline's corner on a whole mm).
+# gen/board.py makes a new board with it; `tools/translate_board.py IN OUT --sheet` moves a routed one to it;
+# tools/pcb_check.py checks a board against it; `tools/translate_board.py --fit BOARD` prints the rule's numbers.
+# - This board's whole drawing is 89.23 x 242.29 mm (the edge SMAs' bodies reach past the left and right edges): a
+#   140 x 305 mm User page with the outline's top-left corner at (30, 17).
+# - "origin" is where the generator's (0, 0) sits on the page.  On this board that is not the outline's corner: the
+#   placement frame is the pod's, whose (0, 0) is the RF body's corner, 80 mm below the digital region's top edge
+#   (gen/outline.DIG_Y0 = -80).  So the origin is (30, 17 + 80).
+# - Until 2026-12-01 the corner was at (25, 25) and the origin at (25, 105) on an A4 page the board ran off
+#   (gen/board.py asked pcbnew for an A3 page through PAGE_INFO, which KiCad 10's Python does not have, so the request
+#   never took): tools/board_frame.py's design frame, in which every shared tool still reads any routed board.
+SHEET = dict(paper="User", size=(140.0, 305.0), rule="hug", origin=(30.0, 97.0),
+             title=TITLE, rev=REV, date=DATE, company=AUTHORS,
+             comments=["One board: ECP5-5G, GNSS-timed chirp transmitter; 80 x 235.5 mm, 8 layers (JLC08161H-7628)",
+                       LICENCE, "https://" + URL])
+ORIGIN = SHEET["origin"]                # the placement frame's (0, 0) on KiCad's page
 BUDGET = os.path.join(ROOT, "build", "budget.json")
 FILTER = os.path.join(ROOT, "build", "filter_hb_switched.json")   # the high band as refitted round the band switches
                                                                     # (sim/filters_lb.py; sim/filters.py's unswitched fit is

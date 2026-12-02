@@ -13,7 +13,9 @@ The SoC (PLAN.md section 4):
     (litex_reuse.py, from the ECP5-2ADC-2DAC tutorial);
   * LiteEth on the RTL8211F (RGMII, the tutorial's preamble fix): a hardware UDP/IP core with Etherbone and the
     CPU's own MAC, sharing the PHY ("hybrid"); both MAC and IP addresses set at run time from the flash config;
-  * LiteSPI on the W25Q128JV (bitstream, firmware, config, patterns), quad read, with a master for writes;
+  * LiteSPI on the W25Q128JV (bitstream, firmware, a pMCU image, config, patterns, and the block-protected golden
+    region: FLASH below), quad read, with a master for writes and the status registers;
+  * WDT_KICK's kicker for the configuration watchdog (cores/wdt.py) and PMCU_BOOT0 (cores/podio.py);
   * a bit-banged I2C master to the pod's STM32 pMCU (0x31) and the delay word's TCA6416A (U107, 0x20: the
     MC100EP196B's word and MON_SEL are I2C writes, firmware/delay.c); the pod's S lines (TX_EN, RX_SEL, GNSS_EN;
     ALERT_N went on 2026-11-27: the firmware polls the pMCU's ALERT_LATCH);
@@ -65,11 +67,19 @@ RATES = {                      # name: (DCU refclk Hz, line rate b/s, where the 
 }
 PATTERN_DEPTH = {"45F": 10240, "25F": 4096}     # 40-bit words a lane: 409,559 / 163,759 bits
 CAPTURE_FIFO = {"45F": 2048, "25F": 1024}       # 40-bit words a lane
-FLASH = {                                       # SPI flash map (16 MB)
-    "bitstream": 0x000000,
-    "firmware":  0x200000,
-    "config":    0x2F0000,
-    "patterns":  0x300000,
+FLASH = {                                       # SPI flash map (16 MB, W25Q128JV; README section 1, docs/RECOVERY.md)
+    "bitstream": 0x000000,                      # the working bitstream (2 MB; the firmware never writes below 0x200000)
+    "firmware":  0x200000,                      # the working firmware's boot image (.fbi, the BIOS's), 768 kB
+    "pmcu":      0x2C0000,                      # a pMCU image for recover.c: a 256-byte header, then up to 126 kB
+    "config":    0x2F0000,                      # the config record (its own 64 kB block)
+    "patterns":  0x300000,                      # 176 pattern slots of 64 kB, to 0xDFFFFF
+    # The golden region, the top 2 MB: block-protected in the flash itself (SR1 BP2:0 = 100, TB = SEC = 0, CMP = 0:
+    # E00000h-FFFFFFh; the firmware sets it at boot, firmware/flashmap.c), and refused by the firmware's own guard.
+    # Written over JTAG only (openFPGALoader --unprotect-flash), at a release (docs/RECOVERY.md).
+    "golden":    0xE00000,                      # the golden bitstream (1.5 MB; the 45F's is at most 9.74 Mb)
+    "golden_firmware": 0xF80000,                # the golden image's firmware (its BIOS boots from here), 256 kB
+    "golden_pmcu":     0xFC0000,                # a known-good pMCU image, as at "pmcu" (128 kB)
+    "jump":      0xFFFF00,                      # the ECP5's jump block, 256 bytes (TN-02039 6.1.3; Trellis ecpmulti)
 }
 SDRAM_CAPTURE = 0x01000000                     # capture buffers: the SDRAM's upper 16 MB
 UART_BAUD = 3_000_000                          # FT2232H channel B (as the tutorial's SoC)
@@ -114,7 +124,7 @@ class Board(LiteXModule):
 class DroneChirpSoC(SoCCore):
     def __init__(self, device="45F", rate="5g", rx_clock="tx", pin_file=None, with_etherbone=True,
                  with_capture=True, with_refclk_meter=True, sdram_phase=180, t_lock=2**20, with_ddc=None,
-                 rx_taps=0, with_monitor=None, with_correlator=False, meters=None):
+                 rx_taps=0, with_monitor=None, with_correlator=False, meters=None, golden=False):
         platform = board.Platform(device, pin_file=pin_file)
         refclk_freq, linerate, refclk_src = RATES[rate]
         if refclk_src == "fabric":
@@ -122,7 +132,7 @@ class DroneChirpSoC(SoCCore):
         SoCCore.__init__(self, platform, SYS_CLK_FREQ,
             cpu_type             = "vexriscv",
             cpu_variant          = "lite",
-            ident                = f"DroneChirp-ECP5 {device} {rate} gateware",
+            ident                = f"DroneChirp-ECP5 {device} {rate} gateware{' (GOLDEN)' if golden else ''}",
             integrated_rom_size  = BIOS[device][0],
             integrated_sram_size = 0x2000,
             uart_name            = "serial",
@@ -145,9 +155,20 @@ class DroneChirpSoC(SoCCore):
         from litespi.modules import W25Q128JV
         from litespi.opcodes import SpiNorFlashOpCodes as Codes
         self.add_spi_flash(mode="4x", module=W25Q128JV(Codes.READ_1_1_4), rate="1:1", with_master=True)
-        self.add_constant("FLASH_BOOT_ADDRESS", self.bus.regions["spiflash"].origin + FLASH["firmware"])
+        # No status-register write at boot.  The W25Q128JV module names no quad-enable method, so liblitespi's BIOS
+        # would send its generic one at every boot: 06h, then 01h 43h 07h, which the JV takes as SR1 = 43h and SR2 =
+        # 07h (its data sheet 8.2.5, Figure 9b): BP2:0 = 000 (the golden region unprotected), SEC = 1, and SRL = 1
+        # (the status register locked until power-off, so the firmware could not protect it again), a non-volatile
+        # write at every boot.  The board's W25Q128JVSIQ has QE = 1 from the factory ("IQ": its data sheet 7.1.4), so
+        # the quad reads need nothing; the firmware reports QE and sets the block protection (firmware/flashmap.c).
+        self.constants.pop("SPIFLASH_MODULE_QUAD_CAPABLE", None)
+        boot = FLASH["golden_firmware" if golden else "firmware"]
+        self.add_constant("FLASH_BOOT_ADDRESS", self.bus.regions["spiflash"].origin + boot)
         for k, v in FLASH.items():
             self.add_constant(f"FLASH_{k.upper()}_OFFSET", v)
+        self.add_constant("FLASH_GOLDEN_SIZE", 0x1000000 - FLASH["golden"])
+        if golden:
+            self.add_constant("GOLDEN_IMAGE")
 
         # Ethernet: the tutorial's RGMII PHY; Etherbone (hardware UDP/IP) and the CPU's MAC on it
         self.ethphy = rgmii_phy_class()(
@@ -194,6 +215,14 @@ class DroneChirpSoC(SoCCore):
         # TX_EN only while the DCU's TX is ready AND a lane plays data (docs/INTERFACES.md 6: "TX_EN low until the
         # pattern player runs"), unless forced
         self.podio = PodIO(platform.request("pod"), dcu.init.tx_ready, active=None)
+
+        # WDT_KICK (ball V1): the configuration watchdog's kicker, toggling only while the firmware renews its lease
+        # (cores/wdt.py; docs/INTERFACES.md 6, 7).  In every bitstream: one without it reloads every 20-60 s once the
+        # pMCU arms the MAX6369
+        from cores.wdt import WdtKicker, cycles as wdt_cycles, KICK_KEY, STOP_KEY
+        self.wdt = WdtKicker(platform.request("wdt_kick"), **wdt_cycles(SYS_CLK_FREQ))
+        self.add_constant("WDT_KICK_KEY", KICK_KEY)
+        self.add_constant("WDT_STOP_KEY", STOP_KEY)
 
         # The datapath (125 MHz): players, PPS/timebase, lag checkers
         depth = PATTERN_DEPTH[device]
@@ -433,8 +462,10 @@ def main():
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--no-capture", action="store_true")
     p.add_argument("--out", default=None)
+    p.add_argument("--golden", action="store_true", help="the golden image: its BIOS boots the firmware at "
+                   "FLASH golden_firmware (docs/RECOVERY.md; not built or tested yet)")
     a = p.parse_args()
-    soc = DroneChirpSoC(a.device, a.rate, a.rx_clock, a.pins, with_capture=not a.no_capture)
+    soc = DroneChirpSoC(a.device, a.rate, a.rx_clock, a.pins, with_capture=not a.no_capture, golden=a.golden)
     if soc.platform.pin_problems:
         print("PIN PLAN PROBLEMS:\n  " + "\n  ".join(soc.platform.pin_problems))
         if not all(x.startswith("(") for x in soc.platform.pin_problems):

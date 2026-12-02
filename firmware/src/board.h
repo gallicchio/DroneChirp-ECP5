@@ -17,8 +17,20 @@ typedef enum {
      * row D).  PC15 was LED_TX, PC7 was REF_FILTB. */
     PIN_BAND_A_V1, PIN_BAND_A_V2,   /* PB12, PC15 */
     PIN_BAND_B_V1, PIN_BAND_B_V2,   /* PB10, PC7 */
+#ifdef HEAT_ARM_PIN
+    PIN_HEAT_ARM,                   /* PA1 (rp14): high lets THERM_N rise and so the heaters run (config.h) */
+#endif
+#ifdef WDT_EN_PIN
+    PIN_WDT_EN,                     /* PA0 (rp15): high lets the MAX6369 run once the FPGA is configured (config.h) */
+#endif
     PIN_COUNT
 } out_pin_t;
+/* the two LEDs: the pin level that lights one (rp14: the pins sink) */
+#ifdef LED_ACTIVE_LOW
+#define LED_LEVEL(on) ((on) ? 0 : 1)
+#else
+#define LED_LEVEL(on) ((on) ? 1 : 0)
+#endif
 
 #define REFBUF_HIZ (-1)             /* IN_SEL as an analog input: the LMK1D1204's outputs are static */
 
@@ -60,7 +72,21 @@ uint32_t hw_pps_count(void);        /* PA15 (TIM2 CH1): PPS_GPSDO's rising edges
 void     hw_uid(uint32_t uid[3]);
 uint8_t  hw_reset_cause(void);      /* RESET_CAUSE_* below */
 enum { RESET_CAUSE_POWER = 1, RESET_CAUSE_PIN = 2, RESET_CAUSE_WATCHDOG = 4, RESET_CAUSE_SOFTWARE = 8,
-       RESET_CAUSE_OTHER = 16 };
+       RESET_CAUSE_OTHER = 16, RESET_CAUSE_OPTION = 32 };   /* _OPTION: the option-byte loader's (hw_boot_opt_clear_sel) */
+
+/* the option bytes' boot bits as the last reset loaded them, the BOOT0 pin (PA14) as it reads now, and whether this
+ * power-up has already tried to program them (RM0444 2.5, 3.4.2; config.h "the boot strap") */
+#define HW_OPT_NBOOT_SEL (1u << 0)
+#define HW_OPT_NBOOT1    (1u << 1)
+#define HW_OPT_NBOOT0    (1u << 2)
+#define HW_OPT_BOOT0_PIN (1u << 3)
+#define HW_OPT_VERR      (1u << 8)
+#define HW_OPT_TRIED     (1u << 9)
+uint32_t hw_boot_opt(void);
+/* program nBOOT_SEL = 0, every other option as loaded, and reset through the option-byte loader.  Blocks about 30 ms
+ * with interrupts off.  On the chip it returns only if the programming failed (-1); on the PC model it returns 0 and the
+ * reset follows at the end of the pass, so the caller returns at once */
+int      hw_boot_opt_clear_sel(void);
 
 /* per-board calibration in the last flash page.  save() blocks for the erase (~22 ms), which stretches SCL on
  * the host's I2C while it runs.  Both return 0 on success. */

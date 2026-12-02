@@ -11,6 +11,8 @@ regulated zone (y 27 to the SMA slot) is a closed compartment lined with foam. T
   probed or programmed with the cover on.
 - **Each of the six holes** takes an M3 x 10 brass standoff, which carries the board's corners and middle to the
   drone's frame.
+- **Two props** (review finding B7, 2026-12-01), posts from the floor with silicone pads, press the board up against
+  the top shell at mid-span. The first bending mode is then 153-197 Hz in the model. See "Bending modes (B7)".
 
 The cover is part of what the lab calibration measures. Fit it, with the caps, gaskets and foam wraps in, for every
 calibration run as well as in flight.
@@ -42,6 +44,7 @@ board's placement replaces it, run `build.py` again: every opening follows its c
 | `figures.py` | Draws the plans and sections from the STLs into `docs/images/ecp5/mech/`. |
 | `thermal_cover.py` | Re-runs `sim/thermal_layout.py`'s forward solve with the cover's numbers, without changing the model. Writes `thermal_cover.txt`. |
 | `cover_top.stl`, `cover_bottom.stl`, `cover_caps.stl` | To print. |
+| `modes.py` | The board's first bending modes, bare, with the cover and with its props (the same file as the pod's). Writes `modes.txt`; `--figure` draws `docs/images/mech/modes_first.png`. |
 | `handoff/` | Staging for the coordinator, not part of this build: the pod's round-eight cover and the two library patches. |
 
 The board's frame has y running down the board, which is left-handed with z up. `cover.scad` draws in that frame and
@@ -117,18 +120,19 @@ The check also covers every part's body. Nothing touches the cover:
 | 2 | Bottom shell (`cover_bottom.stl`) | the same, floor down | 1 | |
 | 3 | Port caps (`cover_caps.stl`) | the same, flange down | 10 (9 round, 1 for J403) | In every zone port for flight and calibration. Take one out to probe a test point (with a straight MMCX plug: a right-angle one won't swing under the roof) or to program the pMCU. |
 | 4 | Roof foam | closed-cell PE foam, 3 mm, 80.5 x 116.5 mm | 1 | Pressed into the top shell's zone between the end walls. Cut it 6.3 mm round each MMCX port (so it grips the 6.8 mm cap stem), 11 x 7 for J403, and round J701/J801's bodies (7 x 7 mm, 2.5 mm in from the side walls). `check_cover.txt` lists every cut. |
-| 5 | Floor foam | closed-cell PE foam, 6 mm (one sheet or two 3 mm), 80.5 x 116.5 mm | 1 | Into the bottom shell's zone. Nothing under the board reaches it. |
+| 5 | Floor foam | closed-cell PE foam, 6 mm (one sheet or two 3 mm), 80.5 x 116.5 mm | 1 | Into the bottom shell's zone. Nothing under the board reaches it. Cut a 6.4 mm hole round each prop's post and a slit from it to the side wall for its rib (`check_cover.txt`). |
 | 6 | **End-wall gaskets** | soft closed-cell sponge, silicone or EPDM (Shore 00 about 30), 2 x 2 mm, adhesive on one side | top: cold end 43 mm, jack end 29 mm; bottom: 45 mm, 29 mm (in the runs `check_cover.txt` lists) | Stuck to the underside of each end wall wherever it stands 1.0 mm off the board: the bridges and 1 mm past each tongue's end. They compress to 1.0 mm over the bare board and to 0.2 mm over C1402 (0.80 mm). Closed-cell PE would push hard on the bridges, so use sponge. **The heater budget depends on these** (see "Thermal"). |
 | 7 | **GNSS-jack foam glands** | closed-cell PE foam, 6 mm, 12 x 14 mm, an 8 mm hole centred 7.3 mm above one 12 mm edge, slit from the hole to that edge | 2 | After the GNSS cable is screwed on, open the slit, put the gland round the plug's nut, and push it into the jack's notch from outside. It fills the notch (10.4 x 12.6 mm) round the nut. Without it, each notch leaves about 70 mm² open into the zone. **The heater budget depends on these.** |
 | 8 | Brass standoffs | M3 x 10, female-female, hex 5 mm across flats | 6 | In the bottom shell's hex sockets, before the board goes in. |
 | 9 | Screws, top | M3 x 20 socket head | 6 | Through the top shell's bosses and the board into the standoffs. |
 | 10 | Screws, bottom | M3 x (frame + 5) on the drone; M3 x 6 with a DIN 9021 washer on the bench | 6 | Into the standoffs from below. |
 | 11 | Zip ties | 3 mm | 2 | In the grooves across the zone (y 40 and 113). They hold the shells' skirts together along the zone. |
+| 12 | **Prop pads** | silicone rubber disc, 50 Shore A, 4.0 mm across, 2.0 mm thick | 2 | On the two props' seats in the bottom shell (a drop of silicone adhesive), before the board goes in. The board presses each in 0.3 mm. **The first bending mode's margin depends on these** ("Bending modes (B7)"). |
 
 **The order:**
 
 1. Standoffs into the bottom shell.
-2. Floor foam into the bottom shell.
+2. Floor foam into the bottom shell, then the pads on the props' seats.
 3. The board onto the standoffs.
 4. Roof foam and gaskets into the top shell, then the top shell on.
 5. The six top screws.
@@ -217,8 +221,8 @@ Two more departures from the model, beyond the table:
 
 | Item | Mass |
 |---|---:|
-| Shells and caps, printed solid in PETG | **91.9 g** (top 44.8 + bottom 43.6 + caps 3.5), from the STLs' 72.4 cm3 at 1.27 g/cm3 |
-| The same in ASA | 77.4 g |
+| Shells and caps, printed solid in PETG | **92.1 g** (top 44.9 + bottom 43.7 + caps 3.5), from the STLs' 72.5 cm3 at 1.27 g/cm3, the props included |
+| The same in ASA | 77.6 g |
 | Foam | about 3 g |
 | Gaskets and glands | under 1 g |
 | Brass standoffs | about 7 g (six at about 1.2 g) |
@@ -226,6 +230,75 @@ Two more departures from the model, beyond the table:
 | Total with hardware | about 112 g |
 
 The first design (vented guards, PETG bosses) was 102.7 g printed.
+
+## Bending modes (B7)
+
+Thermal agent T2's bending-mode helper, 2026-12-01. Review finding B7 (in DroneChirp-TXR's docs/review/STRATEGY_B.md):
+nothing estimated the board's first bending mode, and a multirotor's motor band is roughly 50-200 Hz. The board spans
+144 mm between the screws at y 6.5 and y 150.5. DECISIONS B7 sets the rule: a mid-span support in the cover if the mode
+is under 100 Hz.
+
+- **What is modelled** (`mech/modes.py`, the same file as the pod's):
+  - the board as a thin plate on a 2 mm grid, its slots left out (checked against closed forms to 0.06 %);
+  - every part of the placement as a point mass, the jacks and the RJ45 with their plugs;
+  - the six holes either pinned or clamped (the truth lies between);
+  - each long side of the cover as a beam read from the STLs: both shells' walls with 15 mm of roof or floor. The two
+    sides together are about 7 times as stiff as the board across its width (EI 2.18 N m2 a side, against 0.61);
+  - the cover held at its own six screws;
+  - the props as 20 kN/m pads.
+- **The props, as `cover.scad` draws them** (the mode helper, 2026-12-01): posts from the bottom shell's floor at
+  (7.5, 77.25) and (76.0, 75.75), each with a 4 x 2 mm silicone disc (50 Shore A). Each disc presses the board up
+  against the top shell's ledge.
+- **As built: 153-197 Hz, so no further support is needed.** These are the three rows with the props:
+  - the ledges loose, 153-188 Hz;
+  - the ledge closed beside each prop, 169-194 Hz;
+  - gripped at the zip ties, 172-197 Hz.
+  - The low end (ledges loose, holes pinned) is 53 Hz over the 100 Hz rule.
+  - The sensitivities nearest 100 Hz, on that row: PETG at 0.8 GPa 136 Hz; the pads half as stiff 141; the board and
+    parts 20 % heavier 142; FR-4 at 17 GPa 145. A 1 mm grid moves it by 0.5 Hz.
+- **Without the props:**
+  - gripped at the ties it is 168-190 Hz;
+  - with the ledges loose the board carries only itself, the bare board's 103-155 Hz.
+  - The props are margin, not the pass: they lift the worst case from 103 to 153 Hz.
+- **The review's 64 Hz took the cover as dead mass** on the board's edges (71-106 Hz in this model). It doesn't
+  apply here. The cover is screwed down at the same six standoffs, so it carries its own weight to the frame, and its
+  walls carry the board through the props and the gripped ledges. A dead-mass cover would need a cover held by the
+  board alone.
+- **It is still in the motor band.** 153-197 Hz passes the rule but sits in the band's upper half. A spectrum in
+  flight shows whether the motors drive it ("Bring-up: the tap test").
+- **The cost:** the props leak about 28 mW from a 65 C zone into 0 C air (`check_cover.txt`; 50 mW allowed), and
+  0.1 g.
+- **Where:**
+  - every row is in `mech/modes.txt` (`python3 mech/modes.py`, about five minutes on one core);
+  - the figure below comes from `--figure`;
+  - the props' check is in `check_cover.txt` (PASS).
+
+![The ECP5's first bending mode with the cover on, at the two ends of the as-built range](../docs/images/mech/modes_first.png)
+
+*The first bending mode, cover on as built. Left: the ledges loose, the holes pinned, 153 Hz. Right: gripped at the
+zip ties, the holes clamped, 197 Hz. The colour is the deflection against the antinode's. Marked: the props, the zip
+ties, the IMU (U1416, 7-29 % of the antinode's motion, opposite in phase) and where to tap.*
+
+## Bring-up: the tap test
+
+The first bending mode with the cover on, held as it flies, against the 100 Hz rule. It is the same test as the pod's
+docs/BRINGUP.md phase 7, in the same form.
+
+**Held as it flies:**
+- **the six brass standoffs on the drone's frame plate,** an M3 from below into each. Or use a stiff plate of the same
+  pattern (5 mm aluminium or more) clamped to the bench. The bench's M3 x 6 and washer alone leave the board free;
+- **the six M3 x 20 from the roof,** tight;
+- **the cover as flown:** both shells, both props' silicone discs, the zip ties tight at y 40 and 113, the foams, all
+  ten caps, the gaskets and glands;
+- **the flight cables on J101, J201, J301, J402, J701 and J801, and the Ethernet plug in the RJ45,** tied down within
+  100 mm as they fly. The model counts 4.5 g of plug on each SMA and 3 g on the RJ45.
+
+| Step | What is measured | State (read it back, log it) | Where, and with what | Pass number (source) | Budget that rests on it | If it fails |
+|---|---|---|---|---|---|---|
+| T.1 | **The first bending mode, by a tap** | Unpowered, or parked. Held as it flies, the cover and cables as flown (above) | Tap the roof over the antinode (x 42, y 77: clear of the ports; `docs/images/mech/modes_first.png`) with the back of a pen, five times, 2 s apart. Record with a phone's microphone 10-20 mm above the roof, not touching it: an audio spectrum app (phyphox "Audio Spectrum", 48 kHz, 1-2 Hz bins). Or use a contact microphone (a piezo disc under 2 g, stuck with putty at x 40, y 100) into a laptop's audio input. **Do not lay the phone on the cover and use its accelerometer.** A 150-200 g phone would pull the mode down, and most phones sample their accelerometer at only 100-500 Hz. Read the lowest peak that rings after each tap | **At least 100 Hz** (DECISIONS B7). The model: 153-197 Hz as built; 172-197 Hz if the zip ties grip the board's edges (`mech/modes.txt`, AS BUILT) | The board's first mode above the 100 Hz rule. The rule keeps it out of the motor band's lower half (review B B7: about 50-200 Hz) | First check the fit: both discs on their props, both ties tight, all six screws tight, the frame plate stiff. Then tap again. Still under 100 Hz: add a support at the measured antinode, either a third prop (`cover.scad` PROPS; rerun `check_cover.py` and `modes.py`) or review B B7's PEEK or nylon standoffs at the long edges |
+| T.2 | **The next modes, and which is which** | As T.1 | Tap the roof near a corner of the zone (x 10, y 130); then the digital end's roof rim (x 40, y -40). Record as T.1 | The model's next modes: the zone's twist 217-232 Hz, and the digital end's own bend about 218-356 Hz. **No number set:** the model is checked if T.1's and T.2's peaks fall within 20 % of it | The model's supports (`mech/modes.py`): it is the estimate for every later cover change | A first mode well under the model, with the fit as drawn, points to the props' pads or the frame plate. Report it so the model can be corrected |
+| T.3 | **The same modes from the board's IMU** (needs firmware not written yet) | Powered, parked. Held and tapped as T.1 | U1416 (LSM6DSO), on the bottom face at x 44, y -38.5, in the digital end. It sees 7-29 % of the antinode's motion, opposite in phase, so tap at the antinode harder or average more taps. Its INT1 reaches the FPGA (IMU_INT1, data ready). Today the firmware reads its acceleration every 20 ms (the chip at 416 Hz) for VIB_RMS_MG (docs/INTERFACES.md), which cannot show 100-200 Hz. It needs a capture command: CTRL1_XL at 1.66 kHz (or 3.33 kHz), the acceleration into the chip's 3 kB FIFO, read out as it fills, about 0.25 s a fill (4 Hz bins), and the samples served to the host. Not in the firmware yet | The same peaks as T.1 within 5 % | The first article's IMU spectrum (review B B7). The same capture in flight shows whether the motors' lines land on the mode | The capture command (the firmware agent). Until it exists, T.1 stands alone |
+| T.4 | **TX ON. The time transfer while the board is tapped** (needs the fold: gateware not written yet) | Flight state on the bench, heaters on, cover on, held as it flies. Park at the end | As the pod's step 7.4: the fold's time and its bit count through 20 taps (the antinode, the jack end, the digital end), with 20 s untapped before and after; the PLL's lock | **No number set.** Proposed, as the pod's: the fold's time within its untapped 1 s scatter, no bit slip, the lock steady | The fold's term in the timing budget | With the cover off, tap part by part to find what responds. Report it before any flight |
 
 ## Found on the way, outside mech/ (not changed: patches waiting in mech/handoff/)
 

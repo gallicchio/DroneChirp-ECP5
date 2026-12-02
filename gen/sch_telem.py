@@ -258,7 +258,7 @@ def build(S):
     g.row()
     note(x0, g.bottom() + 2, "Addresses (TMP1075 Table 7-2: A2 A1 A0): 0x58 FPGA (0 SDA 0), 0x59 PHY (0 SDA 1), 0x5A the 5 V "
          "buck (0 SCL 0), 0x5B the 3.3 V buck (0 SCL 1), 0x5C the 1.2 V buck (1 SDA 0), 0x5D the 5 V entry, beside the "
-         "XT30 and the LM74800's FETs (1 SDA 1), 0x5E the clock section (1 SCL 0).  The pod's four stay at 0x4C-0x4F and "
+         "XT30 and the LM74800's FETs (1 SDA 1), 0x5E the clock section (1 SCL 0).  The pod's four are at 0x4C-0x4E and 0x5F (U513, moved from 0x4F in rp14) and "
          "its TMP117s at 0x48-0x4B.", cols=80)
     # --------------------------------------------------------------------------------------------- environment, motion
     g = block(x0, g.bottom() + 40, "Environment (item 6, BME688 at 0x76) and motion (item 7, LSM6DSO at 0x6A)")
@@ -286,10 +286,10 @@ def build(S):
                                  "GND": "GND"})
     two(g, "C 100nF", U.nref("C"), "+3V3", "GND")
     two(g, "R 10k", U.nref("R"), "TRIG_OUT", "GND")              # low while the FPGA is unconfigured
-    two(g, "R 68", U.nref("R"), "TRIG_Y1", "TRIG_J")
-    two(g, "R 68", U.nref("R"), "TRIG_Y2", "TRIG_J")
+    two(g, "R 68 1206", U.nref("R"), "TRIG_Y1", "TRIG_J")        # (rp15) 1206, 0.25 W: a shorted jack puts up to 0.16 W in each
+    two(g, "R 68 1206", U.nref("R"), "TRIG_Y2", "TRIG_J")
     x, y = g.at()
-    j = part("MMCX", U.nref("J"), x, y, value="TRIG OUT")
+    j = part("MMCX", U.nref("J"), x, y, value="TRIG OUT", production="fit")      # an output, not a test jack
     pin_to(j, "1", "TRIG_J")
     pin_to(j, "2", "GND")
     hl(g, "TRIG_OUT", "input")

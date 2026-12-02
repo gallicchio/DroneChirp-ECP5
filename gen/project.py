@@ -89,6 +89,21 @@ PATTERNS = [
     # DroneChirp-ECP5: this board's strings, 0.5 A each, 0.6 A with DRONECHIRP_HEATER=1r2 (board agent, 2026-11-25): the emitter nodes and the BCP56s'
     # collectors (the pod's HEAT[123]_H/C names match none of them)
     ("Heater", "*/HEAT?_I"), ("Heater", "Net-(Q50?-C)"), ("Heater", "Net-(Q50?-D)"),
+    # (Schematic agent 4, netlist rp15, the rules audit's net-class finding, 2026-12-01; agreed with ECP5 layout agent 12)
+    # five rails that sat in Default; VBUS / VBUS_S carry up to 3 A from a USB-C charger (+5V's class)
+    ("Power", "+1V0_PHY"), ("Power", "+1V8_FTDI"), ("Power", "+2V8_GNSS"),
+    ("Power_5V", "*/VBUS"), ("Power_5V", "*/VBUS_S"),
+    # each regulator's output up to its current-sense shunt carries the whole rail: the rail's class (ISNS_1V2 / VCCA
+    # are Core's and ISNS_HEAT is Power_Heat's above)
+    ("Power_5V", "*/ISNS_5V_BUCK"), ("Power_5V", "*/ISNS_5V"),
+    ("Power", "*/ISNS_3V3"), ("Power", "*/ISNS_2V5"), ("Power", "*/ISNS_SMP"), ("Power", "*/ISNS_DLY"),
+    ("Power", "*/ISNS_PLL"), ("Power", "*/ISNS_RF"), ("Power", "*/ISNS_CML"), ("Power", "*/ISNS_GNSS"),
+    # the heater strings' four inner nodes a group (rp15 names them HEATn_S1..S4 on the heat sheet; not HEATn_SET)
+    ("Heater", "*/HEAT?_S?"),
+    # (rp16, ECP5 layout agent 12's gates helper) the eMMC's lines with the SDRAM, RGMII and SD lines; EMMC_VDDI (its
+    # internal regulator's 1 uF) is not a line and stays out
+    ("HS", "*/EMMC_CLK"), ("HS", "*/EMMC_CLK_J"), ("HS", "*/EMMC_CMD"), ("HS", "*/EMMC_CMD_J"), ("HS", "*/EMMC_D?"),
+    ("HS", "*/EMMC_D?_J"), ("HS", "*/EMMC_RST_N"), ("HS", "*/EMMC_RST_N_J"),
 ]
 # The RF and DIFF classes bind their nets by name: gen/board.py lists the nets it lays as lines
 # (build/netclasses.json), and the project is written again once it exists (CLAUDE_PCB.md section 10, gate 20).

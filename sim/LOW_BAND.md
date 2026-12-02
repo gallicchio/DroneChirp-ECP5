@@ -273,6 +273,9 @@ That is 1.6 ohm at 10 MHz: 0.004 dB and 1.7 degrees against a 47-100 nF block, a
 
 ## 6. The LTC5582 below 40 MHz
 
+History: the LTC5582 was the pod's rev A detector. The pod's rev B and the ECP5 board fit the ADL5904, which is
+specified at 10 MHz.
+
 What the data sheet says:
 - Its frequency range is "40 MHz to 10 GHz". Note 5 adds: "Operation over a wider frequency range is possible with
   reduced performance. Consult the factory."
@@ -363,16 +366,16 @@ New or changed parts only. LCSC codes and stock are from JLCPCB on 2026-11-22. T
 | stage 3 damper, across it (new) | 680 ohm 1 % | 0402WGF6800TCE (Preferred) | C25130 | 380,737 | 0402 | 2 |
 | feed's cold end to ground (new) | 100 nF X7R | CL05B104KO5NNNC (Basic) | C1525 | 33,252,989 | 0402 | 1 |
 | DC blocks, Q and Q-bar to the balun (was 1 nF) | 10 nF C0G +-5 % | GRM1555C1H103JE01D | C22400107 | 36,500 | 0402 | 2 |
-| LTC5582 IN+ and IN- coupling (was 1 nF) | 10 nF C0G | GRM1555C1H103JE01D | C22400107 | 36,500 | 0402 | 2 |
-| LTC5582 DEC to ground (new) | 10 nF C0G | GRM1555C1H103JE01D | C22400107 | 36,500 | 0402 | 1 |
-| LTC5582 FLTR to VCC (unchanged) | 100 nF X7R (>= 8 nF) | CL05B104KO5NNNC (Basic) | C1525 | 33,252,989 | 0402 | 1 |
+| LTC5582 (pod rev A) IN+ and IN- coupling (was 1 nF) | 10 nF C0G | GRM1555C1H103JE01D | C22400107 | 36,500 | 0402 | 2 |
+| LTC5582 (pod rev A) DEC to ground (new) | 10 nF C0G | GRM1555C1H103JE01D | C22400107 | 36,500 | 0402 | 1 |
+| LTC5582 (pod rev A) FLTR to VCC (unchanged) | 100 nF X7R (>= 8 nF) | CL05B104KO5NNNC (Basic) | C1525 | 33,252,989 | 0402 | 1 |
 | optional: loopback taps (was 22 ohm) | 20 ohm 1 % | 0402WGF200JTCE | C25089 | 355,490 | 0402 | 2 |
 
 The switches' VDD decoupling and the 74LVC2G14 are as already drawn in gen/sch_signal.py. Each low-band shunt resonator is its inductor and capacitor in series to ground, the inductor on the line side.
 
 ## 9. Open
 
-- Measure the LTC5582 at 10-40 MHz (section 6), and the switches' isolation with both ladders fitted.
+- Measure the LTC5582 (pod rev A) at 10-40 MHz (section 6), and the switches' isolation with both ladders fitted.
 - The layout's coupling between the two ladders (section 4). Above 6 GHz, the switch model is held at its 6 GHz
   data.
 - The high band now meets its masks less well than filters.py's numbers did:

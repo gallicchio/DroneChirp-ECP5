@@ -447,3 +447,20 @@ firmware follows. Nothing here has run on hardware.
       operation still costs at least a 1 ms pass, against about 0.5 ms on the bus. On the board U1204's reads add
       about 1 ms to a telemetry cycle of about 25 ms.
 - **Size:** 32,408 B text + 24 B data of 126 KB flash, 2.4 KB RAM.
+
+## 2026-12-01: FG1's safety items finished, rp15 and rp16 (FG2)
+
+- **Netlists:** `BOARD_NETLIST` 16 is the default (build/frozen_hw_rp16); 15, 14 and 13 still build in their own
+  directories, and `make test` runs rp16's and rp13's unit tests.
+  - rp14 added HEAT_ARM on PA1 and active-low LEDs.
+  - rp15 added WDT_EN on PA0 and the 6.81 k heater ladder (553 mA full scale, capped at the 500 mA design current).
+  - rp16 has THERM_N cutting +5V_HEAT: its range check waits for the heaters to be armed and untripped for 500 ms.
+- **Heaters:**
+  - Off at power-up unless CAL_HEAT_AUTO (CAL+0x22) is set.
+  - The set point is 25.00-70.00 C, taken only with CONTROL[0] clear, with CAL_SETPOINT / CAL_AT_SETPOINT and a 0.10 C tag.
+  - HEAT_STATE (0x7A) reports armed, autostart, at a floor or limit, ready to map with its grades, the calibration tag, not armed, parked, and the stuck-loop trip.
+  - The stuck-loop trip: over the command by 50 mA, or over the design current by 25 mA, for 2 s drops HEAT_ARM until a reset.
+- **Watchdog and keys:** WDT_EN (CONTROL[13], CAL_WDT_ARM at CAL+0x28, BOOT_OPT[13]). BOOT_KEY keys: 0x0D06 fires the watchdog with everything safe first; 0x1DE7 identifies the board (LEDs at 4 Hz for 10 s).
+- **Fixed:** hw_init() set PA0/PA1 back to analog after the output loop, so HEAT_ARM would never have driven on the chip. test/test_pin_modes.py now checks the target file for that, for every netlist.
+- **SWD:** tools/swd_regs.py and its test decode HEAT_STATE's stuck groups.
+- **Shared with the pod:** adc16.c/h, test/sim_adc16.c/h and test/test_adc16.c (parity manifest). The per-lane tests key on ADC16_PER_LANE.

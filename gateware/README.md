@@ -10,8 +10,8 @@ open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 
 | | |
 |---|---|
-| Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13 |
-| Host tool and firmware on a PC | **37/37** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board |
+| Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13, WDT_KICK's kicker 9/9 |
+| Host tool and firmware on a PC | **51/51** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board; since 2026-12-01 (section 19) the flash map's guard and the golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, the pMCU's reflash through its ROM bootloader (a model of it) and the watchdog's kicks and arming |
 | Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity): **timing met** (seed 3 of 4, 2 pass; dp 133.9, sys 73.7 MHz, section 11), 33,654 LUT4 (77 %), 96 of 108 BRAM (`docs/BUILDS.md`). The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
 | Firmware | builds for the SoC (29 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
 | On hardware | nothing yet: section 14 lists what to check first |
@@ -36,6 +36,7 @@ open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 16. [Risks and open questions](#16-risks-and-open-questions)
 17. [The delay word over I2C (done, 2026-11-26)](#17-the-delay-word-over-i2c-done-2026-11-26)
 18. [ALERT_N and MON_SEL leave the FPGA (2026-11-27)](#18-alert_n-and-mon_sel-leave-the-fpga-2026-11-27)
+19. [First-bitstream safety: WDT_KICK, PMCU_BOOT0, the pMCU's bootloader, the flash map (2026-12-01)](#19-first-bitstream-safety-wdt_kick-pmcu_boot0-the-pmcus-bootloader-the-flash-map-2026-12-01)
 
 ## 1. Quick start
 
@@ -61,8 +62,16 @@ openFPGALoader -c ft2232 -f build/45F_5g/gateware/dronechirp.bit                
 openFPGALoader -c ft2232 -f -o 0x200000 firmware/build/45F_5g/firmware.fbi            # the firmware
 ```
 
-The flash (W25Q128JV, 16 MB): the bitstream at 0, the firmware's boot image at 0x200000 (the BIOS checks its length
-and CRC and copies it to the SDRAM), the config at 0x2F0000, pattern slots of 64 kB from 0x300000 (208 of them).
+The flash (W25Q128JV, 16 MB; `soc.py` `FLASH`, `docs/RECOVERY.md` 1):
+
+| Offset | What |
+|---|---|
+| 0x000000 | the bitstream (2 MB) |
+| 0x200000 | the firmware's boot image (768 kB; the BIOS checks its length and CRC and copies it to the SDRAM) |
+| 0x2C0000 | a pMCU image for `firmware/recover.c` (256-byte header, up to 126 kB) |
+| 0x2F0000 | the config |
+| 0x300000 | 176 pattern slots of 64 kB, to 0xDFFFFF |
+| 0xE00000 | **the golden region**, block-protected in the flash (BP2:0 = 100) and refused by the firmware: the golden bitstream, its firmware at 0xF80000, a pMCU image at 0xFC0000, the jump block at 0xFFFF00 |
 The serial console (FT2232H channel B) runs at 3,000,000 baud (`litex_term /dev/ttyUSB1 --speed 3000000`; the BIOS
 also boots a firmware over it with `--kernel`).
 
@@ -95,9 +104,10 @@ python3 tools/dctx_ecp5.py capture read -l 0 -o lane0.bin
 | `cores/capture.py`, `cores/ddc.py` | RX capture into the SDRAM; the GNSS DDC (section 7) |
 | `cores/podio.py` | the pod's S lines, the frequency meters (the MC100EP196B's word is an I2C write since 2026-11-25: `firmware/delay.c`) |
 | `cores/clkmon.py`, `cores/trigout.py` | the clock meters, TRIG OUT (section 9) |
+| `cores/wdt.py` | WDT_KICK's kicker for the MAX6369 on PROGRAMN: a 60 s boot grace, then only on the firmware's 2.15 s leases (section 19) |
 | `cores/monitor.py`, `tools/monlib.py` | the in-flight monitor and its host side: coefficients, the coherent grid, the bit-exact model, the lines (section 10) |
 | `sim/` | the testbenches (`run_*.py` drive Icarus and judge; `tb_*.v`) |
-| `firmware/` | the bare-metal C: `main.c` and `hw_soc.c` (the SoC), `cmd.c` (the command server), `patterns.c`, `eyescan.c`, `pmcu.c`, `config.c`, `lanes.c`, `clocks.c`, `delay.c` (the MC100EP196B's word through the TCA6416A U107, shared by the SoC and the PC model); `proto.h` is generated; `sim/` runs it on a PC |
+| `firmware/` | the bare-metal C: `main.c` and `hw_soc.c` (the SoC), `cmd.c` (the command server), `patterns.c`, `eyescan.c`, `pmcu.c`, `config.c`, `lanes.c`, `clocks.c`, `delay.c` (the MC100EP196B's word through the TCA6416A U107, shared by the SoC and the PC model), `safety.c` (the flash map's guard, the golden region's block protection, the watchdog's kicks), `recover.c` (the pMCU's ROM bootloader client); `proto.h` is generated; `sim/` runs it on a PC, with `sim/stm32_bl.c` a model of the pMCU's I2C bootloader |
 | `tools/proto.py` | **the UDP protocol**: one definition for the firmware (`firmware/proto.h`) and the host |
 | `tools/dctx_ecp5.py`, `tools/test_dctx_ecp5.py` | the host tool (dctx.py's commands, over UDP) and its tests |
 | `tools/patlib.py` | pattern files and the RAM layout (the reference the C mirrors) |
@@ -105,7 +115,7 @@ python3 tools/dctx_ecp5.py capture read -l 0 -o lane0.bin
 | `tools/dcu_smoke.py` | the first DCU-only build (the toolchain check) |
 | `tools/dcu_report.py`, `tools/regmap.py`, `tools/build_table.py`, `tools/core_sizes.py` | generate `docs/DCU_PARAMETERS.md`, `docs/REGISTERS.md`, `docs/BUILDS.md`, `docs/CORE_SIZES.md` |
 | `tools/lpf_compare.py` | a build's LPF against the board's `dronechirp_ecp5.lpf`, ball for ball (section 15) |
-| `run_tests.sh` | every test |
+| `run_tests.sh` | every test (`sim/run_wdt.py`: the kicker) |
 | `RECORDER_PLAN.md` | the GNSS recorder's design, the 45F's resource split, the board's recorder pins (the next task) |
 | `brain1_patch/brain1_s4_s5.patch` | the Brain-1 pod gateware's REF_MON counter (S4) and TRIG OUT (S5), for DroneChirp-TXR (section 9) |
 
@@ -540,7 +550,7 @@ BIOS's clock-phase leveling (the tutorial's stepper, 64 steps of 0.25 ns); LiteE
 RGMII PHY with its preamble fix), with **Etherbone and the CPU's MAC on one PHY** (LiteX's hybrid interface: two MACs
 and two IPs, both set from the flash config); LiteSPI (quad reads, a master for writes); a bit-banged I2C master to
 the pMCU and the delay word's TCA6416A (open drain, clock stretching); the pod's S lines, PMCU_NRST (open drain,
-OPENDRAIN=ON), PWR_ST; the DCU0 refclk input EXTREF0 with its 100 ohm termination and internal DC bias on (the board AC-couples it:
+OPENDRAIN=ON), PMCU_BOOT0, PWR_ST; WDT_KICK's kicker (section 19); the DCU0 refclk input EXTREF0 with its 100 ohm termination and internal DC bias on (the board AC-couples it:
 its INTERFACES.md 6, TN-02077 6); the clock meters, TRIG OUT and the board inputs (section 9); both DCU0 channels;
 on the 45F DCU1 (EXTREF1, the monitor sampler, section 10); the datapath, capture and the GNSS DDC (one, switchable
 between the lanes, on the 45F; none on the 25F); the recorder's pins held safe (section 15).
@@ -625,7 +635,10 @@ host's retries never double a write.
 | `INFO`, `STATUS` | identity, line rate, RAM depth, addresses; DCU, TX_EN, RX_SEL, the pMCU's alert (polled, section 18), delay, lanes, loopback, capture; every clock in Hz against CLK25 and against PPS, REF_MON's and CLK25's ppb; DCU1; BUCK5_PG and the IMU's interrupt stamps; the pMCU's power block (0x4100, cached once a second) | `info` |
 | `CLOCKS` | the clock meters' full table, and which PPS gates them (section 9) | |
 | `TRIG` | TRIG OUT's source, inversion, level and width (section 9) | |
-| `PMCU_RESET`, `ALERT_USB` | a PMCU_NRST pulse, with the delay chip held off until the PLL relocks; CONTROL[10] (ALERT_LATCH takes the USB heater limit), optionally saved | `alert-usb` |
+| `PMCU_RESET`, `ALERT_USB` | a PMCU_NRST pulse, with the delay chip held off until the PLL relocks (BUSY, and no pulse, while the pMCU's BOOT_OPT says WAITING); CONTROL[10] (ALERT_LATCH takes the USB heater limit), optionally saved | `alert-usb` |
+| `WDT` | WDT_KICK's kicker status; the pMCU's WDT_EN (CONTROL[13]) armed or disarmed now, or stored (CAL_WDT_ARM, CAL_SAVE); STOP (the watchdog test) | `wdt` |
+| `FLASH` | the flash map and the golden region's block protection (SR1-SR3, the state found at boot, the status-register writes made); set it again | `flash` |
+| `RECOVER`, `PMCU_IMAGE` | the pMCU's ROM bootloader (section 19, `docs/RECOVERY.md`): probe, enter (BOOT_KEY or the pin), exit, read, write, erase, flash an image (staged over UDP, or the flash's `pmcu` or `golden_pmcu` copy) | `pmcu-boot`, `pmcu-flash`, `pmcu-image` |
 | `ALERT` | the pMCU's alerts from the 10 Hz poll of STATUS and ALERT_LATCH (section 18): the bits collected, how many began, active, seen; `clear` | `alert` |
 | `MON_SEL`, `DCU1_TX` | the monitor's RF switch (0 channel A, 1 channel B: U107's P16; `applied` reads the pin back); DCU1 ch0 TX (the test port): zeros or either lane, electrical idle | `monsel` |
 | `MON_START`, `MON_STATUS`, `MON_READ` | the in-fabric correlator (built only with `with_correlator`; section 10): window coefficients, NCO step, period, M; its record | `monitor` |
@@ -649,12 +662,13 @@ code, delay-word code (`delay.c`) and config for a PC on a model of the board (`
 and answers UDP on 127.0.0.1.
 
 **Not simulated** (CLAUDE_PCB.md section 9: give each a bench check on day one): `hw_soc.c` (the CSR layer, and
-libbase's I2C with a 1-byte command and a repeated start against the real TCA6416A),
+libbase's I2C with a 1-byte command and a repeated start against the real TCA6416A; its raw I2C frames against the
+pMCU's ROM bootloader; its LiteSPI master sequences for the flash's status registers),
 `main.c`'s start-up, libliteeth's UDP on the real MAC, liblitespi's erase and program (a config written and read back
 across a fresh power-up), and the BIOS's flash boot.
 
 **The host tool** (`tools/dctx_ecp5.py`; `-H` host, `-P` port): the commands in the docstring and above. Its tests
-(`tools/test_dctx_ecp5.py`, 37) are unit tests of the packing, the protocol and the telemetry decoding, and runs of
+(`tools/test_dctx_ecp5.py`, 51; the 12 of section 19 among them) are unit tests of the packing, the protocol and the telemetry decoding, and runs of
 the real tool against the simulated device: pattern loads (the C's RAM words equal Python's, word for word),
 bad CRC, too long, flash slots, start, bands (waits for BAND_DRIVEN), TX_EN with the pMCU, telemetry, a repeated
 request acted on once, the eye scan on both lanes and one, the delay enable rules and the expander's write order
@@ -675,7 +689,8 @@ pMCU's I2C protocol, the BIOS's flash boot, the firmware's CSR layer |
 2. `dctx_ecp5.py info`: the DCU's TX ready and `dp` at 125.000000 MHz (= refclk x 16 / 40: the refclk and the PLL
    work), the P2C_CLK meter at 312.5 MHz / 16;
 3. the pMCU's ID over I2C (`pod`), then its PLL lock, then the delay chip enabled: U107 answers at 0x20 and
-   `delay` reads back the word on its pins (the boot message names it);
+   `delay` reads back the word on its pins (the boot message names it); `flash` (the golden region's protection set,
+   QE 1) and `wdt` (WDT_KICK toggling on leases; `docs/RECOVERY.md` 3 arms the watchdog);
 4. `pattern prbs`, `rxsel loopback`, `txen on --pod`, `loopback -t 10` (both lanes lock, count, no errors);
 5. `eyescan --apply`, then the windows at 3.75 Gb/s if 5 Gb/s shows none;
 6. `pps -n 5` with a GPSDO; `start --at pps` and TP0 (the pattern marker) on a scope against the PPS;
@@ -693,7 +708,8 @@ that breaks a rule the gateware relies on, and the builds run it:
   true/complement pair of a left or right bank, where LVDS inputs exist: TN-02032 4.11.6);
 - the PPS inputs (PPS_GPSDO, PPS_F9P, PPS_F9P_B) on clock-capable balls (GR_PCLK or PCLK), as the board plans them
   (2026-11-26). The gateware samples them as data in an IDDRX1F, but a counter could take one as a clock;
-- nothing but the flash in bank 8 (bank 8 also has no output DDR registers: ECP5-2ADC-2DAC REVB 1);
+- nothing but the flash in bank 8 (bank 8 also has no output DDR registers: ECP5-2ADC-2DAC REVB 1), and WDT_KICK on
+  V1 (D4/IO4, a parallel-configuration data bit, unused in master SPI with one flash: `pinmap.BANK8_OK`);
 - no ball that only the 45F has (A15, C9, D10, E10, M5, T16);
 - the SerDes nets on the DCU's own balls.
 
@@ -1047,3 +1063,58 @@ regenerated) **meets timing**:
 - **dp/dp_full crossings** 1.00 and 1.04 ns (limit 2.0); 10 of 16 globals.
 - **Utilisation:** 33,612 LUT4 (77 %) and 19,671 FF; I/O 114 (116 before).
 - **The firmware** builds against it: 30,024 B. `./run_tests.sh` passes all ten.
+
+## 19. First-bitstream safety: WDT_KICK, PMCU_BOOT0, the pMCU's bootloader, the flash map (2026-12-01)
+
+For netlist rp15 (`../build/frozen_hw_rp15`). The whole story, with the release and bring-up steps:
+`../docs/RECOVERY.md`; the interface: `../docs/INTERFACES.md` 7.
+
+**Pins.** WDT_KICK (V1) and PMCU_BOOT0 (P20) were in the board's LPF but not in the gateware. Both are in `pinmap.NETS`
+and `dc_platform.py` now (LVCMOS33, 4 mA, slow, as the board's LPF), and `pins_provisional.json` is again a copy of
+`../build/fpga_pins.json` (153 nets: these two in, ALERT_N and MON_SEL out). V1 is in bank 8 (D4/IO4): `pinmap.check()`
+lets WDT_KICK use it. The generated LPF agrees with the board's ball for ball (`tools/lpf_compare.py`: 116 common, 0
+mismatches).
+
+**WDT_KICK's kicker** (`cores/wdt.py`, in `soc.py` and, free-running, in `tools/dcu_smoke.py`). It toggles at 4 Hz only
+while it holds a lease: a 60 s boot grace from the FPGA's reset, then a 2.15 s lease each time the firmware writes the
+key "KICK" to `wdt_kick` (its main loop does, every 100 ms: `safety.c` `wdt_service()`). "STOP" stops it until the
+next reset. A hung CPU stops the pin within one lease; the MAX6369 (armed by the pMCU's WDT_EN, rp15) reloads the FPGA
+10-30 s later. `sim/run_wdt.py` checks it in Icarus (9 checks).
+
+**PMCU_BOOT0** is PodIO CONTROL[5] (CONTROL[4] is PMCU_NRST); `hw_pod_set()` keeps both. `recover.c` sequences them:
+BOOT0 high, NRST low 2 ms, released, BOOT0 high 10 ms more, low.
+
+**The pMCU's ROM bootloader** (`firmware/recover.c`, an STM32 I2C bootloader client after ST AN4221 and AN2606 48, at
+0x51 on the FPGA's own I2C): Get, Get ID, Read Memory, the no-stretch Write Memory and Erase (BUSY polled; the
+stretching ones if not listed), Go. In by BOOT_KEY when the pMCU's firmware answers, else by the pin, or already there
+(blank); out by a PMCU_NRST pulse, then Go if the ROM still answers (a pMCU flashed blank keeps its EMPTY flag until a
+power-on, RM0444 2.5.4; `pod_reset()` sends Go too). It erases only the pages an image covers, never page 63 (the
+pMCU's CAL block). Images: staged over UDP (`pmcu-image load`), the flash's `pmcu` region, or the golden copy. Raw
+I2C frames on the SoC are `hw_soc.c`'s own bit-banging of the i2c0 CSRs (libbase's reads always send a sub-address).
+`sim/stm32_bl.c` models the bootloader strictly (framing, checksums, alignment, BUSY, the 1 s inter-frame time-out, the
+CAL page) for the tests.
+
+**No pMCU reset while BOOT_OPT says WAITING** (its state [7:4] = 1: the option bytes are about to be written).
+`pod_reset()`, the BOOT_KEY and the pin read BOOT_OPT first (three tries) and refuse with BUSY; with the pMCU silent,
+the value it gave in the last 10 s decides (BOOT_OPT is polled at 1 Hz with the power block).
+
+**The watchdog's arm state through the pMCU:** `WDT` / `dctx_ecp5.py wdt arm|disarm [--save]` writes CONTROL[13]
+(read-modify-write, the self-clearing bits not written back); `--save` writes CAL_WDT_ARM (0x40A8) and then CONTROL[15]
+(CAL_SAVE, waited for). `wdt` reads CONTROL, BOOT_OPT ([13] WDT_EN as driven) and CAL_WDT_ARM.
+
+**The flash map** (section 1's table; `soc.py` `FLASH` gives `FLASH_GOLDEN_OFFSET` and the rest): the firmware erases
+and writes only inside [0x200000, 0xE00000) (`safety.c` `flash_writable()`, the same code on the SoC and in the PC
+model), and `pat_slots()` stops at the golden region (176 slots). The flash's own block protection over 0xE00000-0xFFFFFF
+(SR1 = 0x10, CMP 0) is set at boot only if it differs, through the LiteSPI master's CSRs (`hw_flash_sr_read/write`),
+never with SRL, never touching QE; `FLASH` / `dctx_ecp5.py flash` reports it. Two fixes on the way:
+- **The BIOS wrote the status registers at every boot** (liblitespi's generic quad enable for a module that names no
+  method: 01h 43h 07h, which unprotected the golden region and set SRL). `soc.py` drops `SPIFLASH_MODULE_QUAD_CAPABLE`;
+  the W25Q128JVSIQ has QE = 1 from the factory. The BIOS is 264 bytes smaller (42,028).
+- **`hw_flash_write()` failed every write on the SoC:** it took `spiflash_write_stream()`'s byte count for an error.
+
+**Host tool:** `wdt`, `flash`, `pmcu-image [load|pack]`, `pmcu-flash`, `pmcu-boot`. **Tests:** 12 new host tests
+(51 in all) and the kicker's testbench; `docs/RECOVERY.md` 5 lists what each proves, and what is not simulated.
+
+**Firmware:** builds for the SoC (`make SOC=../build/45F_5g`: 38,968 bytes, was 29 kB).
+
+**Bitstream:** one seed (3) of the 45F 5 Gb/s build started 2026-12-01 20:07 (`build.py --seed-list 3 --parallel 1 --threads 4`, nice 15; log `build/build_45F_5g_wdt.log`, pgid in `build/build_45F_5g_wdt.pid`); its result is `build/45F_5g/report.txt` when it finishes. The build before it: `build/history/45F_5g_before_wdt_2026-12-01.txt`.

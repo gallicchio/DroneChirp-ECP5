@@ -94,8 +94,51 @@ def rule8_router(Lset):
 IN2_REACH = RVB_W_IN2 / 2 + 3 * RVB_W_IN2   # launch_check --in2: In3 fill this far from the line's centre
 
 
+# (Layout agent 11's gates helper, 2026-12-01, the coordinator: one fast-net list) DRONECHIRP_ANTIPAD_NETS=pairs (the
+# default): and every net along both legs of each sim/pair_skew.py row of this board, through its series parts: the list
+# routes.gnss_fast_nets takes for P29 and tools/launch_check.py's gates take for the return vias and the GNSS keep-out
+# (DLY_IN/OUT, REF_MON, U104's outputs, the loop and injection lines come in; the GNSS chains' own G0_/G1_ nets too
+# unless DRONECHIRP_ANTIPAD_GNSS=0: their P30 wall tunnels were modelled without holes).  "serdes": as until now.
+NETS_MODE = os.environ.get("DRONECHIRP_ANTIPAD_NETS", "pairs")
+NETS_GNSS = os.environ.get("DRONECHIRP_ANTIPAD_GNSS", "1") != "0"
+# the P30 wall tunnels' vias (a GNSS chain net's via at an end of an inner segment of its net no longer than 2 mm:
+# tools/launch_check.py _p30_tunnel) are never holed: the tunnel is a via, 1.6 mm of In2 and a via between flank ground
+# vias 1.0 mm or nearer, and S4's P30 model has no antipads there (a 0.8 mm hole would swallow the flank vias)
+P30_HOLES = os.environ.get("DRONECHIRP_ANTIPAD_P30", "0") == "1"
+
+
+def leg_nets(board):
+    """Every net along both legs of each sim/pair_skew.py row (routes._pair_skew_legs: the leg's first net and the net
+    past each series part), by full name, read from the board's own pads."""
+    import routes
+    full, by_ref = {}, {}
+    for fp in board.GetFootprints():
+        for p in fp.Pads():
+            n = p.GetNetname()
+            if n:
+                full.setdefault(n.split("/")[-1], n)
+                by_ref.setdefault(fp.GetReference(), set()).add(n)
+    out = set()
+    for net0, series in routes._pair_skew_legs():
+        cur = full.get(net0.split("/")[-1])
+        if cur is None:
+            continue
+        legs = [cur]
+        for ref in series:
+            nets = by_ref.get(ref, set()) - {cur}
+            if len(nets) != 1:
+                break
+            cur = next(iter(nets))
+            legs.append(cur)
+        out.update(n for n in legs if n.split("/")[-1] != "GND")
+    if not NETS_GNSS:
+        out = {n for n in out if not re.match(r"G[01]_", n.split("/")[-1])}
+    return out
+
+
 def fast_nets(board):
-    """The nets the rule covers: routes.IN2_FIRST and every net on a SerDes ball of the FPGA (gen/bga.SERDES)."""
+    """The nets the rule covers: routes.IN2_FIRST, every net on a SerDes ball of the FPGA (gen/bga.SERDES) and, with
+    NETS_MODE "pairs", leg_nets()."""
     import bga, routes
     out = set(routes.IN2_FIRST)
     balls = {b for pair in bga.SERDES for b in pair}
@@ -105,6 +148,8 @@ def fast_nets(board):
         for p in fp.Pads():
             if p.GetNumber() in balls and p.GetNetname():
                 out.add(p.GetNetname())
+    if NETS_MODE == "pairs":
+        out |= leg_nets(board)
     return out
 
 
@@ -153,7 +198,10 @@ def add(board, log=print):
     for z in list(board.Zones()):                 # (a board built before keeps none of an older run's)
         if z.GetIsRuleArea() and z.GetZoneName().startswith(NAME):
             board.Remove(z)
-    nets = fast_nets(board)
+    # (Layout agent 11's gates helper, 2026-12-01) by short name: routes.IN2_FIRST's are short, the SerDes balls' come
+    # with their sheet path, and a via's GetNetname() is the full one, so CLK_SM_P/N ("/Telemetry: .../CLK_SM_P")
+    # matched neither and got no antipads at all on la10_k2 (Q0 and Q2, "Net-(U103-Q0)", have no path and did)
+    nets = {n.split("/")[-1] for n in fast_nets(board)}
     tracks, pads = {}, {}
     for t in board.GetTracks():
         if t.GetClass() == "PCB_TRACK" or t.GetClass() == "PCB_ARC":
@@ -177,15 +225,29 @@ def add(board, log=print):
         if ln == "In2.Cu" and (abs(w - w0) < 0.003 or (ST.W_IN2_BRIDGE and abs(w - ST.W_IN2_BRIDGE) < 0.003)):
             refs[1].append(seg + (IN2_REACH,))
             refs[3].append(seg + (IN2_REACH,))
+        elif ln == "In2.Cu" and ST.PAIR_INNER and abs(w - ST.PAIR_INNER[0]) < 0.003:
+            # (the gates helper) the coupled 0.12 mm legs too: launch_check --in2 checks them on In1 and In3 out to
+            # w/2 + 3w, and another fast net's hole was free to cut under one
+            refs[1].append(seg + (w / 2 + 3 * w,))
+            refs[3].append(seg + (w / 2 + 3 * w,))
         elif ln in ("F.Cu", "B.Cu") and t.GetNetname().split("/")[-1] in keep:
             refs[1 if ln == "F.Cu" else REFB_I].append(seg + (w / 2 + 3 * w,))
     plan = []
+    p30_skipped = []
     for v in list(board.GetTracks()):
-        if v.GetClass() != "PCB_VIA" or v.GetNetname() not in nets:
+        if v.GetClass() != "PCB_VIA" or v.GetNetname().split("/")[-1] not in nets:
             continue
         J = _joined_layers(board, v, tracks, pads)
         if not J or not (J - {0, LAST_I}):         # no inner layer joined: no inner exit
             continue
+        if not P30_HOLES and re.match(r"G[01]_", v.GetNetname().split("/")[-1]):
+            pv, rv = v.GetPosition(), v.GetWidth(pcbnew.F_Cu) // 2
+            if any(t.GetClass() == "PCB_TRACK" and board.GetLayerName(t.GetLayer()) not in ("F.Cu", "B.Cu")
+                   and t.GetLength() <= pcbnew.FromMM(2.0)
+                   and min((t.GetStart() - pv).EuclideanNorm(), (t.GetEnd() - pv).EuclideanNorm()) <= rv
+                   for t in tracks.get(v.GetNetCode(), ())):
+                p30_skipped.append(v.GetNetname().split("/")[-1])
+                continue
         lo, hi = min(J), max(J)
         r8 = rule8(J)                              # (Layout agent 10: the 8-layer rule, S4's via models)
         if r8 is not None:
@@ -268,6 +330,8 @@ def add(board, log=print):
         log("   ANTIPAD %s at (%.2f, %.2f): joined on %s; holes %s%s" % (
             v.GetNetname().split("/")[-1], q[0], q[1], "+".join(STACK[i] for i in sorted(J)), ", ".join(sizes),
             "" if d_other > 2.0 else " (another net's In1/In3 reference line %.2f mm away)" % d_other))
+    if p30_skipped:
+        log("   ANTIPAD: %d P30 wall-tunnel vias left without holes (%s)" % (len(p30_skipped), " ".join(sorted(set(p30_skipped)))))
     if nog:
         log("   ANTIPAD: %d fast vias with holes have no ground via within %.1f mm: %s" % (len(nog), GND_REACH, "; ".join(nog)))
     LAST.clear()

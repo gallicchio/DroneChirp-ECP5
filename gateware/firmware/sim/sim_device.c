@@ -12,6 +12,7 @@
 #include "../lanes.h"
 #include "../hw.h"
 #include "../pmcu.h"
+#include "../safety.h"
 
 void sim_init(void);
 static int sock;
@@ -29,6 +30,7 @@ int main(int argc, char **argv)
 	int port = argc > 1 ? atoi(argv[1]) : 0;
 	sim_init();
 	config_load();                              /* empty flash: the defaults */
+	flash_protect(1, NULL);                     /* as main.c: the golden region's block protection */
 	net_ip = cfg.ip;                            /* the model has no DHCP server: the fixed fallback */
 	for (int ln = 0; ln < 2; ln++)
 		lane_apply(ln);
@@ -51,7 +53,8 @@ int main(int argc, char **argv)
 		peer_len = sizeof(peer);
 		ssize_t n = recvfrom(sock, buf, sizeof(buf), 0, (struct sockaddr *)&peer, &peer_len);
 		if (n <= 0) continue;
-		pod_power_poll();                       /* the main loop's polls, between packets */
+		wdt_service();                          /* the main loop's lease and polls, between packets */
+		pod_power_poll();
 		pod_alert_poll();
 		uint32_t l = cmd_handle(buf, (uint32_t)n, send_cb);
 		if (l) sendto(sock, cmd_reply(), l, 0, (struct sockaddr *)&peer, peer_len);

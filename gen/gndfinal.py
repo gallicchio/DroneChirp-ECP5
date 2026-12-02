@@ -43,7 +43,10 @@ TRIES = int(E("DRONECHIRP_GND_FINAL_TRIES", "6"))
 RIP = E("DRONECHIRP_GND_FINAL_RIP", "1") == "1"
 VERBOSE = E("DRONECHIRP_GND_FINAL_VERBOSE", "1") == "1"
 PRUNE = E("DRONECHIRP_GND_FINAL_PRUNE", "1") == "1"
-SV = RT.SMALL_VIA                                 # the ground via: 0.3/0.15 mm, as return_vias'
+# (ECP5 layout agent 12's gates helper, 2026-12-01: the coordinator's via roles, SIMULATION_PLAN.md 5, rules_check
+# via_size) a ground via beside a fast via outside a ball field is 0.45/0.25 or more; DRONECHIRP_RETURN_VIA_SIZE=small
+# keeps the 0.3/0.15 mm ground via this pass laid before (as routes.return_vias did)
+SV = RT.SMALL_VIA if E("DRONECHIRP_RETURN_VIA_SIZE", "class") == "small" else RT.VIA
 NEED = SV[0] / 2 + RR.CLEAR                       # its pad's clearance from other nets' copper (routes._via_free)
 MARGIN = 0.005
 

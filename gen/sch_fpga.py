@@ -30,7 +30,7 @@ UNIT = {"0": 1, "1": 2, "2": 3, "3": 4, "6": 5, "7": 6, "8": 7, "DCU0": 8, "DCU1
 
 # the nets that leave this sheet, by signal, with their shape as seen from here
 OUT = {"TX0_P", "TX0_N", "TX1_P", "TX1_N", "ETH_TXC", "ETH_TX_CTL", "ETH_TXD0", "ETH_TXD1", "ETH_TXD2", "ETH_TXD3",
-       "ETH_MDC", "ETH_RST_N", "UART_TX", "TX_EN", "RX_SEL", "GNSS_EN", "PMCU_SCL", "PMCU_NRST",
+       "ETH_MDC", "ETH_RST_N", "UART_TX", "TX_EN", "RX_SEL", "GNSS_EN", "PMCU_SCL", "PMCU_NRST", "PMCU_BOOT0",
        "TRIG_OUT",
        "SD_CLK", "SD_PWR_EN", "TELEM_TX", "TELEM_RTS", "EMMC_CLK", "EMMC_RST_N"}
 IN = {"RX0_P", "RX0_N", "RX1_P", "RX1_N", "REFCLK_P", "REFCLK_N", "REFCLK1_P", "REFCLK1_N", "P2C_CLK_P", "P2C_CLK_N",
@@ -182,6 +182,7 @@ def build(S):
         series_net(key, ref, x, y, rail, "GND")
     note(520, g.bottom() + 1, "VCC bulk: 2 x 22 uF (X5R, 0805) beside the core balls, from S3's PDN check (2026-11-26): "
          "the core's impedance at the buck's crossover (about 56 kHz) was 0.19 ohm against Lattice's 48 mohm.", cols=60)
+    watchdog(1000, 250)             # rp13: after everything else, fixed references
 
 
 def config_parts(x0, y0):
@@ -223,6 +224,58 @@ def config_parts(x0, y0):
          "FPGA (TN-02038 Table 6.2).  PROGRAMN low reloads from flash: the PROG button, or the FT2232H's ADBUS4.  The "
          "DONE LED lights once the FPGA is configured.  P2C_CLK: 2 x 49.9 ohm across the pair, its centre at 1.1 V (the "
          "pod's termination, which sat at the SYZYGY connector), for the AC-coupled LVDS into ball G2/F1.", cols=60)
+
+
+def watchdog(x0, y0):
+    """Netlist rp13 (2026-12-01; strategy review B8, recovery with nobody nearby): a MAX6369 on PROGRAMN.  Drawn last
+    with fixed references, so nothing earlier renumbers."""
+    title(x0 - 10, y0 - 8, "Configuration watchdog: MAX6369 on PROGRAMN, kicked by the gateware (WDT_KICK)", size=1.6)
+    g = Grid(x0, y0, 4)
+    x, y = g.at(2)
+    w = part("MAX6369", "U1004", x, y)
+    U.pins_to_bars(w, "MAX6369", {"WDI": "WDT_KICK", "SET2": "WDT_SET2", "SET1": "+3V3", "SET0": "WDT_SET0",
+                                  "WDO": "WDT_WDO", "N.C.": "NC", "VCC": "+3V3", "GND": "GND"}, rail_len=17.78)
+    two(g, "C 100nF", "C1088", "+3V3", "GND")
+    two(g, "R 10k", "R1026", "WDT_KICK", "GND")               # WDI defined while the FPGA is unconfigured (its 100 k maximum)
+    g.row()
+    # (netlist rp15, the coordinator's remote-use item, 2026-12-01) armed only by the pMCU: SET2 = DONE AND WDT_EN,
+    # SET0 = NOT SET2, SET1 = +3V3.  Both high: 110 (10-30 s start-up delay, then a 10-30 s time-out); otherwise 011,
+    # disabled.  WDT_EN is the pMCU's PA0 with 10 k down (R1027, until rp14 SET0's pull-up on DONE_LED_K), so a blank,
+    # reset or bootloader pMCU leaves the watchdog off.  The parts are the board's own 74LVC1G08 and 74LVC2G14 (no new
+    # BOM line); the 2G14's second gate is unused, its input grounded, as U208's.  A row's gap first: the MAX6369's
+    # ground bar reaches into the next row's cells
+    g.k += g.cols
+    x, y = g.at(2)
+    a = part("LVC1G08", "U1005", x, y)
+    for pn, net in (("1", "DONE"), ("2", "WDT_EN"), ("3", "GND"), ("4", "WDT_SET2"), ("5", "+3V3")):
+        pin_to(a, pn, net)
+    x, y = g.at(2)
+    v = part("LVC2G14", "U1006", x, y)
+    for pn, net in (("1", "WDT_SET2"), ("3", "GND"), ("4", "NC"), ("6", "WDT_SET0")):
+        pin_to(v, pn, net)
+    flag("+3V3", *v.pin("5"))
+    gnd(*v.pin("2"))
+    g.row()
+    two(g, "C 100nF", "C1089", "+3V3", "GND")                 # U1005's, at its pin 5
+    two(g, "C 100nF", "C1090", "+3V3", "GND")                 # U1006's, at its pin 5
+    two(g, "R 10k", "R1027", "WDT_EN", "GND")                 # disarmed while the pMCU's PA0 floats
+    two(g, "R 0", "R1028", "WDT_WDO", "PROGRAMN")             # lift it to take the watchdog off PROGRAMN (bring-up)
+    x, y = g.at()
+    W((x - 10.16, y), (x + 5.08, y))
+    label(x - 10.16, y, "WDT_EN")
+    U.S.hlabel(x + 5.08, y, "WDT_EN", shape="input", rot=0)
+    g.row()
+    note(x0, g.bottom() + 1, "MAX6369 (pin-selectable watchdog timer, open-drain output).  The gateware toggles WDT_KICK "
+         "(ball V1) at 1 Hz or faster.  If no edge comes for 10-30 s, WDO pulls PROGRAMN low for 100-300 ms and the "
+         "FPGA reloads from the address its running image named (ecppack --bootaddr): the golden image.\n"
+         "Armed by the pMCU (rp15): SET2 = DONE AND WDT_EN (U1005), SET0 = NOT SET2 (U1006), SET1 = +3V3.  Both high: "
+         "110, a 10-30 s start-up delay and then a 10-30 s time-out.  Otherwise 011, disabled (WDO high), so the timer "
+         "never runs while the FPGA is configuring, blank, or being programmed over JTAG (PROGRAMN can only fall in user "
+         "mode: TN-02039 4.6.2 forbids a falling edge during initialization), nor until the pMCU's firmware raises "
+         "WDT_EN (PA0, 10 k down: off while the pMCU is blank, in reset or in its bootloader).  A setting change takes "
+         "effect after the 300 us set-up time without a power cycle (MAX6369 data sheet, Applications Information), so "
+         "the pMCU can disarm a bitstream that kicks badly from afar.  R1028 (0 ohm) still takes the watchdog off "
+         "PROGRAMN.", cols=60)
 
 
 def flash(x0, y0):

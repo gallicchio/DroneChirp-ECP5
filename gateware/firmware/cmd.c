@@ -12,6 +12,8 @@
 #include "lanes.h"
 #include "dc_crc32.h"
 #include "clocks.h"
+#include "safety.h"
+#include "recover.h"
 
 #define FW_VERSION 0x0100            /* 1.0 */
 #define IDENT_ID   0x45354344u       /* "DC5E" */
@@ -474,6 +476,95 @@ uint32_t cmd_handle(const uint8_t *req, uint32_t len, cmd_send_fn send)
 		o->age_ms = al->t_us ? (hw_us() - al->t_us) / 1000 : 0xffffffffu;
 		if (a->clear)
 			pod_alert_clear();
+		n = sizeof(*o);
+		break;
+	}
+	case CMD_RECOVER: {
+		NEED(req_recover);
+		const struct req_recover *a = (const void *)q;
+		struct rep_recover *o = (void *)p;
+		struct recover_result r;
+		uint32_t dn = ql - sizeof(*a), m = 0;
+		memset(&r, 0, sizeof(r));
+		switch (a->action) {
+		case 0: st = recover_probe(&r); break;
+		case 1: st = recover_enter(a->method, &r); break;
+		case 2: st = recover_exit(a->method, &r); break;
+		case 3:
+			if (a->n == 0 || a->n > 256) { st = ST_BAD_ARG; break; }
+			st = bl_read_mem(a->addr, o->data, a->n);
+			m = st ? 0 : a->n;
+			break;
+		case 4: {
+			struct bl_info bi;
+			st = bl_probe(&bi);
+			if (!st) st = bl_write_mem(&bi, a->addr, a->data, dn);
+			break;
+		}
+		case 5: {
+			struct bl_info bi;
+			st = bl_probe(&bi);
+			if (!st) st = bl_erase_pages(&bi, a->addr, a->n);
+			break;
+		}
+		case 6: st = recover_flash(a->source, a->flags, &r); break;
+		default: st = ST_BAD_ARG;
+		}
+		o->state = r.state; o->method = r.method; o->bl_version = r.bl_version; o->ncmds = r.ncmds;
+		o->pid = r.pid; o->boot_opt = r.boot_opt; o->bytes = r.bytes; o->pages = r.pages; o->errors = r.errors;
+		o->app_version = r.app_version; o->pad[0] = o->pad[1] = 0;
+		n = sizeof(*o) + m;
+		break;
+	}
+	case CMD_PMCU_IMAGE: {
+		NEED(req_pmcu_image);
+		const struct req_pmcu_image *a = (const void *)q;
+		switch (a->action) {
+		case 0: break;
+		case 1: st = pmcu_img_begin(a->size); break;
+		case 2: st = pmcu_img_data(a->offset, a->data, ql - sizeof(*a)); break;
+		case 3: st = pmcu_img_commit(a->crc32, a->save); break;
+		default: st = ST_BAD_ARG;
+		}
+		struct pmcu_img si, fi, gi;
+		pmcu_img_info(&si, &fi, &gi);
+		struct rep_pmcu_image *o = (void *)p;
+		o->staged_size = si.size; o->staged_crc = si.crc; o->flash_size = fi.size; o->flash_crc = fi.crc;
+		o->golden_size = gi.size; o->golden_crc = gi.crc;
+		n = sizeof(*o);
+		break;
+	}
+	case CMD_WDT: {
+		NEED(req_wdt);
+		const struct req_wdt *a = (const void *)q;
+		if (a->action > 3 || (a->save && (a->action == 0 || a->action == 3))) { st = ST_BAD_ARG; break; }
+		if (a->action == 1 || a->action == 2)
+			st = pod_wdt_arm(a->action == 1, a->save);
+		else if (a->action == 3)
+			hw_wdt_stop();
+		struct rep_wdt *o = (void *)p;
+		uint16_t c = 0, bo = 0, ca = 0;
+		memset(o, 0, sizeof(*o));
+		o->answered = pod_wdt_read(&c, &bo, &ca) == ST_OK;
+		o->kicker = hw_wdt_status(); o->pmcu_control = c; o->boot_opt = bo; o->cal_wdt_arm = ca;
+		n = sizeof(*o);
+		break;
+	}
+	case CMD_FLASH: {
+		NEED(req_flash);
+		const struct req_flash *a = (const void *)q;
+		if (a->action > 1) { st = ST_BAD_ARG; break; }
+		struct flash_prot fp;
+		flash_protect(a->action == 1, &fp);
+		struct rep_flash *o = (void *)p;
+		memset(o, 0, sizeof(*o));
+		o->bitstream = hw_flash_offset("bitstream"); o->firmware = hw_flash_offset("firmware");
+		o->pmcu = hw_flash_offset("pmcu"); o->config = hw_flash_offset("config");
+		o->patterns = hw_flash_offset("patterns"); o->golden = hw_flash_offset("golden");
+		o->golden_firmware = hw_flash_offset("golden_firmware"); o->golden_pmcu = hw_flash_offset("golden_pmcu");
+		o->jump = hw_flash_offset("jump"); o->slots = pat_slots();
+		o->sr1 = fp.sr1; o->sr2 = fp.sr2; o->sr3 = fp.sr3; o->prot_state = fp.state; o->problems = fp.problems;
+		o->boot_state = flash_prot_boot()->state; o->sr_writes = fp.writes;
 		n = sizeof(*o);
 		break;
 	}

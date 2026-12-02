@@ -69,6 +69,7 @@
   "LED3": "C8",
   "P2C_CLK_N": "F1",
   "P2C_CLK_P": "G2",
+  "PMCU_BOOT0": "P20",
   "PMCU_NRST": "P19",
   "PMCU_SCL": "U19",
   "PMCU_SDA": "T19",
@@ -154,7 +155,8 @@
   "TX2_P": "W13",
   "TX_EN": "U20",
   "UART_RX": "F16",
-  "UART_TX": "G20"
+  "UART_TX": "G20",
+  "WDT_KICK": "V1"
  },
  "signals": {
   "BUCK5_PG": {
@@ -676,6 +678,14 @@
    "dual": "PCLKT6_1",
    "diff": "True_OF_PL35B",
    "direction": "diff_in"
+  },
+  "PMCU_BOOT0": {
+   "ball": "P20",
+   "bank": "3",
+   "pad": "PR62A",
+   "dual": "-",
+   "diff": "True_OF_PR62B",
+   "direction": "out"
   },
   "PMCU_NRST": {
    "ball": "P19",
@@ -1363,6 +1373,14 @@
    "pad": "PR26D",
    "dual": "-",
    "diff": "Comp_OF_PR26C",
+   "direction": "out"
+  },
+  "WDT_KICK": {
+   "ball": "V1",
+   "bank": "8",
+   "pad": "PB6B",
+   "dual": "D4/MOSI2/IO4",
+   "diff": "Comp_OF_PB6A",
    "direction": "out"
   }
  },

@@ -1,5 +1,16 @@
 # DroneChirp-ECP5 layout: the floorplan and why
 
+> **Work in progress (2026-12-01, 20:15).** The board is now 8 layers (JLC08161H-7628; docs/STACK_8LAYER_PLAN.md), and
+> the floorplan below is unchanged. The placement is frozen in **hardware/placement.json**, which
+> tools/make_placement.py remakes from hardware/placement_base.json and nine tracked steps: the heater re-rank, the
+> slow ADC group, netlists rp14-rp16's parts, decoupling at the pins, SMA REF IN / PPS IN 14 mm apart (x 33 and 47),
+> and room for planned copper. Netlist: build/frozen_hw_rp16. The copper is built in this order (docs/HANDOFF_ROUTING.md
+> §18.0, §19): 20 planned lanes for the fast pairs and long slow nets (gen/lanes.json), In4 as a planned split plane with
+> every rail and GND joined by plan (gen/railplan.py), then the router for local nets only, then rip-and-rework steps
+> (gen/rework.py, tools/route_rework_recipe.json). hardware/ holds the unrouted board of 2026-11-26 until the first
+> routed 8-layer board replaces it. Several tables below (the stack-up, the fiducials) still describe the 6-layer
+> board; this note supersedes them until they are rewritten.
+
 The board is one rectangle, 80 x 236 mm, with six layers. The pod's RF body (DroneChirp-TXR rev B: the 5 GHz clock, the
 retiming flip-flops, four filter rows a channel, the GNSS strip, the heater-held zone) is reused as a block. The
 digital region (the ECP5, its memory, Ethernet, USB, storage and the drone's power) stands above it, away from the zone.

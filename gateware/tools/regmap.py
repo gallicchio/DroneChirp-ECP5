@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 GW = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, GW)
 
-BLOCKS = ["dcu", "datapath", "capture", "ddcs", "podio", "mon_ctl", "freq_dp", "freq_eth_rx", "refclk_meter",
+BLOCKS = ["dcu", "datapath", "capture", "ddcs", "podio", "wdt", "mon_ctl", "freq_dp", "freq_eth_rx", "refclk_meter",
           "eb_addr", "i2c0", "sdram_clk_phase"]
 INTRO = {
     "dcu": "Both DCU0 channels, raw (dcu_raw.py): the reset sequencing's status and controls, and the SCI.",
@@ -24,6 +24,10 @@ INTRO = {
              "firmware polls the pMCU's STATUS and ALERT_LATCH over I2C at 10 Hz (firmware/pmcu.c) and reports the "
              "same bits in the UDP STATUS reply's pod_status, and the rest in ALERT. The other fields kept their "
              "offsets, and no address moved.",
+    "wdt": "WDT_KICK's kicker for the MAX6369 on PROGRAMN (cores/wdt.py, 2026-12-01; docs/RECOVERY.md): a 60 s boot "
+           "grace from reset, then toggling only on 2.15 s leases, each a write of 0x4B49434B to `kick` (the firmware's "
+           "main loop, every 100 ms); 0x53544F50 stops it until the next reset. podio control[5] (pmcu_boot0) drives "
+           "PMCU_BOOT0, ball P20.",
     "mon_ctl": "The monitor's RF switch, as asked for (a build without the correlator; with it, the monitor's "
                "control[20]). Since 2026-11-27 a record only: the switch is U107's P16, which the firmware drives over "
                "I2C (firmware/delay.c mon_sel_write()): 0 = P16 low = the PE42540's V1 low = RF1, channel A's tap; 1 = "

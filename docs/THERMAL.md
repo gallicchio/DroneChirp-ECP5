@@ -9,6 +9,9 @@ two copies are identical. The earlier layout study is each repo's sim/THERMAL_LA
   time (section 8), the layout levers and the proposals (sections 9-10).
 - Thermal agent 3 (from about 13:55): the pod's 9 mm roof foam as drawn (h 3.84) and its 7.5 W heater cap (7.1, 10.2,
   10.3); the ECP5's t2 #1 as placed in pl_tap4, and its gains (10.1, 10.3).
+- Thermal agents T1 and T2 (2026-12-01): level in the gate and pl_t1 (12), the wait before a map (13), the set point
+  per campaign (14), the pass devices' two-line Tj gate, the fault in time and a shorted device (15).
+  docs/CAMPAIGN.md is the campaign's own guide, shared by both boards.
 
 ## 0. Where it stands (thermal agent 2, at hand-back)
 
@@ -723,6 +726,8 @@ The decisions:
      with the 0.6 V sense, or **3.79 V** at 0.50 A.
    - The TLV9064 on +5V_HEAT swings to about 20 mV of its rail into a gate (no DC load). That is 4.73 V on the drone
      (the heater buck, 4.75 V at least): margins of 0.71 V (1.2 ohm) and 0.94 V (1.5 ohm).
+     - **Corrected 2026-12-01 (Schematic agent 2):** +5V_HEAT's real minimum on the drone is 4.67 V, not 4.75 V (the
+       buck's 4.872 V less 105 mohm at 1.93 A; copper not included). That takes 0.08 V off each margin here.
    - On USB alone (+5V_HEAT down to 4.10 V, the pin audit's range) the margins are 0.06 V and 0.29 V.
    - The coordinator (2026-11-27, accepting round 3): the 0.29 V USB-only margin with the 1.5 ohm release strings is
      acceptable: USB-alone heater power is capped and is the bench case only. R_G 220 ohm is the decision (50.4 deg
@@ -743,7 +748,18 @@ The decisions:
      | BSP295 | 100 ohm | 40.2° | 46.9° | 52.0° |
      | BSP295 | 220 ohm | 50.4° | 57.5° | 63.0° |
 
-   - No corner peaks the set point's response (at most 0.03 dB).
+   - **Peaking (corrected 2026-12-01, from Schematic agent 2's rerun of this sweep; computed, not measured):** the
+     "no corner peaks, at most 0.03 dB" first written here holds for 100 ohm, not for the 220 ohm fitted.
+     build/sa2_item6/nodal_corners.txt, by nodal_corners.py, over the same 3,240 corners:
+
+     | Gate resistor | Worst peaking of the set point's response | Minimum phase margin at the op-amp's 45° / 55° / 63° |
+     |---|---:|---|
+     | 220 ohm (fitted) | 1.27 dB (gm 1.8 S, Cgs 400 pF, Cgd 800 pF) | 50.3° / 57.3° / 62.9° |
+     | 150 ohm | 0.53 dB | 45.4° / 52.3° / 57.7° |
+     | 100 ohm | 0.03 dB | 38.8° / 45.6° / 50.8° |
+
+     So 220 ohm buys about 12° of phase margin over 100 ohm and costs up to 1.27 dB of peaking at the worst corner.
+     The part and the 220 ohm stay (the coordinator, 2026-12-01).
    - **So the gate resistor is 220 ohm, not the decided 100**: it keeps the BCP56's margins.
      - It uses the board's existing 220 ohm 0402 (R 220 TF, C478868), so the BOM gains no line.
      - Its 220 ohm x about 600 pF is 0.13 us, which doesn't matter at the loop's tens of kHz.
@@ -772,6 +788,9 @@ The decisions:
   only a header comment moved). make test passes both ways.
 
 **The standing Tj gate** (sim/thermal_passdev.py; sim/thermal_timing.py prints it after the paths as TJ lines).
+**Superseded 2026-12-01:** the gate now has two lines, steady 125 C and the fault bound 150 C, both at 5.5 V, with the
+BUK98150-55A/CUF in place of the BSP295 (section 15). The single 125 C line and the BSP295 figures below are the
+record of 2026-11-27.
 - theta = Rth(j-s) 25 K/W (the BSP295's maximum) + the tab's rise above the plate's patch through a drain pour.
 - THERMAL_POUR=W,H[,DX,DY] mm sets the pour, default a 10 x 10 mm rectangle centred on the tab; `none` gives the
   pads alone.
@@ -790,3 +809,263 @@ The decisions:
 - The gate evaluates both strings whatever DRONECHIRP_HEATER says.
 - A pour offset 3.5 mm outward from the tab gives 20.7 K/W, and 123.1 C in the 1.5 ohm bound: the pour's place matters.
 
+
+### 11.4 The loop in ngspice, against 11.2's and 11.3's nodal model (simulation agent S5, 2026-12-01)
+
+`sim/spice/heater_loop_ecp5.cir`, run by `sim/spice/heater_loop_spice.py` through KiCad's libngspice (ngspice 45.2);
+results in build/spice/heater_loop_spice_ecp5.json.
+
+- **The models.** The op-amp is TI's own (the TLV9062 PSpice model rev E, the one TI publishes for the TLV906x family).
+  The BSP295 is a **stand-in** written from its data sheet (`sim/spice/standin_models.lib`: Kp 0.85 A/V2, Vto 1.25 V,
+  Cgs 250 pF, Cgd 45-500 pF, with 250 and 800 pF variants and a high-threshold one). Infineon's model is in
+  docs/TO_FETCH.md.
+- **The op-amp half agrees, and the nodal model is the cautious one.**
+
+  | 24 points: 10 mA-0.50 A, four device variants, +5V_HEAT 4.75-5.5 V | ngspice | the nodal model at the same device point |
+  |---|---|---|
+  | crossover | 6.2-6.4 MHz | 6.0-6.2 MHz |
+  | phase margin | **70.7-76.3 deg** | 62.8-68.9 deg |
+  | gain margin | 15 dB | (none: two poles) |
+  | peaking of the set point's response; overshoot of a 10 mV step | 0 dB; 0 % | 0 dB; 0 % |
+
+  - ngspice has 6.2-7.9 deg more margin at every point. All of it is the op-amp: TI's model is 72.5 deg as a follower
+    (9.5 MHz unity gain, 99 ohm output, taken with the signal on the inverting input as this loop uses it), where the
+    nodal model assumes 55-60 deg.
+  - With TI's gain and output impedance put into the nodal model, the two agree to 0.3 deg and 2 % in crossover. So
+    the nodal model's topology is right, and 11.3's corner table (50.4 deg at worst with R_G 220 ohm) stands as the
+    cautious figure.
+- **Where they disagree: full scale is in the MOSFET's linear region.** At 0.50 A the string and sense take 4.25 V,
+  which leaves 0.72 V across the BSP295 at 5.0 V and 0.47 V at 4.75 V. The nodal model has no output conductance, so
+  it does not see this.
+
+  | 0.50 A | VDS | set point's -3 dB: ngspice / nodal | 10 mV step, 10-90 %: ngspice / nodal | op-amp output needed |
+  |---|---|---|---|---|
+  | 5.5 V | 1.22 V | 131 / 147 kHz | 2.8 / 2.5 us | 2.83 V |
+  | 5.0 V | 0.72 V | 20 / 90 kHz | 13.8 / 4.0 us | 2.93 V |
+  | 4.75 V | 0.47 V | 7 / 56 kHz | 37.7 / 6.5 us | 3.24 V |
+  | 4.75 V, the high-threshold variant (Vto 1.95 V, Kp 0.60) | 0.46 V | 4.6 kHz / - | 55 us / - | **4.49 V** |
+
+  - The loop stays stable there (73.6-76.0 deg) and still regulates: the sense node reads the set point to 0.1 mV.
+    It is only slower, and the set point's own filter is 10 Hz.
+  - **The gate drive at the low supply is tighter than 11.3's check 2 found.** That check takes the square law
+    (3.79 V at 0.50 A for the coldest, highest-threshold part). In the linear region the same part needs 4.49 V at
+    4.75 V, against the 4.70-4.73 V the op-amp reaches there: about 0.2 V of margin, not 0.9 V. On the stand-in's
+    numbers; Infineon's model would settle it. At 5.0 V the need is 3.97 V.
+    - **Corrected 2026-12-01 (Schematic agent 2; build/sa2_item6/gate_margin.txt):** that stand-in had 1.07 ohm at
+      4.5 V, twice the BSP295's data-sheet maximum. With a stand-in refitted to the data sheet, the worst part has
+      0.63-1.11 V of gate margin at 4.67 V and 0.50 A with nominal resistors. With the string 2 % high and the sense
+      1 % low at 100 C the limit is the headroom across the FET instead, and the loop falls under 1.5 % short of
+      0.50 A.
+- **The op-amp's output high level**, from TI's model (the data sheet has no curve at these supplies): 4.79 V at
+  14.5 mA and 4.61 V at 25.6 mA on 5.0 V.
+
+### 11.5 The groups at +5V_HEAT's drone minimum, and the BUK98150-55A/CUF (simulation agent S6, 2026-12-01)
+
+sim/PATH_MODEL.md 11.17 has the method, sources and tables (sim/spice/heater_headroom.py, heater_pm.py; results in
+DroneChirp-TXR build/s6/heater/). Computed, nothing measured.
+
+- **11.4's corrected margin left out the trunk copper.** With it (39 mohm, build/pi/dc_ecp5_pwr7.json) the strings' top
+  is 4.58-4.59 V at the buck's 4.872 V minimum. The worst BSP295 (pinned to both table maxima: VGS(th) 1.80 V at
+  400 uA, RDS(on) 0.50 ohm at 4.5 V) then gives 0.488-0.491 A hot, short of headroom rather than gate drive (VGS about
+  4.0 V); the ladder drawn for 0.500 A at 3.3 V caps the command at 0.491 A if +3V3 is 2 % low. As planned: 0.488-0.491
+  A and 2.24-2.25 W a group.
+- **Adopted (the coordinator, 2026-12-01, after the checks):** Q501-Q504 BUK98150-55A/CUF (C458219; Rth(j-sp) 15 K/W max);
+  each ladder's R3 6.04 k -> 6.81 k (full scale 0.553 A at 3.3 V, 0.50 A down to +3V3 2.98 V), the firmware capping each
+  group at 0.50 A. Then 0.500 A and 2.29 W a group at every corner (string 1.88-1.92, sense 0.25, FET 0.12-0.16 W), 9.16
+  W for four against the 9 W firmware cap; no group can pass 2.29 W at this corner against its 2.5 W limit.
+- **The checks:** the worst linear point (0.324 A at 2.75 V, 0.89 W at 5.5 V) is 3.3 x inside the DC SOA derated to Tsp
+  about 104 C and 13 x below the ZTC point (4.2 A), electrothermal loop gain 0.23 in the die (stable); phase margin at
+  R_G 220 ohm 72.4-76.4 deg in ngspice and 51.4 deg at worst in the nodal sweep (need 45); peaking at most 1.12 dB
+  (ngspice) and 1.64 dB (nodal).
+
+## 12. Level in the gate, the thermometers under the flip-flops, and pl_t1 (Thermal agents T1 and T2, 2026-12-01)
+
+Plate model throughout; nothing here is measured. Files: build/thermal_t1/ (T1); the pod's build/thermal_t2/ (T2's
+scripts, run on this board too).
+
+**The level paths** (`sim/thermal_timing.py --level`; [SIMULATION_PLAN.md](SIMULATION_PLAN.md) 5, "Level in the thermal
+gate"), lab to flight, worst over the cover's h variants:
+- **Ls**, the flip-flop's swing at its sibling's coefficient with every other coefficient published: gated at 0.030 dB,
+  target 0.013 dB;
+- **LM**, the level monitor's own drift: target 0.0043 dB (10^-3 in power);
+- **L**, the swing at its data-sheet bound: reported, not gated, until board 1 measures the swing's tempco;
+- **Lc**, the swing corrected by a thermometer under each flip-flop: reported.
+
+**As placed before (pl_tap19) Ls was 0.034 dB, a fail:** loop 2's prop-wash heat went into resistors at the far end,
+and attenuator B moved 4-5 C.
+
+**pl_t1, T1's re-rank** (eight moves: six 2512s and two TMP117s; build/la11/pl_t1.json, which goes into the placement
+freeze), on 8 layers with the measured bridges (build/thermal_t1/la11_checks.txt):
+
+| | P2f, ps (gate 4.6) | P3, ps (target 7.0) | P4, ps (target 1.5) | Ls, dB (gate 0.030; target 0.013) | LM, dB (target 0.0043) | L, dB | Lc, dB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| pl_t1, nominal / worst | 2.29 / 3.44 | 3.87 / 5.35 | 0.74 / 1.30 | 0.0151 (worst) | 0.0057 (worst) | 0.0856 | 0.0190 |
+
+Prop-wash heaters at 65 C and 0 C air: [2.08, 1.57, 2.29, 1.82] = 7.75 W of the 9.0 W cap; loop 1 is off its limit.
+LM misses its target by 0.0014 dB.
+
+**The frozen placement** (hardware/placement.json, 19:58, md5 1459f0dd; ECP5 layout agent 12: pl_t1's heaters and loop
+sensors unchanged, 24 decoupling capacitors, the slow ADC group, TH201/TH301, U412/U413, C534-C537 and the watchdog
+added or moved) gives the same figures to the last digit: P2f 3.44 ps, P3 5.35, P4 1.30, Ls 0.0151 dB, LM 0.0057,
+Lc 0.0222, Tj 108.6 / 124.3 C (the pod's build/thermal_t2/ecp5_frozen_gate.log). The SMA slot's two middle bridges,
+moved 1 mm with J101 and J402, are live in gen/outline.py since 20:40; rerun with them and the step-8 placement
+(netlist rp16, md5 1654c95a; ecp5_frozen2_gate.log): P2f 3.47 ps, P3 4.80, P4 1.22, Ls 0.0146 dB, LM 0.0056, Lc 0.0216,
+Tj 108.6 / 124.3 C. Every path passes; no heater or sensor moves.
+
+**Tolerance** (build/thermal_t1/tol_final2.log: each moved part shifted 1-3 mm in x and y):
+- every moved 2512: +-3 mm (P2f 3.66 ps at most);
+- U505 (74.0, 33.0): +-2 mm gives P2f 3.85 ps, +-3 mm 3.99;
+- U506 (58.0, 119.0): +-2 mm gives P3 6.08 ps and LM 0.0066 dB (+-3 mm: 6.56 ps against the 7.0 target);
+- U507 (11.0, 112.0): +-2 mm gives Ls 0.0168 dB (+-3 mm 0.0179).
+Every part holds the gate at +-3 mm.
+
+**A thermometer under each transmit flip-flop** (rp13 item 7: an 0402 NTC on the bottom, read by U412, the ADS112C04).
+Directly under the chip it corrects the swing's drift to 0.005 dB or less, from 0.079 dB at the bound (channel A's chip
+moves 2.01 C lab to flight). Its tracking error, lab to flight (ffspot_pl_t1.txt, la11_checks.txt):
+
+| spot | channel A (U201) | channel B (U301) |
+|---|---|---|
+| under the centre | 0.00 C | 0.00 C |
+| 1.16 mm west / east | 0.075 / 0.090 C; 0.076 / 0.094 C | 0.058 / 0.067 C; 0.052 / 0.060 C |
+| 2 mm north / south (channel A) | 0.45 / 0.55 C; 0.36 / 0.45 C | |
+| the bottom TMP117 site 0.8 mm off | 0.10 / 0.13 C | |
+| the nearest top-side 0402 (4.1 mm) | 0.30 / 0.39 C | |
+
+So: within 1.2 mm of the centre, east or west.
+
+## 13. In time: warm-up, take-off, and the wait before a map (Thermal agent T1, 2026-12-01)
+
+`sim/thermal_transient.py`: the plate with the board's heat capacity (4.0 kJ/m2 K, assumed), the cover's and the
+carrier's lag (180 s, assumed), the firmware's PI loops and its cap. On pl_t1: build/thermal_t1/transient_pl_t1_t65,
+_t68 and _t70.log. Hover to transit is taken as 30 % more outside convection (assumed).
+
+**The wait before a map:** [CAMPAIGN.md](CAMPAIGN.md) 3 gives one table for both boards, the slower board's figures.
+- On this board a take-off into 0 C air at 65 C brings the loops inside 0.2 C at 196 s, and the level within 10^-3 at
+  36 s and within 10^-4 at 254 s.
+- A take-off into 40 C air at 70 C: the loops at 188 s; 10^-3 at 154 s, 10^-4 at 300 s.
+- At 70 C in 0 C air, a hover-to-transit change takes the heaters to the 9.0 W cap and the loops never settle (25 min
+  run). That set point is outside the window for 0 C air; the rule puts the set point at 58 C there (section 14).
+
+**"Ready to map"** (HEAT_STATE[3]): all four loops inside +-0.2 C for the whole window, no loop at a floor or limit, and
+the heaters' total (averaged over 10 s) changed by under 30 mW over the last 120 s; grade 2 (3 x 10^-4) 18 mW over
+180 s; grade 3 (10^-4) grade 2 held another 180 s. In every case modelled it marks the level within 10^-3 of its end.
+
+**On the ground on a hot day,** in still 40 C air, no set point regulates: the zone's own parts hold it above any of
+them with every heater at 0 W, and the loop sensors read up to 76 C. **Parked and powered in still air near 49 C or
+above, a loop sensor reaches the 85 C over-temperature level with no heater on,** and the firmware mutes the outputs.
+So: pre-condition with the props turning or a fan on the cover, keep the board shaded (sun on the cover is not
+modelled), and do not park it powered in still hot air ([CAMPAIGN.md](CAMPAIGN.md) 4).
+
+## 14. The set point per campaign (Thermal agent T1; DECISIONS A12; the low supply, Thermal agent T2; 2026-12-01)
+
+`sim/thermal_window.py` finds, per convection state, the range of D = set point - air over which every loop regulates
+(with headroom: each loop 0.05 W to 95 % of its group's limit, the total under 95 % of the cap).
+
+**pl_t1** (build/thermal_t1/window_pl_t1.txt): in flight (hover and transit, h -10 % to +10 %) D 26.1-61.5 C; in the
+lab with the fan (h -25 % to +25 %) D 28.1-58.2 C.
+
+**The rule** (the coordinator, 2026-12-01, after the low-supply windows below; [CAMPAIGN.md](CAMPAIGN.md) 1-2 has the
+tables):
+- the pod's RC3 and the ECP5: set point = flight air + 55 C, held between 25 and 65 C; the pod's RC2.1: flight air +
+  its own offset, +48 C until bring-up step 3.6 measures +5V under heater load, then the cold end at that +5V less
+  2 C (+48 to +58 C); every board above 36 C air: flight air + 29 C, up to 70 C. T1's first rule was +58 C for both
+  boards; at the supplies' low corners it left loops at their limit;
+- the firmware takes 25.00-70.00 C; 70 C is set by the 85 C-rated passives with no dissipation of their own (the
+  PE42540s, baluns, SAW filters);
+- calibrate at the set point flown (0.10 C tolerance), cover on and the fan on the cover, in air 28.1-58.2 C below the
+  set point. **A cold campaign needs a cold calibration:** at +55 C, below about -5 C of flight air a 22 C lab is too warm.
+
+**The cold end against what each group can deliver** (build/thermal_t1/window_lowv.txt and the pod's
+build/thermal_t2/window_ecp5.txt):
+
+| each group's ceiling | flight D_max |
+|---|---:|
+| 2.5 W (as designed, 0.50 A at 5.0 V) | 61.5 C |
+| 2.4 W | 59.3 C |
+| 2.335 W (0.50 A at 4.67 V, +5V_HEAT's drone minimum) | 58.0 C |
+| 2.29 W (Simulation agent S6: the BUK98150 and the raised full scale, at the low corner) | **57.0 C** |
+| 2.25 W (S6: the BSP295 as first planned) | 56.2 C |
+| 2.2 W | 55.2 C |
+| 2.0 W | 51.3 C |
+
+**At +5V_HEAT's low corner the cold end fell 1.0 C under T1's +58 C,** hence the +55 C rule (2.0 C of margin). "Loop at floor or limit" (HEAT_STATE[2]) shows it in
+flight; the INA226 at 0x46 logs +5V_HEAT.
+
+## 15. The pass devices' junctions: the two-line Tj gate, the fault in time, a shorted device (Thermal agents T1 and T2, 2026-12-01)
+
+**The gate** (the coordinator, 2026-12-01; [SIMULATION_PLAN.md](SIMULATION_PLAN.md) 5), both lines at 5.5 V on
++5V_HEAT, as on the pod:
+- **steady:** every flight and lab case, at the set points 58, 65 and 70 C, each device at its own share of its group's
+  solved power: Tj <= 125 C;
+- **fault bound:** one loop stuck at half supply (I* = V / 2 R_total), on the 40 C day at the 70 C set point, the other
+  loops as solved: Tj < 150 C (the part's maximum), with the margin reported, and the time from the stuck gate to
+  THERM_N falling with the junction's peak until then;
+- Tj = the plate under the device's 5 x 5 mm patch + P x theta; theta = Rth(j-sp) + the drain pour's net path
+  (`pour_theta()`);
+- **placement rule:** each drain pour is 120 mm2 or more of compact B.Cu, planned before routing.
+
+**The device:** the BUK98150-55A/CUF (Nexperia; SOT-223 on the BSP295's footprint; Rth(j-sp) 15 K/W max, Tj max
+150 C), adopted with Simulation agent S6's set (section 11.5): the 1 ohm sense kept on this board, the ladders at full
+scale with +3V3 at 3.0 V, the firmware capping each group at 0.50 A. Its worst linear point: 0.324 A, 0.890 W at 5.5 V.
+
+**The standing gate** is sim/thermal_passdev.py, printed by sim/thermal_timing.py as its TJ lines (section 11.3's single
+125 C line is superseded). On pl_t1 with 10 x 10 mm pours (theta 15 + 15.9 = 30.9 K/W), the nominal h:
+
+| strings | steady (<= 125 C) | fault bound (< 150 C) | where |
+|---|---:|---:|---|
+| 1.5 ohm (the release set) | 108.1 C | 123.8 C (margin 26.2 C) | group 4: prop wash at 70 C; the hot day at 0.324 A |
+| 1.2 ohm (option, not for release) | 115.8 C | 135.3 C (margin 14.7 C) | group 4 |
+
+Worst over the cover's h variants (the pod's build/thermal_t2/tjpB_ecp5_t*.json, tj3.py): steady 108.6 C, fault
+125.0 C; the net pour path allowed is 34-55 K/W by group.
+
+**The fault in time** (the pod's build/thermal_t2/fault_bound2.py, MODE=half: sim/thermal_transient.py's heat capacity
+and cover, the other loops under the firmware's PI; 40 C air, 70 C, flight h -10 %, 5.5 V, theta 30.9 K/W;
+fb2_ecp5_half.json):
+
+| group stuck | THERM_N falls (a loop sensor at 85 C) | junction's peak until then | if never cut (3600 s) |
+|---|---|---:|---:|
+| 1 | 150 s | 118.1 C | 119.4 C |
+| 2 | never | 118.1 C | 118.1 C |
+| 3 | never | 112.9 C | 112.9 C |
+| 4 | 321 s | 121.6 C | 121.9 C |
+
+- For groups 2 and 3 the zone never reaches 85 C, so the hardware cut-off never acts; the junction sits under 120 C.
+- The firmware's stuck-loop trip (FG2: a loop's current over its command by more than 50 mA, or over its design current,
+  for 2 s drops HEAT_ARM and latches a fault) cuts a stuck set line in about 2 s. It cannot cut a stuck op-amp output
+  or a failed pass device.
+
+**A shorted pass device** (MODE=short; fb2_ecp5_short.json): 0.647 A through the string and its sense at 5.5 V, nothing
+in the device, THERM_N cannot stop it; the other loops off once THERM_N falls. Same day and set point.
+
+| group shorted | THERM_N falls | hottest part (3600 s) | hottest 85 C-rated passive | parts over 85 C |
+|---|---|---|---|---:|
+| 1 | 24 s | GNSS sampler B 101.4 C | GNSS SAWs, lane 1, 98.7 C | 19 |
+| 2 | 66 s | attenuator B 98.6 C | switch B2 95.9 C | 30 |
+| 3 | 84 s | LMX2572 PLL 102.9 C | switch A2 97.3 C | 32 |
+| 4 | 26 s | flip-flop A 105.3 C | balun A 100.2 C | 25 |
+
+- The 85 C-rated parts with no dissipation of their own pass their rating by 10-15 C. A fuse cannot tell the short from
+  full heat (1.3 times full scale).
+- **THERM_N cannot shut the heater supply off today.** The heater buck U1313 (LM76005) is enabled by BUCK5_PG, the
+  main buck's power-good. The heater mux U1311 (TPS2121) has OV1 tied to ground, so with the buck off it would take
+  USB's VBUS_S. The mux can serve as the switch: OV1 and OV2 above about 1.2 V turn both its inputs off, so driving them
+  high while HEAT_ARM is low (which THERM_N already pulls) removes +5V_HEAT. The coordinator decides; the schematic
+  agent checks the mux's thresholds.
+
+**With the high-side switch** (adopted by the coordinator, 2026-12-01; Schematic agent 4 draws it, possibly as U1311's
+OV pins): the same runs with +5V_HEAT removed 0.1 s after THERM_N falls (fb2_ecp5_short_sw.json), the hardware alone.
+The 85 C-rated passives peak at 81.2-83.4 C and settle at 77-80 C; the dissipating parts peak at 87.2-91.8 C (the PLL,
+the clock fanout) against their own ratings. FG2's stuck-loop trip sees a shorted device too (0.647 A is over the
+design current) and opens it at 2 s: under 0.2 C. **So the switch brings every part back to its pre-fault
+temperature.**
+- **As drawn (Schematic agent 4, netlist rp16):** U1311's own OV pins are the switch. HEAT_OFF = NOT THERM_N (U1314,
+  74LVC2G14) drives OV1 directly and OV2 through D1304, OR-ed with OV2's VBUS divider. OVx at or above 1.01-1.10 V turns
+  that input off, both off gives a high-impedance output (no fall-back to VBUS_S), and turn-off is immediate. It acts on
+  any TMP117 alert and whenever HEAT_ARM is low. There is no series element, so the cold end stays 57.0 C at 2.29 W a
+  group, 2.0 C over the +55 C rule.
+
+**Not covered by any line: a string bypassed** (a supply-to-drain short). The device then dissipates the whole group's
+power under normal regulation, and nothing in operation sees it. It is an assembly fault: measure each string unpowered
+at bring-up (drain to +5V_HEAT, the string alone: 7.5 ohm, within 5 %), and keep supply copper off the drain pours'
+edges in layout.

@@ -69,12 +69,21 @@ def price_at(part, qty):
     return float(best or 0.0)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--boards", type=int, default=5)
-    ap.add_argument("--assembled", type=int, default=2)
-    ap.add_argument("--refresh", action="store_true")
-    a = ap.parse_args()
+# JLCPCB's PCB quantities, the smallest first: a column orders the first that holds its assembled boards, never under
+# the form's 5.  JLCPCB assembles at least 2 (Standard and Economic PCBA, "2 - 80000 pcs": jlcpcb.com/capabilities/
+# pcb-assembly-capabilities, read 2026-12-01), so a column of 1 is ordered, and priced, as 2.
+PCB_QTYS = (5, 10, 15, 20, 25, 30, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500)
+PCBA_MIN = 2
+COLUMNS = (1, 2, 5, 20)                 # the coordinator's columns (2026-12-01): assembled boards wanted
+
+
+def estimate(boards, assembled, refresh=False):
+    """The order's cost, line by line: a dict (low/high where a model gives a range), for `boards` bare boards of which
+    `assembled` are assembled."""
+    class A:
+        pass
+    a = A()
+    a.boards, a.assembled, a.refresh = boards, assembled, refresh
     rows = bom()
     fp_pads = pads_of()
     lines = collections.OrderedDict()
@@ -142,7 +151,10 @@ def main():
     pts = O.OUTLINE
     area = abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))) / 2 / 100.0   # cm2
     vip = PCB_MODEL.get("via_in_pad", (0.0, 0.0)) if getattr(BI, "VIA_IN_PAD", False) else (0.0, 0.0)
-    pcb_lo = PCB_MODEL["ref_price"] * max(1.0, area / PCB_MODEL["ref_area_cm2"]) * 0.6 + PCB_MODEL["enig_extra"][0] + vip[0]
+    # (2026-12-01) the low end scales with the boards past the form's first five, at per_m2_low (it was the same for any
+    # count, so a 20-board column read the 5-board low)
+    pcb_lo = PCB_MODEL["ref_price"] * max(1.0, area / PCB_MODEL["ref_area_cm2"]) * 0.6 + PCB_MODEL["enig_extra"][0] + vip[0] \
+        + area * 1e-4 * PCB_MODEL["per_m2_low"] * max(0, a.boards - 5)
     pcb_hi = PCB_MODEL["ref_price"] + area * 1e-4 * PCB_MODEL["per_m2_high"] * a.boards + PCB_MODEL["enig_extra"][1] + vip[1]
     pcb_lo, pcb_hi = sorted((pcb_lo, pcb_hi))
     asm = (FEES["setup"] + FEES["second_side_setup"] + FEES["stencil_both"] + FEES["packaging"] + FEES["confirm_production"]
@@ -166,6 +178,64 @@ def main():
     sub_hi = pcb_hi + asm + parts
     tot_lo = sub_lo * (1 + FEES["duty"]) + SHIPPING[0]
     tot_hi = sub_hi * (1 + FEES["duty"]) + SHIPPING[1]
+    return dict(boards=a.boards, assembled=a.assembled, area=area, pcb=(pcb_lo, pcb_hi), asm=asm, extended=extended,
+                smd_pads=smd_pads, tht=tht, parts=parts_total * FEES["parts_markup"], n_lines=len(lines),
+                consigned=cons_total + cons_fee, n_cons=len(cons_lines), cons_lines=cons_lines, hand=hand_total,
+                duty_ship=(sub_lo * FEES["duty"] + SHIPPING[0], sub_hi * FEES["duty"] + SHIPPING[1]),
+                total=(tot_lo, tot_hi), detail=detail, short=short, missing=missing, O=O)
+
+
+def columns(counts=COLUMNS, refresh=False):
+    """The order at each count of assembled boards wanted: [(wanted, estimate)], each ordered as JLCPCB takes it (at
+    least PCBA_MIN assembled, the smallest PCB_QTYS that holds them)."""
+    out = []
+    for n in counts:
+        asm_n = max(n, PCBA_MIN)
+        pcbs = next(q for q in PCB_QTYS if q >= asm_n)
+        out.append((n, estimate(pcbs, asm_n, refresh)))
+    return out
+
+
+def columns_table(cols):
+    """The markdown table of columns(): one column a count, low-high where the bare boards' model gives a range."""
+    def rng(lo, hi):
+        return "$%.0f" % lo if abs(hi - lo) < 0.5 else "$%.0f-%.0f" % (lo, hi)
+    head = ["%d wanted%s" % (n, " (ordered as %d)" % e["assembled"] if e["assembled"] != n else "") for n, e in cols]
+    L = ["| | " + " | ".join(head) + " |", "|---|" + "---:|" * len(cols)]
+    L.append("| bare boards ordered / assembled | " + " | ".join("%d / %d" % (e["boards"], e["assembled"]) for _n, e in cols) + " |")
+    for name, f in (("bare boards (model)", lambda e: rng(*e["pcb"])),
+                    ("assembly fees", lambda e: rng(e["asm"], e["asm"])),
+                    ("parts at JLCPCB", lambda e: rng(e["parts"], e["parts"])),
+                    ("consigned parts and fee", lambda e: rng(e["consigned"], e["consigned"])),
+                    ("parts fitted by hand", lambda e: rng(e["hand"], e["hand"])),
+                    ("duty (35 %) and shipping", lambda e: rng(*e["duty_ship"])),
+                    ("**total**", lambda e: "**%s**" % rng(*e["total"])),
+                    ("per assembled board", lambda e: rng(e["total"][0] / e["assembled"], e["total"][1] / e["assembled"]))):
+        L.append("| %s | " % name + " | ".join(f(e) for _n, e in cols) + " |")
+    shorts = [(n, e["short"]) for n, e in cols if e["short"]]
+    if shorts:
+        L += [""] + ["- short at JLCPCB for %d wanted: %s" % (n, "; ".join(s)) for n, s in shorts]
+    return L
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--boards", type=int, default=5)
+    ap.add_argument("--assembled", type=int, default=2)
+    ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "COST_ESTIMATE.md"))
+    a = ap.parse_args()
+    write(a.boards, a.assembled, a.refresh, a.out)
+
+
+def write(boards=5, assembled=2, refresh=False, out=None, say=print):
+    """build/COST_ESTIMATE.md (or `out`): the default order's table, then the columns for COLUMNS boards."""
+    E = estimate(boards, assembled, refresh)
+    a = type("A", (), dict(boards=boards, assembled=assembled))
+    O, area, extended, smd_pads, tht = E["O"], E["area"], E["extended"], E["smd_pads"], E["tht"]
+    pcb_lo, pcb_hi = E["pcb"]
+    asm, hand_total, tot_lo, tot_hi = E["asm"], E["hand"], E["total"][0], E["total"][1]
+    detail, short, missing, cons_lines = E["detail"], E["short"], E["missing"], E["cons_lines"]
     when = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
     L = ["# %s: what an order costs" % BI.NAME, "",
          "%d boards, %d assembled; prices from JLCPCB's parts API (%s); `python3 mfg/cost_estimate.py`." % (a.boards, a.assembled, when), "",
@@ -175,10 +245,10 @@ def main():
              ", via-in-pad" if getattr(BI, "VIA_IN_PAD", False) else "", pcb_lo, pcb_hi),
          "| assembly fees (two sides, %d Extended codes at $%.2f, %d SMD pads and %d through-hole joints a board) | $%.0f | $%.0f |"
          % (extended, FEES["feeder_per_extended"], smd_pads, tht, asm, asm),
-         "| parts at JLCPCB (%d lines, attrition and minimum buys included) | $%.0f | $%.0f |" % (len(lines), parts_total * FEES["parts_markup"], parts_total * FEES["parts_markup"]),
-         "| consigned parts (Digi-Key, one spare a line; %d lines) and JLCPCB's consignment fee (2 %%, at least $10) | $%.0f | $%.0f |" % (len(cons_lines), cons_total + cons_fee, cons_total + cons_fee),
+         "| parts at JLCPCB (%d lines, attrition and minimum buys included) | $%.0f | $%.0f |" % (E["n_lines"], E["parts"], E["parts"]),
+         "| consigned parts (Digi-Key, one spare a line; %d lines) and JLCPCB's consignment fee (2 %%, at least $10) | $%.0f | $%.0f |" % (E["n_cons"], E["consigned"], E["consigned"]),
          "| parts fitted by hand (the GNSS shield cans) | $%.0f | $%.0f |" % (hand_total, hand_total),
-         "| duty (35 %%) and shipping | $%.0f | $%.0f |" % (sub_lo * FEES["duty"] + SHIPPING[0], sub_hi * FEES["duty"] + SHIPPING[1]),
+         "| duty (35 %%) and shipping | $%.0f | $%.0f |" % E["duty_ship"],
          "| **total** | **$%.0f** | **$%.0f** |" % (tot_lo, tot_hi),
          "| per assembled board | $%.0f | $%.0f |" % (tot_lo / a.assembled, tot_hi / a.assembled), "",
          "## The parts that cost the most", "", "| code | part | value | refs | bought | unit | type | stock |", "|---|---|---|---:|---:|---:|---|---:|"]
@@ -193,10 +263,18 @@ def main():
         L += ["", "## Short at JLCPCB on the day", ""] + ["- " + s for s in short]
     if missing:
         L += ["", "## Codes the API did not return", ""] + ["- " + m for m in missing]
-    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
-    out = os.path.join(ROOT, "build", "COST_ESTIMATE.md")
+    # (2026-12-01, the coordinator: "columns for 1, 2, 5 and 20 boards") the same estimate at each order size
+    L += ["", "## By order size: %s assembled boards wanted" % ", ".join(str(n) for n in COLUMNS), "",
+          "Each column is ordered as JLCPCB takes it: at least %d assembled, the bare boards the smallest of JLCPCB's "
+          "quantities that holds them.  The parts are bought at that column's quantity (its price break, attrition and "
+          "minimum buys); the setup, stencil and feeder fees are once an order; shipping is the same range throughout "
+          "(more boards weigh more: read the cart)." % PCBA_MIN, ""]
+    L += columns_table(columns(COLUMNS, refresh))
+    out = out or os.path.join(ROOT, "build", "COST_ESTIMATE.md")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w").write("\n".join(L) + "\n")
-    print("\n".join(L))
+    say("\n".join(L))
+    return E
 
 
 if __name__ == "__main__":

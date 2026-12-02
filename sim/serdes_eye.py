@@ -278,7 +278,14 @@ def main():
                     "(a coupled In2/In3 pair then counts as about 107 ohm)")
     ap.add_argument("--zdiff-inner", type=float, default=None, help="S2h: the coupled In2/In3 pair's Zdiff (default "
                     "86 ohm, Layout agent 9's 2D solves; 82 is the corner)")
+    ap.add_argument("--planes", default=None, metavar="CLASSES.json", help="S5: model pair copper with no plane next "
+                    "to it from tools/pair_planes.py --solve's classes (clock_paths.use_planes)")
+    ap.add_argument("--plane-patch", nargs="*", default=[], metavar="LAYER:x0,y0,x1,y1", help="S5: with --planes, a "
+                    "rectangle of fill added first (KiCad's frame): what a ground patch restores")
     a = ap.parse_args()
+    if a.planes:
+        CP.use_planes(a.board, a.planes, patches=[(p.split(":")[0],) + tuple(float(v) for v in p.split(":")[1].split(","))
+                                                   for p in a.plane_patch])
     if a.uncoupled:
         CP.COUPLED = False
     if a.zdiff_inner:
@@ -336,6 +343,9 @@ def main():
                 print("   ", k, json.dumps(v))
     out["rx"] = {}
     rx_main(bd, f, pats, out)
+    if CP.PLANES is not None:                       # (S5) what --planes modelled from its solves, mm over every leg walked
+        out["planes"] = {k: round(v, 1) for k, v in sorted(CP.PLANES_USED.items())}
+        print("planes:", json.dumps(out["planes"]), flush=True)
     json.dump(out, open(OUT, "w"), indent=1)
     if eyes:
         plot(eyes)

@@ -6,6 +6,7 @@
 #include "dc_crc32.h"
 #include "hw.h"
 #include "proto.h"
+#include "safety.h"
 
 struct pat_lane pat[2];
 static uint32_t staged[2];
@@ -108,7 +109,9 @@ int pat_set_phase(int lane, uint32_t p0)
 	return ST_OK;
 }
 
-unsigned pat_slots(void) { return (0x1000000u - hw_flash_offset("patterns")) / PAT_SLOT_SIZE; }
+/* from "patterns" up to the golden region (soc.py FLASH): 176 slots; hw_flash_erase/write refuse the golden region
+ * as well (safety.c flash_writable) */
+unsigned pat_slots(void) { return flash_pattern_slots(); }
 
 struct slot_hdr { uint32_t magic, nbits, crc32, reserved; };
 

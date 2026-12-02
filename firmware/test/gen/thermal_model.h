@@ -43,12 +43,12 @@ static const struct {
       { 1, 1, 1, 0 }, { 1, 1, 1, 1 } },
 };
 #else
-/* five 1.5 ohm 2512s, 0.50 A full scale, 2.5 W a group (the default): from this board's build/thermal_layout_ecp5_cover.json */
+/* five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default): from this board's build/thermal_layout_ecp5_cover.json */
 #define TM_KR_PER_W 0.3000
 static const double tm_C[TM_NG] = { 9.2222, 9.2222, 9.2222, 9.2222 };
 static const double tm_lag_s[TM_NG] = { 3.893, 1.145, 2.977, 3.320 };
 /* the heater set-point filter (schematic): R1, C1, R2, C2, R3 */
-static const double tm_pwm_filter[5] = { 16900, 1e-06, 16900, 1e-06, 6040 };
+static const double tm_pwm_filter[5] = { 16900, 1e-06, 16900, 1e-06, 6810 };
 static const struct {
     const char *name;
     double T0[TM_NG], GR[TM_NG][TM_NG], GQ[TM_NG][TM_NG];

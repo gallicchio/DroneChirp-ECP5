@@ -11,6 +11,7 @@
 #include "host_slave.h"
 #include "regs.h"
 #include "sensors.h"
+#include "adc16.h"
 
 enum { PH_IDLE, PH_SUB_HI, PH_SUB_LO, PH_DATA, PH_READ };
 
@@ -36,6 +37,8 @@ uint8_t host_read_byte(uint16_t sub)
         return regs_read_live((uint16_t)(sub - HOST_SUB_REGS));
     if (sub >= SENS_SUB_BASE && sub < SENS_SUB_BASE + SENS_SIZE)
         return sensors_read_byte((uint16_t)(sub - SENS_SUB_BASE));     /* read-only: writes there are ignored */
+    if (sub >= ADC16_SUB_BASE && sub < ADC16_SUB_BASE + ADC16_SIZE)
+        return adc16_read_byte((uint16_t)(sub - ADC16_SUB_BASE));      /* the 16-bit converters' block, read-only */
     return 0xFF;                        /* the pod's DNA (0x8000) and firmware registers (0x0000) are gone */
 }
 

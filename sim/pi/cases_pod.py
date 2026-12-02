@@ -22,12 +22,10 @@ def _load_ma(budget, name):
     raise KeyError(name)
 
 
-# (pod power helper, 2026-11-26/27) U406 (+2V5_CML) senses remotely (gen/sch_control.ldo sense=): its SNS pin's own net
-# runs to 100 ohm at the load (R481 on flip-flop B's pin-12 via, where the CML stem meets the bar), with 1 uF from SNS
-# to OUT at the regulator (C480: the split sense, remote below 1.6 kHz), so the regulator holds the rail there at DC and
-# the drop is taken from that resistor's rail pad.  U404 (+3V3_PLL) senses locally for RC2 (no route for its sense
-# line); its 1 % stays the limit here and the excess is waived in SIMULATION_PLAN 5.  A board without
-# them (before 2026-11-27) gives an empty sense node, and dc.py then measures from the OUT pin as it says.
+# (pod power helper, 2026-11-27) U404 (+3V3_PLL) and U406 (+2V5_CML) sense locally for RC2 (SNS on OUT).  Each keeps
+# its 1 % limit here with a waiver (SIMULATION_PLAN 5, rule (b)): dc.py reports a drop up to the waiver's ceiling as
+# WAIVED and fails past it.  U406's set point is 2.580 V (R418 17.2 k, raised from 2.535 V); v below is that less
+# the drop sim/pi assumed before (18 mV).
 
 
 def cases(root):
@@ -44,8 +42,9 @@ def cases(root):
     lna = _load_ma(b, "BGA524N6") / 8
     out = []
     out.append(dict(
-        rail="+2V5_CML", v=2.517, limit_pct=1.0, precision=True,
-        nets=["ISNS_CML", "+2V5_CML"], source=("U406", ["9", "10"]), sense=("R481", ["1"]), lumped=[(("R496", "1"), ("R496", "2"), 0.05, "R496 shunt")],
+        rail="+2V5_CML", v=2.562, limit_pct=1.0, precision=True,
+        waiver=("SIMULATION_PLAN 5 rule (b): local sense at 2.580 V, RC2", 5.0),
+        nets=["ISNS_CML", "+2V5_CML"], source=("U406", ["9", "10"]), sense=("U406", ["8"]), lumped=[(("R496", "1"), ("R496", "2"), 0.05, "R496 shunt")],
         sinks=[("U103", ["8", "13"], adclk, "ADCLK944 fanout")] +
               [(u, ["12"], nb_icc, "NB7V52M %s ICC" % u) for u in ("U201", "U301", "U710", "U810")] +
               [(l, ["1"], nb_out / 2, "output feed") for l in ("L288", "L291", "L388", "L391")] +
@@ -60,6 +59,7 @@ def cases(root):
         sinks=[("U102", ["7", "11", "15", "21", "26", "37"], lmx, "LMX2572")]))
     out.append(dict(
         rail="+3V3_RF", v=3.293, limit_pct=1.0, precision=True,
+        waiver=("SIMULATION_PLAN 5 rule (b): the long feed to the fanout's squarer and buffer, RC2", 1.5),
         nets=["ISNS_RF", "+3V3_RF"], source=("U405", ["9", "10"]), sense=("U405", ["8"]), lumped=[(("R495", "1"), ("R495", "2"), 0.05, "R495 shunt")],
         sinks=[("U101", ["2"], ltc, "LTC6957-1"), ("U104", ["5"], lmk, "LMK1D1204")] +
               [(u, ["5", "7", "14"], adl, "ADL5904 " + u) for u in ("U106", "U107", "U203", "U303")] +
