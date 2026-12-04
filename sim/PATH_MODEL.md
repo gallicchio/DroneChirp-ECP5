@@ -3692,18 +3692,41 @@ the sweep on the adopted set (BUK98150, 0.5 ohm sense, full scale raised), SYZYG
   OSCinP: the LBE-1421's square gives about 0.7 Vpp with ns edges (inside OSCin's range, the high-slew case); a sine
   needs about +4 dBm or more at the jack to clear OSCin's 0.3 V (+16 dBm gives 1.7 Vpp).
 - **Recommendation (sent 20:40):** no squarer: U101 DNP and the links fitted on both boards as the build, REF IN restated
-  for a square (or a sine of +4 to +16 dBm, slow-sine noise unspecified); the ADCLKs not adopted (no slow-input benefit
+  for a square (or a sine of +6 to +16 dBm, slow-sine noise unspecified); the ADCLKs not adopted (no slow-input benefit
   shown, effectively out of stock, a new footprint). Optional: run the LBE-1421 at 25-125 MHz (integer N) for 6-11 dB less
   in-band floor and harmonics off L1 (FRONTEND 408).
 
-### 11.17.5 S6's state (kept current; last update 2026-12-01 19:58, at S6's hand-back)
+### 11.17.10 P30 from the sampler's outputs on RC2.1: FAIL, the diagnosis, and RC3's rules (2026-12-02, after S5's queue ended at 01:56)
+
+- **Result** (the pod's build/s5/p30q/p30_outputs_rc21.txt): lane 0 76.3 dB differential / 64.6 dB bound (the RX pair, mux
+  to J1: P leg 70.9, N leg 80.7, to the SAW 70.9, to the jack 74.9); lane 1 82.2 / 73.2 dB (Q / Q-bar to the mux: 83.0
+  differential, 76.3 bound; lane 0's twin 101-107 dB). Against 95 dB pass and 85 dB floor: **FAIL** on both lanes. The
+  seamed can: 107.4 dB (-1.3 dB of seam), fine.
+- **Geometry** (build/s6/p30q/geom.py, rv_rc21.txt): no weak leg comes within 37 mm of its jack or first SAW (RX0 52-80
+  mm), so not near-field. Lane 1: G1_MQ/MQB hop In2/In3 and their vias have no ground via within 1.0 mm (1.32, 1.63
+  mm); lane 0's sampler run is essentially F-only. Lane 0: RX0 has no return-via failure, but runs 23 mm on In3 across
+  the slot bridges with only In1 above (11.16.5); its P leg dominates by 10 dB. The best fit is an unreferenced,
+  unbalanced stretch or launch into the planes and slots: an inference, not a field map.
+- **Rules sent to Pod layout agent 12** (2026-12-02). **Rule 1 corrected the same day** (Pod layout agent 12: lane 0 is
+  not F-only; both lanes cross once by necessity, gen/revb_plan.mux_lines, each line changing layer twice: lane 0's
+  hops are 3.0 mm, clear of Q501, and measured 101-107 dB; lane 1's are 5.4-6.8 mm with G1_MQ's via between Q501's pads,
+  83 dB): keep the crossing, make lane 1 the mirror of lane 0 (about 3.0 mm hops, MQ on In2, MQB on In3), and keep every
+  via of these nets 2 mm or more from a heater pass device's pads or drain pour (option (c); no netlist or gateware
+  change). Rules 2 and 3 as follows: every via of G?_MQ/MQB and RX?_P/N with a GND via within 0.85 mm, P/N symmetric about it; RX0/RX1 with ground
+  fill on both neighbouring layers along their whole length, bridges crossed perpendicular and coupled with In1-In3
+  ground via pairs at each end; gated by launch_check --pair-planes --gate --min-mm 1.0 and --return-vias.
+- **RC3's c1_s6 (first_pass.kicad_pcb) cannot be judged yet:** of its 27 zones only In4 is GND (no In1/In3 planes, no F/B
+  ground pours; a filled copy, build/s6/p30q/c1s6/C1S6.kicad_pcb, still shows RX0's 38 mm In2 run with no plane on
+  either side). It also still fails the return-via rule on seven of these vias. P30 runs on the first RC3 board with
+  its ground copper laid: strip_iso gnss / gnss1 with S5's --ports/--terms/--nb7/--rl (11.16.8's qc/qd lines, plus
+  --rl for rc3's new capacitors C?36-C?39 and C740/C840), both lanes in parallel within 9 threads.
+
+### 11.17.5 S6's state (kept current; last update 2026-12-02, at S6's hand-back after the P30 round)
 
 - **Done:** job 2 (11.17.1, 11.17.3, 11.17.7: adopted; RC3 rev 4 carries it with TPS22975N switches, every group at its
   design current at the corner, T2's cold end 56.2 C against air + 55 C); job 3 (11.17.4: PASS on rc3_2); job 6 (11.17.6);
   the rows A/B refit (11.17.2: no change but the optional L7 pick).
-- **Running, S5's (11.16.8; the ECP5's build/s5/runs/, untouched by S6):** p30q_rc21_L0 and _L1 (about 8 h a lane from
-  17:56 / 18:04, so about 02:00; then p30_rc21_seam after lane 1, about 2 h more). refit_rc21 has ended. s5_finish.sh
-  syncs the results into the pod and writes s5_finish.done when all have ended. Nothing of S6's is running.
+- **Running:** nothing. S5's queue ended at 01:56 (11.17.10).
 - **P30 from the outputs, when it lands:** build/s5/p30q/p30_outputs_rc21.txt (written by s5_finish.sh) carries each
   lane's legs, true differential and bound, and the verdict against 95 / 85 dB; the seam's cost against 106.1 dB. Judge
   both legs and the true differential at 95 dB pass / 85 dB floor; send the verdicts to the coordinator directly.

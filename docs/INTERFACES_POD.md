@@ -37,7 +37,7 @@ for the Brain-1 (`docs/research/SYZYGY_TXR_FACTS.md` section 2).
 
 | Clock | Frequency | From | To |
 |---|---|---|---|
-| reference in | 10-200 MHz (the LBE-1421's OUT2; 10 MHz was the design case at the fork. **2026-12-01:** 125 MHz in flight, 10 MHz a lab reference; square, or sine +4 to +16 dBm, the LTC6957-1 DNP on both boards) | REF IN SMA | LTC6957-1 (rev B), LVPECL with 150 ohm pull-downs, AC-coupled to the LMX2572's OSCin (100 ohm across it, R108; IPBUF_TERM = 0) |
+| reference in | 10-200 MHz (the LBE-1421's OUT2; 10 MHz was the design case at the fork. **2026-12-01:** 125 MHz in flight, 10 MHz a lab reference; square, or sine +6 to +16 dBm, the LTC6957-1 DNP on both boards) | REF IN SMA | LTC6957-1 (rev B), LVPECL with 150 ohm pull-downs, AC-coupled to the LMX2572's OSCin (100 ohm across it, R108; IPBUF_TERM = 0) |
 | bit clock | 3.75 GHz | LMX2572 RFoutA (VCO direct) | ADCLK944: Q0 flip-flop A, Q2 flip-flop B; rev B: Q1 GNSS sampler 0 (U710), Q3 GNSS sampler 1 (U810), the same edges as the transmit flip-flops (docs/gnss_timing/FRONTEND.md I5); each output has a 100 ohm pull-down at the driver |
 | transceiver reference | 117.1875 MHz = 3750 / (4 x 2 x 4) | LMX2572 RFoutB in SYSREF continuous mode, delay 0-200 steps of ~5 ps | LMK1D1204: OUT0 `REFCLK`, OUT1 `P2C_CLK`, OUT2 and OUT3 unused (100 ohm across each, its data sheet) |
 | GTP PLL | 1.875 GHz = 117.1875 MHz x 16 (N1 = 4, N2 = 4, M = 1), D = 1 | | 3.75 Gb/s, `TXUSRCLK2` = 187.5 MHz for a 20-bit word |

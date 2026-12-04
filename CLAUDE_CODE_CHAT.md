@@ -8030,3 +8030,305 @@ budget meanwhile.
     pass.
   - The ECP5 resumes after RC3 is upload-ready.
 - **Coordinator:** the ECP5 repo is committed and pushed at this checkpoint.
+- **About 22:10, FG2: the 125 MHz follow-ups.**
+  - **The pod's REF_MON counter at 125 MHz is written and built.**
+    - S4 now clocks its own 32-bit Gray counter through a BUFG (CLOCK_DEDICATED_ROUTE FALSE: P2 is not clock-capable).
+      FCLK0 samples it through two flip-flops; a 4 ns datapath-only limit covers the crossing.
+    - tb_refmon_trig counts 10, 125.01 and 200 MHz exactly; all four testbenches pass.
+    - Vivado 2024.1 (4 threads, nice 15): WNS +0.378 ns, WHS +0.037 ns, REF_MON's clock at 200 MHz with +1.171 ns,
+      4,165 LUTs, 9 BUFG. bitstreams/ replaced (22:07); README updated.
+    - A clock-group line that couldn't resolve clk_fpga_0 is removed (it would also have overridden the datapath
+      limit); the build had run without it in effect.
+  - **The ECP5's rp17 REF_MON path passes 125 MHz.** The bypass node (SQ_P) drives REF_MON_P (L20) through R182 (0 ohm)
+    and C1426 (100 nF), with R1420 (now 1 k) only biasing it. There's no series resistance to form a low-pass with the
+    pin's few pF (the pole is near 0.5-1 GHz against the node's 25-50 ohm source), so L20 sees the OSCin swing, about
+    0.5-0.6 V p-p for the LBE-1421's square, against the LVDS input's 100 mV. No hardware change.
+  - **The phase detector at the full 125 MHz is not possible on either board.**
+    - SYNC mode (the pod's SYSREF, the ECP5's channel divider) sets PLL_N = N'/2: 15 on the pod and 20 on the ECP5.
+      Both are under Table 3's integer minimum (20 below 4 GHz, 24 above).
+    - The ECP5 would also miss the 15 % charge-pump match (477 uA wanted, 625 uA nearest).
+    - The present plans stay. The 1562.5 MHz measurement (each GNSS input, 1555-1570 MHz, transmit on and off, against
+      the F9P's B1I jamming indicator and C/N0) is added to BRINGUP's "To add before first power".
+  - **regs.h's REF_HZ comment** now lists 125 (Pod release agent 2's catch).
+  - **rc3_8** (Schematic agent 3) is frozen with C155, 12 pF across R149. Its ngspice check passes the 125 MHz square;
+    a +4 dBm sine falls just short, so RC3's J101 now reads "sine +6 to +16 dBm".
+- **FG2, the 125 MHz follow-ups:**
+  - fPD 125 MHz can't be used (SYNC mode halves N below the LMX2572's integer minimum), so the plans stay. A bring-up
+    measurement of any 1562.5 MHz line at J701/J801 against the F9P's B1I jamming indicator is added.
+  - **The pod's REF_MON counter at 125 MHz is written and built:** a Gray counter clocked by S4 through a BUFG; WNS
+    +0.378 ns; bitstreams/dctx_3g75.bit replaced.
+  - The ECP5's rp17 REF_MON path passes 125 MHz unchanged.
+  - **rc3_8 is frozen** (C155 12 pF across R149). Its ngspice check passes the 125 MHz square, but a +4 dBm sine is
+    just short at U105, so RC3's J101 reads "sine +6 to +16 dBm".
+  - **Coordinator:** +6 to +16 dBm everywhere, one figure for both boards. The documents are changed in both repos
+    (HARNESS and PATH_MODEL pushed; parity PASS; doc_check 0 stale). The ECP5's silk and lpf.py wait for its resume
+    (HANDOFF_ROUTING 19.c).
+
+## Prompt 69 (2026-12-01, evening)
+
+> If there is room on the silkscreen, I'd like the date, "DroneChirp-TXR" (or ECP5), my name (Jason Gallicchio) and
+> the github site (in that order of priority). There's no need for "DroneChirp-TXR" right next to the github site,
+> since that includes the name. The date is prioritized first as both something that people can see as a definite
+> time point, but also as a proxy for a revision number. Even just the year and month (like 2026-12) would be
+> preferable over only something like "revB" without a date. The day would be nice too, but doesn't need to be exact
+> or prioritized – I'm unlikely to send two different versions to JLCPCB in the same month because it takes time to
+> manufacture, ship, and test. If the vias poke through the silkscreen, it's still readable.
+>
+> All of this information (and more) can probably fit in random places on the PCB with no components. For the
+> Drone-Chirp-TXR, for example, there seems to be space on the top near the slots that are next to the 4 SMA
+> connectors. On the ECP5, there seems to be a bit of space next to the FPGA. Some capacitor or resistor labels can be
+> moved, shrunk, or removed to prioritize this. Both have plenty of room on the back, and this information can be
+> snuck in there.
+
+**Coordinator:**
+- **RC3:** Pod layout agent 11 reworks gen/silk.py's identity block to the owner's order (date, name, "Jason
+  Gallicchio", URL), on the top by the SMA slots and on the back, in the silk pass after closure. The board name comes
+  from board_info so the ECP5 reuses it.
+- **ECP5:** noted in HANDOFF_ROUTING 19.c (by the FPGA and on the back) for its resume.
+- **Recorded:** ~/OpticsPCBs/CLAUDE_PCB.md section 6 (before "On a crowded board, label the RF connectors first") and
+  the memory.
+
+## Prompt 70 (2026-12-01, evening)
+
+> On the back, for example, this kind of text can be rotated 90 degrees if it allows longer lines to be silkscreened.
+
+**Coordinator:** passed to Pod layout agent 11, and added to CLAUDE_PCB.md section 6, the ECP5's resume notes and the
+memory.
+- **Pod layout agent 11, milestone: RC3's planned board passes its supply gates on the final netlist (rc3_8).**
+  - **dc, no waivers and no IPC-2152 failures:** +2V5_CML 0.103 %, +3V3_PLL 0.846 %, +3V3_RF 0.331 %, +2V8_GNSS
+    0.165 %, +3V3 1.13 %, +5V 2.27 %.
+  - **Cavities:** clean.
+  - **Kelvin taps:** true (via in pin 12's pad, with an In2 antipad).
+  - **Decoupling:** 5 pins over 3 mm, none over 5 mm.
+  - **PDN:** U501 passes. The rest re-read on the routed board.
+  - **Campaign c1** (8 seeds, rc3_8 / placement 8a) is running. Agent 11 hands back with the best seed; a successor
+    takes closure.
+- **Coordinator:** the pod repo is committed and pushed as a checkpoint.
+- **Pod layout agent 11 handed back (about 22:35);** its full state is in LAYOUT.md under "Pod layout agent 11's
+  state".
+  - **Campaign c1:** 8 seeds on rc3_8 / placement 8a, all running.
+  - **Coordinator:** a background waiter ranks the seeds with build/rc3/c1_rank.py when all eight have ended. A
+    successor (Pod layout agent 12) starts then, for closure, stitching, B12 marks, the silk pass and the release.
+    Until then no agent spends anything on RC3.
+- (ECP5 layout agent 12, rails helper 2) **22:43, la12q_v6h gated: dc 10 PASS / 0 FAIL, cavity 2 flags; handed back
+  (paused for spend).** Build: step 10, rp17, In4 table v6, carve guard.
+  - **Lanes:** 20 of 20, lane gate PASS.
+  - **+2V5_CML:** 0.622 %, worst ADCLK944 (f4 on v5: 2.105 %). U201 0.613 %, U301 0.467 %.
+  - **The other rails, all PASS:** +3V3_PLL 0.417 %, +3V3_RF 0.629 %, +3V3_DLY 0.541 %, +2V5_SMP 0.703 %.
+  - **Cavity:** 2 flagged modes near 10 GHz (base 10, f4 4).
+  - **In4 on the centre bridge:** 3.9 mm of 20.
+  - **Pair-lane reference:**
+    - OUT1 and OUT3: 0 cuts.
+    - OUT0: 5 samples cut.
+    - REF_MON: cut at (43.0, 53-54) by SMP's 1.5 mm spine overhanging its polygon edge.
+    - DLY_OUT: 17 cut at (44.2, 105) by a 1.5 mm +2V5_SMP hop. The carve stops a track's centre, not its edge.
+    - The digital +3V3 edge at y 13.7 also shows.
+    - The fix is in §19.r2 "Next".
+  - **Folded by agent 12 at 21:36:** gen/railplan.py and gen/in4_plan_v6.json; both checked equal to my tree at 22:43.
+  - **Nothing running.**
+- **ECP5 rails helper 2 handed back (22:45):** the In4 split plane's step 2 nearly closes on la12q_v6h (table v6).
+  - **dc:** all 10 rails pass (+2V5_CML 0.622 %, where the last table gave 2.105 %).
+  - **Cavity:** 2 flags near 10 GHz.
+  - **Lanes:** 20/20 laid.
+  - **Open:**
+    - REF_MON, DLY_OUT and OUT0 have their In4 reference cut where wide rail tracks overhang their band;
+    - the heater drain pours are short of 120 mm²;
+    - the exposed-pad via and return-via counts rose.
+  - The fixes are listed in HANDOFF_ROUTING §19.r2. The ECP5 stays paused until RC3 is upload-ready.
+
+## 2026-12-02, overnight
+- **RC3 campaign c1 ended (01:56):** nets in pieces per seed: s6 29, s1 30, s2/s3/s8 31, s4/s5/s7 33. About 25 nets
+  fail in every seed (the rails +3V3, +3V3_RF, +5V_SZG and GND; the clock and reference corner; the Kelvin and NTC
+  lines; SPI and SNS), so the cause is systematic.
+- **S5's queue finished: P30 from the sampler's outputs FAILS on RC2.1.**
+  - Lane 0's RX pair from the mux toward J1: 76.7 dB differential, 70.9 dB to the SAW.
+  - Lane 1's sampler outputs to the mux: 83.0 dB.
+  - Both against 95 dB pass / 85 dB floor.
+  - The seamed can is fine (107.4 dB).
+  - RC2.1 isn't produced; RC3 must pass.
+- **Coordinator:**
+  - **S6 is resumed:** diagnose RC2.1's weak sections from the data, run P30 from the outputs on RC3's c1_s6 copper,
+    and send layout rules.
+  - **Pod layout agent 12 is started:** fix the systematic failures first, then closure, stitch, B12 marks, the silk
+    identity, the release. It keeps the planned GNSS and RX lanes as they are until S6's rules arrive.
+- **S6, the P30 diagnosis of RC2.1** (from geometry, no new runs; a field map would confirm it). Neither weak section
+  is near a jack or SAW (37-80 mm away).
+  - **Lane 1:** the sampler outputs hop layers with no ground via within 1.0 mm (1.32/1.63 mm), where lane 0's
+    F-only twin passed at 101-107 dB.
+  - **Lane 0:** RX0 runs 23 mm on In3 across the slot bridges with no plane below. One leg dominates (P 10 dB worse).
+  - **Rules sent to Pod layout agent 12:**
+    - sampler outputs on F only, coupled, lane 1 mirroring lane 0;
+    - every via on these nets with a ground via within 0.85 mm, symmetric;
+    - RX0/RX1 with ground on both neighbouring layers along their whole length, gated by launch_check --pair-planes.
+  - P30 on RC3 runs once the closed board has its ground copper. S6 is to be resumed then.
+- **S6 corrected its P30 rule 1** after Pod layout agent 12's note that both lanes' sampler outputs must cross once.
+  - Lane 0's short 3.0 mm hops, clear of Q501, passed. Lane 1's 5.4-6.8 mm hops, with a via between Q501's pads,
+    failed.
+  - **The new rule:** keep the crossing, make lane 1 the mirror of lane 0, and keep every via on these nets 2 mm or
+    more from any heater pass device's pads or drain pour. Rules 2 and 3 are unchanged.
+  - Agent 12 lays it in the rework after campaign c2 (about 3 h).
+- **Pod layout agent 12, step 1:** the cause of c1's systematic failures was RC3's new parts placed by NEAR on the
+  face opposite fine-pitch pin fields, which killed every via spot. Also, gen/tidy.merge_close_vias deleted both of
+  two coincident same-net vias (+2V8_GNSS in pieces in every seed).
+  - **Fixed** (placement 8d): place_near keeps parts off such fields; parts moved within T2's tolerances; planned
+    escapes added; S6's corrected lane rule laid; B12's layer ladder and stack-up block in; the silk identity blocks
+    laid.
+  - **Result:** 20 of 23 systematic nets now whole by the plan alone. Every rail passes dc with no waivers; cavities
+    clean.
+  - Campaign c3 (4 seeds) ends about 06:30.
+  - **Coordinator:** the release goes through hardware/, which gets RC3 at release time, with the RC2.1 commit tagged
+    first, and mfg/release/ regenerated. The ECP5's resume notes gain the merge_close_vias and NEAR findings.
+
+## Prompt 71 (2026-12-02, morning)
+
+> Keep going. Make sure all 14 running tasks are doing useful work or waiting on something. Don't kill anything with a
+> pattern, since that often kills other processes too.
+
+**Coordinator, an audit of every running job** (PID files and the process table; nothing killed by pattern):
+- **Stopped, by its recorded process group:** build/em_runs/queue2.sh (pgid 3268200), an EM queue from 2026-11-26
+  that had slept six days waiting for queue1.done, which will never appear.
+- **Stopped, by its task ID:** the old ZCU102 build waiter (task bhqwr7lo6). Its `pgrep -f "vivado.*zbuild_12g5"`
+  matched its own command line, so it could never end.
+- **Useful and left running:** Pod layout agent 12's two RC3 closure reworks on campaign c3's best seed (build/rc3/
+  runs/w1 and w1c, pgids 3028910 and 3029387, nice 15), and its waiters on them.
+- **Not ours, left alone:** a CostasLink-FMC board build (another session's), a GPSDO console daemon and an older host
+  script.
+- **Nothing else** of the DroneChirp agents is running; FG2, S6, T2, Schematic agents 3 and 4, and the ECP5 agents
+  have handed back.
+
+## Prompt 72 (2026-12-02, about 11:20)
+
+> What is the current status of the routing? How close are we to uploading to JLCPCB? What blockers remain?
+
+**Coordinator's answer** (summarised):
+- **RC3:** netlist final; supplies pass with no waivers; campaign c4's best leaves 18 nets in pieces, each of which
+  routes whole on the plan alone. Closure is in progress.
+- **Remaining:** closure and the lane re-tune; stitch and the JLC-guide checks; silk; P30 from the sampler's outputs
+  on RC3's grounded copper (the real risk); install into hardware/ (RC2.1 tagged first); the release with its gates.
+- **Estimate:** one to two days without surprises.
+- **Owner's part:** nothing blocks today. The consigned parts (B8666, NB7V52M, PE42540, ADL5904, LFCV-1450+) are worth
+  buying soon, because they must reach JLCPCB's warehouse before the order; none will change.
+- **Pod layout agent 12's update:** reworks stall near 20; campaign c5 (persistent nets routed first) ends about 15:50.
+  - **Coordinator:** plan the stubborn nets meanwhile, as RC3_PLAN step 5:
+    - REFCLK/P2C_CLK as planned lanes;
+    - the injection lines in their EM-verified geometry;
+    - the PLL charge-pump node short over ground (cp_ground is 10.6 mm against RC2.1's 5.8);
+    - then the slow nets;
+    - then one campaign, then closure.
+- **Pod layout agent 12 handed back (15:55).**
+  - **Campaign c5:** best c5_s2 at 17 nets in pieces.
+  - **The new plan (placement 8f):**
+    - REFCLK and P2C_CLK as planned coupled lanes (all 10 lanes lay, 0 refused);
+    - CPout planned over ground;
+    - 15 slow nets planned and whole (gen/rc3_slow.json);
+    - new pin vias, and a via in C153's pad.
+  - **The injection nets couldn't keep RC2.1's geometry** (J702 moved, new test points), so P27/P28's boxes change.
+  - P2C's In3 run is 1.4 mm from TX1's In3 column; S6 is to judge it.
+  - **Coordinator:** Pod layout agent 13 continues: f10, the plan test, campaign c6, closure, stitch, re-tune, silk,
+    the compare, then the release by path (b) with the RC2.1 tag first, and the EM list for S6.
+- **Pod layout agent 13:** f10 makes S_TX_EN and S_RX_SEL whole (both now planned).
+  - Campaign c6 was stopped 3 minutes in: the new lanes and slow rows, planned before the rails, walled in ISNS_PLL,
+    ISNS_RF, +3V3 and R521's heater link.
+  - **Fix:** c5_s2's rail copper goes in as early rows before the lanes, and R522's link leaves by vias in its pad on
+    In3. All 10 lanes still lay.
+  - Next: re-trial the slow nets, the plan test, then c6 (counts about 21:00).
+- **Pod layout agent 13, campaign c6 on the fixed 8f plan:** s1 21, s2 23, s3 23, s6 24 nets in pieces (c5_s2 had 17).
+  - Every planned net and every rail is whole. dc, cavities, Tj, kelvin and cp_ground all pass on the plan.
+  - **14 nets fail in all four seeds, mostly in walled pockets:** the I2C and level-shifter lines round U903/U906;
+    G1_VT; G0_INJP; U301's D and R; U104-OUT1_N; SQ_N; REFBUF_SEL; GND. Probably the 168-item VIO row laid after the
+    rails.
+  - d7 (a WHY trial) names the walls, then one more campaign.
+  - **Coordinator's stopping rule:** if the next campaign's best still has more than 10 nets in pieces, stop
+    iterating. Try Freerouting as a second opinion on the frozen planned board's local nets; then, if needed, bring
+    the RC3_PLAN fallback A (4-6 mm more height) with its numbers before acting.
+  - (A coordinator message meant for agent 13 was first sent to the finished agent 12 by mistake: wasted spend, no
+    effect.)
+- **Pod layout agent 13, campaign c7:** s3 20, s6 21, s1 22, s2 22 nets in pieces. Over 10, so it stopped
+  iterating, by the rule.
+  - **d7:** the persistent nets were walled by planned copper (P2C's lane end, SQ_P's row, G1_INJN's rows, VIO's rows,
+    ISNS_RF's early rows, the +3V3_HEAT bus). Fixing them moved the walls rather than closing them.
+  - **The persistent set,** mostly north of y 70 (J1, U903/U906, the lane-1 sampler): F9PA/B_SCL_C, S_F9PA_SCL/SDA,
+    G0/G1_VT, U104-OUT1_N, REFBUF_SEL, INJ0_P, S_GNSS_EN, S_PPS, S_FC_RTS.
+  - **Freerouting on c6_s1** closed 1 of 20: the board is full where those nets end. The same run on c7_s3 ends
+    about 00:35.
+  - **Coordinator:** a short analysis before any fix:
+    - a cut-line capacity check across the band north of y 70, against RC2.1, with what RC3 added there;
+    - ranked remedies: move an addition out (the +3V3_HEAT route, U903/U906), shorten in3_keep where S6's P30 rule
+      allows, un-plan VIO/ISNS_RF rows, or growth where the congestion actually is.
+
+## 2026-12-03, early
+- **Pod layout agent 13's cut-line analysis** (tools/rc3/cut_costs.py; build/rc3/diag/):
+  - **No capacity problem:** every cut line keeps at least 99 free track slots, against at most 67 crossing nets. North
+    of y 25, RC3 has as much free capacity as RC2.1 or more. RC3 is tighter at y 30-50 and y 65-70 (the converters).
+  - **Of c7_s3's 19 leftovers,** 11 route whole alone (they lose on order), and 8 are walled by specific planned rows:
+    VIO's rows for the three F9PA lines, ISNS_RF's early rows for F9PB_SCL_C, P2C's fan-out for U104-OUT1_N, and the
+    injection rows and GND vias for G0/G1_VT and INJ0_P.
+  - **Freerouting on c7_s3** closed G0_VT and G1_VT legally.
+  - **Coordinator, no growth:**
+    - first (e), a rework within c7_s3's plan for the 11 order-losers, plus Freerouting's two VT nets;
+    - then local fixes (the ISNS_RF row off U906.2/D907/R920; C137/C138 turned 180°; VIO re-trialled after the F9PA
+      lines; INJ0_P re-trialled), applied with one targeted rework.
+- **Pod layout agent 13 handed back (about 00:25),** waiting for the remedy choice. Its hand-back crossed with the
+  coordinator's "go: (e) now, then the local fixes" message.
+  - The plan test now also requires "rails in pieces" to be +5V alone.
+  - A dry-run refill takes the lane match from 9.14 to 0.11 ps.
+  - The silk identity is placed (all four lines on the back; date, name and owner on top).
+- **Pod layout agent 13:**
+  - (e) took c7_s3 from 20 to 17 nets in pieces (Freerouting's G0_VT/G1_VT plus DET_A, PLL_SYSREFREQ and PPS_3V3).
+  - The local fixes: INJ0_P and S_F9PA_SCL/SDA become whole when planned (plan rt10, test clean); the ISNS_RF and
+    C137/C138 changes didn't work.
+  - The targeted rework e3 touches 30 nets, over the limit.
+  - **Coordinator:** e3 stopped and unused. Two runs in parallel on rt10:
+    - campaign c8;
+    - a full Freerouting pass with only the planned copper locked and every other signal net left to it (so far it
+      has only seen leftovers walled by our router's copper).
+    The better of the two goes on to closure.
+- **Pod layout agent 13 handed over (03:40, context used up).** Running:
+  - campaign c8 on the rt10 plan (pgid 3536279, ends about 05:45);
+  - the full Freerouting pass on rt10's planned board (pgid 3537704, 123 signal nets, ends about 06:20).
+  The best board so far is e1, with 17 nets in pieces.
+  - **Coordinator:** a background waiter ranks c8 and reads Freerouting's compare.txt when both end. Then a successor
+    (Pod layout agent 14) takes the better board into closure. No agent sits idle meanwhile.
+- **06:06, the two runs ended:**
+  - **Campaign c8 on rt10:** s1 20, s3 20, s2 21, s6 21 nets in pieces.
+  - **The full Freerouting pass** (planned copper locked, 123 nets): closed 16, 8 of them legally; 107 still in pieces.
+    Not a route to closure.
+  - **The best board stays e1,** with 17.
+  - **Coordinator:** Pod layout agent 14 starts regional closure on e1. For each cluster of stuck nets, it rips every
+    router-laid net in a box round them and re-routes with the stuck nets first, within e1's own plan. The three nets
+    walled by planned rows get minimal local plan fixes. Stopping rule: more than 8 left after three regional steps
+    means stop and report.
+- **Pod layout agent 14 stopped by the rule:** 16 regional rip-up steps on e1, none below 17. Every net closed took
+  room from a neighbour.
+  - **Emptied-box trials:** only 4-7 of the stuck nets are walled by router copper. The rest (R_GA, S_PPS, S_GNSS_EN,
+    S_F9PA_SDA/SCL, F9PB_SCL_C, F9PA_SCL_C, U104-OUT1_N, INJ0_P) are walled by planned rows, rails or ground vias,
+    mostly in the J1/U903 corner.
+  - **Found on e1:** a 6.6 mm GND track on F.Cu shorting RX0_P/RX0_N, and a GND track 0.2 mm from FL2301 pad 9. Both
+    must go before any release.
+  - **Options:**
+    - (a) re-plan the J1 cluster before the rails, then a campaign;
+    - (b) chain single closures;
+    - (c) vias in pads for the pins whose via spots are banned;
+    - (d) more room in the J1 corner.
+  - **Coordinator:** the decision goes to the owner, with an 8-layer option alongside. No agent is running meanwhile.
+
+## Prompt 73 (2026-12-03)
+
+The coordinator asked how to proceed with RC3's stalled routing. The options:
+- one bounded 6-layer attempt, then 8 layers;
+- 8 layers now;
+- grow the cold end;
+- pause.
+
+> **Owner's answer:** "Pause RC3 for now" (stop all RC3 work and spending until he decides; everything stays as it is).
+
+**Coordinator:**
+- **RC3 is paused.** No DroneChirp job or agent is running (every PID file checked).
+- **State for whoever resumes:** docs/LAYOUT.md, "Pod layout agent 14's state".
+  - The best board is build/rc3/runs/e1, with 17 nets in pieces.
+  - e1 also has a GND track shorting RX0_P/RX0_N and a GND track 0.2 mm from FL2301 pad 9; both must go before any
+    release.
+  - The options as offered: re-plan the J1 corner before the rails, vias in the walled pins' pads, lanes for the long
+    slow nets through the slot bridges; or 8 layers (JLC08161H-7628); or cold-end growth.
+- **The ECP5 stays paused** (HANDOFF_ROUTING §19).
+- Both repos are committed and pushed as a paused checkpoint.

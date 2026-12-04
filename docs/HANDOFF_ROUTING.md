@@ -3660,20 +3660,18 @@ reproduces with patch, compiles, and carries the same lines as diffs/. New file 
 - **Net classes:** the router needs no change for Schematic agent 4's classes (rails "pwr" like +3V3, VBUS/VBUS_S and
   ISNS_* "pwr5" at 0.3-0.8 mm, heater strings "heat"); the eMMC's EMMC_* nets are in no class (agent 12 asked for HS).
 
-### 19.r2 Rails helper 2 (ECP5 layout agent 12's; 2026-12-01 20:14-21:40, paused for spend at agent 12's request; logs "(ECP5 layout agent 12, rails helper 2)")
+### 19.r2 Rails helper 2 (ECP5 layout agent 12's; 2026-12-01 20:14-22:45, paused for spend at agent 12's request; handed back; logs "(ECP5 layout agent 12, rails helper 2)")
 
 Tree: build/la12/rails2/tree. It was made from live at 20:14 and rebased on live at 20:57: all of gen/ and tools/
 match live except gen/railplan.py, which carries my edits. Pristine copies of live's files are in
 build/la12/rails2/base/ (railplan.py there = live's, unchanged since 20:21). Builds are la12q_*; gates go to
 build/la12/rails/gates_NAME. Scripts: build/la12/rails2/scripts/. Tables: build/la12/rails2/v6/.
 
-**Running at the pause (21:40):**
-- la12q_v6h (PGID in build/trials/la12q_v6h/pid): step 10 (3b6e701f), rp17, my tree, table v6
-  (tree/gen/in4_plan_v6.json = v6/v6h.json), DRONECHIRP_LANE_GUARD=carve.
-- Its gate waiter (PGID in build/la12/rails2/gate_la12q_v6h.pid): CAVITY=1, results in
-  build/la12/rails/gates_la12q_v6h/summary.txt.
-- la12r_f4's gate (§19.r's waiter), finishing its cavity solve.
-- Stopped: la12q_park1-5 (each by its PGID).
+**Running at the hand-back (22:45): nothing.** la12q_v6h and its gate finished (22:41), and so did la12r_f4's gate.
+la12q_park1-5 were stopped by their PGIDs.
+
+**Folded by agent 12 at 21:36:** live gen/railplan.py equals my tree's, and live gen/in4_plan_v6.json equals
+v6/v6h2.json (checked 22:43).
 
 **For the fold (verified with patch against live's gen/railplan.py at 21:30):**
 - build/la12/rails2/fold/railplan.diff: live gen/railplan.py -> my tree's.
@@ -3744,14 +3742,73 @@ build/la12/rails/gates_NAME. Scripts: build/la12/rails2/scripts/. Tables: build/
 
   Few via spots exist in the zone between the In2 lines' via bans.
 
+**la12q_v6h: step 10 (3b6e701f), rp17, table v6, carve. Gate: build/la12/rails/gates_la12q_v6h/summary.txt.**
+- **Lanes:** 20 of 20 laid; the lane gate PASS (26 nets, 0 in pieces).
+- **Spines:** all five laid (DLY 8/8, SMP 8/8, PLL 9/9, RF 5/5, CML bridge 22.2 mm).
+- **Jumpers:** CML-W direct and CML-C east laid (B.Cu 0.8 mm, 36.1 / 32.4 mm), and so did RF-B-2. SMP-N-3, SMP-N-2,
+  RF-A-3 and RF-A-2 were NOT LAID (no via spot).
+- **dc: 10 PASS, 0 FAIL.** The base had 10 PASS, 1 FAIL; f4 had 8 PASS, 1 FAIL, with PLL unsolved.
+
+  | rail | worst load | copper drop | result |
+  |---|---|---|---|
+  | +2V5_CML | ADCLK944 | 15.64 mV, 0.622 % | PASS (f4: 2.105 % FAIL) |
+  | +2V5_CML | U201 | 0.613 % | |
+  | +2V5_CML | U301 | 0.467 % | |
+  | +3V3_PLL | | 0.417 % | PASS |
+  | +3V3_RF | | 0.629 % | PASS |
+  | +3V3_DLY | | 0.541 % | PASS |
+  | +2V5_SMP | | 0.703 % | PASS |
+  | +1V2 | | 0.319 % | PASS |
+  | +1V2_VCCA | | 0.613 % | PASS |
+  | +2V5 | | 0.440 % | PASS |
+  | +5V | | 1.298 % (3 % limit) | PASS |
+  | +3V3 | | 0.532 % (3 % limit) | PASS |
+
+  +5V_HEAT is not solved (ISNS_HEAT open, older).
+- **Cavity: 2 flagged modes** (the base had 10, f4 had 4). Both are near 10 GHz:
+  - In3-In4 at (71.2, 88.9), 36 mm2;
+  - In5-In6 at (66.5, 75.3), 53 mm2;
+
+  each driven by SD_D1's via at (60.0, 83.7) and P2C_CLK_P.
+- **In4 across the centre bridge:** 3.9 mm of 20 (0.20). DLY 0.8 at x 31.2, PLL 0.8 at 32.2, SMP 1.5 at 38.6, RF 0.8 at
+  49.1; CML 1.5 at 64.9 on the x 62-69 bridge.
+- **Pair lanes' In4 reference (lane_ref.txt):**
+  - OUT1 and OUT3: 0 cuts.
+  - OUT0: 5 samples cut at (48.1, 53.2-54.7). SMP-N-2's edge is about 0.35 mm from OUT0_N there; not yet explained,
+    since the owner map shows no SMP cell within 0.5 mm.
+  - REF_MON: 92 cut. Some are at the digital +3V3 edge (y 13.7). The rest are at (43.0, 53.2-53.9), where SMP's
+    1.5 mm spine leg (42.2, 54.0-55.2) keeps its centre inside the polygon, but its copper overhangs the edge into the
+    band.
+  - DLY_OUT: 17 cut at (44.2, 104.8-106.0), by a searched 1.5 mm +2V5_SMP hop (45.8, 106.1)-(44.9, 105.2). The carve
+    gives In4 cells to GND, which the router tests at a track's centre only, so a wide track's edge still reaches into
+    the band.
+  - Slow lanes (PMCU_SCL/SDA, PPS_GPSDO, RX_SEL, TX_EN, GNSS_EN) cross splits, as the owner's rule allows.
+- **Other gate lines, the same as or close to f4's (not caused by v6):**
+  - launch_check --in2: 14 (f4 14, base 4);
+  - return-vias: 19 (f4 15);
+  - ep_vias FAIL 19 of 63 (f4 7);
+  - via_size trunk: 320 vias in 189 changes, 109 changes on one via, 64 short of current;
+  - rail trunk vias: 192 at 0.60/0.30, 97 at 0.45/0.25, 57 changes short of the rule;
+  - rails unconnected: 55 items on 16 nets (GND 23);
+  - heater drain pours, all 4 of 4 short of T2's 120 mm2 and 0.5 mm, as on f4:
+    - Q501: 82 mm2;
+    - Q502: 119 + 11 mm2;
+    - Q503: 85 + 11 mm2;
+    - Q504: 104 + 11 mm2, with a supply track touching the pour.
+
 **Next:**
-1. Read gates_la12q_v6h/summary.txt: dc per rail (+2V5_CML first), cavity flags (f4's base had 10), lanes 20/20,
-   lane_ref (pair lanes: 0 cuts in the zone expected), via roles, drain pours.
-2. If +2V5_SMP or +3V3_RF fails at U810 or U1405 (the unjoined pieces), give those pieces' loads a planned link from
-   a pad (from_pads / to_pads with a box over B) or merge the pieces back and accept the lane under the pour only where
-   the lane is slow.
-3. Fold railplan.diff, gen/in4_plan_v6.json (v6h2) and the two scripts. When the lanes change, rerun dump_lanes.py on a
-   carve park and make_v6.py.
+1. **The overhang cuts (REF_MON, DLY_OUT).** Make a pair lane's band a real obstacle for wider In4 tracks:
+   - lane_guard_after could carve a radius of w/2 + LANE_GAP plus the widest In4 rail track's half-width (0.75 mm), or
+     stamp the band as an In4 obstacle item;
+   - and spines() could erode an in-polygon leg's corridor by the leg's half-width.
+
+   Then check lane_ref for 0 pair-lane cuts in the zone, and find OUT0's 0.35 mm at (48.1, 54).
+2. **The unjoined pieces.** SMP-N-3 and SMP-N-2 (U810), RF-A-3 and RF-A-2 (U1405) still pass dc through the rail pass.
+   Leave them, or link them from their pads over B when a via spot frees.
+3. **The drain pours** (T2's assumption) and ep_vias rose from 7 to 19. These are not the table's; for agent 12 or the
+   thermal agent.
+4. **Lane changes.** If the lanes change, rerun scripts/dump_lanes.py on a carve park, then make_v6.py, then a build
+   with gates.
 
 ### 19.9 State at the pause (ECP5 layout agent 12, 2026-12-01 about 22:30; the ECP5 is paused until the pod's RC3 is upload-ready)
 **Where the method stands:** steps 1 (placement frozen) and 3 (20 planned lanes) done; step 2 (In4 split plane, dc and
@@ -3798,3 +3855,23 @@ single-ended return vias).
 
 **Nothing of mine runs after the hand-back** except trials finishing on their own (la12_sv35, la12_sv45: logs only; the
 19.r2 builds as rails helper 2 lists them).
+
+### 19.c Coordinator's notes for whoever resumes the ECP5 (2026-12-01, 22:20)
+- **REF IN's sine range is now "+6 to +16 dBm" on both boards** (the documents are changed). The ECP5's J101 value and
+  silk (rp17: `SQR/SINE+4..16dBm`, in gen/ and hardware/signal.kicad_sch) become +6 at the next netlist revision.
+  FG2 found the ECP5's REF_MON path itself passes 125 MHz (no series resistance).
+- **gen/lpf.py** still constrains REF_MON at 10 MHz; it becomes 125 MHz (soc.py already meters 125 MHz).
+- **The 0.20 mm via option's price** is with the owner (mfg/price_check_8layer/README.md). If it's cheaper, step 4
+  runs with DRONECHIRP_SVIA=0.35,0.20.
+- **The ECP5's PLL runs at fPD 31.25 MHz, N 80.** Refitting the loop filter for fPD 62.5 MHz would gain 3 dB (FG2,
+  DECISIONS).
+- **The silk identity** (owner, 2026-12-01), in priority order: the release date (YYYY-MM-DD or at least YYYY-MM),
+  "DroneChirp-ECP5", "Jason Gallicchio", "github.com/gallicchio/DroneChirp-ECP5" (no board name repeated beside it).
+  Put it in the space by the FPGA and on the back (rotated 90° there if that allows longer lines); move, shrink or drop passive labels for it. gen/silk.py's identity
+  block is being reworked on the pod (Pod layout agent 11) with the board name from board_info.
+- **gen/tidy.merge_close_vias:** on the pod (2026-12-02, Pod layout agent 12) it deleted both of two coincident
+  same-net vias. That left +2V8_GNSS in 8 pieces in every seed. Check whether the ECP5's copy has the same bug before
+  the router step.
+- **NEAR placement:** on the pod it put new parts on the face opposite a fine-pitch chip's pin field, which killed
+  every via spot there. Pod layout agent 12's place_near fix keeps parts off such fields, and its trial mode
+  (gen/routes.trial, DRONECHIRP_TRIAL_WHY) names what bans each via spot.

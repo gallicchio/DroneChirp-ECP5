@@ -188,7 +188,7 @@ chip's 75 k pull-downs; 2.2 k on the ECL three), so the delay is transparent at 
 
 | Clock | Frequency | From | To |
 |---|---|---|---|
-| reference in | 10-200 MHz: square, or sine +4 to +16 dBm. In flight **125 MHz**, the LBE-1421's OUT2 (the owner, 2026-12-01; docs/HARNESS.md); 10 MHz stays a lab reference | REF IN SMA | from netlist rp17 the LTC6957-1 (U101) is DNP and R180/R181 (0 ohm) carry REF IN round it to the LMX2572's OSCin; the plan is fPD 31.25 MHz, N 80 (firmware/README.md) |
+| reference in | 10-200 MHz: square, or sine +6 to +16 dBm. In flight **125 MHz**, the LBE-1421's OUT2 (the owner, 2026-12-01; docs/HARNESS.md); 10 MHz stays a lab reference | REF IN SMA | from netlist rp17 the LTC6957-1 (U101) is DNP and R180/R181 (0 ohm) carry REF IN round it to the LMX2572's OSCin; the plan is fPD 31.25 MHz, N 80 (firmware/README.md) |
 | bit clock | **5.000 GHz** | LMX2572 RFoutA (VCO direct) | ADCLK944 U103: Q0 flip-flop A, Q2 flip-flop B, **Q1 the second fan-out**, **Q3 the monitor output** (5 GHz detector, CLK TP) |
 | sampler clock | 5.000 GHz | U103 Q1 | **ADCLK944 U1401** (telemetry sheet, +2V5_SMP): Q0 GNSS sampler 0, Q1 GNSS sampler 1, Q2 the fifth (monitor) sampler; every sampler on this stage (docs/TELEMETRY.md item 10) |
 | transceiver reference | **312.5 MHz** = 5000 / 16 | LMX2572 RFoutB, CHDIV 16, made deterministic by SYNC (`PLL_SYNC`, the pMCU's) | **MC100EP196B** (U105, 2.4 ns + D x 10 ps), AC-coupled in and out, then the LMK1D1204's IN0 |
