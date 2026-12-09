@@ -8821,3 +8821,22 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     repair. The g7 helper works on the edge band, J402, TX1 and the GND islands; n4's negotiated set folds on top of
     g7 for c15.
   - Committed and pushed as a milestone (standing rule).
+
+- **Coordinator: agent 18's hand-back (14:05), four rulings, agent 19 next.**
+  - State:
+    - c14 done (KiCad 9-17 nets, 14-24 links).
+    - Closure x1 on c14_s6 reached 5 nets / 11 links by KiCad, every rail whole. Left: GND (7 links), HEAT_ARM,
+      F9PB_PPS_IN, REF_MON_AC, DET_CLK.
+    - The helper's plan g7 (edge-stitch vias, J402's leg circles, two GND island vias) is merged. Plan test pb10
+      passes; on the planned board edge_stitch is 24 of 742 mm in 4 gaps and sma_legs passes.
+    - Still running, adopted by agent 19: x2 (closure on c14_s10), x3 (from x1's board with BAND_A_V2's row skipped,
+      at 4 in pieces), n5 (n4's negotiated 17-net set on g7, 0 in pieces at round 4).
+  - Rulings (DECISIONS.md, RC3):
+    - clk_clear is a gate against switching nets: 0.5 mm, same or facing inner layer, within 30 degrees of parallel,
+      1.0 mm or more. Against DC or slow nets (the linear heaters' links, gate drives, sense, enables) it lists
+      stretches without gating them.
+    - J701/J801: add the two edge vias in the launches, and S6 re-verifies both boxes.
+    - in5_split stays a gate: fast lanes and clocks crossing a split are fixed or go to S6; slow nets pass.
+    - ADS112C04 (U416/U417): an EP_MIN row, 1 via in the pad (preferred) or EP_POUR's condition. ep_vias must count
+      every ground pad under a chip.
+  - Committed and pushed as a milestone.
