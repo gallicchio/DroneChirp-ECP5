@@ -8840,3 +8840,25 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - ADS112C04 (U416/U417): an EP_MIN row, 1 via in the pad (preferred) or EP_POUR's condition. ep_vias must count
       every ground pad under a chip.
   - Committed and pushed as a milestone.
+
+- **15:25, plan g8 tested, campaign c15 running** (pod layout agent 19):
+  - g8 = agent 18's negotiated n5 set folded on g7, plus the coordinator's two J701/J801 edge vias, ground tracks for
+    four island pads, and the PLL's control-pin escapes turned away from its RF outputs. Plan test pb11: nothing
+    refused; one heater sense line (HEAT3_I) left in pieces after the rails.
+  - pb11's gates: DC passes every rail but +3V3_PLL (1.21 % against 1 %: its route detours round the new planned rows),
+    Tj and thermal pass, clk_clear 0 FAIL on the plan, edge stitching 8 mm of gaps (the two SMA bridges).
+  - c15: 14 seeds, half with a new router halo that keeps clocks 0.5 mm from switching nets.
+
+- **Coordinator (15:40): pb11 accepted, one more fail named, four lessons passed on.**
+  - DC's IPC row also fails on pb11: +2V5_CML on In2 at 0.20 mm, 0.615 A, 12.7 C rise. It is fixed in g9 or closure
+    with +3V3_PLL's 1.21 %; no waiver.
+  - Accepted: U416's thermal pad takes the pour alternative (a +3V3_RF trunk runs under its via spot); C540.2's row
+    changes in closure; the router halo stays off by default unless c15h shows it costs nothing.
+  - Lessons checked in CLAUDE_PCB.md (both sessions'), and four passed to agent 19 for the finish:
+    - the silk order is for keeping when room is short; with room it reads name, "Jason Gallicchio", date, URL;
+    - test a pour change by refilling a copy (KiCad drops islands only on a later refill);
+    - keep rail tracks and pours off the facing layer under the accurate analog nets;
+    - sweep every pad pair's solder-mask dam (KiCad misses them at solder_mask_min_width 0); fail under 0.10 mm.
+  - The best board so far is x3's (from c14_s6): KiCad 4 nets in pieces, 8 links (GND 5, F9PB_PPS_IN, REF_MON_AC,
+    DET_CLK). README updated.
+  - Committed and pushed as a milestone.
