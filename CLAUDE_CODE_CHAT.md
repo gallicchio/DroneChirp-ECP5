@@ -8801,3 +8801,23 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The pod's own loop at the 125 MHz reference was checked with sim/pll_loop.py's functions on the firmware's
     setting (fPD 62.5 MHz, N 60, CPG 1.25 mA): 115 kHz bandwidth, 58 degrees of margin, 161 fs rms. The pod's
     schematic note cites the 10 MHz design case, which stays true.
+
+- **Coordinator: campaign c14 done (14 seeds, plan g6, negotiation on)** (agent 18).
+  - Counts:
+    - Router: 7-15 nets in pieces a seed (c13: 14-17).
+    - KiCad: 9-17 nets with 14-24 links (c13: 16-19 nets, 28-34 links).
+    - Best seeds (router / KiCad nets / links): s6 7/9/14, s10 8/9/15, s12 9/10/16, s8 10/11/16. All 14 are in
+      build/rc3/c14_kicad.txt.
+  - The negotiation took 2-6 nets off most seeds: s2 15->11, s7 16->11, s8 16->10, s9 16->12, s10 12->8, s6 9->7.
+    The tidy guard fired on every seed checked.
+  - Left on s6:
+    - GND, 6 links: the same six ground pads apart in every c13 and c14 seed (R202.2/C281.2, C440.2, C540.2,
+      C837.2/J802.2, J802.2, C132.1). Planned vias exist for R202/C281 and C837 (pb9 refused 0). The g7 helper has
+      spots for C440.2 and C132.1, not yet for C540.2 or J802.2.
+    - Six signal nets: HEAT_ARM, FF_EN_B, F9PB_PPS_IN, REF_OUT2N, REF_MON_AC, DET_CLK.
+    - Two rail breaks after tidy: +2V5_CML at U410.1, and +5V_HEAT into U516's pour. tidy now splits a track inside
+      a fill and judges stubs by their half width.
+  - Closure x1 on s6 (those six nets plus +5V_HEAT and +2V5_CML, negotiation on) is down to 5 after its first
+    repair. The g7 helper works on the edge band, J402, TX1 and the GND islands; n4's negotiated set folds on top of
+    g7 for c15.
+  - Committed and pushed as a milestone (standing rule).
