@@ -14,8 +14,12 @@ DSA-2000.
 It is the sister of [DroneChirp-TXR](https://github.com/gallicchio/DroneChirp-TXR), the same transmitter as a SYZYGY pod
 for the Opal Kelly Brain-1; [docs/PARITY.md](docs/PARITY.md) keeps the two in step.
 
-**Status (2026-11-26):** schematic and placement done; routing in progress (6 layers); thermal under re-search;
-nothing manufactured. Every number below is a simulation or an estimate, and the measured column waits for hardware.
+**Status (2026-12-09): paused while the pod's RC3 is finished.** The pod is ordered first.
+- The schematic is done (netlist rp17: 1,411 parts, 1,118 nets).
+- The board moved to 8 layers (JLC08161H-7628). Its placement is frozen and its 20 transceiver lanes are planned.
+- Routing has not started on 8 layers, and nothing is manufactured.
+
+Every number below is a simulation or an estimate, and the measured column waits for hardware.
 
 ## Why
 
@@ -39,14 +43,15 @@ radiated in flight is the one measured in the lab, and its emission time is know
 - an open toolchain (yosys, nextpnr, LiteX) and its own eMMC.
 
 Against it: 5 Gb/s at x16 is unproven in the open toolchain, the board is denser, and at five boards it costs more.
-Both are being built, and compared when both are done.
+The pod is ordered first. This board follows only if collaborators prefer it, or if it ends up significantly better.
 
 ## The board
 
 ![The board in 3D, as placed with its planned RF copper, before routing](docs/images/ecp5/readme/board_iso.png)
 
-*The placed board with its planned RF copper, before routing (KiCad 10 render of the newest gated planned board,
-build/trials/tap1b). 80 x 236 mm, 6 layers, 1,331 parts. The digital end (FPGA, SDRAM, eMMC, Ethernet, the drone's
+*The placed board with its planned RF copper, before routing (KiCad 10 render of the gated planned board of
+2026-11-26, build/trials/tap1b: 6 layers, 1,331 parts). The board has since moved to 8 layers and netlist rp17 (1,411
+parts), with the same 80 x 236 mm outline; new renders will follow its routing. The digital end (FPGA, SDRAM, eMMC, Ethernet, the drone's
 power input) is at the far left. The heated RF zone, with the two GNSS cans and their side SMAs, fills the rest. The
 near edge, right, carries the two transmit outputs and the REF IN and PPS IN jacks.*
 
@@ -64,8 +69,8 @@ transistors, and the feed parts the legs' re-plan put under the flip-flops.*
 | ![cover assembly](docs/images/ecp5/mech/cover_assembly.png) | ![cover sections](docs/images/ecp5/mech/cover_sections.png) |
 
 *Two printed PETG shells close over the whole board. Over the heated zone each is a closed, foam-lined compartment,
-which is what the thermal model assumes; elsewhere they are open guards carrying every connector's opening. Capped ports
-reach the zone's nine MMCX test points and the pMCU's Tag-Connect with the cover on. Six M3 brass standoffs carry the
+which is what the thermal model assumes; elsewhere they are open guards carrying every connector's opening. Ports,
+capped in use but drawn open here, reach the zone's nine MMCX test points and the pMCU's Tag-Connect with the cover on. Six M3 brass standoffs carry the
 board to the frame ([mech/README.md](mech/README.md)).*
 
 ## Specifications
@@ -99,11 +104,9 @@ Targets are the approved specs ([docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.m
 <td><b>The 5 GHz corner, as placed.</b> The LMX2572 (centre) makes 5.000 GHz from the GPSDO's 125 MHz (10 MHz in the
 lab). The LTC6957 below it is DNP from netlist rp17: 0 ohm links carry REF IN round it. Above the LMX2572 the ADCLK944 fans the clock out to the two NB7V52M flip-flops and their baluns (upper
 left and right) and to the GNSS samplers between them; each channel's PE42540 band switch starts its filter rows.
-The layout rules here: a ground via within 1 mm of every fast via, and pairs matched in delay, not length.</td></tr>
-<tr><td><img src="docs/images/ecp5/readme/sch_clock.png" alt="clock chain schematic"></td>
-<td><b>The clock chain (schematic).</b> REF IN, the LTC6957 squarer (DNP from rp17, bypassed), the LMX2572 (VCO direct at 5 GHz, and CHDIV 16 for
-the DCU's 312.5 MHz reference), the ADCLK944 fan-out and the LMK1D1204 reference buffer. An MC100EP196B delay line
-(10 ps steps) places the SerDes data in the flip-flops' 200 ps eye; the FPGA sweeps it against a loopback tap.</td></tr>
+The LMX2572's channel divider (CHDIV 16) also gives the DCU its 312.5 MHz reference, and an MC100EP196B delay line
+(10 ps steps) places the SerDes data in the flip-flops' 200 ps eye; the FPGA sweeps it against a loopback tap. The
+layout rules here: a ground via within 1 mm of every fast via, and pairs matched in delay, not length.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/closeup_ff_legs_a.png" alt="flip-flop legs"><br>
 <img src="docs/images/ecp5/sim/tap_branches.png" alt="tap branches"></td>
 <td><b>The flip-flop legs, re-planned by simulation.</b> Top: flip-flop A (U201) and, below it, its balun T201 (no
@@ -112,8 +115,9 @@ quarter wave near 5.2 GHz: the balun eye fell to 187 mV against 310 mV ideal (pl
 the -20 dB land spec, left; the leg's transfer, right). The re-plan puts every tap's pad on its line, and the model's
 balun eye is 309 mV against 306 mV.</td></tr>
 <tr><td><img src="docs/images/ecp5/sim/clock_paths_tap1b.png" alt="5 GHz clock legs"></td>
-<td><b>The 5 GHz clock legs, walked on the planned copper.</b> Voltage at each receiver's termination and the
-reflection it sees, for every clock leg. At the minimum corner the samplers and the transmit clock keep 6.3-7.7 dB
+<td><b>The 5 GHz clock legs, walked on the planned copper</b> (the board is not routed yet, whatever the plot's title
+says). Voltage at each receiver's termination and the reflection it sees, for every clock leg, in the typical case. At
+the minimum corner (sim/clock_paths.py, not plotted) the samplers and the transmit clock keep 6.3-7.7 dB
 over the NB7V52M's 100 mV, a little less than the pod's 8-9 dB at 3.75 GHz.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/sch_bank_a.png" alt="filter bank schematic"></td>
 <td><b>One channel's filter bank (schematic).</b> Two PE42540 SP4T switches choose among four rows: LC sections with
@@ -121,9 +125,9 @@ Mini-Circuits LTCC filters, and on row C three B8666 SAW diplexers whose GNSS po
 L1 in the transmitted band (row D's patterns notch it instead). The values are refit round the switches, and again as
 laid after routing.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/closeup_bank_a.png" alt="channel A on the board"></td>
-<td><b>Channel A on the board</b> (turned: the band switches U206 and U207 at the left and centre, the jack at the
-right edge). Between the switches, the four rows; after them the
-5 Gb/s stub section (L292-L296 with the open stubs TL201-TL204, a low-pass whose zeros fall among the rows' images),
+<td><b>Channel A on the board</b> (the band switches U206 and U207 at the left and centre, the jack at the right
+edge). Between the switches, the four rows; after them the 5 Gb/s stub section (the inductors L292-L295 and their
+open copper stubs: a low-pass whose zeros fall among the rows' images),
 the level detector, the step attenuator, the pad and the 0.15 mm feed that matches the jack.</td></tr>
 <tr><td><img src="docs/images/ecp5/sim/section_12g_ecp5_diag.png" alt="stub section EM"></td>
 <td><b>The stub section in openEMS against its circuit.</b> In band (left) the EM's extra loss is traced to its
@@ -131,14 +135,11 @@ dielectric model, and a circuit with the same assumptions reproduces it within 0
 EM's -50 dB floor and -30 dB peaks near 10 GHz are a bypass round the stubs; diagnostic runs (a via fence, no stubs,
 ideal inductors) are queued to find it.</td></tr>
 <tr><td><img src="docs/images/ecp5/sim/section_path_estimate.png" alt="S2-1 margin"></td>
-<td><b>The emission spec, S2-1.</b> Left: the stub section in EM and circuit, with the rows' 5 Gb/s images shaded.
+<td><b>The emission spec, S2-1.</b> Left: the stub section in EM against the pod's channel-A circuit, with the rows'
+5 Gb/s images shaded.
 Right: each row's out-of-band level, balun to jack, against the 40 dB spec. 40 dB puts each image line at -49 dBc or
 lower, under the -47 dBc alias already accepted for CHORD, and 45 dB under FCC 15.209, which covers the
 radio-astronomy bands at 4.99-5.0, 6.65-6.675 and 10.6-10.7 GHz.</td></tr>
-<tr><td><img src="docs/images/ecp5/sim/em_lib_vias.png" alt="via return loss"></td>
-<td><b>Vias at 5 GHz (openEMS, shared with the pod).</b> A via's stub and the planes 0.2 mm from its barrel set its
-reflection. With standard clearances an F-to-In2 via is -17.5 dB at 5 GHz; 0.8 mm antipads (0.9 mm on In4) take it to
--24.8 dB, and the board's generator now cuts them round every fast via that changes layer.</td></tr>
 <tr><td><img src="docs/images/ecp5/bga_escape_south.png" alt="BGA escape plan"><br>
 <img src="docs/images/ecp5/sim/em_lib_diff_bga.png" alt="BGA escape EM"></td>
 <td><b>The FPGA's escape, and its SerDes lanes in EM.</b> The 381-ball, 0.8 mm package (left) and the eMMC's 153-ball,
@@ -159,7 +160,8 @@ heater layout is being searched again.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/closeup_digital.png" alt="digital end"><br>
 <img src="docs/images/ecp5/readme/closeup_bga_bottom.png" alt="under the FPGA"></td>
 <td><b>The digital end.</b> The LFE5UM5G-45F, its W9825G6KH SDRAM and SPI flash, the eMMC, the RTL8211F Ethernet
-PHY and RJ45, the FT2232H for JTAG and serial, and the drone's power entry (XT30, the 8 A fuse, LM76005). A VexRiscv
+PHY and RJ45, the FT2232H for JTAG and serial behind the USB-C (J1201), the microSD (J1501, no 3D model yet, so its
+pads show), and the drone's power entry (XT30, the 8 A fuse, LM76005). A VexRiscv
 runs the LiteX firmware, and the gateware times every pattern and capture against the PPS inputs
 (gateware/README.md 6). Below: the FPGA from underneath, with its decoupling under the ball field.</td></tr>
 </table>
@@ -211,9 +213,9 @@ rules are `~/OpticsPCBs/CLAUDE_PCB.md`.
 | Pin audit (`tools/pin_audit.py`) | **PASS**: every power pin of every IC by voltage (the ECP5's from DS FPGA-DS-02012 Table 3.2), every pair by polarity (USB D+/D-, the SerDes lanes, REFCLKs, P2C_CLK, the MDI pairs, the delay chip, the U.FL port) |
 | Parts ([docs/research/ECP5_PARTS.md](docs/research/ECP5_PARTS.md)) | every new part with its stock, price and reason; consigned: the ECP5 and the pod's five lines |
 | Power budget ([docs/POWER_BUDGET.md](docs/POWER_BUDGET.md)) | generated by sim/power_budget.py: 14.7 W typical, 27.0 W at every maximum from the drone |
-| Placement, BGA escape ([docs/LAYOUT.md](docs/LAYOUT.md)) | **work in progress:** 8 layers (JLC08161H-7628); placement frozen (hardware/placement.json, 1,410 parts, netlist rp16), 20 planned lanes laid; rails by plan and the router run next |
+| Placement, BGA escape ([docs/LAYOUT.md](docs/LAYOUT.md)) | **paused:** 8 layers (JLC08161H-7628); placement frozen (hardware/placement.json, 1,411 parts, netlist rp17), 20 planned lanes laid; the supply-plane plan is at its gate; the router has not run |
 | Thermal ([docs/THERMAL.md](docs/THERMAL.md)) | **under re-search**: the accepted heater layout (lab to prop wash 1.43 C, the 40 C hot day 1.91 C on the single-h model) gives 2.30 / 2.62 C on the cover's own model; the acceptance is now timing drift (P2f 4.00 ps worst against 4.6 ps), and a timing-weighted search is running The set point is chosen per campaign from the flight air; [docs/CAMPAIGN.md](docs/CAMPAIGN.md) has the rule, where and in what air to calibrate, the wait before a map, hot-day ground handling and what to log |
-| Routing, DRC, as-laid rows, release | in progress on 6 layers: the campaigns' state and the hand-off are in [docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md) (section 14) |
+| Routing, DRC, as-laid rows, release | **paused** until the pod's RC3 is ready to upload; the state at the pause and the steps to resume are in [docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md) (section 19.9) |
 | Gateware (LiteX) | 45F at 5 Gb/s meets timing (seed 7); every testbench passes; [gateware/README.md](gateware/README.md) |
 | pMCU firmware | the pod's port passes its host checks (10,625); docs/INTERFACES.md 3 lists what the board changes |
 

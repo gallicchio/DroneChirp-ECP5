@@ -3882,3 +3882,15 @@ single-ended return vias).
   tools/rc3/checks.py rule 25 `copper_short` (KiCad DRC shorts and clearance gated at 0) apply too.
 - **Plan a fine-pitch connector's escapes as one piece** before any of its nets' routes (the pod's J1 corner cost
   campaigns c1-c10; ~/OpticsPCBs/CLAUDE_PCB.md has the lesson).
+- **Port the pod's RC3 router and tidy work before routing** (2026-12-09): gen/negotiate.py (PathFinder rounds for nets
+  that wall each other in either order; off by default), gen/tidy.py's guard (DRONECHIRP_TIDY_GUARD: put back any
+  removal that splits a net) and tools/rc3/kicad_pieces.py (KiCad's own count at the end of every build). The pod's
+  docs/LAYOUT.md, "Pod layout agent 18's state", has the numbers.
+- **Schematic and README items found by the coordinator's README check (2026-12-09):**
+  - hardware/signal.kicad_sch's loop-filter note is the pod's text ("10 MHz reference, N 375 ... 3.75 GHz"). Replace
+    it with this board's own figures from sim/pll_loop.py's check (5.000 GHz, Kvco 64.6 MHz/V, the 125 MHz reference
+    the GPSDO gives).
+  - The silk "U1003" sits beside the FPGA's BGA, and "U1001" (the FPGA) sits by L1303: move them in the silk pass.
+  - The README's renders, the clock and bank schematic crops (both cut at an edge), the clock-legs plot (titled "as
+    routed") and the vias plot (unreadable legend) all need redoing after routing. The clock-chain crop and the vias
+    plot are out of the README until then.

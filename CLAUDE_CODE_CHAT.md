@@ -8739,3 +8739,65 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     environment); agent 18 found and fixed it and counted by hand. Two more tidy faults found and fixed
     (+2V5_CML at U410.1, +5V_HEAT into U516's pour). Six GND islands recur in every seed; three get planned vias
     (GND_PAD_VIAS), three go to the helper.
+
+## Prompt 77 (2026-12-09, about 12:45)
+
+> Yes, commit now and push. Do this at each milestone. Make sure that the README.md images and descriptions are
+> correct. Another agent modified CLAUDE_PCB.md while addressing similar PCB routing issues. Check the changes and make
+> sure that if there are lessons to learn, you're learning them.
+
+(Mid-turn: "Feel free to look at the other boards in `~/pcbs`, but note that other agents may be changing things.")
+
+- **Coordinator:**
+  - Committed and pushed:
+    - DroneChirp-TXR 014b29f "Milestone 2026-12-09: RC3 plan g6, negotiated rip-up, tidy guard". This also tracks
+      RC3's frozen schematic set (build/rc3/frozen_hw_rc3_9m, without its 3D models and check outputs), which had
+      lived only in the untracked build folder.
+    - DroneChirp-ECP5 2e35aa3, the shared docs and the hand-off notes.
+    - ~/OpticsPCBs 1b8af62, CLAUDE_PCB.md with both sessions' lessons and the pod's pin-audit files.
+  - Commit and push at each milestone is now standing (memory updated).
+  - CLAUDE_PCB.md's uncommitted lessons were DroneChirp's own, plus nine from CostasLink-FMC rev B (2026-12-01 to
+    12-09). Checked here:
+    - no chained BOX2I calls in our code;
+    - dc.py already judges each track and via by IPC-2152;
+    - stitch.py removes only its own rule areas.
+  - Sent to agent 18 for the finish, each to be answered in the finish report:
+    - anchor drift stops a run;
+    - each of RC3_PLAN's items and audit rows names its gate on routed copper, plus a clock-to-noisy-net spacing
+      check (the idea from CostasLink's ref_clear.py, copied, not imported);
+    - tidy's trims judged by full width;
+    - every ground paddle listed whatever its size;
+    - pour passes cut stray pieces instead of dropping pours;
+    - the CPL rotation check against JLCPCB's land patterns at release.
+  - READMEs:
+    - Pod: the status said RC2.1's package was ready to order. It now says RC3 is the board to order and where it
+      stands, and the RC2.1 render caption says RC2.1 won't be ordered.
+    - ECP5: the status still said "routing in progress (6 layers)", and the build comparison said both boards are
+      built. Now: paused, 8 layers, netlist rp17 (1,411 parts), the pod first; the render caption dates its 6-layer
+      board; the status rows say paused.
+    - A read-only reviewer is checking every README image against its caption.
+
+- **Coordinator: the README image check, and what changed** (a read-only reviewer opened all 32 images).
+  - Pod:
+    - The GNSS close-up's caption claimed what the closed cans hide. It now says the cans are closed and the sampler
+      is out of frame.
+    - The filter-rows close-up is turned 90 degrees and now names U206/U207.
+    - The telescope plot's caption now gives the result: for CHIME, row B's alias goes from -20 to -49 dB with the
+      CHIME-weighted design; for CHORD all three designs are near -70 dB.
+    - The cover-section render's third title is cut off; it gets redone with RC3's longer cover.
+  - ECP5, captions:
+    - The clock-legs plot is the typical case on planned copper (its title says "as routed").
+    - The S2-1 plot's left circuit is the pod's channel A.
+    - The bank close-up is not turned, and the stubs aren't labelled.
+    - The cover ports are drawn open.
+    - The digital end adds the USB-C and the microSD.
+  - ECP5, removed until redone:
+    - the clock-chain schematic crop: it shows the pre-rp17 LTC6957 in line, and a loop-filter note with the pod's
+      numbers;
+    - the vias plot: its legend is unreadable. Their facts moved into the clock corner's caption.
+  - Found in the ECP5 design itself (for the resume; HANDOFF_ROUTING.md 19.c):
+    - hardware/signal.kicad_sch's loop-filter note is the pod's text (10 MHz, N 375, 3.75 GHz);
+    - the silk "U1003" sits by the FPGA's BGA, and "U1001" by L1303.
+  - The pod's own loop at the 125 MHz reference was checked with sim/pll_loop.py's functions on the firmware's
+    setting (fPD 62.5 MHz, N 60, CPG 1.25 mA): 115 kHz bandwidth, 58 degrees of margin, 161 fs rms. The pod's
+    schematic note cites the 10 MHz design case, which stays true.
