@@ -55,7 +55,9 @@ application?"
 ### The BeagleV-Fire's four changes (I, from its schematic and docs/INTERFACES.md)
 
 1. **The PPS lines clash.** The pod drives its two PPS lines on S11/S13 (pins 26/28). On this board those pins are the
-   SoC's MSS_SGMII_TX1 outputs. Move PPS to S4-S9, or isolate it.
+   SoC's MSS_SGMII_TX1 outputs. Move PPS to S4-S9, or isolate it. (That was RC2.1. RC3's pins, 2026-12-08, put the
+   GPSDO's PPS on S6, pin 21, but leave F9P A's PPS on S11, pin 26, and put F9P A's SDA on S13, pin 28: the clash
+   stays; docs/INTERFACES.md section 1.)
 2. **VIO is fixed at 1.8 V,** with no SmartVIO; the pod asks for 3.3 V.
 3. **The rev B RX muxes are DC-coupled,** which caps PolarFire receivers at 3.2 Gb/s. AC coupling is needed for 3.75 Gb/s
    and above.
@@ -150,7 +152,8 @@ thread posts SYZYGY eye diagrams at 5 Gb/s (not checked here).
   - The silkscreen may say J19 where the schematic says J8.
 - **What a redesigned pod would change** (it would become a TXR-4 pod; the SYZYGY spec forbids a TXR-2 pod in a TXR-4
   port):
-  1. **PPS:** the PPS lines move off pins 26/28, which are the SoC's SGMII outputs, onto the HSIO pins 14-24.
+  1. **PPS:** the lines on pins 26/28, which are the SoC's SGMII outputs (RC2.1: both PPS lines; RC3: F9P A's PPS
+     and SDA), move onto the HSIO pins 14-24.
   2. **VIO is 1.8 V.** The S-line translators already take VIO as their carrier side; the pMCU's DNA must accept
      1.8 V.
   3. **AC-couple the receive lanes.** The rev B RX muxes are DC-coupled, which would cap PolarFire at 3.2 Gb/s.

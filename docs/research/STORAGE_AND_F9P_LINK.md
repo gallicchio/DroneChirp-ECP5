@@ -180,6 +180,8 @@ This applies to both boards; the pod's side is in §4.
 - **Storage:** the Brain-1's own microSD is its boot card too, so each card in the pile carries the boot image plus a
   recording partition. The pod's cover should block the slot.
 - **The F9P link:** the same two GH-6 connectors and TCA4307s, on SYZYGY S lines.
-  - S7, S14, S6 and S15 carry the two buses; S16 carries the second TIMEPULSE (the first stays on S11).
+  - S7, S14, S6 and S15 carry the two buses; S16 carries the second TIMEPULSE (the first stays on S11).  (RC2.1's
+    pins.  RC3, 2026-12-08: S13/S15 for F9P A's SDA/SCL, S16/S14 for F9P B's, S10 for the second TIMEPULSE, S11 as
+    before: docs/INTERFACES.md section 1.)
   - The Brain-1 reads them through PL I2C masters.
 - **TELEM2:** J406 unchanged.

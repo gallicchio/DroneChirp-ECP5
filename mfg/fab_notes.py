@@ -202,6 +202,67 @@ def _page(fx, fy, frot, dx, dy):
     return fx + dx * math.cos(a) + dy * math.sin(a), fy - dx * math.sin(a) + dy * math.cos(a)
 
 
+B8666_FP = "RF360_SMD1713-10P_1.7x1.3mm"
+
+
+def _ref_ranges(refs):
+    """["FL2301", "FL2302", "FL2303", "FL3301"] -> "FL2301-FL2303, FL3301"."""
+    import itertools
+    key = lambda r: (re.match(r"\D*", r).group(0), int(re.search(r"\d+", r).group(0)))
+    out = []
+    for _p, grp in itertools.groupby(sorted(refs, key=key), key=lambda r: key(r)[0]):
+        run = []
+        for r in grp:
+            if run and key(r)[1] != key(run[-1])[1] + 1:
+                out.append(run[0] if len(run) == 1 else "%s-%s" % (run[0], run[-1])); run = []
+            run.append(r)
+        if run:
+            out.append(run[0] if len(run) == 1 else "%s-%s" % (run[0], run[-1]))
+    return ", ".join(out)
+
+
+def b8666_remark(B, parts, dru_path):
+    """(Pod layout agent 17, 2026-12-09, for the coordinator) the Assembly remark's sentence on the RF360 B8666 SAW
+    extractors, when the board's own rules (.kicad_dru beside it) carry the "B8666 pad to pad" exception: the part's
+    land leaves 0.10 mm between its own pads (the data sheet's 0.0625), so JLCPCB's review may flag them.  The copper
+    gap and the mask dam are measured on the board's first B8666 (footprint-local pad positions, each pad's own
+    solder_mask_margin, else the board's pad_to_mask_clearance).  "" when the rule or the part is absent."""
+    try:
+        dru = open(dru_path, encoding="utf-8").read()
+    except OSError:
+        return ""
+    if '(rule "B8666 pad to pad"' not in dru:
+        return ""
+    refs = [r for r, p in parts.items() if p["fp"] == B8666_FP]
+    m = re.search(r'\(footprint "(?:[^":]*:)?%s".*?\n\t\)\n' % re.escape(B8666_FP), B["text"], re.S)
+    if not refs or not m:
+        return ""
+    g0 = re.search(r"\(pad_to_mask_clearance ([-\d.]+)\)", B["text"])
+    board_margin = float(g0.group(1)) if g0 else 0.0
+    pads = []
+    for pm in re.finditer(r'\(pad "(\d+)" smd \w+\s*\(at ([-\d.]+) ([-\d.]+)[^)]*\)\s*\(size ([\d.]+) ([\d.]+)\)(.*?)\(uuid',
+                          m.group(0), re.S):
+        num, x, y, w, h, rest = pm.group(1), float(pm.group(2)), float(pm.group(3)), float(pm.group(4)), float(pm.group(5)), pm.group(6)
+        mm_ = re.search(r"\(solder_mask_margin ([-\d.]+)\)", rest)
+        pads.append((num, x, y, w, h, float(mm_.group(1)) if mm_ else board_margin))
+
+    def gap(a, b, k):
+        ra = (a[1] - a[3] / 2 - k * a[5], a[2] - a[4] / 2 - k * a[5], a[1] + a[3] / 2 + k * a[5], a[2] + a[4] / 2 + k * a[5])
+        rb = (b[1] - b[3] / 2 - k * b[5], b[2] - b[4] / 2 - k * b[5], b[1] + b[3] / 2 + k * b[5], b[2] + b[4] / 2 + k * b[5])
+        return math.hypot(max(0.0, max(ra[0], rb[0]) - min(ra[2], rb[2])), max(0.0, max(ra[1], rb[1]) - min(ra[3], rb[3])))
+    rf = [p for p in pads if p[0] != "2"]
+    gnd = [p for p in pads if p[0] == "2"]
+    if not rf or not gnd:
+        return ""
+    cu = min(gap(a, b, 0) for a in rf for b in gnd)
+    dam = min(gap(a, b, 1) for a in rf for b in gnd)
+    smd = any(p[5] < 0 for p in pads)
+    return ("%s (RF360 B8666): the %s mm gaps between its own pads follow the part's land pattern (the datasheet's are "
+            "0.0625 mm); %s leave %s mm mask dams.  Please don't change these pads." % (
+                _ref_ranges(refs), g(round(cu, 4)), "the solder-mask-defined openings" if smd else "the openings",
+                g(round(dam, 4))))
+
+
 def read_board(path):
     """What the notes need from a .kicad_pcb, read as text (KiCad 8-10 name every track's and via's net)."""
     text = open(path, encoding="utf-8").read()
@@ -1118,6 +1179,7 @@ def write(release=None, board=None, label=None, out=print):
     B = read_board(os.path.abspath(board or BI.PCB))
     R = read_release(rel)
     parts = netlist()
+    b8666 = b8666_remark(B, parts, os.path.splitext(B["path"])[0] + ".kicad_dru")   # (the Assembly remark's sentence)
     label = label or R["label"] or "DRAFT"
     owner = []
     n_cu = len(B["copper"])
@@ -1225,6 +1287,14 @@ def write(release=None, board=None, label=None, out=print):
     # the form's values
     n_th = sum(1 for f in B["fps"] if f["ref"] in R["cpl_refs"] and any(p["kind"] == "thru_hole" for p in f["pads"]))
     prepreg = next((l[2] for l in S["layers"] if l[1] == "d"), None) if S else None
+    # (agent 17) the Assembly remark: the panel request's sentence and the B8666's, whichever the board has
+    remark_text = "  ".join(t for t in (
+        ("Panel: process rails on the %s edges only (%s), not on the other two.  Parts overhang the outline by up to %s "
+         "mm; routed gap board-to-rail %s.  Tabs only in the windows of PANEL_REQUEST.txt (in the Gerber zip).  Depanel "
+         "before delivery." % (" and ".join(P["rails"]), "the panel is about %s x %s mm" % (
+             g(round(P["size"][0], 1)), g(round(P["size"][1], 1))), g(round(max(max(e[2].values()) for e in edges), 1)),
+             ", ".join("at least %s mm on the %s edge" % (g(v), k) for k, v in P["gap"].items())))
+        if P else "", b8666) if t)
     subs = {
         "<zip>": R["zip"], "<bom>": R["bom"], "<cpl>": R["cpl"],
         "<layers>": "%d%s" % (n_cu, " (High Precision PCB)" if n_cu >= 6 else ""), "<hp>": "",
@@ -1290,15 +1360,8 @@ def write(release=None, board=None, label=None, out=print):
             len(R["bom_rows"]), "" if not R["no_code"] else "; %d without a JLCPCB code yet (%s): RELEASE_NOTES.md says what "
             "each waits on" % (len(R["no_code"]), "; ".join(R["no_code"]))),
         "<depanel>": o["depanel"],
-        "<remark>": ("Yes: the text on the right" if P else "No"),
-        "<remark_why>": (("type: \"Panel: process rails on the %s edges only (%s), not on the other two.  Parts overhang the "
-                          "outline by up to %s mm; routed gap board-to-rail %s.  Tabs only in the windows of "
-                          "PANEL_REQUEST.txt (in the Gerber zip).  Depanel before delivery.\"  " % (
-                              " and ".join(P["rails"]), "the panel is about %s x %s mm" % (
-                                  g(round(P["size"][0], 1)), g(round(P["size"][1], 1))),
-                              g(round(max(max(e[2].values()) for e in edges), 1)),
-                              ", ".join("at least %s mm on the %s edge" % (g(v), k) for k, v in P["gap"].items())))
-                         if P else "") +
+        "<remark>": ("Yes: the text on the right" if remark_text else "No"),
+        "<remark_why>": ("type: \"%s\"  " % remark_text if remark_text else "") +
                         "The BOM and the CPL already leave out the %d part%s of excluded_from_assembly.csv" % (
                             len(ex_rows), "" if len(ex_rows) == 1 else "s"),
     }

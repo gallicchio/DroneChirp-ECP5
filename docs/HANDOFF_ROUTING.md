@@ -3875,3 +3875,10 @@ single-ended return vias).
 - **NEAR placement:** on the pod it put new parts on the face opposite a fine-pitch chip's pin field, which killed
   every via spot there. Pod layout agent 12's place_near fix keeps parts off such fields, and its trial mode
   (gen/routes.trial, DRONECHIRP_TRIAL_WHY) names what bans each via spot.
+- **gen/tidy.py's near-miss join** (2026-12-08, Pod layout agent 15): on the pod it took a GND end to a shield can's
+  pad centre 6.6 mm away and shorted RX0. The pod's fix joins to where the line meets the pad's copper, at most 0.45 mm
+  (asserted), keeping 0.15 mm from every other net (tidy.join_clear). The ECP5's gen/tidy.py has the same join code;
+  port the fix before the router step. The pod's gen/drcfix.py `_in_own_pad` fix (a step inside its own pad) and
+  tools/rc3/checks.py rule 25 `copper_short` (KiCad DRC shorts and clearance gated at 0) apply too.
+- **Plan a fine-pitch connector's escapes as one piece** before any of its nets' routes (the pod's J1 corner cost
+  campaigns c1-c10; ~/OpticsPCBs/CLAUDE_PCB.md has the lesson).
