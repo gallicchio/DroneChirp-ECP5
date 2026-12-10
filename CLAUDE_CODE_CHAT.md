@@ -9237,3 +9237,21 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The pure-g9 zu line: router 10 and 8 after its repair, negotiating; KiCad counts about 06:30-06:45.
   - Before any finish, every hard row is checked across the whole board (plan_in.py --box all): zt's repair re-routed
     REF_FILTA, SQ_P and S_RX_SEL as walls, and the negotiation that touched them was undone.
+
+- **06:20 (12-10), the pure-g9 line drifts; a +5V_HEAT plan defect** (Pod layout agent 22; the coordinator).
+  - zu01 (on c16_s22) ended at KiCad 7/9, but its rework re-routed 14 nets' g9 rows, so it is no longer pure g9. The
+    next zu step (zw121/zw122) lays every g9 row hard (ROWS_ALL=1). If that stalls, the zt line (best 4/8) is the
+    release line.
+  - +5V_HEAT's planned feed ends edge to edge on its pour, which is KiCad-unconnected and was trimmed by tidy as a
+    stub, in g8b and g9 alike. That is why +5V_HEAT was in every c16 seed's stuck set. Ruling: fix it at the source
+    (g9.1: an F.Cu jog to the trunk via; plan test pb14; tidy's zone test fixed and checked item by item), and lay the
+    fixed row on whichever board closes.
+  - zt line: zv93/zv94 at router 4, KiCad counts about 07:30.
+
+- **06:32 (12-10), plan g9.1 installed; the tidy change dropped** (Pod layout agent 22; the coordinator).
+  - g9.1 = g9 plus +5V_HEAT's feed jogged onto its trunk via. On pb13's refilled board: +5V_HEAT whole, DRC no worse.
+    Plan test pb14 is running.
+  - The tidy fix was tested and dropped: zones are filled before tidy in the flow, so it would never fire, and on an
+    unfilled board it kept one stub that joins nothing. Instead a plan check (plan_ends.py) will list every planned
+    end that only touches its pour or via edge to edge.
+  - The lesson is in CLAUDE_PCB.md section 11 ("Zone fills and rule areas").
