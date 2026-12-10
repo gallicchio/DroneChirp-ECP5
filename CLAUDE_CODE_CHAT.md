@@ -9307,3 +9307,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - plan_ends.py must list 0 on the closed board itself, so the near-miss class is caught on router copper too.
     - +5V_HEAT may stay the router's whole copper if DC and width hold.
     - The release chain is recorded from c15h_s13 (g8) to the finish (FIX_PLAN pb12).
+
+## Prompt 79 (2026-12-10, about 07:35; `date` read 07:36 just after it)
+
+> I'm going to reboot the computer called bell at around 10 am local time. Try to finish up what you can and write a
+> handoff document .md file where the next agent can pick up.
+
+- **Coordinator (07:39): winding down for the reboot.**
+  - Pod layout agent 22 was told to finish by 09:40:
+    - let zy95/zy96 end (KiCad counts about 09:00);
+    - start a finish only if it can end before 09:40;
+    - stop and prune every job by PGID;
+    - bring LAYOUT.md's state section up to date with the next commands;
+    - save S6's list in the repo.
+  - The hand-off document is DroneChirp-TXR/docs/HANDOFF.md. It covers both boards: the state, what is left before
+    ordering, the rulings in force, how the project is run, and the tools. The ECP5's docs/HANDOFF.md points to it.
