@@ -9161,3 +9161,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
       otherwise g9P.
     - SNS_CML is +2V5_CML's remote sense and must keep the plan's terms before folding: 0.15 mm on In3 between ground
       fills, 0.35 mm from fast nets, one track on the lane-1 bridge. Otherwise its old row stays hard.
+
+- **01:30 (12-10), a g9 that passes the plan bar; rulings on moving rows inside EM boxes** (Pod layout agent 21; the
+  coordinator).
+  - g9T (a local cut of 32 items round the walled pads, with all four heater sense lines planned together) passes:
+    - the plan point refuses nothing;
+    - 16 of 17 trial nets are whole (D402's cathode is left to the router, which routes it whole);
+    - the rails are whole, with 6 refused against pb12's 28;
+    - SNS_CML's row is kept unchanged.
+    It moves slow control rows inside EM-verified boxes, though, so it isn't folded yet. Two no-move variants, g9U and
+    g9V, report about 02:00.
+  - Rulings (DECISIONS.md):
+    - FF_NTC_B_N's 3 items at R462.1 may move: CML_SNS_B's pad has no other exit.
+    - g9T's six signal rows may move inside the boxes if g9U/V break the rails, on conditions: same class and
+      clearances, no new run beside or across RF, lane or clock copper (or each one listed for S6), and every touched
+      box on S6's list.
+  - The helper's new fix step on z2's rehearsal: power_vias 95 to 63 (RC2.1 283), fast_return 42 to 39 (RC2.1 40).
+    fast_return must end clearly ahead of RC2.1.
