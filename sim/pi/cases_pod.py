@@ -4,10 +4,12 @@ Each case: the nets the current crosses (the regulator's sense node, its copper 
 lumped parts between them, the source (where the regulator holds its voltage: its SNS pin, or J1's pin), every sink
 (ref, power pins, amps) and the drop limit (SIMULATION_PLAN.md 3.2: 1 % on the precision rails, 3 % on the rest).
 
-The currents are build/budget.json's (sim/budget.py section 7), split onto the pins that draw them:
+The currents are build/budget.json's (sim/budget.py section 7), split onto the pins that draw them.  Since 2026-12-09
+budget.json's "power" block is RC3's and "power_rc21" RC2.1's (the consistency audit); each path below reads its own.
   - an NB7V52M's 90 mA ICC into pin 12; its 16 mA output current through its two output pull-ups or feed chokes;
   - the flip-flops' VT bias, 2.54 V / 199.9 ohm, through each 49.9 ohm;
-  - the heaters at 0.40 A a string (the coordinator's figure: 2.0 W a group; budget.json's 7.2 W cap is 0.36 A).
+  - RC2.1: the heaters at 0.40 A a string (the coordinator's figure: 2.0 W a group; budget.json's 7.2 W cap is 0.36 A);
+    RC3: see _rc3() below.
 """
 import json
 import os
@@ -28,16 +30,23 @@ def _load_ma(budget, name):
 # the drop sim/pi assumed before (18 mV).
 
 
+def _power(b):
+    """The board's own power block: RC3's "power", RC2.1's "power_rc21" (a budget.json older than 2026-12-09 has only
+    "power", RC2.1's)."""
+    return b["power"] if RC3 else b.get("power_rc21", b["power"])
+
+
 def cases(root):
     b = json.load(open(os.path.join(root, "build", "budget.json")))
+    b = dict(b, power=_power(b))
     ldo = {d["rail"]: d for d in b["power"]["ldos"].values()}
     vt = 2.54 / (49.9 + 150.0)
     nb_icc, nb_out = 0.090, 0.016
     lmx = _load_ma(b, "LMX2572")
     adclk = _load_ma(b, "ADCLK944")
-    ltc = _load_ma(b, "LTC6957")
+    ltc = _load_ma(b, "LTC6957")    # RC3: 0 (U101 DNP: no squarer), and _rc3() drops its sink
     lmk = _load_ma(b, "LMK1D1204")
-    adl = 0.0035                    # adl5904 p.? quiescent 3.5 mA; four on the board (budget.json counts two)
+    adl = 0.0035                    # adl5904 p.? quiescent 3.5 mA; four on the board (budget.json: RC2.1 counts two, RC3 four)
     pe = 0.00015
     lna = _load_ma(b, "BGA524N6") / 8
     out = []
@@ -107,8 +116,10 @@ def cases(root):
 #   - U501.4 (the TLV9064 and the heaters' gate drive) on +5V, not +3V3; U404 and U405 fed ahead of F401 (+5V_SZG);
 #   - +2V5_CML with remote sense: U406 pin 8 on SNS_CML, R481 100 ohm from +2V5_CML at the fanout; set point 2.505 V
 #     there (R418 16.7 k); no waiver on any precision rail (docs/RC3_PLAN.md section 7);
-#   - no squarer: U101 DNP (its 3.3 V load gone); the two ADS112C04 converters, the two HD3SS3212 tap switches and the
-#     INA3221 on +3V3_RF.
+#   - no squarer: U101 DNP (its 3.3 V load gone: budget.json's RC3 "power" carries it at 0 mA); the two ADS112C04
+#     converters (U416, U417) and the two HD3SS3212 tap switches (U712, U812) on +3V3_RF.  The INA3221 U410 stays on
+#     +3V3 (its VS, pin 4, in RC2.1 and RC3 alike); its pin 14 on +3V3_RF is IN-2, the rail's sense input, which draws
+#     10 uA at most (ina3221 7.5: input bias current at IN-, 10 uA || 670 k).
 RC3 = os.environ.get("DRONECHIRP_REV", "") == "rc3"
 RC3_GROUP_A = 0.50                  # a 5 V group's design current (1.5 ohm strings, 2.5 W)
 RC3_GROUP1_A = 0.75                 # the 3.3 V group (2.5 W at 3.3 V)
@@ -119,8 +130,8 @@ NETTIE_R = 0.001                    # NT401's copper (a 0.5 mm pad pair): a toke
 #     "The pod's RC3", Thermal (T1): "the 3.3 V pin's total at full heat is 1.6 A or less"; docs/THERMAL.md: "over the
 #     1.6 A condition, under SYZYGY's 2 A").  The total (dc.py's pin row): every sink of the +3V3 case (U406's and
 #     U901's inputs, the pMCU, string 1 at RC3_GROUP1_A) and the +3V3 loads build/budget.json lists that the case does
-#     not draw (the RX muxes and tap switches, the band switches, the sensors: an upper bound, since RC3 moves U712, U812
-#     and U410 to +3V3_RF; the TLV9064 is on +5V on RC3).
+#     not draw (the RX muxes U711 and U811, the band switches, the sensors; RC3 moves U712, U812, U416 and U417 to
+#     +3V3_RF, and the TLV9064 to +5V; build/budget.json's RC3 "power" has them on those rails since 2026-12-09).
 #   - VIO (J1 pin 39, the carrier's; the DNA holds it at 3.3 V: docs/INTERFACES.md) as a rail of the DC solve, its drop
 #     against SIMULATION_PLAN 3.2's 3 % ("3 % on the rest") as +3V3's: each chip's supply pin at its data sheet's maximum
 #     (SN65LVDS2 ICC 7 mA, no load; TCA4307 4.5 mA, at 5.5 V; 74LVC1G17/2G17 10 uA; 74LVC1T45 ICCA 2 uA) and each pull-up
@@ -148,7 +159,7 @@ def _rc3(out, adl, pe, b):
     rf["sinks"] = [s for s in rf["sinks"] if s[0] != "U101"] + \
         [(u, ["1", "10", "11", "16"], 0.002, "ADS112C04 %s (with its IDACs)" % u) for u in ("U416", "U417")] + \
         [(u, ["6"], 0.001, "HD3SS3212 tap switch " + u) for u in ("U712", "U812")] + \
-        [("U410", ["14"], 0.00035, "INA3221 U410")]
+        [("U410", ["14"], 10e-6, "INA3221 U410 IN-2 (the rail's sense input; its supply is on +3V3)")]
     v33 = by["+3V3"]
     v33["nets"] = ["+3V3_SZG", "ISNS_3V3", "+3V3", "+3V3_HEAT", "+3V3_HTR"]
     v33["lumped"] = v33["lumped"] + [(("NT401", "1"), ("NT401", "2"), NETTIE_R, "NT401 net tie"),

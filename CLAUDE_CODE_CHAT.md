@@ -8982,3 +8982,21 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - A budget change that would alter a value in the frozen netlist comes to the coordinator for a ruling.
     - Shared files change only by patches the coordinator applies.
   - Pod layout agent 20 carries on with closure, and was told what may reach its gates.
+
+- **21:00, the audit's first fixes; +3V3_PLL passes by copper** (the consistency audit agent; Pod layout agent 20).
+  - The power budget is now RC3's (sim/budget.py; RC2.1's kept as "power_rc21", reproducing the old numbers exactly).
+    - 5 V: 1.81 A at full heat (RC2.1 1.84 A). 3.3 V: 1.45 A, because heater group 1 now runs from it.
+    - Heaters: 9.98 W, 7.5 on 5 V and 2.48 on 3.3 V. The whole pod: 13.8 W. The 3.3 V pin is at 1.45 A against 1.6.
+    - Causes: the LTC6957-1 is DNP (41 mA off +3V3_RF); all four ADL5904s counted; U712, U812, U416 and U417 on
+      +3V3_RF. (U410, the INA3221, did not move: the coordinator's brief was wrong there.)
+    - No resistor or set point in RC3's netlist changes.
+  - sim/pll_loop.py carries the firmware's plans: 125 MHz flight 115 kHz, 58 deg, 161 fs; 10 MHz lab 56 kHz, 66 deg,
+    180 fs.
+  - sim/pi/cases_pod.py (shared, both repos): RC2.1 reads its own loads, and the squarer draws nothing on RC3. Verdicts
+    on the planned board are unchanged.
+  - RC3's schematic note on the control sheet now gives RC3's power figures. It is a text-only change, in gen/ and in
+    the frozen set; kicad-cli shows the netlist identical (916 parts, 631 nets).
+  - +3V3_PLL: tools/rc3/widen_net.py widens its feed on all four routing layers (pieces of 1.6 down to 0.8 mm),
+    DRC clean. The drop went from 1.158 % to 0.897 % on z2's board, against 1 %, so no remote sense is needed. It
+    is the finish's "pll" step.
+  - Closure: z7 (three variants) and z8 are in their repairs.
