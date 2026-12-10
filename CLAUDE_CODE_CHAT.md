@@ -9382,3 +9382,23 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The coordinator filled docs/HANDOFF.md's state section, pre-ruled fix_vias --nudge-planned (outside the EM boxes
     only, every item listed), tracked build/rc3/patches/*.patch and a22h's summary, and updated the README status.
     Agent 22's two lessons are in CLAUDE_PCB.md section 2 (OpticsPCBs 95ac085).
+
+## Prompt 81 (2026-12-10; `date` read 11:38 just after it)
+
+> You've got another hour or two before I reboot bell... maybe even more if I continue to get distracted. Let the
+> running items finish, but don't start new long-term things.
+
+## Prompt 82 (2026-12-10; `date` read 11:39 just after it)
+
+> It looked like you had 11 processes running, according to what the claude UI reports to me.
+
+- **Coordinator (11:39-11:40, by `date`):**
+  - The 11 were this session's own background wait loops, started between 25 Nov and 1 Dec. Most were old
+    subagents': stopping them let Route rev B, the ECP5 gateware agent, its tap helper, Pod fix agent 3 and FG2
+    report finished. Each was waiting, with `sleep`, on a log that would never appear: old gate runs, router runs and
+    gateware builds, long since finished or pruned. None did any work.
+  - The 09:13 check read only the PGID files, which don't hold the wait loops, so it missed them.
+  - All 11 were stopped with TaskStop. Afterwards the claude process had no children but the checking shell.
+  - HANDOFF.md section 5 now says to list the session's own background shells, as well as the PGID files, before
+    saying nothing is running.
+  - No routing or simulation is running, and nothing long is being started before the reboot.
