@@ -9196,3 +9196,24 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The coordinator moved the README, DETAILS, THERMAL and BRINGUP thermal references from pb12 to pb13, and the
     README status to g9. Seven ECP5 voltage-drop images, overwritten at 23:00 by a run on a six-layer board, were
     restored to the committed eight-layer ones.
+
+- **03:08 (12-10), campaign c16 on g9 beside the reworks** (Pod layout agent 21; the coordinator).
+  - The three g9 reworks are struggling. g9's re-laid rows meet the old boards' router copper on 40-47 nets, which
+    must all be re-routed. First passes 18/18/16 nets in pieces; after the first repair r81 is at 10 and r83 still 16.
+    The agent doesn't expect a rework to beat zs61's 6.
+  - Approved: c16, six full builds on g9 (results about 04:50). A full build routes round the new plan from the start;
+    five of c15's best board's 12 broken nets are now planned rows. Lines that can't beat zs61 are stopped by PGID;
+    losing seeds' trees are pruned.
+  - RC2.1 measured by the same gate set: its thermal timing P2f is 3.42 ps worst against pb13's 4.15. RC3 is behind on
+    this gate; the ruling waits for the closed board's number.
+
+- **04:22 (12-10), agent 21 hands back (context); c16 and the reworks; closure step zt on zs61** (Pod layout agent 21;
+  the coordinator).
+  - KiCad nets / links in pieces: zs61 6/9 (best closed count); c16's six full builds on g9 9/10 to 12/13, pruned;
+    r81 7/14, pruned; r83 stopped (no gain); r82 still negotiating. **Closure step zt91/zt92 on zs61: router 5 after
+    the first pass**, results about 05:30.
+  - c16 joins D404.1, so g9's ground row works; their GND link is now an F.Cu island at C827.2 in legs1.
+  - The helper's fix_vias step and RC2.1 measured by the same gates (power_vias 283, fast_return 40, edge_stitch
+    718 mm). Thermal: P2f 4.15 ps against RC2.1's 3.42, mostly the SAW filters' swing (3.18 against 2.35 ps); RC3 is
+    ahead on every other thermal row. Ruling with the closed board.
+  - Pod layout agent 22 takes over the running jobs and the finish.
