@@ -9286,3 +9286,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     pb15 running.
   - The plans g8, g8b, g9, g9.1 and g9.2 are now tracked (build/rc3/rc3_slow_*.json): c15h_s13 was built on g8, z2 and
     zs61 under g8b, zt91 and the later steps under g9.
+
+- **07:26 (12-10), g9.2's plan test passes; a new best board: 3 nets in pieces** (Pod layout agent 22; the
+  coordinator).
+  - pb15 (g9.2): nothing refused, rails whole, plan_ends 0, and the seven joined nets whole by KiCad's count. Every
+    plan_gates verdict as pb14's. g9.2 stands, with pb15 as its record.
+  - zv93 and zv94 (on zt91) ended at KiCad 3 nets / 9 links: SNS_SCL, SNS_SDA, Net-(C501-Pad1), the three nets zs61
+    had routed free. R520-Pad2 closed.
+  - Step 3 on zv93 from 07:25, two variants: zy95 routes the three free again; zy96 lays their g9.2 rows hard, which
+    also brings them back onto the plan. Either one that closes goes straight to its finish under the zt candidate
+    rules.
+  - The zu line (every row hard): router 12 and 9 after negotiation; KiCad counts about 07:55.
+  - README status: plan g9.2, best board 3 nets.
