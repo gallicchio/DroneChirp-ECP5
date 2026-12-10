@@ -9072,3 +9072,23 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Shared patch (the detector citations in both PI cases, BOARD_COMPARISON, DESIGN_REVIEW_PROMPT) applied and
     pushed. RC3's +3V3_RF drop on the planned board goes from 0.438 to 0.472 %, PASS.
   - doc_check: 0 stale in both repos; parity PASS.
+
+- **23:30, closure stalls at 8 nets; a targeted plan step** (Pod layout agent 20; the coordinator).
+  - The best board is z2's: KiCad 8 nets / 13 links. Two rework steps since have gained nothing (9-10 nets).
+    - The same pads are walled in every seed by planned copper a rework cannot move: HEAT3_I at R528.2, CML_SNS_B at
+      R462.1/R395.2, C501.1 in the REF IN network, PLL_SYSREFREQ at R148.1.
+    - Q501's gate, D402's cathode, and S_RX_SEL or DET_CLK trade places from step to step.
+  - The finish rehearsal on z2's board runs end to end:
+    - The new lane re-tune brings RX0's skew from -6.0 to 0.0 ps and the lane match to 0.1 ps.
+    - Edge stitching gaps: 21 mm (RC2.1 718). Fence density: median 1.49.
+    - Mask dams, anchors, heater Tj and thermal pass.
+    - Still failing: power_vias, fast_return, return_vias, shunt_gnd, gnd_pad_via, U416's pour, pair_planes, PDN
+      and cavity.
+  - Coordinator: two attempts run side by side, and whichever closes first wins.
+    - The g9 trial negotiates the 8 walled nets together at the plan point (then pb13 and a campaign c16, if it
+      comes out whole).
+    - A closure-level rework on z2's board rips the 8 together with the walling nets whose rows were planned only by
+      earlier negotiation, all negotiated as soft. The rows planned for electrical reasons stay hard: lanes, rails,
+      the REF IN network, clocks, ground joins.
+    - At the finish, each failing gate is reported beside RC2.1's number by the same tool. power_vias and fast_return
+      must reach 0 outside the EM boxes.
