@@ -8849,7 +8849,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     Tj and thermal pass, clk_clear 0 FAIL on the plan, edge stitching 8 mm of gaps (the two SMA bridges).
   - c15: 14 seeds, half with a new router halo that keeps clocks 0.5 mm from switching nets.
 
-- **Coordinator (15:40): pb11 accepted, one more fail named, four lessons passed on.**
+- **Coordinator (15:20): pb11 accepted, one more fail named, four lessons passed on.**
   - DC's IPC row also fails on pb11: +2V5_CML on In2 at 0.20 mm, 0.615 A, 12.7 C rise. It is fixed in g9 or closure
     with +3V3_PLL's 1.21 %; no waiver.
   - Accepted: U416's thermal pad takes the pour alternative (a +3V3_RF trunk runs under its via spot); C540.2's row
@@ -8882,7 +8882,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   no board is closed yet. The state, the running jobs and the next steps in order are in docs/LAYOUT.md, agent 19's
   section.
 
-- **Coordinator (18:20): agent 19's hand-back, one ruling, agent 20 next.**
+- **Coordinator (18:05): agent 19's hand-back, one ruling, agent 20 next.**
   - State: c15 (on g8) read 12-16 nets in pieces by KiCad, worse than c14's best of 9. Planning 17 more nets moved
     the walls onto a new set. Ground is down to 2 links. The best board is still x3 (c14 line, 4 nets / 8 links). Four
     closure steps run: z1 and z2 on c15h_s13 (8 in pieces each), y2 on x3's board rebased on g8b, z3 on c15h_s8.
@@ -8895,7 +8895,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Agent 20 takes over the four closure steps, then the finish.
   - Committed and pushed as a milestone.
 
-- **Coordinator (19:00): agent 20's first patches and two rulings.**
+- **Coordinator (18:50): agent 20's first patches and two rulings.**
   - Agent 20 wrote the gates the gate map cited but that did not exist:
     - pair_skew's uncoupled column: each pair's copper not beside its partner. On c15h_s13, 18 of 20 pairs have a
       stretch over 1.5 mm; the longest is 13.6 mm, on OSCin's 125 MHz links.
@@ -8913,7 +8913,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Closure: z1, z2 and z3 are at 8-9 nets in pieces by the router. The y4 pair runs with the re-laid rows.
   - Committed and pushed.
 
-- **Coordinator (19:40): the two new gates fail widely on the planned copper; rulings.**
+- **Coordinator (19:05): the two new gates fail widely on the planned copper; rulings.**
   - Agent 20's helper wrote fence_density and uncoupled as checks.py rules 26 and 27.
   - Fence density: 27 of 34 RF nets are under 1.5 vias per mm, median 1.08, on both c15h_s13 and the finished dry_x3.
     RC2.1 reads 1.13 by the same rule, so RC3 is behind it before any fence vias are added. Worst are the flip-flop B
@@ -8930,7 +8930,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Closure: x3's line is dropped (re-laying g8b's rows on it left 20-21 in pieces). On c15's line, z1 and z2 are
     negotiating 24 nets with 6 in pieces. z4 has started, with every planned net's rows re-laid as hard copper.
 
-- **Coordinator (20:05): fence vias work, RX0 was the tool, a ruling on what counts as coupled.**
+- **Coordinator (19:20): fence vias work, RX0 was the tool, a ruling on what counts as coupled.**
   - Fence vias: a new finish step (tools/rc3/fence_vias.py) added 80 ground vias on dry_x3, with no DRC refusals and
     nothing broken. The median rose from 1.12 to 1.43 vias per mm, and nets under 1.5 fell from 22 to 17. RC2.1 reads
     1.18 with 21 under, so RC3 now beats it. The flip-flop outputs (no ground fill beside them) and a few GNSS and
@@ -8945,7 +8945,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     own corridor, since both lie outside every EM-verified box.
   - Closure: z1 and z2 are at 8 nets in pieces by the router, refilling; z3 and z4 are still running.
 
-- **Coordinator (20:35): the uncoupled stretches stay for RC3, bounded by a model.**
+- **Coordinator (20:20): the uncoupled stretches stay for RC3, bounded by a model.**
   - Agent 20 costed each fix. CLK_Q2, CLK_Q0 and the sampler clocks need parts moved round U103 and the samplers
     (R114, R132, R133, C146, R137, R115-R118, four capacitors). J1's copper-only trial refused 71 more planned items
     and still left TX0 at 2.3-2.6 mm. Either way closure restarts from a campaign, about a day.
@@ -8983,7 +8983,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - Shared files change only by patches the coordinator applies.
   - Pod layout agent 20 carries on with closure, and was told what may reach its gates.
 
-- **21:00, the audit's first fixes; +3V3_PLL passes by copper** (the consistency audit agent; Pod layout agent 20).
+- **20:40, the audit's first fixes; +3V3_PLL passes by copper** (the consistency audit agent; Pod layout agent 20).
   - The power budget is now RC3's (sim/budget.py; RC2.1's kept as "power_rc21", reproducing the old numbers exactly).
     - 5 V: 1.81 A at full heat (RC2.1 1.84 A). 3.3 V: 1.45 A, because heater group 1 now runs from it.
     - Heaters: 9.98 W, 7.5 on 5 V and 2.48 on 3.3 V. The whole pod: 13.8 W. The 3.3 V pin is at 1.45 A against 1.6.
@@ -9001,7 +9001,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     is the finish's "pll" step.
   - Closure: z7 (three variants) and z8 are in their repairs.
 
-- **21:40, the audit's phase 1 (the pod) done; six rulings** (the consistency audit agent; the coordinator).
+- **21:05, the audit's phase 1 (the pod) done; six rulings** (the consistency audit agent; the coordinator).
   - Rerun on RC3's inputs:
     - cost: $1,884-2,029 for five boards with two assembled (was $1,851-1,995);
     - bending modes: 131-175 Hz with the lugs tied, 54-92 Hz without (RC2.1 137-182 and 60-105);
@@ -9026,7 +9026,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - sim/power_paths.py gains RC3's path and is rerun.
   - Phase 2 (the ECP5) is running.
 
-- **22:30, the audit's phase 2 (the ECP5) done; the last rulings** (the consistency audit agent; the coordinator).
+- **21:45, the audit's phase 2 (the ECP5) done; the last rulings** (the consistency audit agent; the coordinator).
   - The six pod rulings are carried out:
     - The DNA: RC3's image states 1600 mA on 3.3 V, and RC2.1's keeps 750. make_dna.py refuses any load below
       the budget's draw, and test_dna.c checks both builds.
@@ -9054,7 +9054,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
       filter before the ECP5 is built.
   - The audit agent is doing those now.
 
-- **23:00, the audit's follow-ups done** (the consistency audit agent; the coordinator).
+- **22:05, the audit's follow-ups done** (the consistency audit agent; the coordinator).
   - RC3's heater PI gains are re-derived on placement 9e and the 161.5 mm outline, with each group's own power split
     (group 1, five 0.56 ohm on 3.3 V; groups 2-4, 7.5 ohm on 5 V) and 9.98 W. Kp 271/313/376/301 mW/C, Ki
     2.14/3.13/3.80/2.46 mW/(C s), tau_c 20 s. `make check-gen` and `make test` pass for both builds (21,156 and
@@ -9073,7 +9073,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     pushed. RC3's +3V3_RF drop on the planned board goes from 0.438 to 0.472 %, PASS.
   - doc_check: 0 stale in both repos; parity PASS.
 
-- **23:30, closure stalls at 8 nets; a targeted plan step** (Pod layout agent 20; the coordinator).
+- **22:40, closure stalls at 8 nets; a targeted plan step** (Pod layout agent 20; the coordinator).
   - The best board is z2's: KiCad 8 nets / 13 links. Two rework steps since have gained nothing (9-10 nets).
     - The same pads are walled in every seed by planned copper a rework cannot move: HEAT3_I at R528.2, CML_SNS_B at
       R462.1/R395.2, C501.1 in the REF IN network, PLL_SYSREFREQ at R148.1.
@@ -9093,7 +9093,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - At the finish, each failing gate is reported beside RC2.1's number by the same tool. power_vias and fast_return
       must reach 0 outside the EM boxes.
 
-- **00:00 (12-10), a DC-model fix** (Pod layout agent 20; the coordinator).
+- **22:55, a DC-model fix** (Pod layout agent 20; the coordinator).
   - Heater 4's "MODEL GAP" on the finished board was a solver bug, not marginal copper.
     - A track end on a resistor pad's rounded corner, next to a via that the finish had enlarged, was put on the via's
       node.
@@ -9104,3 +9104,43 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - The ECP5's DC solve gives identical results.
   - Still open: a +5V MODEL GAP on c15h_s13, checked on the closed board.
   - Closure: the g9 trial and two soft-row reworks (zs61, zs62) are running.
+
+- **23:05, the g9 trial fails; the soft-row reworks run; the plan's own walls** (Pod layout agent 20; the coordinator).
+  - Trial a20_g9t: at the plan point, with no router copper, 4 of the 8 stay walled by the plan's own copper:
+    HEAT3_I, CML_SNS_B, PLL_SYSREFREQ and D402's cathode. The other 4 routed, but the rails then refused 58 items.
+    Nothing is folded.
+  - The soft-row reworks zs61/zs62 route those four by moving the soft rows. The soft nets themselves fail instead
+    (9 in pieces before repair). Their repair and negotiation run next.
+  - z8 ended at 10 nets / 10 links, no gain.
+  - Coordinator: start option 3's preparation in parallel.
+    - For each of the four pads, find the walling rows and the smallest move that opens an exit. Plan-test each move.
+    - Rows planned for an electrical reason may move if the move keeps the reason. Rows inside EM boxes don't move.
+    - Nothing is folded until zs61/62's result is in.
+
+- **23:15, pod layout agent 20 hands back** (context). Routing is not closed.
+  - Best: z2's board, KiCad 8 nets / 13 links: GND, SNS_SCL, PLL_SYSREFREQ, HEAT3_I, REF_OUT2N, C501's pad,
+    CML_SNS_B and FF_NTC_A_P.
+  - Every wall round the four plan-walled pads is one of n5's negotiation rows:
+    - SNS_SDA (R528.2, R148.1, D402.1);
+    - FF_NTC_B_N (both CML_SNS_B pads);
+    - MON_2V5_CML and U501B-- (R528.2);
+    - SNS_SCL and PPS_3V3 (R395.2);
+    - VIO (D402.1).
+    No electrically planned row has to move.
+  - Running: the soft-row reworks zs61/zs62 on z2's board, in their repair and negotiation.
+  - The coordinator stopped z9s51/52, at router 11 against z2's 8, by PGID.
+  - Done by agent 20:
+    - the rework bug found and fixed (ripped planned nets get their rows back);
+    - new tools: pocket_walls, pad_walls, hole_keepout, join_ends, retune, widen_net, fence_vias, gates.sh;
+    - checks.py rules 26 and 27;
+    - the RC3 cover;
+    - the silk name at 1.5 times the lines under it;
+    - +3V3_PLL at 0.897 %;
+    - a finish rehearsal end to end on z2's board.
+  - Next, in order:
+    1. If zs61/62 closes, its routes become g9.
+    2. If not, option 3: re-plan SNS_SDA, FF_NTC_B_N and MON_2V5_CML/U501B-- clear of the four pads' exits, fold as
+       g9, and rework z2's board on it.
+    3. The finish on the closed board.
+  - The coordinator also corrected the times on this evening's log entries and three DECISIONS rulings to match the
+    commits (several had been written up to 1.5 hours late).
