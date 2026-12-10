@@ -8912,3 +8912,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
       are reported.
   - Closure: z1, z2 and z3 are at 8-9 nets in pieces by the router. The y4 pair runs with the re-laid rows.
   - Committed and pushed.
+
+- **Coordinator (19:40): the two new gates fail widely on the planned copper; rulings.**
+  - Agent 20's helper wrote fence_density and uncoupled as checks.py rules 26 and 27.
+  - Fence density: 27 of 34 RF nets are under 1.5 vias per mm, median 1.08, on both c15h_s13 and the finished dry_x3.
+    RC2.1 reads 1.13 by the same rule, so RC3 is behind it before any fence vias are added. Worst are the flip-flop B
+    outputs at 0.11. Most of the short nets sit in EM-verified boxes.
+  - Uncoupled: all nine gated pairs fail at 2.5-7.3 mm, at the ADCLK944's pins and J1's breakout. It is planned
+    copper. GTP RX0 could not be followed at all.
+  - Rulings (DECISIONS.md):
+    - The fence width floor is 0.25 mm, as the audit measured.
+    - The loop lanes are gated with the transceiver lanes.
+    - Check the uncoupled tool by hand on the worst stretch before acting. Real stretches inside EM boxes go to S6.
+      Any outside comes to the coordinator with the cost of a breakout change.
+    - RX0 is a failure until KiCad shows it whole.
+    - The finish adds fence vias at 1.2 mm a side, and RC3 must beat RC2.1.
+  - Closure: x3's line is dropped (re-laying g8b's rows on it left 20-21 in pieces). On c15's line, z1 and z2 are
+    negotiating 24 nets with 6 in pieces. z4 has started, with every planned net's rows re-laid as hard copper.
