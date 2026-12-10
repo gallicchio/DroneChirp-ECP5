@@ -147,6 +147,30 @@ class NetModel:
         hubs = set()
         cap_links = []
         cell_xy = np.c_[np.concatenate(xs), np.concatenate(ys)] if xs else np.zeros((0, 2))
+
+        def off_tap(px, py, tx, ty, tr, poly):
+            """How far a point lies off one pad or via land (0 or less: on it)."""
+            return (math.hypot(tx - px, ty - py) - tr) if poly is None else _pt_poly(px, py, poly)
+
+        def tap_cell(li, x, y, tx, ty, tr, poly, reach):
+            """The cell of one pad or via land (its centre within a cell of it) nearest a point, within reach; else
+            the cell at its centre."""
+            i, j = g.ij(x, y)
+            ix = self.idx[S.LAYERS[li]]
+            r = int(math.ceil(reach / h))
+            best = None
+            for di in range(-r, r + 1):
+                for dj in range(-r, r + 1):
+                    if not g.inside(i + di, j + dj) or ix[i + di, j + dj] < 0:
+                        continue
+                    k = ix[i + di, j + dj]
+                    if off_tap(cell_xy[k, 0], cell_xy[k, 1], tx, ty, tr, poly) > h:
+                        continue
+                    d = math.hypot(cell_xy[k, 0] - x, cell_xy[k, 1] - y)
+                    if best is None or d < best[0]:
+                        best = (d, k)
+            return best[1] if best else cell_node(li, tx, ty)
+
         for li, x1, y1, x2, y2, w in segs:
             L = math.hypot(x2 - x1, y2 - y1)
             if L < 1e-6:
@@ -164,16 +188,29 @@ class NetModel:
                 for (tx, ty, tr, poly) in taps.get(li, []):
                     if abs(tx - x) > w / 2 + 3.0 or abs(ty - y) > w / 2 + 3.0:
                         continue
-                    dd = (math.hypot(tx - x, ty - y) - tr) if poly is None else _pt_poly(x, y, poly)
-                    if not (0.0 < dd < w / 2):
-                        continue                   # the end is on that copper already, or its cap misses it
+                    dd = off_tap(x, y, tx, ty, tr, poly)
+                    if dd >= w / 2:
+                        continue                   # its cap misses that copper
+                    if dd <= 0.0:
+                        # the end is on that copper, and so is its node when the node is the end's own cell (that
+                        # cell's centre is within a cell of the end).  (helper to Pod layout agent 20, 2026-12-09)
+                        # But an end on bare cells takes the nearest cell within reach, counted in whole cells from
+                        # its own, and that can be another copper's: a B.Cu end on R546.1's rounded corner took a
+                        # 0.6 mm via land's cell one step away over the pad's a diagonal step away, and the pad was
+                        # cut off (heater 4's MODEL GAP once grow_vias enlarged the via; at 0.45 mm the land did not
+                        # reach that cell).  Join the node to that copper's nearest cell too.
+                        if c < n and off_tap(cell_xy[c, 0], cell_xy[c, 1], tx, ty, tr, poly) <= h:
+                            continue
+                        tc = tap_cell(li, x, y, tx, ty, tr, poly, w / 2 + h)
+                        if tc is not None and tc != c:
+                            cap_links.append((c, tc, li, w, h / 2))
+                        continue
                     tc = cell_node(li, tx, ty)
                     if tc is None or tc == c:
                         continue
                     if c < n:                          # the end's own cell already in that pad or land: nothing to add
                         ex_ = cell_xy[c]
-                        de = (math.hypot(tx - ex_[0], ty - ex_[1]) - tr) if poly is None else _pt_poly(ex_[0], ex_[1], poly)
-                        if de <= h / 2:
+                        if off_tap(ex_[0], ex_[1], tx, ty, tr, poly) <= h / 2:
                             continue
                     cap_links.append((c, tc, li, w, max(dd, h / 2)))
             A.append(np.array([ends[0]])); Bn.append(np.array([ends[1]]))

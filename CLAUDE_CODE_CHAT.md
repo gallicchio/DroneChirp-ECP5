@@ -9092,3 +9092,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
       the REF IN network, clocks, ground joins.
     - At the finish, each failing gate is reported beside RC2.1's number by the same tool. power_vias and fast_return
       must reach 0 outside the EM boxes.
+
+- **00:00 (12-10), a DC-model fix** (Pod layout agent 20; the coordinator).
+  - Heater 4's "MODEL GAP" on the finished board was a solver bug, not marginal copper.
+    - A track end on a resistor pad's rounded corner, next to a via that the finish had enlarged, was put on the via's
+      node.
+    - The model then skipped the pad, so heater 4's link looked open. KiCad has the net whole.
+  - sim/pi/network.py now links such an end to the copper it lies on. The patch is shared; the coordinator applied it
+    to both repos.
+    - Heater 4's link is 2.80 mV, and nothing else changes on the pod's boards.
+    - The ECP5's DC solve gives identical results.
+  - Still open: a +5V MODEL GAP on c15h_s13, checked on the closed board.
+  - Closure: the g9 trial and two soft-row reworks (zs61, zs62) are running.
