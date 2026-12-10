@@ -9298,3 +9298,12 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     rules.
   - The zu line (every row hard): router 12 and 9 after negotiation; KiCad counts about 07:55.
   - README status: plan g9.2, best board 3 nets.
+
+- **07:32 (12-10), the zu line stops; the zt line is the release line** (Pod layout agent 22; the coordinator).
+  - The every-row-hard zu step ended at router 12 and 9 after negotiation, unable to beat zu01's KiCad 7/9. It was
+    stopped and pruned.
+  - Ruling (DECISIONS.md): the zt line (best 3/9, step 3 running) is the release line.
+    - g9.1/g9.2 fixes go in where the board carries the same copper.
+    - plan_ends.py must list 0 on the closed board itself, so the near-miss class is caught on router copper too.
+    - +5V_HEAT may stay the router's whole copper if DC and width hold.
+    - The release chain is recorded from c15h_s13 (g8) to the finish (FIX_PLAN pb12).
