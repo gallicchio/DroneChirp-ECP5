@@ -9356,3 +9356,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Ruling (DECISIONS.md): the splits, the In2 launches, DRC, the IPC row and the sheet must pass on the release
     board; fast_return at most 30; analog_ref and cp_ground come item by item.
   - The table and S6's list are in build/rc3/a22/.
+
+## Prompt 80 (2026-12-10, 09:00; `date` read 09:02 just after it)
+
+> You say, "real fix is moving a part, which would reopen all the routing." This is fine to do in the next round.
+> There is no huge rush on this. What time do you estimate the current routing rounds will finish?
+
+- **Coordinator (09:02):**
+  - The current rounds: zy96 has ended; zy95 is in its last stage, with KiCad's count expected about 09:15-09:25.
+    Agent 22 stops and prunes everything by 09:40, before the reboot.
+  - The thermal ruling changes (DECISIONS.md): the next round starts from placement 9f, with Q501 at least 25 mm from
+    its sensor (checked first in the thermal model), then plan g10, a plan test and a full-build campaign. The zt
+    line's +5V_HEAT step becomes a fallback. The hand-off is updated.
