@@ -9276,3 +9276,13 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     follows.
   - Lines: zv93/94 (zt line) router 4, still repairing; zw121/122 (zu line, every row hard) 18 after the first
     pass.
+
+- **06:46 (12-10), pb14's gates; g9.2 installed; every plan in the chains tracked** (Pod layout agent 22; the
+  coordinator).
+  - plan_gates pb14: every verdict as pb13's; DC the same except the worst heater string, +5V 2.080 % (pb13 2.085 %);
+    no MODEL GAP; heater-string PDN slightly better. g9.1 stands, with pb14 as its record.
+  - g9.2 installed: the seven end-joins (+2V8_GNSS 0.725 mm, GND 0.373 mm, L289 0.283 mm on each layer, the rest
+    0.27-0.34 mm), each adding at most 0.0061 mm² outside the existing copper, none closer to another net. Plan test
+    pb15 running.
+  - The plans g8, g8b, g9, g9.1 and g9.2 are now tracked (build/rc3/rc3_slow_*.json): c15h_s13 was built on g8, z2 and
+    zs61 under g8b, zt91 and the later steps under g9.
