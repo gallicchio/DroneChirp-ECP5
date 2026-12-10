@@ -9178,3 +9178,21 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
       box on S6's list.
   - The helper's new fix step on z2's rehearsal: power_vias 95 to 63 (RC2.1 283), fast_return 42 to 39 (RC2.1 40).
     fast_return must end clearly ahead of RC2.1.
+
+- **02:50 (12-10), g9 installed; plan test pb13 passes; the docs follow the new plan** (Pod layout agent 21; the
+  coordinator).
+  - g9 is the g9W variant: g9U's layout plus Net-(R543-Pad2) planned. g9U and g9V broke one heater link (R544.1), so
+    none of g9T's six signal rows moves. It is installed as gen/rc3_slow.json; g8b is kept in build/rc3/.
+  - Plan test pb13: nothing refused at any stage, rails whole (pb12: 28 refused, HEAT3_I in pieces).
+    - DC: all pass except +3V3_PLL, 1.471 % (pb12 1.209 %), which the finish's widening must bring under 1 % on the
+      closed board.
+    - Thermal timing P2f 3.36 / 4.15 ps against 4.6, and pass-device Tj both pass, the same as pb12 within 0.01.
+  - D404.1's ground via was moved to (21.05, 17.40) after the router refused the first spot.
+  - Inside EM boxes: FF_NTC_B_N (bankB) and SNS_SCL (legs1) moved, both at CML_SNS_B's walled pads. Three runs from
+    new plan nets lie beside clocks (HEAT1_I by P2C_CLK_P 7.08 mm at 0.29 mm; PLL_SYSREFREQ by REFCLK2_P and across
+    U104-OUT1_P). Ruling: accepted as listed, since sense lines are slow nets under clk_clear; all go on S6's list.
+  - Three g9 reworks (two on zs61, one on z2) have run since 02:23, with results about 04:30. The best board is still
+    zs61, at 6 nets in pieces.
+  - The coordinator moved the README, DETAILS, THERMAL and BRINGUP thermal references from pb12 to pb13, and the
+    README status to g9. Seven ECP5 voltage-drop images, overwritten at 23:00 by a run on a six-layer board, were
+    restored to the committed eight-layer ones.

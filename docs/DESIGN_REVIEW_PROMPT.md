@@ -385,7 +385,7 @@ Re-run `tools/pin_audit.py` and read its config: are its ranges the data sheet's
 - **The thermal model:**
   - the zone, the cover and foam, prop wash, the flight and lab cases;
   - the bridges' copper as extracted from the board (`tools/podfix/bridge_copper.py`), and what P2f and Ls become;
-    on RC3's planned board P2f is 4.14 ps worst and Ls 0.0167 dB (`build/rc3/gates/therm_pb12.txt`);
+    on RC3's planned board P2f is 4.15 ps worst and Ls 0.0167 dB (`build/rc3/gates/therm_pb13.txt`);
   - the heater power against the fuse and the supply (the pod's RC3: 7.5 W on 5 V and 2.48 W on 3.3 V);
   - every part's temperature at the hot case.
 - **`sim/thermal_timing.py`:**
