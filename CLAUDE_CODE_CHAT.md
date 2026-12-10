@@ -9331,3 +9331,16 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - A full finish takes about an hour, so a board closing near 09:00 can't be finished before the reboot. The agent
     is running a finish rehearsal on zv93 (3/9) now, so the gate table against RC2.1 and S6's list exist before 10:00.
   - zy95 is at router 4, zy96 at 12; their KiCad counts come after 09:00. The helper's SAW report is due by 09:15.
+
+- **08:03 (12-10), why RC3's thermal timing trails RC2.1, and the ruling** (Pod layout agent 22's helper; the
+  coordinator).
+  - The helper reproduced both baselines in the gate's model. RC3's excess (4.15 against 3.42 ps) is all on the hot
+    day. There the loops back off to about 1 W, most of it in the pass devices. Layout A put Q501 13.7 mm from its
+    sensor (RC2.1: 27.5 mm), so the SAWs track the sensors less well. Q501 at RC2.1's spot gives 2.92 ps.
+  - Options without moving parts: set points of 67.5-70 C, wider cold-slot bridges, more fill over the GNSS strip.
+    Each costs PLL temperature, heater headroom or an outline change.
+  - Ruling (DECISIONS.md): no hardware change for RC3. It passes the 4.6 ps gate, and the real fix is a placement
+    change. The floor comparison is made on the closed board by the gate's own model, and a remaining hot-day-only
+    deficit under 4.6 is accepted and stated. Q501's spot is listed for the next placement.
+  - Open for the next session: the 0 C campaign at 55 C reads 4.82 ps in prop wash. The campaign rule is checked at
+    every set point on the closed board.
