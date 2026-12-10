@@ -9402,3 +9402,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - HANDOFF.md section 5 now says to list the session's own background shells, as well as the PGID files, before
     saying nothing is running.
   - No routing or simulation is running, and nothing long is being started before the reboot.
+- (Layout agent 7, router-experiments helper) **Results (seed 1, pl_tap6 + rp8, frozen tree; first pass -> negotiation):**
+  base 114 -> 58; in3 107 -> 59; long (LONG_POP=4 + LONG_FIRST) 132 -> 62; base with NEG_POP=1500000 114 -> 68.
+  - long: 10 of the 15 long nets whole in the first pass (base 3); after negotiation only TX_EN of them is left (base 8:
+    ALERT_N, MON_SEL, PMCU_NRST, PMCU_SDA, TRIG_OUT, TX_EN, USB_CC1/2), but routed first they displace eMMC, RGMII, LED
+    and PLL nets (+18 first pass). ALERT_N, TX_EN, RX_SEL, THERM_N and PMCU_SDA stay walled at their own pins even first.
+  - NEG_POP 1.5 M for all nets: worse (68), the long nets still out of budget (42-65 s each) and then HARD.
+  - in3 checks (first-pass boards filled; dc.py with the em env's python): +3V3 1.007 % (base 1.016 %), every other rail
+    the same as base; every SDRAM +3V3 pin reaches the In3 pour within 0.4-4.1 mm of track (base 0.4-4.7; C1447.1 1.9
+    against 0.6); 0 of the 49 In2 50 ohm segments run within 1 mm of the strips (none in the digital region).
+  - negotiate.py: a long net gets one soft search at NEG_POP and is then HARD for good; it needs a per-net budget
+    (span-scaled, e.g. routes.LONG_CAP) and no permanent HARD for budget failures. NEG_SAVE hangs (above).
+- **11:44 (12-10), old reports released by stopping the wait loops** (the coordinator).
+  - Seven agents of 25 Nov-1 Dec reported finished. Two re-sent full reports: the ECP5 routing helper's (the 6-layer
+    board, since replaced by 8 layers) and the 6-layer router-experiments helper's (build/la7/exp/). Neither needs action.
+  - The experiments' NEG_SAVE hang was fixed later. Their per-net, span-scaled soft budget for negotiate.py was never
+    built, so it is now listed in HANDOFF.md section 4 as an untried option for the ECP5's resume.
+  - Doc checks: the pod 40 claims, the ECP5 67 claims, 0 stale; parity_check PASS.
