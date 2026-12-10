@@ -8944,3 +8944,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     budget. The staggered via pairs are re-laid side by side in the final rework if the change stays in the lane's
     own corridor, since both lie outside every EM-verified box.
   - Closure: z1 and z2 are at 8 nets in pieces by the router, refilling; z3 and z4 are still running.
+
+- **Coordinator (20:35): the uncoupled stretches stay for RC3, bounded by a model.**
+  - Agent 20 costed each fix. CLK_Q2, CLK_Q0 and the sampler clocks need parts moved round U103 and the samplers
+    (R114, R132, R133, C146, R137, R115-R118, four capacitors). J1's copper-only trial refused 71 more planned items
+    and still left TX0 at 2.3-2.6 mm. Either way closure restarts from a campaign, about a day.
+  - Ruling (DECISIONS.md): RC3 keeps its placement. The gate stays at 1.5 mm, and the stretches are closed by a model
+    on S6's list, not waived. The eye and clock models run on the closed board's copper with each stretch at its
+    measured gap. The transmit eye must keep RC2.1's 63 ps window, and each 3.75 GHz clock's swing at the flip-flops
+    must stay within 0.5 dB of the designed-gap path. If the model fails, the placement change follows. The fixes are
+    recorded for the next pod revision.
+  - RX0 is joined by a small finish step instead of the lane patch, which would have refused 26 planned rows.
+  - +3V3_PLL: widening its F/B copper took the drop from 1.158 % to 1.100 %; a trial with In2/In3 is running.
+  - Closure: z7 (three variants, on z2's board, KiCad 8 nets / 13 links) and z8 (on z3's, 9/12) restarted at 20:10.
+    The agent's first widening code had crashed z4; +3V3_PLL is now widened on the finished board by
+    tools/rc3/widen_net.py.
