@@ -268,8 +268,9 @@ data sheet asks.
 - tools/net_check.py with this board's paths;
 - tools/doc_check.py with this board's claims.
 
-**Left:** sim/power_paths.py is the pod's study of its three LDO rails. It is not a gate, and it reads the pod's
-sim/budget.py and SYZYGY supply, so it waits for a port to sim/power_budget.py.
+**Done (2026-12-09, the consistency audit):** sim/power_paths.py now has an ECP5 path (`--board ecp5`, the default
+here), ported from the pod's RC3 path: +2V5_CML 2.5165 V, the NB7V52M's high-side margin +72.5 mV, the ADCLK944's
+low-side margin +105.5 mV. It is not a gate.
 
 ## Mass (estimate)
 

@@ -45,7 +45,8 @@ def KEEP(ref):
 LABELS = {
     "J201": ("OUT A -16dBm", "NO DC,<20dBm"),
     "J301": ("OUT B -16dBm", "NO DC,<20dBm"),
-    "J101": ("REF IN 10-200MHz", "SQR/SINE+4..16dBm"),     # (rp17, no squarer: a square, or a sine of +4 to +16 dBm)
+    "J101": ("REF IN 10-200MHz", "SQR/SINE+6..16dBm"),     # (no squarer since rp17: a square, or a sine of +6 to +16 dBm;
+                                                           # +4 until 2026-12-09, DECISIONS "The audit's phase 2")
     "J402": ("PPS IN CMOS", "0..+5V MAX"),
     "J701": ("GNSS IN 0 L1", "<-45dBm NO BIAS"),
     "J801": ("GNSS IN 1 L1", "<-45dBm NO BIAS"),

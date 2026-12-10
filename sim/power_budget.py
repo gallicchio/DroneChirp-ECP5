@@ -5,6 +5,25 @@ power from the drone and from USB.
 
     python3 sim/power_budget.py        -> build/power_budget.json and docs/POWER_BUDGET.md (its table, generated)
 
+(The consistency audit, 2026-12-09; docs/review/DECISIONS.md "The audit's phase 2" in the pod repo: netlist rp17's
+loads, written under the pod's guard: no value the rp17 netlist carries changes (no generator reads this file), and the
+budget before this change is kept beside the new one in build/power_budget.json as "before_2026_12_09"
+(build/audit/power_budget_before_2026-12-09.json).  What changed:
+  - U101 (LTC6957-1) DNP in rp17 (docs/review/DECISIONS.md, Prompt 62: no squarer): its 15 mA and OUT1's legs gone
+    from +3V3_RF, and OUT2's two 150 ohm legs (R1421 DNP; R1419 carries no DC with U101 out);
+  - the first +3V3_RF row rebuilt from rp17's parts: it was the pod's rev A figure (build/power_paths.json: two LTC5582
+    detectors at 84 mA, the squarer 15, a 30 mA buffer, the attenuators 2);
+  - U501 (TLV9064, the heaters' op-amp) on +5V_HEAT, where rp17 has it; the BUK98150-55A gates draw no DC current;
+  - the ADL5904s at the data sheet's supply current for their operating inputs (Rev. B: 3.5 mA quiescent with no
+    signal, p.7; rising with input level, p.16 Figure 40, read on its +25 C (typical) and +105 C (maximum) curves):
+    U203/U303 at about -18 dBm (the 220 ohm tap, as the pod's) 4.5 / 5.0 mA; U1404 (DET_REF: REF IN at its +16 dBm
+    top through the 6 dB pad and 220 ohm, about -4.6 dBm) 6.0 / 6.5 mA; U1405 (DET_CLK: its level is not computed
+    here, so the pod's bit-clock detector's top, -1.6 dBm) 6.5 / 7.0 mA.  Until then this budget took 22 / 26 mA each,
+    uncited;
+  - the LMK1D1204 at 312.5 MHz: the data sheet gives IDD only at 100 MHz (p.9: IDD100M 60 typ / 72 max mA, all outputs
+    into 100 ohm) and a current that rises with frequency for its sibling (p.12, Figure 6-1, the LMK1D1208), so 72 mA
+    + 20 % = 86.4 mA, a bound, not a data-sheet figure.)
+
 Sources for each load are in its row.  "Typical" is the data sheet's typical or the pod's measured-by-design figure;
 "maximum" is the data sheet's maximum where it gives one, else a stated design allowance.  The ECP5's core current
 has no data-sheet figure for this design (Lattice's Power Calculator is a Diamond tool, not run here): 0.6 A typical
@@ -15,6 +34,9 @@ import json, os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+if os.path.basename(HERE) == "audit":                 # the proposed copy lives in build/audit/
+    ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.environ.get("DRONECHIRP_PB_OUT", "build")
 
 
 def _fw_define(name, default):
@@ -81,14 +103,20 @@ LOADS = [
     ("+3V3", "INA3221 x4, INA226, LEDs", 10, 20, "0.35 mA each; LEDs about 1.3 mA each"),
     # ---- the pod (DroneChirp-TXR sim/budget.py section 7; rev B's samplers added) ----
     ("+3V3_PLL", "LMX2572 at 5 GHz", 190, 230, "the pod's 190 mA (sim/budget.py:195); +20 %"),
-    ("+3V3_RF", "squarer, LMK1D1204, detectors, attenuators", 131, 160, "the pod's (build/power_paths.json)"),
+    # (netlist rp17, 2026-12-01) no squarer: U101 (LTC6957-1) DNP, REF IN reaches OSCin through R180 / R181
+    ("+3V3_RF", "LMK1D1204 U104, the output detectors U203/U303 (ADL5904 x2), the attenuators U204/U304 (PE43711 x2); "
+     "the squarer U101 DNP (rp17)", 60 + 2 * 4.5 + 2 * 0.15, 72 * 1.2 + 2 * 5.0 + 2 * 0.2,
+     "lmk1d1204 (SNAS815C) p.9 IDD100M 60 / 72 mA, all outputs into 100 ohm at 100 MHz; the maximum here is a bound, "
+     "72 mA + 20 % at 312.5 MHz (p.12 Figure 6-1: the LMK1D1208's current rises with frequency); the ADL5904 (Rev. B) "
+     "at about -18 dBm, 4.5 / 5.0 mA each (p.7 quiescent 3.5 mA; p.16 Figure 40); pe43711.txt:106 IDD 150 / 200 uA"),
     ("+3V3_DLY", "MC100EP196B and its 150 ohm pull-downs", 140 + 26, 175 + 30, "mc100ep196b-d.txt Table 9: IEE 140/175 mA at 25/85 C; outputs about 13 mA a leg"),
     ("+2V5_CML", "ADCLK944 (first stage), flip-flops x2, VT dividers", 120 + 2 * 106 + 13, (120 + 2 * 106 + 13) * 1.2,
      "the pod's 120 + 106 a flip-flop + its dividers (sim/budget.py); +20 %"),
     ("+2V5_SMP", "ADCLK944 (second stage), samplers x3, VT dividers", 120 + 3 * 106 + 19, (120 + 3 * 106 + 19) * 1.2,
      "docs/TELEMETRY.md item 10: the GNSS samplers and the fifth, on the second fan-out; +20 %"),
-    ("+3V3_RF", "ADL5904 x2 (REF, CLK), LTC6957-1 OUT2", 2 * 22 + 27, 2 * 26 + 32,
-     "ADL5904 about 22 mA each; OUT2's two 150 ohm pull-downs about 13 mA a leg (items 1 and 4)"),
+    ("+3V3_RF", "ADL5904 x2 (REF U1404, CLK U1405)", 6.0 + 6.5, 6.5 + 7.0,
+     "ADL5904 (Rev. B) p.16 Figure 40 at each input: U1404 about -4.6 dBm 6.0 / 6.5 mA, U1405 at the pod's bit-clock "
+     "top (-1.6 dBm) 6.5 / 7.0 mA (item 4); rp17: the squarer's OUT2 and its 150 ohm pull-downs gone (U101, R1421 DNP)"),
     ("+3V3", "telemetry: ADC, Vtune follower, 7 x TMP1075, BME688, IMU, INA226, REF_MON bias", 5, 10,
      "ADS7128 0.43 mA, TLV9001 0.06, TMP1075 0.03 each, BME688 under 1 mA (gas heater off), LSM6DSO 0.55, INA226 0.33"),
     ("+3V3", "TRIG OUT into 50 ohm", 2, 40, "2.0 V into 50 ohm while high: 40 mA at most (both gates)"),
@@ -101,6 +129,8 @@ LOADS = [
     ("+3V3_RF", "tap switches U712/U812 (HD3SS3212 x2), the two 16-bit converters U412, U413 (ADS112C04) and their thermistor chains",
      2 * 0.6 + 2 * (0.36 + 0.06 + 0.065 + 0.011), 2 * 0.8 + 2 * (0.51 + 0.06 + 0.1 + 0.011),
      "hd3ss3212.txt:331 ICC 0.6 mA typical, 0.8 maximum; ads112c04.txt:472-486 AVDD 0.36 mA with the PGA on (0.51 maximum), 0.06 mA more with an external reference, DVDD 0.065 mA (0.1 maximum); 11 uA a thermistor chain"),
+    ("+5V_HEAT", "TLV9064 U501, the heaters' op-amp (the BUK98150-55A gates draw no DC current)", 4 * 0.538, 4 * 0.75,
+     "tlv9064.txt:803 IQ 538 / 750 uA an amplifier at 5.5 V; U501's V+ is +5V_HEAT (rp17)"),
     ("+5V_HEAT", "heaters (the pMCU's cap)", 3500 / 5.0, HEATER_MAX_MA,
      "four groups at 0.50 A at most, 0.60 A with the opt-in 1.2 ohm strings (the %g W cap, firmware/src/config.h, at 4.5 V); about 3.5 W held at 0 C, covered" % HEATER_CAP_W),
 ]
@@ -142,8 +172,13 @@ def main():
                   usb=dict(no_heaters_max_a=round(cur["+5V"][1], 2), no_heaters_typ_a=round(cur["+5V"][0], 2),   # +5V: no heaters
                            attached_cap_typ_w=round(usb_attached_cap_w(cur["+5V"][0]), 2),
                            attached_cap_max_w=round(usb_attached_cap_w(cur["+5V"][1]), 2)))
-    os.makedirs(os.path.join(ROOT, "build"), exist_ok=True)
-    json.dump(result, open(os.path.join(ROOT, "build", "power_budget.json"), "w"), indent=1)
+    os.makedirs(os.path.join(ROOT, OUT), exist_ok=True)
+    tag = "_proposed" if OUT != "build" else ""
+    before = os.path.join(ROOT, "build", "audit", "power_budget_before_2026-12-09.json")
+    if os.path.exists(before):           # the budget before the consistency audit, kept beside the new one
+        b = json.load(open(before))
+        result["before_2026_12_09"] = b.get("before_2026_12_09", b)
+    json.dump(result, open(os.path.join(ROOT, OUT, "power_budget%s.json" % tag), "w"), indent=1)
     L = ["# DroneChirp-ECP5 power budget", "",
          "Generated by `sim/power_budget.py` (do not edit; change the script). Currents in amperes at each rail; "
          "\"margin\" is the regulator's rating over the design maximum.", "",
@@ -170,7 +205,8 @@ def main():
           "## Loads", "", "| Rail | Load | Typical mA | Maximum mA | Source |", "|---|---|---|---|---|"]
     for r in rows:
         L.append("| %s | %s | %.1f | %.1f | %s |" % (r["rail"], r["load"], r["typ_ma"], r["max_ma"], r["source"]))
-    open(os.path.join(ROOT, "docs", "POWER_BUDGET.md"), "w").write("\n".join(L) + "\n")
+    md = os.path.join(ROOT, "docs", "POWER_BUDGET.md") if OUT == "build" else os.path.join(ROOT, OUT, "POWER_BUDGET_proposed.md")
+    open(md, "w").write("\n".join(L) + "\n")
     for g in regs:
         print("%-10s %-5.2f V  typ %.3f A  max %.3f A  rating %.2f A  margin %s" % (g["rail"], g["volts"], g["typ_a"],
               g["max_a"], g["rating_a"], ("%.1fx" % g["margin"]) if g["margin"] else "-"))

@@ -169,10 +169,16 @@ def loop_key(name):
     return key
 
 
-LOOP_NOTE = ("Loop filter (sim/pll_loop.py): 10 MHz reference, N 375, charge pump 6.875 mA, Kvco 42 MHz/V: bandwidth %.0f kHz, "
-             "phase margin %.0f deg; %.0f fs rms of jitter at 3.75 GHz (1 kHz-20 MHz).  C3 >= 1.5 nF at Vtune, as the "
-             "LMX2572's data sheet asks.  The pMCU scales the charge pump with N for faster references." % (
-                 PLL["bw_hz"] / 1e3, PLL["pm_deg"], PLL["cases"]["10 MHz reference"]["jitter_fs"]))
+# (2026-12-09, DECISIONS "The audit's phase 2") this board's own loop at 5.0 GHz (Kvco 64.6 MHz/V), as the firmware
+# programs it (firmware/tools/lmx2572_regs.py PLANS; sim/pll_loop.py's "ECP5 firmware" cases); the filter itself is
+# designed at the shared point (10 MHz, N 375, 6.875 mA, 42 MHz/V) that LOOP_PART asserts
+_E125 = [v for k, v in PLL["cases"].items() if k.startswith("ECP5 firmware: 125 MHz")][0]
+_E10 = [v for k, v in PLL["cases"].items() if k.startswith("ECP5 firmware: 10 MHz")][0]
+LOOP_NOTE = ("Loop filter (sim/pll_loop.py), at 5.0 GHz (Kvco 64.6 MHz/V): the 125 MHz flight reference (fPD 31.25 MHz, "
+             "N' 160, charge pump 1.875 mA) gives a %.0f kHz loop, %.0f deg of phase margin and %.0f fs rms of jitter "
+             "(1 kHz-20 MHz); a 10 MHz lab reference %.0f kHz, %.0f deg, %.0f fs.  C3 >= 1.5 nF at Vtune, as the "
+             "LMX2572's data sheet asks.  The pMCU sets the charge pump for each reference." % (
+                 _E125["bw_khz"], _E125["pm_deg"], _E125["jitter_fs"], _E10["bw_khz"], _E10["pm_deg"], _E10["jitter_fs"]))
 
 
 # ---- rev B: the four rows A-D (build/filter_rows_revb.json, tools/make_rows_revb.py; docs/REVB.md) ------------------

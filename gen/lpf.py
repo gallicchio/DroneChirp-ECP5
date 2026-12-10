@@ -28,7 +28,9 @@ DEDICATED = {"FLASH_SCK", "JTAG_TCK", "JTAG_TMS", "JTAG_TDI", "JTAG_TDO", "PROGR
 FAST = re.compile(r"^(ETH_TX|ETH_TXC|SDRAM_|SD_CLK|SD_CMD|SD_D|EMMC_(CLK|CMD|D))")   # SD and eMMC: 50-52 MHz
 PULLUP = {"PMCU_SDA", "PMCU_SCL"}        # also pulled up on the board (4.7 k); the FPGA's own pull-up is harmless
 OPEN_DRAIN = {"PMCU_NRST", "F9PA_SDA", "F9PA_SCL", "F9PB_SDA", "F9PB_SCL"}   # the pMCU's NRST (its own pull-up); the F9P buses (2.2 k up)
-CLOCKS = {"CLK25": 25.0, "ETH_RXC": 125.0, "P2C_CLK_P": 312.5, "REF_MON_P": 10.0}   # REF_MON: the GPSDO's 10 MHz
+CLOCKS = {"CLK25": 25.0, "ETH_RXC": 125.0, "P2C_CLK_P": 312.5, "REF_MON_P": 125.0}  # REF_MON: the GPSDO's reference,
+# 125 MHz in flight (the LBE-1421; 10 MHz and the rest of 10-200 MHz in the lab run slower), so its timing is
+# constrained at the flight frequency (2026-12-09, DECISIONS "The audit's phase 2"; it was 10 MHz)
 
 
 def groups(assign):
@@ -52,7 +54,8 @@ def attrs(sig, direction):
     if direction == "diff_in":
         # P2C_CLK and REF_MON (gen/fpga.DIFF_IN): LVDS inputs, the N ball the pair's complement (not a port of its own:
         # an LVCMOS output there would drive against the source).  The board terminates them (P2C_CLK 2 x 49.9 ohm
-        # biased 1.1 V; REF_MON AC-coupled from the LTC6957-1's OUT2 onto its bias, docs/TELEMETRY.md 1)
+        # biased 1.1 V; REF_MON AC-coupled through R182 from REF IN's bypass node onto its bias, the LTC6957-1 DNP
+        # since rp17, docs/TELEMETRY.md 1)
         return "IO_TYPE=LVDS"
     a = "IO_TYPE=LVCMOS33"
     if sig in OPEN_DRAIN:

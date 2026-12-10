@@ -391,7 +391,8 @@ set point as current (docs/THERMAL.md 11.3). On the frozen 8-layer placement, pr
 (gen/sch_heat.py) and the thermal model (sim/). It is an option, not for release (the coordinator, 2026-11-27): with the BSP295 its pass devices' junctions
 reached 131 °C in the hot-day bound against the single 125 °C line then in force (docs/THERMAL.md 11). With the
 BUK98150-55A/CUF and the two-line gate they read 115.8 °C steady (limit 125) and 135.3 °C in the fault bound (limit
-150; docs/THERMAL.md 15).
+150; docs/THERMAL.md 15), so they are eligible on Tj grounds; whether they are fitted is decided at the ECP5's resume
+(the coordinator, 2026-12-09: docs/THERMAL.md 11).
 
 **Shutdowns.**
 

@@ -346,7 +346,9 @@ def ref_input(S, y):
     """REF IN on row y (OSCinP's row: the squarer's input and OUT1 share it): the SMA, ESD, a 6 dB pad (so a
     +16 dBm source still meets the LTC6957's 2 Vpp), 100 nF, the LTC6957-1 (rev B: 0.15 ps/C against the -2's 1.8;
     LVPECL out).  Returns the squarer."""
-    j = U.part("SMA", "J101", 30.48, y, value="REF IN: 10-200 MHz, square, or sine +4 to +16 dBm", mirror="y",
+    # (2026-12-09, the consistency audit; docs/review/DECISIONS.md, Prompt 62 and "The audit's phase 2" in the pod repo:
+    # one REF IN figure for both boards, +6 dBm, which the 125 MHz reference's REF_MON feed needs; rp18 carries it)
+    j = U.part("SMA", "J101", 30.48, y, value="REF IN: 10-200 MHz, square, or sine +6 to +16 dBm", mirror="y",
                val_at=(12.7, y - 12.7), justify="left")
     gnd(*j.pin("2"))
     xs, ys = j.pin("1")
@@ -409,9 +411,9 @@ def ref_input(S, y):
          "differential mode (R5 as now) and 0.3-3.6 V in its single-ended mode (IPBUF_TYPE = 1).  R182 takes the same node "
          "to REF_MON (AC-coupled, biased at 1.1 V through 1 k: the FPGA's counter).  To fit the LTC6957-1 again: remove "
          "R180, R181 and R182, fit R1421, and R1420 back to 49.9 ohm.", cols=46)
-    note(xs, ys + 25, "REF IN takes the GPSDO's reference (10 MHz design case): 10-200 MHz, a square wave (the flight "
-         "LBE-1421's 3.3 V CMOS), or a sine of +4 to +16 dBm into 50 ohm, through the 6 dB pad.  FILTA / FILTB, the "
-         "squarer's input bandwidth, are idle while U101 is not fitted (rp17).", cols=46)
+    note(xs, ys + 25, "REF IN takes the GPSDO's reference: 125 MHz in flight (the LBE-1421's 3.3 V CMOS square), 10 MHz "
+         "or anything from 10 to 200 MHz in the lab, a square or a sine of +6 to +16 dBm into 50 ohm, through the 6 dB "
+         "pad.  FILTA / FILTB, the squarer's input bandwidth, are idle while U101 is not fitted (rp17).", cols=46)
     return sq
 
 

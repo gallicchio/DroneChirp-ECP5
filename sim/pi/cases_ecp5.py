@@ -60,7 +60,12 @@ def cases(root):
             ("+3V3_PLL", "ISNS_PLL", "U404", "R494", 3.29, [("U102", None, 0.230, "LMX2572")]),
             ("+3V3_RF", "ISNS_RF", "U405", "R495", 3.29,
              [("U104", None, 0.072, "LMK1D1204")] +       # (2026-12-09) U101, the LTC6957-1, DNP since rp17: no load
-             [(u, None, 0.022, "ADL5904 " + u) for u in ("U1404", "U1405", "U203", "U303")]),
+             # (2026-12-09, DECISIONS "The audit's phase 2") each ADL5904 at its operating input, from the data sheet
+             # (Rev. B): 3.5 mA quiescent (p.7), rising with input level (p.16, Figure 40); the maxima of
+             # sim/power_budget.py's rows: U1404 (DET_REF, about -4.6 dBm) 6.5 mA, U1405 (DET_CLK, at the pod's bit-clock
+             # top) 7.0 mA, U203/U303 (about -18 dBm) 5.0 mA.  They were 22 mA each, uncited.
+             [(u, None, a, "ADL5904 " + u) for u, a in (("U1404", 0.0065), ("U1405", 0.0070), ("U203", 0.0050),
+                                                       ("U303", 0.0050))]),
             ("+3V3_DLY", "ISNS_DLY", "U106", "R179", 3.29, [("U105", None, 0.205, "MC100EP196B")]),
             ("+2V5_CML", "ISNS_CML", "U406", "R496", 2.517,
              [("U103", None, 0.139, "ADCLK944 (first)"), ("U201", None, 0.090, "NB7V52M U201"),

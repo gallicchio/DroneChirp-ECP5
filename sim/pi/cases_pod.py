@@ -46,7 +46,11 @@ def cases(root):
     adclk = _load_ma(b, "ADCLK944")
     ltc = _load_ma(b, "LTC6957")    # RC3: 0 (U101 DNP: no squarer), and _rc3() drops its sink
     lmk = _load_ma(b, "LMK1D1204")
-    adl = 0.0035                    # adl5904 p.? quiescent 3.5 mA; four on the board (budget.json: RC2.1 counts two, RC3 four)
+    # (2026-12-09, DECISIONS "The audit's phase 2") each ADL5904 at its operating input, from the data sheet (Rev. B):
+    # 3.5 mA quiescent with no signal (p.7), rising with input level (p.16, Figure 40, its +85 C curve): U203/U303 at
+    # about -18 dBm 4.5 mA, U106 at REF IN's +16 dBm top (-7.6 dBm at the detector) 5.5 mA, U107 at the bit clock's
+    # -1.6 dBm top 6.5 mA (sim/budget.py section 7 takes the same figures)
+    adl = {"U106": 0.0055, "U107": 0.0065, "U203": 0.0045, "U303": 0.0045}
     pe = 0.00015
     lna = _load_ma(b, "BGA524N6") / 8
     out = []
@@ -71,7 +75,7 @@ def cases(root):
         waiver=("SIMULATION_PLAN 5 rule (b): the long feed to the fanout's squarer and buffer, RC2", 1.5),
         nets=["ISNS_RF", "+3V3_RF"], source=("U405", ["9", "10"]), sense=("U405", ["8"]), lumped=[(("R495", "1"), ("R495", "2"), 0.05, "R495 shunt")],
         sinks=[("U101", ["2"], ltc, "LTC6957-1"), ("U104", ["5"], lmk, "LMK1D1204")] +
-              [(u, ["5", "7", "14"], adl, "ADL5904 " + u) for u in ("U106", "U107", "U203", "U303")] +
+              [(u, ["5", "7", "14"], adl[u], "ADL5904 " + u) for u in ("U106", "U107", "U203", "U303")] +
               [(u, ["2", "3"], pe, "PE43711 " + u) for u in ("U204", "U304")]))
     out.append(dict(
         rail="+2V8_GNSS", v=2.80, limit_pct=1.0, precision=True,

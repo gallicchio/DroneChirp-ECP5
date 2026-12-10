@@ -3861,6 +3861,22 @@ single-ended return vias).
 19.r2 builds as rails helper 2 lists them).
 
 ### 19.c Coordinator's notes for whoever resumes the ECP5 (2026-12-01, 22:20)
+- **rp18 must be generated before the ECP5 is built** (the consistency audit, 2026-12-09; the pod repo's
+  docs/review/DECISIONS.md "The audit's phase 2"). The generator sources are already corrected; hardware/ (rp17) was
+  not regenerated. What the next `gen/schematic.py` and build carry:
+  - **netlist value:** J101's value "REF IN: 10-200 MHz, square, or sine +4 to +16 dBm" becomes "+6 to +16 dBm"
+    (gen/sch_signal.py ref_input()). No other part, value, footprint or net changes;
+  - **schematic text:** the REF IN note (125 MHz in flight, +6 dBm) and the loop-filter note, which now gives this
+    board's own loop at 5.0 GHz: 125 MHz reference 102 kHz, 60 deg, 151 fs; 10 MHz 108 kHz, 59 deg, 168 fs
+    (gen/levels.py LOOP_NOTE, from build/pll_loop.json's "ECP5 firmware" cases);
+  - **silk:** J101's second line `SQR/SINE+6..16dBm` (gen/silk.py LABELS);
+  - **gateware constraint:** gateware/dronechirp_ecp5.lpf's REF_MON_P frequency 125 MHz, not 10 (gen/lpf.py CLOCKS),
+    with its comment naming R182's bypass feed. A REF_MON constraint left at 10 MHz would not check the counter's
+    timing at the flight's 125 MHz; the 12-01 build met 460.6 MHz on that path, so no failure is expected.
+  - The two items below on REF IN and gen/lpf.py are these.
+- **The 1.2 ohm heater strings** are eligible on Tj grounds with the BUK98150-55A (115.8 C steady, 135.3 C fault
+  bound) and stay out of release until this resume decides them, against the power budget and the cold-end window,
+  with heater gains on the frozen placement (the coordinator, 2026-12-09; docs/THERMAL.md 11).
 - **REF IN's sine range is now "+6 to +16 dBm" on both boards** (the documents are changed). The ECP5's J101 value and
   silk (rp17: `SQR/SINE+4..16dBm`, in gen/ and hardware/signal.kicad_sch) become +6 at the next netlist revision.
   FG2 found the ECP5's REF_MON path itself passes 125 MHz (no series resistance).

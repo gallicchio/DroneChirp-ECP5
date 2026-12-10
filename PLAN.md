@@ -266,7 +266,7 @@ since).
   VCCAUXA. Six TPS7A9401s on the board, one line.
 - **Monitors:** an INA226 for the drone input (0-36 V; the INA3221 stops at 26 V), two more INA3221s (0x42, 0x43);
   the pod's U411 now reads the board's whole +5V and +3V3. docs/INTERFACES.md 4 has the map.
-- **USB-C alone needs a 3 A source**: without the heaters the board takes up to 2.86 A (docs/POWER_BUDGET.md).
+- **USB-C alone needs a 3 A source**: without the heaters the board takes up to 2.73 A (docs/POWER_BUDGET.md).
 
 ## 8. Line rate: 5 Gb/s kept, after the trade-off Jason asked for (Prompt 40, 2026-11-25)
 

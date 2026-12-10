@@ -297,7 +297,9 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
  * 3.5 W; at 1.6 A, 5.1 W.  U411 unreadable: USB_ATTACHED_I5V_FALLBACK_MA, the board's maximum, i.e. no heat.  The fixed
  * HEATER_DRONE_WITH_USB_MW (7000) it replaces assumed a 1.6 A board. */
 #define USB_ATTACHED_V_MV 4600
-#define USB_ATTACHED_I5V_FALLBACK_MA 2860   /* docs/POWER_BUDGET.md: +5V at every maximum, heaters apart */
+#define USB_ATTACHED_I5V_FALLBACK_MA 2860   /* docs/POWER_BUDGET.md: +5V at every maximum, heaters apart (2.86 A until
+                                             * 2026-12-09; rp17's budget gives 2.73 A, and any fallback above 2.7 A
+                                             * leaves the heaters off, as this one does) */
 #define HEATER_OVERTEMP_C100 8500       /* any sensor above 85 C: heaters off, outputs muted */
 #define HEATER_OVERTEMP_CLEAR_C100 8000
 #define HEATER_OVERTEMP_CLEAR_MS 10000

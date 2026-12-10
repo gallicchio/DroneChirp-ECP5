@@ -9053,3 +9053,22 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - fix the ECP5's generator sources now. Its netlist changes at its resume (rp18), which must carry the REF_MON
       filter before the ECP5 is built.
   - The audit agent is doing those now.
+
+- **23:00, the audit's follow-ups done** (the consistency audit agent; the coordinator).
+  - RC3's heater PI gains are re-derived on placement 9e and the 161.5 mm outline, with each group's own power split
+    (group 1, five 0.56 ohm on 3.3 V; groups 2-4, 7.5 ohm on 5 V) and 9.98 W. Kp 271/313/376/301 mW/C, Ki
+    2.14/3.13/3.80/2.46 mW/(C s), tau_c 20 s. `make check-gen` and `make test` pass for both builds (21,156 and
+    18,806 checks). RC2.1's files are byte-identical. The layout file build/thermal_layout_rc3_9e.json is now tracked.
+  - The ADL5904s' currents come from the data sheet (Rev. B p.7 and p.16 Fig. 40) at each detector's input level:
+    4.5-6.5 mA each, 21 mA for the pod's four. The pod's total is 13.9 W. DNA_BUDGET_5V_MA is 1813, covered by the
+    image's 1850.
+  - The ECP5:
+    - Its power budget is written: drone 14.0/26.3 W (was 14.7/27.0). No generator reads it, and the old block is kept.
+    - The LMK1D1204 keeps 72 mA + 20 %, labelled as a bound: its sheet gives IDD only at 100 MHz.
+    - Generator sources fixed for rp18: REF IN +6 dBm (J101's value, its note, the silk), the loop note with the
+      ECP5's own loop, and the REF_MON constraint at 125 MHz. The only netlist value rp18 changes is J101's.
+    - sim/power_paths.py has an ECP5 path: +2V5_CML 2.5165 V, NB7V52M margin +72.5 mV.
+    - The 1.2 ohm strings are eligible on Tj grounds, decided at the resume.
+  - Shared patch (the detector citations in both PI cases, BOARD_COMPARISON, DESIGN_REVIEW_PROMPT) applied and
+    pushed. RC3's +3V3_RF drop on the planned board goes from 0.438 to 0.472 %, PASS.
+  - doc_check: 0 stale in both repos; parity PASS.

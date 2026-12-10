@@ -552,7 +552,11 @@ docs/STACK_8LAYER_PLAN.md section 3 item 17: on 8 layers loops 1-2 reached their
 **The default is still five 1.5 ohm 2512s** (0.50 A, 2.5 W a group). The coordinator (2026-11-27, after 11.1-11.2):
 the 1.2 ohm strings stay an option, not for release (their pass devices reach the 125 C limit in the hot-day bound,
 11.3; that was the BCP56 and BSP295 on the single 125 C line. Section 15 gives the BUK98150-55A/CUF's figures for
-both strings on the two-line gate). The option is five FRC2512F1R20TS at up to
+both strings on the two-line gate). **Ruling (the coordinator, 2026-12-09; the pod repo's docs/review/DECISIONS.md
+"The audit's phase 2"):** with the BUK98150-55A/CUF the 1.2 ohm strings are eligible on Tj grounds (115.8 C steady,
+135.3 C in the fault bound, both inside the two-line gate); they stay out of release until the ECP5 resumes, and that
+resume decides them against the power budget and the cold-end window they buy, with heater gains on the frozen
+placement. The option is five FRC2512F1R20TS at up to
 0.599 A (the divider 7.5 k), 3.0 W a group. One name selects it everywhere:
 - `DRONECHIRP_HEATER=1r2` for gen/sch_heat.py (and sch_power.py's note), sim/thermal*.py and
   firmware/tools/heater_design.py;

@@ -170,8 +170,8 @@ radiated in flight is the one measured in the lab, and its emission time is know
 - **The pod's +2V5_CML:** RC3 has a planned In2 plane and remote sense (SNS_CML, R481 at the fanout), set to 2.505 V at
   the sense point by R418 16.7 k 0.1 %; no precision rail carries a waiver on RC3.
 - **The ECP5's board predates its schematic:** every ECP5 number measured on routed copper is the 11-26 board's.
-- **Both boards' heater gains are to be re-derived:** the pod's RC3 gains came from a layout solved on RC2.1's
-  155.5 mm outline (`make check-gen` flags it), the ECP5's from its 6-layer layout of 2026-11-26.
+- **The ECP5's heater gains are to be re-derived** on its frozen placement (they come from its 6-layer layout of
+  2026-11-26). The pod's RC3 gains were re-derived on placement 9e and the 161.5 mm outline on 2026-12-09.
 
 **Ground rules.**
 1. **Read only.** Don't edit anything in either project.
