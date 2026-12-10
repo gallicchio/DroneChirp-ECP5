@@ -9000,3 +9000,28 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     DRC clean. The drop went from 1.158 % to 0.897 % on z2's board, against 1 %, so no remote sense is needed. It
     is the finish's "pll" step.
   - Closure: z7 (three variants) and z8 are in their repairs.
+
+- **21:40, the audit's phase 1 (the pod) done; six rulings** (the consistency audit agent; the coordinator).
+  - Rerun on RC3's inputs:
+    - cost: $1,884-2,029 for five boards with two assembled (was $1,851-1,995);
+    - bending modes: 131-175 Hz with the lugs tied, 54-92 Hz without (RC2.1 137-182 and 60-105);
+    - chirp timing on RC3's planned board: 3.4 ps nominal, 4.1 ps worst, against the 4.6 ps gate (RC2.1 as laid
+      2.5 and 3.4: RC3 is behind it here, to be judged on the closed board);
+    - level drift: 0.015-0.017 dB (RC2.1 0.02-0.03);
+    - GNSS chain: 62.4 dB, noise figure 2.28 dB (the documents said 62.5 and 2.35);
+    - heater power: 6.82 W in prop wash, of 9.98 W available.
+  - Updated: README, PLAN, DETAILS, INTERFACES, BRINGUP, THERMAL, mech/README, firmware/README, FRONTEND,
+    GPSDO_LESSONS, REVB, TO_FETCH. The README now shows RC3's cover and RC3's heater sheet. tools/doc_check passes
+    (40 claims, 0 stale).
+  - Shared documents patched and pushed to the ECP5 repo: DESIGN_REVIEW_PROMPT.md rewritten for RC3 and the paused
+    ECP5, plus HARNESS, TELEMETRY and SIMULATION_PLAN.
+  - The coordinator corrected DECISIONS (B7's modes, and "RC2.1 stays orderable", superseded 12-01) and RC3_PLAN (D2's
+    155.5 mm, superseded by the 6 mm grow; D3's BSP295, superseded by the BUK98150).
+  - Rulings (DECISIONS.md):
+    - the SYZYGY DNA states 1600 mA on 3.3 V for RC3 (it said 750 mA);
+    - `make` builds RC3 by default;
+    - an alternate for the low-stock MMCX test jack is recorded, nothing reserved;
+    - the frozen sheets' squarer and 155.5 mm text gets a text-only patch;
+    - thermal_gate.sh reads RC3's heater total from the budget;
+    - sim/power_paths.py gains RC3's path and is rerun.
+  - Phase 2 (the ECP5) is running.

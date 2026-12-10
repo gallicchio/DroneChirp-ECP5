@@ -124,14 +124,14 @@ taps all have a series capacitor, so 50 ohm is safe at each.
 
 | board | connector | label | what it watches, and how |
 |---|---|---|---|
-| pod | J102 | `REF SQ TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P, LVPECL), 1 k (R136) |
+| pod | J102 | `REF SQ TP` / `1k -26dB R/O` | SQ_P through 1 k (R136): on RC3 (the LTC6957-1 DNP) the reference itself at OSCin, through the bypass link R143; on RC2.1 the squarer's OUT1+ (LVPECL) |
 | pod | J103 | `CLK 3G75 TP` / `1k -26dB R/O` | the 3.75 GHz bit clock, ADCLK944 Q0+, 1 k (R137) |
 | pod | J104 | `REFCLK TP` / `LVDS+ AC R/O` | LMK1D1204 OUT2+ directly, through 100 nF (C151): an LVDS output, the - leg into 49.9 ohm |
 | pod | J202, J302 | `FF A TP` / `1k -26dB R/O` (B) | each flip-flop's output after the balun (BANK_x_IN), 1 k (R138, R139) |
 | pod | J203, J303 | `POST A TP` / `1k -26dB R/O` (B) | each filtered channel at the PE43711's input (ATTIN_x), 1 k (R140, R141) |
 | pod | J702, J802 | `SAMP 0 TP` / `1k -26dB R/O` (1) | each GNSS sampler's D input (Gx_D, biased at 1.88 V), 1 k (R925, R926). **A DC block or a 1 Mohm probe only** |
 | ECP5 | J106 | `REFCLK TP` / `470 -20dB R/O` | REFBUF_OUT2_P, 470 ohm (R124) and 100 nF |
-| ECP5 | J1402 | `REF TP` / `1k -26dB R/O` | the squarer's OUT1+ (SQ_P), 1 k (R1439) and 100 nF |
+| ECP5 | J1402 | `REF TP` / `1k -26dB R/O` | SQ_P through 1 k (R1439) and 100 nF: with the LTC6957-1 DNP (rp17) the reference itself through the bypass link; with it fitted, its OUT1+ |
 | ECP5 | J1403 | `CLK TP` / `470 -20dB R/O` | CLK_MON_N, 470 ohm (R1440) and 100 pF |
 | ECP5 | J1404, J1405 | `FF A TP` / `1k -26dB R/O` (B) | each flip-flop's Q (FFQ_x), 1 k (R1441, R1442) and 100 nF |
 | ECP5 | J1406, J1407 | `OUT A TP` / `1k -26dB R/O` (B) | each channel after its filters (POSTF_x), 1 k (R1443, R1444) and 100 nF |
@@ -144,7 +144,8 @@ The board's first bending mode with the cover on must be 100 Hz or more (DECISIO
 about 50-200 Hz). `mech/modes.py` gives it with the cover as built (`mech/modes.txt`, mech/README.md "Bending modes
 (B7)") only when the board is held as below. The bring-up tap test (the pod's docs/BRINGUP.md phase 7) checks it.
 
-**The pod (DroneChirp-TXR): 137-182 Hz as built.**
+**The pod (DroneChirp-TXR): 131-175 Hz as built on RC3** (80 x 161.5 mm with RC3's cover; the pod repo's
+docs/images/rc3/mech/modes_rc3.txt, 2026-12-09; RC2.1 137-182 Hz).
 - **The cold end:** J1 mated to the Brain-1, and an M3 x 12 through each cold-end lug (H1, H2) into the Brain-1's
   standoffs.
 - **The far end: fix the far-end lugs to the airframe with a stiffness of at least 100 kN/m per hole,** normal to the
@@ -157,8 +158,9 @@ about 50-200 Hz). `mech/modes.py` gives it with the cover as built (`mech/modes.
     within 20 mm (about 250 kN/m).
 - **What does not:** a 1.5 mm aluminium arm 30 mm long (about 45 kN/m), rubber or silicone vibration isolators
   (typically 10-50 kN/m), foam tape, or zip ties alone.
-- **Without it:** at 50 kN/m a hole the first mode falls to 123 Hz, at 20 kN/m to 101 Hz; if the far lugs do not tie
-  the cover to fixed screws, 60-105 Hz; with the far end free, a 15 Hz cantilever. No far-end bracket is drawn yet.
+- **Without it** (RC2.1's model; RC3's is a few hertz lower): at 50 kN/m a hole the first mode falls to 123 Hz, at
+  20 kN/m to 101 Hz; if the far lugs do not tie the cover to fixed screws, 60-105 Hz (RC3 54-92 Hz); with the far end
+  free, a 15 Hz cantilever. No far-end bracket is drawn yet.
 
 **DroneChirp-ECP5: 153-197 Hz as built.** The board and its cover are screwed to six standoffs (M3 x 20 through the
 cover and the board). The model holds the board's six holes rigid, so the same rule applies to each of the six: a

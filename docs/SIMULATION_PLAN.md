@@ -103,7 +103,7 @@ board's planned RF copper can be checked now, and its routed copper when its rou
 1. **PDN impedance** of each rail (the planes and pours as laid, the decoupling as placed with vendor models, via and
    mounting inductance, the regulators' output impedance) from 1 kHz to 1 GHz:
    - against a target impedance from each load's current steps and ripple tolerance;
-   - the clock and RF rails (LMX2572, ADCLK944, NB7V52M, LTC6957, TPS7A94 outputs) against the parts' supply-noise
+   - the clock and RF rails (LMX2572, ADCLK944, NB7V52M, LTC6957 (DNP on both boards since 2026-12-01), TPS7A94 outputs) against the parts' supply-noise
      sensitivity, turned into phase noise or jitter;
    - the ECP5's core and SerDes rails (VCC, VCCA, VCCHRX/TX, VCCAUX) against Lattice's guidance.
 2. **DC IR drop and current density** in the pours: the heater strings (0.5 A x 4 on the ECP5 board, 0.4 A x 4 on the
@@ -179,6 +179,9 @@ section.
   capacitor (100 pF-class) and its 100 nF within 1 mm, on the same side or directly beneath on a shared via. Add 1 uF
   per flip-flop pair.
 - **Rule (b) at the regulators' corners, and the two waivers (pod power helper, 2026-11-27; the coordinator's decisions):**
+  *(RC2's and RC2.1's. The pod's RC3 carries no waiver on a precision rail: +2V5_CML has a planned plane and remote
+  sense, set to 2.505 V at the sense point by R418 16.7 k; +3V3_PLL is held to 1 % in copper (0.897 % after the finish's
+  widening, 2026-12-09); the LTC6957-1 is DNP; docs/RC3_PLAN.md D1, D4 and section 7.)*
   - **Both precision LDOs sense locally on RC2** (SNS on OUT). +2V5_CML's set point is raised to 2.580 V (R418 17.2 k,
     from 16.9 k); +3V3_PLL stays at 3.30 V (22 k).
   - **Corners:** INR/SS ±1 % (tps7a94.txt:280-283), the resistor's 0.1 % and 25 ppm/°C over 50 °C, VOS ±2 mV
