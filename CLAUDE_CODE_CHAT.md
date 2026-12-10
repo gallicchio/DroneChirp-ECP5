@@ -9344,3 +9344,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     deficit under 4.6 is accepted and stated. Q501's spot is listed for the next placement.
   - Open for the next session: the 0 C campaign at 55 C reads 4.82 ps in prop wash. The campaign rule is checked at
     every set point on the closed board.
+
+- **08:36 (12-10), a finish rehearsal on the 3-net board, and the release bar** (Pod layout agent 22; the
+  coordinator).
+  - The full finish on zv93 (07:40-08:33) is a rehearsal, because the board is not closed and its +5V_HEAT is too
+    narrow. Against RC2.1, by the same gates, it is ahead on most: no clock-clearance fails (RC2.1 3), no mask dams
+    (20), every decoupling cap within 3 mm (36 over), power vias 63 (283), lane match 0.9 ps (45.2). The finish's
+    widening brings +3V3_PLL to 0.777 %, under its 1 %.
+  - Level or behind: fast_return 40 (40), analog_ref 10 nets (3), cp_ground, two In2 launch failures, 23 plane-split
+    crossings, an IPC row on +2V5_CML left from g8b, and DRC with 19 violations and 9 parity items.
+  - Ruling (DECISIONS.md): the splits, the In2 launches, DRC, the IPC row and the sheet must pass on the release
+    board; fast_return at most 30; analog_ref and cp_ground come item by item.
+  - The table and S6's list are in build/rc3/a22/.
