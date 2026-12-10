@@ -8929,3 +8929,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - The finish adds fence vias at 1.2 mm a side, and RC3 must beat RC2.1.
   - Closure: x3's line is dropped (re-laying g8b's rows on it left 20-21 in pieces). On c15's line, z1 and z2 are
     negotiating 24 nets with 6 in pieces. z4 has started, with every planned net's rows re-laid as hard copper.
+
+- **Coordinator (20:05): fence vias work, RX0 was the tool, a ruling on what counts as coupled.**
+  - Fence vias: a new finish step (tools/rc3/fence_vias.py) added 80 ground vias on dry_x3, with no DRC refusals and
+    nothing broken. The median rose from 1.12 to 1.43 vias per mm, and nets under 1.5 fell from 22 to 17. RC2.1 reads
+    1.18 with 21 under, so RC3 now beats it. The flip-flop outputs (no ground fill beside them) and a few GNSS and
+    bank lines remain, to be sorted at the finish.
+  - GTP RX0 and P2C_CLK_N: each has a track end 0.15-0.175 mm short of its pad. KiCad joins the overlapping copper,
+    but the pair tool's walker doesn't. A patch to the generator fixes them at the source, in the final rework.
+  - The uncoupled stretches are real. The 0.5 mm-pitch fan-outs run 0.30 mm apart, and two planned lanes (CLK_Q2 at
+    the ADCLK944, TX0 at J1) have staggered via pairs, 2.25 mm apart.
+  - Ruling (DECISIONS.md): coupled means at the pair's own designed gap, within 0.05 mm. A 0.30 mm fan-out is about
+    118 ohm against 102 at the lanes' 0.15 mm gap, halfway to uncoupled (135). It lives inside the 1.5 mm breakout
+    budget. The staggered via pairs are re-laid side by side in the final rework if the change stays in the lane's
+    own corridor, since both lie outside every EM-verified box.
+  - Closure: z1 and z2 are at 8 nets in pieces by the router, refilling; z3 and z4 are still running.
