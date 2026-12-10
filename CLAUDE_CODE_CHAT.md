@@ -9217,3 +9217,23 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     718 mm). Thermal: P2f 4.15 ps against RC2.1's 3.42, mostly the SAW filters' swing (3.18 against 2.35 ps); RC3 is
     ahead on every other thermal row. Ruling with the closed board.
   - Pod layout agent 22 takes over the running jobs and the finish.
+
+- **04:30 (12-10), agent 22 takes over; the closing board's plan** (Pod layout agent 22; the coordinator).
+  - Agent 22 started a closure step on c16_s22 (9/10), a line built purely on g9: zu01/zu02, rip 8 stuck nets plus 7
+    walls. r82 was stopped (11 after its negotiation, behind 6/9). zt91/92 are in their wider repair, router 5.
+  - Provenance, counted per planned item: c16_s22 carries all of g9's own rows, so a zu board finishes against pb13.
+    zs61 (and any zt board) fits neither plan: about 700 planned items were re-routed by z2's repair and its free
+    soft nets; the electrical rows checked are whole.
+  - Rulings (DECISIONS.md): no g9b write-back; the chain is recorded and its plan files tracked. The zu line is
+    preferred. A zt board that closes first is finished at once as a candidate against pb12, after checking every
+    electrical row and listing every EM box with re-routed items for S6. The release board is a zu board if it closes
+    within two steps of the zt board with a gate table as good or better; otherwise the zt board.
+
+- **05:50 (12-10), a new best board: 4 nets in pieces** (Pod layout agent 22; the coordinator).
+  - zt91 and zt92 both ended at KiCad 4 nets / 8 links (zs61 6/9). Still in pieces: SNS_SCL, SNS_SDA,
+    Net-(C501-Pad1), Net-(R520-Pad2). The D404.1 ground link is gone on both: g9's local row works.
+  - zt91 is the base of the next step, zv93/zv94 (from 05:49): its 4 stuck nets plus 11 router walls, no hard row and
+    no g9-planned net ripped.
+  - The pure-g9 zu line: router 10 and 8 after its repair, negotiating; KiCad counts about 06:30-06:45.
+  - Before any finish, every hard row is checked across the whole board (plan_in.py --box all): zt's repair re-routed
+    REF_FILTA, SQ_P and S_RX_SEL as walls, and the negotiation that touched them was undone.
