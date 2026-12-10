@@ -9345,7 +9345,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Open for the next session: the 0 C campaign at 55 C reads 4.82 ps in prop wash. The campaign rule is checked at
     every set point on the closed board.
 
-- **08:36 (12-10), a finish rehearsal on the 3-net board, and the release bar** (Pod layout agent 22; the
+- **08:35 (12-10), a finish rehearsal on the 3-net board, and the release bar** (Pod layout agent 22; the
   coordinator).
   - The full finish on zv93 (07:40-08:33) is a rehearsal, because the board is not closed and its +5V_HEAT is too
     narrow. Against RC2.1, by the same gates, it is ahead on most: no clock-clearance fails (RC2.1 3), no mask dams
