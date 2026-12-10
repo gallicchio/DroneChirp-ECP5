@@ -9368,3 +9368,17 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The thermal ruling changes (DECISIONS.md): the next round starts from placement 9f, with Q501 at least 25 mm from
     its sensor (checked first in the thermal model), then plan g10, a plan test and a full-build campaign. The zt
     line's +5V_HEAT step becomes a fallback. The hand-off is updated.
+
+- **09:13 (12-10), agent 22's final report; the hand-off before bell's reboot** (Pod layout agent 22; the
+  coordinator).
+  - No board reached 0. The best is a22_zy95 (the zt line), at KiCad 3 nets / 7 links: SNS_SCL, SNS_SDA,
+    Net-(C501-Pad1). zy96, with the three nets' rows hard, disturbed 26 nets and was stopped. Every PGID in
+    a22_pgids.txt was checked at 09:13: nothing of this session's is running.
+  - The installed plan is g9.2, with plan test pb15. The rehearsal finish's gate table and S6's list are in
+    build/rc3/a22/, the SAW-swing write-up is THERMAL.md section 16, and the next commands, ready to copy, are in
+    LAYOUT.md.
+  - Next round (Prompt 80): placement 9f with Q501 moved, then plan g10, plan test pb16 and a campaign. The zt line's
+    +5V_HEAT step is the fallback.
+  - The coordinator filled docs/HANDOFF.md's state section, pre-ruled fix_vias --nudge-planned (outside the EM boxes
+    only, every item listed), tracked build/rc3/patches/*.patch and a22h's summary, and updated the README status.
+    Agent 22's two lessons are in CLAUDE_PCB.md section 2 (OpticsPCBs 95ac085).
