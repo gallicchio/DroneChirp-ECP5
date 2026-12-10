@@ -8862,3 +8862,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The best board so far is x3's (from c14_s6): KiCad 4 nets in pieces, 8 links (GND 5, F9PB_PPS_IN, REF_MON_AC,
     DET_CLK). README updated.
   - Committed and pushed as a milestone.
+
+- **16:40, c15's first eight seeds, plan g8b, closure under way** (pod layout agent 19):
+  - c15 so far: KiCad 12-14 nets in pieces, 16-19 links (c14's best was 9 and 14). The 17 nets planned in g8 moved the
+    walls, so a new set of 11 is walled in every seed, and the negotiation took none off most seeds: the planned rows
+    saturate, as agent 18 found. Ground is down to 2 links on the best seed (c14 had 5-7): the planned ground tracks
+    work. The clock halo routes as well as without it (12-14 against 13-14), so closure uses it for clk_clear.
+  - Plan g8b: THERM_N's escape via moved and C540.2 given its own ground via (the row change), and J1's mask expansion
+    cut to 0.04 mm after a new check (tools/rc3/mask_dams.py) found 20 dams of 0.098 mm on its pads. Its test pb12:
+    nothing refused. +3V3_PLL's drop and +2V5_CML's In2 neck still fail on the plan, as on g8; both are rails-stage
+    routes to be fixed on the closed board.
+  - Closure from 16:39 on the best seed (c15h_s13, 12 nets / 16 links), in two variants (z2 routes the accurate
+    analog nets on the outer layers first), and on agent 18's x3 board moved onto g8b (y1).
+  - Finish items ready: U416's pour passes on a refilled copy; tools/rc3/analog_ref.py finds six analog nets on In3
+    under In2's supply pours on x3's board (heater sense, the flip-flop thermistor, the CML sense lines).
+  - Committed and pushed as a milestone.
