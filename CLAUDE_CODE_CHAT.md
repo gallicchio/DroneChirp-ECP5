@@ -9238,7 +9238,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Before any finish, every hard row is checked across the whole board (plan_in.py --box all): zt's repair re-routed
     REF_FILTA, SQ_P and S_RX_SEL as walls, and the negotiation that touched them was undone.
 
-- **06:20 (12-10), the pure-g9 line drifts; a +5V_HEAT plan defect** (Pod layout agent 22; the coordinator).
+- **06:17 (12-10), the pure-g9 line drifts; a +5V_HEAT plan defect** (Pod layout agent 22; the coordinator).
   - zu01 (on c16_s22) ended at KiCad 7/9, but its rework re-routed 14 nets' g9 rows, so it is no longer pure g9. The
     next zu step (zw121/zw122) lays every g9 row hard (ROWS_ALL=1). If that stalls, the zt line (best 4/8) is the
     release line.
@@ -9248,10 +9248,31 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     fixed row on whichever board closes.
   - zt line: zv93/zv94 at router 4, KiCad counts about 07:30.
 
-- **06:32 (12-10), plan g9.1 installed; the tidy change dropped** (Pod layout agent 22; the coordinator).
+- **06:22 (12-10), plan g9.1 installed; the tidy change dropped** (Pod layout agent 22; the coordinator).
   - g9.1 = g9 plus +5V_HEAT's feed jogged onto its trunk via. On pb13's refilled board: +5V_HEAT whole, DRC no worse.
     Plan test pb14 is running.
   - The tidy fix was tested and dropped: zones are filled before tidy in the flow, so it would never fire, and on an
     unfilled board it kept one stub that joins nothing. Instead a plan check (plan_ends.py) will list every planned
     end that only touches its pour or via edge to edge.
   - The lesson is in CLAUDE_PCB.md section 11 ("Zone fills and rule areas").
+
+- **06:25 (12-10), the +5V MODEL GAP closed; plan_ends.py calibrated; a time correction** (Pod layout agent 22; the
+  coordinator).
+  - Correction: the coordinator's two previous entries were labelled 06:20 and 06:32 without reading the clock. The
+    clock read 06:16 before the first and the commit came at 06:24, so they are now 06:17 and 06:22, here and in
+    DECISIONS.md. The agent corrected its own times too.
+  - dc.py's +5V MODEL GAP was +5V_HEAT's broken feed: present on c15h_s13 and c16_s22 (both have the break), absent
+    on zt91 (whole). Closed in LAYOUT.md.
+  - plan_ends.py on pb13's board lists 7 near-miss ends: +5V_HEAT's (fixed in g9.1), +2V8_GNSS, +3V3, SNS_SCL, GND and
+    Net-(L289-Pad1) twice. It runs on pb14 next, with the list to the coordinator before any change.
+
+- **06:42 (12-10), plan test pb14 passes; g9.2 for six near-miss ends** (Pod layout agent 22; the coordinator).
+  - pb14 (g9.1): nothing refused at any stage, rails whole, and +5V_HEAT whole by KiCad's count. plan_gates is
+    running.
+  - plan_ends.py lists six more ends of gen's own copper that only just touch or miss their pad or via (+3V3,
+    SNS_SCL, G0_QB, +2V8_GNSS, GND, Net-(L289-Pad1)). The full builds closed some of them by luck (tidy's jog or the
+    router). Ruling: all six go into g9.2, each as a same-net segment to the pad's or via's centre. The three inside
+    EM boxes are allowed because they add no copper beside a structure; their boxes go on S6's list. Plan test pb15
+    follows.
+  - Lines: zv93/94 (zt line) router 4, still repairing; zw121/122 (zu line, every row hard) 18 after the first
+    pass.
