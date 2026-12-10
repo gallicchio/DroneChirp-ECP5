@@ -95,7 +95,7 @@ def cases(root):
     out.append(dict(rail="heaters", strings=strings, sense={1: "R505", 2: "R516", 3: "R527", 4: "R541"},
                     amps=HEATER_A, v=5.0, limit_pct=3.0, precision=False))
     if RC3:
-        _rc3(out, adl, pe)
+        _rc3(out, adl, pe, b)
     return out
 
 
@@ -114,9 +114,31 @@ RC3_GROUP_A = 0.50                  # a 5 V group's design current (1.5 ohm stri
 RC3_GROUP1_A = 0.75                 # the 3.3 V group (2.5 W at 3.3 V)
 TPS22975_RON = 0.023                # TPS22975N on-resistance, ohm: 16 mohm typical at 5 V, the high-temperature maximum
 NETTIE_R = 0.001                    # NT401's copper (a 0.5 mm pad pair): a token, so the solve sees a part
+# (helper to Pod layout agent 20, 2026-12-09) RC3_PLAN section 3's second T row and section 9 rows 17, 57 and 71:
+#   - J1's 3.3 V pin (pin 40, +3V3_SZG) at full heat, 1.6 A or less of SYZYGY's 2 A a pod (docs/review/DECISIONS.md
+#     "The pod's RC3", Thermal (T1): "the 3.3 V pin's total at full heat is 1.6 A or less"; docs/THERMAL.md: "over the
+#     1.6 A condition, under SYZYGY's 2 A").  The total (dc.py's pin row): every sink of the +3V3 case (U406's and
+#     U901's inputs, the pMCU, string 1 at RC3_GROUP1_A) and the +3V3 loads build/budget.json lists that the case does
+#     not draw (the RX muxes and tap switches, the band switches, the sensors: an upper bound, since RC3 moves U712, U812
+#     and U410 to +3V3_RF; the TLV9064 is on +5V on RC3).
+#   - VIO (J1 pin 39, the carrier's; the DNA holds it at 3.3 V: docs/INTERFACES.md) as a rail of the DC solve, its drop
+#     against SIMULATION_PLAN 3.2's 3 % ("3 % on the rest") as +3V3's: each chip's supply pin at its data sheet's maximum
+#     (SN65LVDS2 ICC 7 mA, no load; TCA4307 4.5 mA, at 5.5 V; 74LVC1G17/2G17 10 uA; 74LVC1T45 ICCA 2 uA) and each pull-up
+#     to VIO at VIO / R, its line held low (the bound).  The LVDS receiver's switching current into S_REF_MON is not in
+#     its "no load" figure and is not counted.  No PDN target is ruled for VIO, so pdn.py skips it (pdn=False).
+PIN33_LIMIT_A = 1.6                 # A, J1's 3.3 V pin at full heat (the condition of T1's 3.3 V string)
+PIN33_OF_A = 2.0                    # A, SYZYGY's 3.3 V limit a pod
+VIO_V = 3.3
+VIO_ICS = [("U105", "1", 0.007, "SN65LVDS2 U105 (ICC max, no load)"),
+           ("U903", "8", 0.0045, "TCA4307 U903"), ("U906", "8", 0.0045, "TCA4307 U906"),
+           ("U902", "5", 10e-6, "74LVC1G17 U902"), ("U907", "5", 10e-6, "74LVC1G17 U907"),
+           ("U904", "5", 10e-6, "74LVC2G17 U904"), ("U905", "5", 10e-6, "74LVC2G17 U905"),
+           ("U401", "1", 2e-6, "74LVC1T45 U401 VCCA"), ("U403", "1", 2e-6, "74LVC1T45 U403 VCCA")]
+VIO_PULLUPS = {"R151": 20e3, "R403": 20e3, "R426": 10e3, "R437": 10e3, "R448": 10e3, "R450": 10e3, "R914": 10e3,
+               "R910": 4.7e3, "R911": 4.7e3, "R912": 4.7e3, "R913": 4.7e3, "R917": 4.7e3, "R918": 4.7e3}
 
 
-def _rc3(out, adl, pe):
+def _rc3(out, adl, pe, b):
     by = {c["rail"]: c for c in out}
     for r in ("+2V5_CML", "+3V3_PLL", "+3V3_RF"):
         by[r].pop("waiver", None)
@@ -141,6 +163,15 @@ def _rc3(out, adl, pe):
     h = by["heaters"]
     h["amps"] = {1: RC3_GROUP1_A, 2: RC3_GROUP_A, 3: RC3_GROUP_A, 4: RC3_GROUP_A}
     h["v"] = {1: 3.3, 2: 5.0, 3: 5.0, 4: 5.0}
+    drawn = ("pMCU", "TLV9064")                    # a sink of the case; on +5V on RC3
+    v33["pin_total"] = dict(
+        pin="J1.40 (+3V3_SZG)", limit_a=PIN33_LIMIT_A, of_a=PIN33_OF_A, what="at full heat (string 1 at %.2f A)" % RC3_GROUP1_A,
+        extra=[(d["ma"] / 1e3, d["name"]) for d in b["power"]["loads"] if d["rail"] == "+3V3" and not d["name"].startswith(drawn)])
+    out.insert([c["rail"] for c in out].index("heaters"), dict(
+        rail="VIO", v=VIO_V, limit_pct=3.0, precision=False, pdn=False,
+        nets=["VIO"], source=("J1", ["39"]), lumped=[],
+        sinks=[(u, [p], a, n) for u, p, a, n in VIO_ICS] +
+              [(r, ["1"], VIO_V / ohm, "pull-up %s %gk (line low)" % (r, ohm / 1e3)) for r, ohm in sorted(VIO_PULLUPS.items())]))
 
 
 # ---- the PDN model's sources, series parts and targets (pdn.py) -------------------------------------------------

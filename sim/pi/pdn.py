@@ -383,6 +383,9 @@ def main():
     for case in CS.cases(root):
         if case["rail"] == "heaters" or (a.only and case["rail"] != a.only):
             continue
+        if case.get("pdn") is False:            # (2026-12-09) a rail for the DC solve only: no target ruled for it
+            print("%s: DC solve only (no PDN target ruled), not modelled here" % case["rail"])
+            continue
         res, pdn, Z = run_case(B, case, CS, a.h, plots, lab)
         out.append(res)
         print("%s: target %.3f ohm (%s); %d nodes, %d caps" % (res["rail"], res["target_ohm"], res["target_why"], res["n_nodes"],

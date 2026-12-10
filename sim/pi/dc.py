@@ -12,7 +12,10 @@ Limits:
   heat   IPC-2152 for a 10 C rise, through Brooks and Adam's fit to its baseline chart (no planes, the conservative
          case): dT = 215.3 I^2 W^-1.15 Th^-1 (I in A, W and Th in mils).  A pour is taken as the track that would carry
          its whole current at its peak sheet density (W_eff = I_total / K_max);
-  vias   1.0 A a 0.25 mm barrel (the same fit with W = its circumference, Th = 18 um: 1.3 A; 1.0 A kept as margin).
+  vias   1.0 A a 0.25 mm barrel (the same fit with W = its circumference, Th = 18 um: 1.3 A; 1.0 A kept as margin);
+  pins   (2026-12-09) a case with "pin_total" (its source pin's whole current: every sink of the case and the loads it
+         names but does not draw, "extra") against that pin's limit; budget arithmetic, not a solve, so it is reported
+         even when the rail's copper cannot be solved.
 Copper at 70 C (the zone holds 65 C; its hottest parts run 80 C): rho x 1.197; the 20 C figures scale by 1/1.197.
 
     python3 sim/pi/dc.py --board pod [--h 0.1] [--temp 70] [--json build/pi/dc_pod.json] [--plots docs/images/sim]
@@ -370,10 +373,12 @@ def main():
         lay = f[2] if len(f) > 2 else None
         B.tracks[net] = [(l, x1, y1, x2, y2, max(ww, w) if ww >= 0.35 and (lay is None or l == lay) else ww)
                          for (l, x1, y1, x2, y2, ww) in B.tracks[net]]
-    out = dict(board=a.board, pcb=B.d["pcb"], h_mm=a.h, copper_c=a.temp, rails=[], heaters=[], widen=a.widen)
+    out = dict(board=a.board, pcb=B.d["pcb"], h_mm=a.h, copper_c=a.temp, rails=[], heaters=[], pins=[], widen=a.widen)
     for case in CS.cases(root):
         if a.only and case["rail"] != a.only:
             continue
+        if case.get("pin_total"):
+            out["pins"].append(pin_total(case))
         if case["rail"] == "heaters":
             out["heaters"] = run_heaters(B, case, a.h, a.temp)
             continue
@@ -396,6 +401,17 @@ def main():
         # the dump stopped at the first np.bool_ on pw2_2 and wrote no JSON
         json.dump(out, open(dst, "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o))
         print("->", dst)
+
+
+def pin_total(case):
+    """(helper to Pod layout agent 20, 2026-12-09) The whole current through a case's source pin: its sinks (all of
+    them, joined or not: this is the budget) and its "extra" loads, against the pin's limit."""
+    pt = case["pin_total"]
+    rows = [dict(load=n, ma=round(1e3 * a, 2)) for _, _, a, n in case["sinks"]] + \
+        [dict(load=n, ma=round(1e3 * a, 2), drawn=False) for a, n in pt.get("extra", [])]
+    amps = sum(r["ma"] for r in rows) / 1e3
+    return dict(rail=case["rail"], pin=pt["pin"], what=pt.get("what", ""), amps=round(amps, 4), limit_a=pt["limit_a"],
+                of_a=pt.get("of_a"), loads=rows, verdict="PASS" if amps <= pt["limit_a"] + 1e-9 else "FAIL")
 
 
 def report(out):
@@ -439,6 +455,12 @@ def report(out):
             else:
                 print("   via over 1.0 A: %-10s drill %.2f  %.3f A at %s" % (hh["net"][:10], hh["drill_mm"], hh["amps"],
                                                                          hh["at"]))
+    for p in out.get("pins", []):
+        big = sorted(p["loads"], key=lambda d: -d["ma"])
+        print("\n%s pin %s (limit %g A %s%s): total %.3f A -> %s; %s" % (
+            p["rail"], p["pin"], p["limit_a"], p["what"], (", of %g A" % p["of_a"]) if p.get("of_a") else "", p["amps"],
+            p["verdict"], ", ".join("%s %.1f mA%s" % (d["load"], d["ma"], "" if d.get("drawn", True) else " (not drawn)")
+                                    for d in big)))
     if out["heaters"]:
         print("\nheater links:")
         for r in out["heaters"]:

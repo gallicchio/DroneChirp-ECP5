@@ -14,6 +14,10 @@ Both legs of a pair share the board's eps_eff, so the skew's range comes from th
 Through the RX muxes (S2's eye note, 2026-11-26): the loopback and sampler-output pairs and the RX pair after the mux
 are one path into the GTP, so each sum (THROUGH) is checked against the same limit as a pair.
 
+The uncoupled column (2026-12-09; docs/RC3_PLAN.md section 3 item 7): each leg's copper not beside its partner (the
+coupling test of the delay above), its total and its longest stretch, with a summary line counting the pairs whose
+longest stretch is over the board's planned target (UNCOUPLED_TARGET; the pod 1.5 mm).  Reported, never gated.
+
     python3 sim/pair_skew.py [--board PCB] [--out JSON] [--gate]         (the board: default hardware/<this repo>.kicad_pcb)
 Writes build/pair_skew.json (and build/pair_skew.txt) and prints the table.  --gate exits 1 when any pair or sum is over
 its limit, a leg cannot be followed, a pad on a leg's nets is joined to nothing (UNJOINED: a pull-down or tap off its
@@ -198,6 +202,109 @@ def couple(hp, hn):
                 if not q.get("via"):
                     q["coupled_mm"] = round(min(q["len_mm"], sum(_coupled(a, b, lo, q["w_mm"], o.get(q["layer"], []))
                                                                  for a, b, lo in q.get("segs", []))), 4)
+
+
+# The uncoupled column (helper to Pod layout agent 20, 2026-12-09; docs/RC3_PLAN.md section 3 item 7, "Uncoupled
+# stretches": planned copper "Lanes coupled pad to pad; breakouts under 1.5 mm a leg", gate "pair_skew's uncoupled
+# column"; section 9 row 30).  Each leg's copper outside the pads that does not run beside its partner by _coupled's own
+# test (same layer, within 5 deg of parallel, PAIR_GAP_MAX edge to edge): its total, and its stretches, each a run of
+# such copper along the leg from where coupling stops to where it starts again (a via inside a run does not end it; a pad,
+# the leg's ends and its series parts' pads, does).  Reported, not gated: the plan's gate column names the column and no
+# limit, and its 1.5 mm is the planned copper's target (as item 8's 1 mm and 2 mm anchors are targets beside the 3 mm
+# gate; section 9 note 3: tightening is a ruling).  Each board's target, where its plan gives one, is counted against
+# each leg's longest stretch in the summary line; the ECP5 board's plan names none.
+UNCOUPLED_TARGET = {"DroneChirp-TXR": 1.5}       # mm a leg, a stretch (RC3_PLAN section 3 item 7): reported
+
+
+def _coupled_spans(a, b, w, others, gap_max=PAIR_GAP_MAX):
+    """The parts of the segment a-b beside the other leg, by _coupled's test: merged [t0, t1] (mm along a-b)."""
+    L = math.dist(a, b)
+    if L < 1e-6:
+        return []
+    ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+    iv = []
+    for c, d, w2 in others:
+        M = math.dist(c, d)
+        if M < 1e-6 or abs(ux * (d[0] - c[0]) / M + uy * (d[1] - c[1]) / M) < 0.996:
+            continue
+        if abs((c[0] - a[0]) * -uy + (c[1] - a[1]) * ux) - (w + w2) / 2 > gap_max:
+            continue
+        p0, p1 = (c[0] - a[0]) * ux + (c[1] - a[1]) * uy, (d[0] - a[0]) * ux + (d[1] - a[1]) * uy
+        t0, t1 = max(0.0, min(p0, p1)), min(L, max(p0, p1))
+        if t1 > t0:
+            iv.append([t0, t1])
+    iv.sort()
+    out = []
+    for s, e in iv:
+        if out and s <= out[-1][1] + 1e-6:
+            out[-1][1] = max(out[-1][1], e)
+        else:
+            out.append([s, e])
+    return out
+
+
+def uncoupled(mine, other, origin=(0.0, 0.0)):
+    """One leg's uncoupled copper against its partner leg: (total mm, [stretches]), each stretch a dict of its length
+    (mm), the layers it runs on and where it starts (x, y: board mm, the pads' frame less `origin`, the outline's
+    corner).  A segment's share inside a
+    pad (len_mm's "outside the pads" against its centre-line) is taken off its pad end: the first segment of a hop
+    starts in a pad, the last ends in one; a segment between (a T-joined pad) loses half at each end."""
+    o = _segs(other)
+    runs, cur = [], None
+
+    def close():
+        nonlocal cur
+        if cur and cur["mm"] > 1e-3:
+            runs.append(dict(mm=round(cur["mm"], 3), layers=sorted(cur["layers"]), at=cur["at"]))
+        cur = None
+
+    def add(mm, layer, xy):
+        nonlocal cur
+        if mm <= 1e-6:
+            return
+        if cur is None:
+            cur = dict(mm=0.0, layers=set(), at=(round(xy[0] - origin[0], 2), round(xy[1] - origin[1], 2)))
+        cur["mm"] += mm
+        cur["layers"].add(layer)
+
+    for h in mine:
+        if "part" in h:
+            close()
+            continue
+        segs = [[q, tuple(s)] for q in h.get("pieces", []) if not q.get("via") for s in q.get("segs", [])]
+        for k, s in enumerate(segs):                # net_path keeps each track's own end order: turn each the way
+            a, b, lo = s[1]                         # the leg runs (from the joint with the one before, or the next)
+            if k:
+                pe = segs[k - 1][1][1]
+                rev = math.dist(b, pe) < math.dist(a, pe)
+            elif len(segs) > 1:
+                na, nb = segs[1][1][0], segs[1][1][1]
+                rev = min(math.dist(a, na), math.dist(a, nb)) < min(math.dist(b, na), math.dist(b, nb))
+            else:
+                rev = False
+            if rev:
+                s[1] = (b, a, lo)
+        for k, (q, (a, b, lo)) in enumerate(segs):
+            L = math.dist(a, b)
+            if L < 1e-6:
+                continue
+            pad = max(0.0, L - lo)
+            lo_t, hi_t = (pad, L) if k == 0 and len(segs) > 1 else (0.0, L - pad) if k == len(segs) - 1 and k > 0 \
+                else (pad / 2, L - pad / 2)
+            if hi_t <= lo_t:
+                continue
+            ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
+            pos = lo_t
+            for s, e in _coupled_spans(a, b, q["w_mm"], o.get(q["layer"], [])):
+                s, e = max(s, lo_t), min(e, hi_t)
+                if e <= s:
+                    continue
+                add(s - pos, q["layer"], (a[0] + ux * pos, a[1] + uy * pos))
+                close()
+                pos = e
+            add(hi_t - pos, q["layer"], (a[0] + ux * pos, a[1] + uy * pos))
+        close()                                     # a hop ends at a pad
+    return round(sum(r["mm"] for r in runs), 3), runs
 
 
 def delay(hops, eout=EOUT, ein=EIN):
@@ -472,6 +579,12 @@ def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
                  p_len_mm=round(sum(lp.values()), 2), n_len_mm=round(sum(ln.values()), 2),
                  p_nets=[h.get("net", "") for h in hp if "part" not in h], n_nets=[h.get("net", "") for h in hn if "part" not in h])
         _verdict(r, kind, f, sk, rng)
+        # (helper to Pod layout agent 20, 2026-12-09) the uncoupled column: each leg's total and its longest stretch
+        org = bd.B.get("origin") or (0.0, 0.0)
+        up, sp = uncoupled(hp, hn, org)
+        un_, sn = uncoupled(hn, hp, org)
+        r.update(p_uncoupled_mm=up, n_uncoupled_mm=un_, p_stretch_mm=max([x["mm"] for x in sp] or [0.0]),
+                 n_stretch_mm=max([x["mm"] for x in sn] or [0.0]), uncoupled_stretches=dict(p=sp, n=sn))
         # (layout agent 7's clock-skew helper, 2026-11-26) a pad on a leg's nets that no copper joins (a pull-down, a
         # tap) fails the row: its skew is the bare leg's, not the loaded one's (sim/clock_paths.py: CLK_S1 with R1407
         # off its leg and R1408 on a 4.6 mm stub, 0.0 ps here, 12 ps there)
@@ -481,11 +594,12 @@ def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
             r["pass"] = False
         by[name] = (r, corners, means, (tp + tn) / 2)
         rows.append(r)
-        out("%-48s P %6.1f ps (%s, %d vias)  N %6.1f ps (%s, %d vias)  skew %+6.1f ps [%+.1f, %+.1f]%s%s" % (
+        out("%-48s P %6.1f ps (%s, %d vias)  N %6.1f ps (%s, %d vias)  skew %+6.1f ps [%+.1f, %+.1f]%s%s"
+            "  uncoupled P %.1f mm (longest %.1f), N %.1f mm (longest %.1f)" % (
             name, tp, lp, vp, tn, ln, vn, sk, min(rng), max(rng),
             "  limit %.1f %s; diff %.2f dB, CM/diff %.2f" % (r["limit_ps"], "PASS" if r["pass"] else "FAIL",
                                                              r["diff_factor_db"], r["cm_over_diff"]) if f else "",
-            ("  UNJOINED " + " ".join(un)) if un else ""))
+            ("  UNJOINED " + " ".join(un)) if un else "", up, r["p_stretch_mm"], un_, r["n_stretch_mm"]))
     for name, kind, f, parts in THROUGH.get(board_name, []):
         if any(p not in by for p in parts):
             rows.append(dict(pair=name, error="a part of the path was not measured"))
@@ -499,6 +613,28 @@ def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
         out("%-48s through the mux: skew %+6.1f ps [%+.1f, %+.1f]  limit %.1f %s" % (
             name, sk, min(rng), max(rng), r["limit_ps"], "PASS" if r["pass"] else "FAIL"))
     return rows, by
+
+
+def uncoupled_summary(rows, board_name=BOARD_NAME, out=print):
+    """The uncoupled column's one line: every followed pair's legs, their total uncoupled copper and longest stretch,
+    and (where the board's plan gives a target, UNCOUPLED_TARGET) the pairs with a leg's stretch over it.  Reported:
+    it never enters --gate's verdict."""
+    got = [r for r in rows if "p_uncoupled_mm" in r]
+    tgt = UNCOUPLED_TARGET.get(board_name)
+    over = sorted(([r["pair"], max(r["p_stretch_mm"], r["n_stretch_mm"])] for r in got
+                   if tgt is not None and max(r["p_stretch_mm"], r["n_stretch_mm"]) > tgt), key=lambda x: -x[1])
+    worst = max(got, key=lambda r: max(r["p_stretch_mm"], r["n_stretch_mm"]), default=None)
+    s = dict(pairs=len(got), target_mm=tgt, gated=False, over=over,
+             total_mm=round(sum(r["p_uncoupled_mm"] + r["n_uncoupled_mm"] for r in got), 2),
+             longest_mm=round(max(worst["p_stretch_mm"], worst["n_stretch_mm"]), 2) if worst else None,
+             longest_pair=worst["pair"] if worst else None)
+    out("uncoupled column (reported, not gated): %d pairs' legs, %.1f mm of copper not beside the partner leg; longest "
+        "stretch %s%s" % (s["pairs"], s["total_mm"], ("%.2f mm (%s)" % (s["longest_mm"], s["longest_pair"])) if worst else "-",
+                          ("; %d of %d pairs with a leg's stretch over the plan's %.1f mm target (RC3_PLAN section 3 item 7; "
+                           "no gate limit is ruled)%s" % (len(over), len(got), tgt, (": " + "; ".join(
+                               "%s %.1f" % (n, v) for n, v in over[:6]) + (" ..." if len(over) > 6 else "")) if over else ""))
+                          if tgt is not None else "; no target named for %s" % board_name))
+    return s
 
 
 def _plain(o):
@@ -527,12 +663,13 @@ def main():
     bad = [r["pair"] for r in rows if "error" in r or not r.get("pass", True)]
     lanes = lane_rows(by, a.name, out, rev=board_rev(a.board))
     bad += [r["row"] for r in lanes if r["gated"] and not r.get("pass", True)]
+    unc = uncoupled_summary(rows, a.name, out)
     out("%d pairs and sums measured; %d over the limit or not followed%s" % (
         len(rows), len(bad), (": " + "; ".join(bad)) if bad else ""))
     if not rows:
         out("pair skew: no pairs listed for %s (PAIRS_BY_BOARD): nothing measured, which is a failure" % a.name)
     json.dump(dict(board=os.path.abspath(a.board), eout=EOUT, ein=EIN, eout_range=EOUT_RANGE, ein_range=EIN_RANGE,
-                   pairs=rows, lanes=lanes, failed=bad), open(a.out, "w"), indent=1, default=_plain)
+                   pairs=rows, lanes=lanes, uncoupled=unc, failed=bad), open(a.out, "w"), indent=1, default=_plain)
     open(os.path.splitext(a.out)[0] + ".txt", "w").write("\n".join(lines) + "\n")
     print("wrote", os.path.relpath(a.out, ROOT))
     if a.gate and (bad or not rows):

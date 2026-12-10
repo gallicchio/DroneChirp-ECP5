@@ -8894,3 +8894,21 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     pb10's direct feed held 0.899 %. Remote sense is the approved fallback. U404 does not move now.
   - Agent 20 takes over the four closure steps, then the finish.
   - Committed and pushed as a milestone.
+
+- **Coordinator (19:00): agent 20's first patches and two rulings.**
+  - Agent 20 wrote the gates the gate map cited but that did not exist:
+    - pair_skew's uncoupled column: each pair's copper not beside its partner. On c15h_s13, 18 of 20 pairs have a
+      stretch over 1.5 mm; the longest is 13.6 mm, on OSCin's 125 MHz links.
+    - dc.py's VIO rail: 0.25 % against 3 %.
+    - J1's 3.3 V pin total at full heat: 1.456 A against 1.6 A (SYZYGY allows 2 A).
+    - tools/rc3/gates.sh, which reads each gate's exit code.
+    The shared-file patches are applied in both repos (parity PASS).
+  - It also found that a rework never re-laid the plan's own rows for a ripped planned net, so the router redrew
+    REF_MON_AC, REF_MON_BIAS, SNS_SCL and SNS_CML from scratch. rework.sh now re-lays them (DRONECHIRP_REWORK_ROWS).
+  - Rulings (DECISIONS.md):
+    - Fence density along outer RF runs becomes a checks.py gate at 1.5 ground vias per mm (CLAUDE_PCB gate 32).
+      Nets inside EM-verified boxes go to S6; any other comes to the coordinator one at a time.
+    - The uncoupled column is gated at 1.5 mm for the transceiver lanes and the 3.75 GHz clock pairs only; the rest
+      are reported.
+  - Closure: z1, z2 and z3 are at 8-9 nets in pieces by the router. The y4 pair runs with the re-laid rows.
+  - Committed and pushed.
