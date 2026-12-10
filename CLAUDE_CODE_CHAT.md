@@ -8877,3 +8877,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Finish items ready: U416's pour passes on a refilled copy; tools/rc3/analog_ref.py finds six analog nets on In3
     under In2's supply pours on x3's board (heater sense, the flip-flop thermistor, the CML sense lines).
   - Committed and pushed as a milestone.
+
+- **18:05, pod layout agent 19 hands back** (context): closure steps z1/z2 (on c15's best), z3 and y2 are running;
+  no board is closed yet. The state, the running jobs and the next steps in order are in docs/LAYOUT.md, agent 19's
+  section.
+
+- **Coordinator (18:20): agent 19's hand-back, one ruling, agent 20 next.**
+  - State: c15 (on g8) read 12-16 nets in pieces by KiCad, worse than c14's best of 9. Planning 17 more nets moved
+    the walls onto a new set. Ground is down to 2 links. The best board is still x3 (c14 line, 4 nets / 8 links). Four
+    closure steps run: z1 and z2 on c15h_s13 (8 in pieces each), y2 on x3's board rebased on g8b, z3 on c15h_s8.
+  - Done by agent 19: plans g8 and g8b (tests pb11 and pb12, 0 refused). The ground-pad tracks, the J701/J801 vias,
+    the ADS112C04 via and pour, U102's bent escapes, C540.2's via, and J1's mask expansion cut to 0.04 mm (0.12 mm
+    dams). The silk order is in gen/silk.py. New: tools/rc3/finish.sh, which runs the copper steps and every gate,
+    rehearsed end to end on x3's board, plus mask_dams, analog_ref, anchor_check, gnd_join and cap_spot.
+  - Ruling (DECISIONS.md): +3V3_PLL's drop (1.21 % on the plan, 1.28 % on x3, against 1 %) is fixed by copper first:
+    pb10's direct feed held 0.899 %. Remote sense is the approved fallback. U404 does not move now.
+  - Agent 20 takes over the four closure steps, then the finish.
+  - Committed and pushed as a milestone.
