@@ -55,54 +55,35 @@ Each item: what, where it goes, what it unblocks. Items that block work now are 
 ## Layout agent 10's heater helper (2026-11-27)
 
 1. **The power derating curves of two heater resistors** -> `datasheets/` (the PDFs as LCSC serves them).
-   - **What:** FOJAN FRC2512F1R20TS (LCSC C2960682, the 1.2 ohm heater element, 1 W) and Vishay CRCW12061R00FKEAHP
-     (C844653, the 1 ohm heater sense, 0.75 W). For each, the temperature where derating starts and where it reaches
-     zero. Assumed: 70 C and 155 C, the usual thick-film curve.
+   - **What:** FOJAN FRC2512F1R50TS (LCSC C2934054, the fitted 1.5 ohm heater element, 1 W, 20 on the board in
+     netlist rp17; the opt-in 1.2 ohm strings' FRC2512F1R20TS, C2960682, is the same series) and Vishay
+     CRCW12061R00FKEAHP (C844653, the 1 ohm heater sense, 0.75 W). For each, the temperature where derating starts and
+     where it reaches zero. Assumed: 70 C and 155 C, the usual thick-film curve.
    - **Tried:** `tools/jlc_datasheet.py C2960682` (and C5123620) returned a 142-byte non-PDF from wmsc.lcsc.com. The
      LCSC datasheet page has only its title, and searches found no FOJAN FRC series PDF (all 2026-11-27).
-   - **Unblocks:** the resistors' margin at the zone's 70-80 C, stated in docs/THERMAL.md 11 and gen/parts.py: 0.43 W
-     in 0.88 W, and 0.36 W in 0.66 W at 80 C. Not blocking.
-2. **The fitted BCP56-16's own data sheet** (hongjiacheng, LCSC C41375109) -> `datasheets/`.
-   - **What:** Rth(j-sp), hFE at 0.5-0.6 A (and against temperature and Vce), and Vbe(on). docs/THERMAL.md 11.1-11.2
-     use Nexperia's BCP56 (rev 9, now in datasheets/): Rth(j-sp) 16 K/W, hFE at least 40 at 0.5 A, Vbe at most 1 V.
-     The coordinator's hFE 25 matches the JLC listing's "25".
-   - **Tried:** `tools/jlc_datasheet.py C41375109` got a 9.5 kB HTML page from lcsc.com, not a PDF (2026-11-27).
-   - **Unblocks:** the Tj and base-drive margins for whichever pass device is kept. Not blocking (Nexperia's figures
-     stand in).
+   - **Unblocks:** the resistors' margin at the zone's 70-80 C, stated in docs/THERMAL.md 11 and gen/parts.py: at the
+     default 0.50 A, 0.375 W in an element's 0.88 W and 0.25 W in the sense's 0.66 W at 80 C (the 1.2 ohm option at
+     0.60 A: 0.43 W and 0.36 W). Not blocking.
+2. **Withdrawn 2026-12-09: the BCP56-16's data sheet.** Neither board fits the BCP56 any more: the ECP5's Q501-Q504
+   and the pod's RC3 are BUK98150-55A/CUF (docs/review/DECISIONS.md of DroneChirp-TXR, 2026-12-01), and the pod's
+   RC2.1 will not be produced.
 
 ## Simulation agent S5 (2026-12-01): two vendor SPICE models for the heater loops
 
-Both need a person with a browser. Neither blocks: `sim/spice/heater_loop_*.cir` run today on TI's own op-amp model
-and data-sheet stand-ins for the two pass devices (`sim/spice/standin_models.lib`), and each deck has the line to change
-when a file arrives. The pod's list has the same two items.
+Both are withdrawn (2026-12-09): both boards now fit the BUK98150-55A/CUF, whose maker's model is held (below). Kept
+as one line each so the pod's list, which had the same two items, can be matched.
 
-1. **Infineon's BSP295 SPICE model** -> `datasheets/spice/BSP295_infineon/` (this board's pass device, Q501-Q504).
-   - **What:** the PSpice or SPICE model file from the part's page, infineon.com/part/BSP295, under simulation models
-     (the SIPMOS small-signal library).
-   - **Tried:** the part page through WebFetch returns only the site's navigation (the model list is loaded by script),
-     and a search found no direct link (2026-12-01).
-   - **Unblocks:** the ECP5's heater loop in ngspice with the vendor's device, in place of the stand-in: its gate-drain
-     capacitance against VDS below 1 V and its transfer curve in the linear region, where the loop runs at full scale
-     (0.50 A leaves 0.75 V across it). docs/THERMAL.md 11.4 has today's figures.
-   - **Tried again (simulation agent S6, 2026-12-01 18:52), plainly with curl's own identity:** infineon.com/part/BSP295
-     answers HTTP 202 with an empty body. The Wayback Machine's index of infineon.com/dgdl/ holds the BSP295's data
-     sheets and Infineon's 240-800 V OptiMOS small-signal model zip, but no SIPMOS 60 V or BSP295 model file. Left
-     here. Not blocking if the BUK98150-55A/CUF replaces the BSP295 on both boards (adopted 2026-12-01, subject to
-     S6's SOA and phase-margin checks; Nexperia's own model of it is held, sim/PATH_MODEL.md 11.17).
-2. **Nexperia's BCP56 SPICE model** -> `datasheets/spice/BCP56_nexperia/` (the pod's pass device).
-   - **What:** assets.nexperia.com/documents/spice-model/BCP56.txt (and the -16 selection's, if the product page
-     lists one).
-   - **Tried:** curl and WebFetch both get HTTP 403: Nexperia's file server refuses automated clients (2026-12-01).
-     Not fetched any other way.
-   - **Unblocks:** the pod's heater loop in ngspice with the vendor's device. The stand-in has no quasi-saturation
-     terms, and the pod runs the transistor at 0.35-0.75 V of VCE at full scale.
-   - The fitted part is the hongjiacheng BCP56-16 of the item above, so Nexperia's model stands in for it too.
+1. **Withdrawn 2026-12-09: Infineon's BSP295 SPICE model.** The BUK98150-55A/CUF replaced the BSP295 on Q501-Q504
+   (adopted 2026-12-01 after S6's SOA and phase-margin checks: docs/THERMAL.md 11.5; Nexperia's own model of it is
+   held, sim/PATH_MODEL.md 11.17). infineon.com never served the model (HTTP 202, empty, 2026-12-01).
+2. **Withdrawn 2026-12-09: Nexperia's BCP56 SPICE model** (the pod's RC2.1 pass device; RC3 fits the BUK98150-55A/CUF,
+   and RC2.1 will not be produced).
 
 Held (fetched with curl's own identity, 2026-12-01): TI's TLV9062 PSpice model rev E, the one model TI publishes for
 the TLV906x family, ti.com/lit/zip/SBOMAG1, as `datasheets/spice/TLV9062_ti/tlv9062.lib` (not committed, like every
 vendor file).
 
-Schematic agent 2, item 6 (2026-12-01; only if the BUK98150-55A replaces the BSP295, not blocking): the current revisions of **Nexperia's BUK98150-55A data sheet and SPICE model** and **Infineon's IRLL024N data sheet** from the makers' own pages -- nexperia.com answered curl with HTTP 403 and infineon.com with an empty HTTP 202, so `datasheets/BUK98150-55A_Nexperia_2014-03-19.pdf`, `datasheets/IRLL024NPbF_IR_PD-95221.pdf` and `build/sa2_item6/models/BUK98150*` are the Wayback Machine's copies of the makers' files (web.archive.org, fetched with curl's own identity).
+Schematic agent 2, item 6 (2026-12-01; the BUK98150-55A/CUF did replace the BSP295 the same day, so this stands; not blocking): the current revisions of **Nexperia's BUK98150-55A data sheet and SPICE model** and **Infineon's IRLL024N data sheet** from the makers' own pages -- nexperia.com answered curl with HTTP 403 and infineon.com with an empty HTTP 202, so `datasheets/BUK98150-55A_Nexperia_2014-03-19.pdf`, `datasheets/IRLL024NPbF_IR_PD-95221.pdf` and `build/sa2_item6/models/BUK98150*` are the Wayback Machine's copies of the makers' files (web.archive.org, fetched with curl's own identity).
 
 ## FG2 helper A (2026-12-01): the STM32 I2C bootloader protocol (not blocking)
 

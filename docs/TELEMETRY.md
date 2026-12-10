@@ -30,11 +30,11 @@ ADL5904 output detectors, LMX2572 lock on MUXout, heater currents, and every rai
 |---|---|---|
 | REF after the squarer (OUT1's line, a pick-off; with the squarer DNP since 2026-12-01, the reference itself at OSCin) | MMCX | MMCX |
 | the bit clock after the fan-out (one output's pick-off) | MMCX | MMCX |
-| the GT refclk (LMK1D1204 OUT2: E has a U.FL now, make it MMCX; P: an unused LMK output) | MMCX | MMCX |
+| the GT refclk (LMK1D1204 OUT2: E's MMCX J106, through 470 ohm and 100 nF; P: an unused LMK output) | MMCX | MMCX |
 | each channel's flip-flop output, before the rows | 2 x MMCX | 2 x MMCX |
 | each channel's post-filter signal (at the detector tap) | 2 x MMCX | 2 x MMCX |
 | each GNSS sampler's input (the field inputs themselves are SMA: HARNESS.md) | 2 x MMCX | 2 x MMCX |
-| DCU1 ch0 TX (E: already a U.FL; MMCX if it fits) | MMCX | - |
+| DCU1's TX2 (E: MMCX J1003/J1004) | MMCX | - |
 | TRIG OUT (item 8) | MMCX | MMCX |
 | slow-ADC spares, I2C, SPI, PPS, every rail | test pads | test pads |
 

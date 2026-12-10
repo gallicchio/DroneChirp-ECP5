@@ -1,5 +1,12 @@
 # An 8-layer stack for DroneChirp-ECP5: the scoping plan (2026-11-27)
 
+**Status (2026-12-09): the 11-27 scoping record; option C was taken.** The board moved to JLC08161H-7628 the same day
+(HANDOFF_ROUTING.md 17; the 8-layer EM library, sim/PATH_MODEL.md 11.15), the owner's screenshots of JLCPCB's stack-up
+dialog confirmed the template on 2026-12-01 (section 1.1; DECISIONS B10), and the material is FR4 TG170 with vias in
+pads epoxy filled and capped (DECISIONS, Prompt 62). Still open: the price (mfg/price_check_8layer/). The steps of
+section 6 were overtaken by the method of 2026-12-01 (HANDOFF_ROUTING.md 18.0, 19.9). Read "today" below as
+2026-11-27.
+
 A read-only scoping agent wrote this for the coordinator. **It changed no board, generator or simulation file. It ran no
 simulation and no build.** It covers option C. The owner, verbatim (HANDOFF_ROUTING.md 15.2, 09:40): "I'd like to keep
 all of the things on the ECP5 board and would rather do D (the second opinion auto router) then C (8 layers and redo 3D

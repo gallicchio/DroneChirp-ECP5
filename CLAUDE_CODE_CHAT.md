@@ -9025,3 +9025,31 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - thermal_gate.sh reads RC3's heater total from the budget;
     - sim/power_paths.py gains RC3's path and is rerun.
   - Phase 2 (the ECP5) is running.
+
+- **22:30, the audit's phase 2 (the ECP5) done; the last rulings** (the consistency audit agent; the coordinator).
+  - The six pod rulings are carried out:
+    - The DNA: RC3's image states 1600 mA on 3.3 V, and RC2.1's keeps 750. make_dna.py refuses any load below
+      the budget's draw, and test_dna.c checks both builds.
+    - `make` builds RC3 by default (21,156 checks, 0 failures; RC2.1 18,806).
+    - Two alternate packagings of the same Samtec MMCX are recorded (48 in stock in all, against the 10 needed).
+    - Text-only fixes to RC3's frozen sheets and gen/: the squarer notes, and the 161.5 mm outline text (netlist
+      identical by kicad-cli). The outline text reaches the PCB's title block at agent 20's next generation.
+    - thermal_gate.sh reads the heater total from the budget.
+    - sim/power_paths.py gains RC3's path. +2V5_CML sits at 2.505 V at its sense point, the NB7V52M's high-side margin
+      is +88 mV (RC2.1 +37), and the phase bound at 1.5 GHz is 0.40 degrees (RC2.1 0.55). RC2.1's path had been
+      broken by a regex since gen/ changed; it is fixed and reproduces the 12-01 numbers.
+  - The ECP5's documents now match rp17 and are labelled as the 11-26 board's where they come from copper. Its PLL
+    model carries the firmware's 125 MHz plan (fPD 31.25 MHz, 102 kHz, 59.9 degrees, 151 fs). Its cost on rp17 and
+    8 layers is $3,046-3,253 for five boards with two assembled. BOARD_COMPARISON has both boards' columns.
+  - Found:
+    - `make check-gen` fails: RC3's heater PI gains came from a layout solved on the 155.5 mm outline.
+    - On the ECP5, four generator sources are wrong: REF IN reads +4 dBm, not +6; the loop note gives the pod's
+      design point; the REF_MON filter is tuned to 10 MHz, not the flight 125 MHz; and power_paths models rev A.
+  - Rulings (DECISIONS.md):
+    - re-derive RC3's heater gains on placement 9e (firmware only);
+    - ADL5904 and LMK1D1204 currents come from their data sheets, cited;
+    - write the ECP5's budget under the pod's guard;
+    - the ECP5's 1.2 ohm strings are eligible on Tj grounds, decided at its resume;
+    - fix the ECP5's generator sources now. Its netlist changes at its resume (rp18), which must carry the REF_MON
+      filter before the ECP5 is built.
+  - The audit agent is doing those now.

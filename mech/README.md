@@ -27,8 +27,10 @@ python3 mech/check_cover.py     # the check alone: exit 1 on any interference (r
 THERMAL_PLACEMENT=build/placement_thermal_final.json python3 mech/thermal_cover.py   # the thermal acceptance, cover inputs
 ```
 
-`MECH_PLACEMENT=build/...json` selects another placement; the default is `build/la6/pl_la6a.json`. When the routed
-board's placement replaces it, run `build.py` again: every opening follows its connector.
+`MECH_PLACEMENT=build/...json` selects another placement; the default is `hardware/placement.json`, the frozen
+placement (mech/parts.py, since 2026-12-01 19:54; `build/la6/pl_la6a.json` before). `check_cover.txt` was run on it
+with 1,410 parts, before netlist rp17's R182 (a 0402 by U101) was placed. If the routed board's placement moves a
+connector, run `build.py` again: every opening follows its connector.
 
 `cover.scad` has two options. Each default is the one that keeps the thermal model's assumptions; see "Thermal":
 
@@ -65,7 +67,8 @@ then mirrors y, so the STLs are the real shapes.
   - the zone's end walls over the slots, 1.0 mm above the bridges' parts;
   - closed-cell foam;
   - zip-tie grooves across the zone (y 40 and 113);
-  - PETG or ASA. The zone runs at 65 C and PLA softens near 60 C.
+  - PETG or ASA. The zone runs at 25-70 C (65 C by default; its set point is chosen per campaign,
+    docs/CAMPAIGN.md) and PLA softens near 60 C.
 - **What changed from the pod's rules:**
   - **The ledge is a foot:** 1.5 mm tall, chamfered at 45 degrees into the 1.6 mm wall.
   - **The end walls drop tongues through the slots.** The tongues go through the milled pieces of each slot, 0.3 mm
@@ -168,7 +171,12 @@ outputs, and what voltage or power limits they need to respect."
   clearance. The top shell loses 0.4 g.
 - **Renders:** docs/images/ecp5/readme/cover_labels_*.png (the built STLs, from `part = "labelled"`).
 
-## Thermal: the acceptance re-run with this cover's numbers
+## Thermal: the acceptance re-run with this cover's numbers (2026-11-26)
+
+**The 11-26 record.** Since then sim/thermal.py carries the cover's h per case (docs/THERMAL.md 1), the acceptance is
+timing, P2f at most 4.6 ps (docs/THERMAL.md 8), and the heaters were re-placed twice (docs/THERMAL.md 10.1, 12): the
+frozen placement passes every timing path. The table below is the 2026-11-25 layout's, and the "code change" below
+has been made.
 
 `mech/thermal_cover.py` runs `sim/thermal_layout.py`'s own forward solve (`direct()`, the one its `--show` uses). It
 uses the accepted layout (`build/thermal_layout_ecp5.json`), the acceptance settings (65 C; groups 0-2.45 W; 9 W in
@@ -201,7 +209,7 @@ The acceptance is at most 1.6 C, and a 1.91 C hot day was accepted as a shortfal
     radiation at e 0.9), PE foam at 0.038 W/m K, PETG at 0.20, and the outside h.
   - The heater layout was searched with h 4 in every case.
 
-**The model needs a code change to fix this; I have not made it.**
+**The model needed a code change to fix this** (made by thermal agent 1 on 2026-11-26: docs/THERMAL.md 1).
 
 - `sim/thermal.py`'s `CASES` (or a `sim/thermal_layout.py` option) must carry h_zone per case: lab 3.2, flight
   4.3-4.35. Optionally it should also carry h_rest per case and g_standoff.

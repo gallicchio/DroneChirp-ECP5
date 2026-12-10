@@ -3,6 +3,11 @@
 The one place the schematic, the pMCU firmware (`firmware/`) and the Brain-1 gateware (`gateware/`) agree on.
 Rev B, 2026-11-23 (rev A 2026-11-22; docs/REVB.md lists what changed). A change here changes all three; the build will check the schematic's nets against it.
 
+**In DroneChirp-ECP5 this file is a copy of the pod's rev B document (2026-11-23), kept for the pMCU's protocol and
+register map (sections 3.2-3.7), which the ECP5's pMCU keeps.** Its hardware facts are the pod's rev B, not this
+board's or the pod's RC3. This board's own interfaces are docs/INTERFACES.md, and firmware/CHANGES-ecp5.md lists
+where its firmware differs.
+
 ## 1. Port B of the Brain-1 (SYZYGY TXR-2), pin by pin
 
 Pin numbers and directions are the SYZYGY specification's (Table 4, TXR-2); FPGA pins are Opal Kelly's pin list

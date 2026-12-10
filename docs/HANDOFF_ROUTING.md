@@ -1,5 +1,9 @@
 # DroneChirp-ECP5: hand-off for the routing campaigns (2026-11-25, evening)
 
+*For the current state read section 19.9 (the state at the pause, 2026-12-01) and section 19.c (the coordinator's notes
+for whoever resumes) first; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
+the consistency audit, 2026-12-09.)*
+
 The board agent who took phase 2 through placement and thermal stops here, as the coordinator decided. A fresh board
 agent takes the routing campaigns through DRC 0, the as-laid row check and the release.
 

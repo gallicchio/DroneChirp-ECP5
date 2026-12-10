@@ -59,7 +59,7 @@ def cases(root):
     for rail, isns, ldo, sh, v, sinks in (
             ("+3V3_PLL", "ISNS_PLL", "U404", "R494", 3.29, [("U102", None, 0.230, "LMX2572")]),
             ("+3V3_RF", "ISNS_RF", "U405", "R495", 3.29,
-             [("U101", None, 0.041, "LTC6957-1"), ("U104", None, 0.072, "LMK1D1204")] +
+             [("U104", None, 0.072, "LMK1D1204")] +       # (2026-12-09) U101, the LTC6957-1, DNP since rp17: no load
              [(u, None, 0.022, "ADL5904 " + u) for u in ("U1404", "U1405", "U203", "U303")]),
             ("+3V3_DLY", "ISNS_DLY", "U106", "R179", 3.29, [("U105", None, 0.205, "MC100EP196B")]),
             ("+2V5_CML", "ISNS_CML", "U406", "R496", 2.517,

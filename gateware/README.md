@@ -6,13 +6,14 @@ retiming flip-flops from pattern RAMs, takes the two 1-bit GNSS samplers back on
 them into the SDRAM (raw or through a GNSS DDC), and is run over Ethernet by a VexRiscv. Everything is built with the
 open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 
-**Status (2026-11-26): simulated and built; never run on hardware** (no board exists yet).
+**Status (the build of 2026-12-01; checked 2026-12-09): simulated and built; never run on hardware** (no board exists
+yet).
 
 | | |
 |---|---|
 | Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13, WDT_KICK's kicker 9/9 |
 | Host tool and firmware on a PC | **51/51** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board; since 2026-12-01 (section 19) the flash map's guard and the golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, the pMCU's reflash through its ROM bootloader (a model of it) and the watchdog's kicks and arming |
-| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity): **timing met** (seed 3 of 4, 2 pass; dp 133.9, sys 73.7 MHz, section 11), 33,654 LUT4 (77 %), 96 of 108 BRAM (`docs/BUILDS.md`). The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
+| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity, WDT_KICK and PMCU_BOOT0): **timing met** (2026-12-01 20:45, seed 3, the one seed run; dp 133.8, sys 70.3 MHz, sections 11 and 19), 33,631 LUT4 (77 %), 96 of 108 BRAM (`docs/BUILDS.md`). That build constrained REF_MON at 10 MHz and reached 460.6 MHz; `soc.py` constrains it at 125 MHz since. The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
 | Firmware | builds for the SoC (29 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
 | On hardware | nothing yet: section 14 lists what to check first |
 
@@ -195,7 +196,7 @@ the rest for CLKDIVF's insertion delay). Built: 0.97-1.20 ns.
    measured after each reset by the loopback lag (and, in flight, by the GNSS injection fold of GATEWARE.md 1.5),
    which includes it. The pod's GTP had the same class of problem (five MMCM phases).
 4. **The RX-on-TX-clock scheme rests on the frequency lock** (section 3). A receive source not locked to the
-   LMX2572 (a U.FL test signal from elsewhere, on DCU1) must not use it.
+   LMX2572 (a test signal from elsewhere on DCU1's MMCXs) must not use it.
 5. **The CLKDIVF crossing is checked by bound, not by constraint** (section 3).
 
 ## 5. The pattern player
@@ -565,7 +566,7 @@ Timing and utilisation of every build (`docs/BUILDS.md`, generated from `build/*
 (**Rebuilt 2026-11-27 08:09** without ALERT_N and MON_SEL, section 18: timing met, dp 131.2 MHz, sys 73.9; the
 paragraph below is the build before it.)
 
-**The current 45F build** (2026-11-26 17:29): the delay word over I2C, the SDRAM swap, the bank-3 replan, the
+**The 45F build of 2026-11-26 17:29** (the current one is 2026-12-01 20:45: section 19, `docs/BUILDS.md`): the delay word over I2C, the SDRAM swap, the bank-3 replan, the
 registered mode-3 compare, the rp8 polarity and the lag checker's FSM in `dp`.
 - **Timing met on 2 of 4 seeds** (router1, 1 thread each): seed 3 kept, dp 133.9 MHz, sys 73.7; seed 1 dp 133.5,
   sys 73.0. Seeds 2 and 4 were still routing at the 150-minute limit.

@@ -2,7 +2,7 @@
 
 How the board comes back from a bad bitstream, a hung design or a pMCU that does not answer, without a person, a USB
 cable or a JTAG pod; how the golden image is released; and how bring-up arms the watchdog. The hardware is netlist
-rp15 (`build/frozen_hw_rp15`); the interfaces are `docs/INTERFACES.md` sections 3, 7 and 8. The code:
+rp15 (`build/frozen_hw_rp15`), unchanged in rp16 and rp17, the current netlist (`build/frozen_hw_rp17`); the interfaces are `docs/INTERFACES.md` sections 3, 7 and 8. The code:
 
 | Piece | Where |
 |---|---|

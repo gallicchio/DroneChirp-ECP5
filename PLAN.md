@@ -71,7 +71,8 @@ refclk; x8, x10, x16, x20, x25).
       the pod's scheme with no delay chip. Jason chose 5 Gb/s.
 
 **DCU1** (the 45F's second DCU):
-- one channel's TX and RX to a pair of U.FL connectors: a third output or a test port;
+- one channel's TX and RX to a pair of U.FL connectors: a third output or a test port (built as MMCXs, J1003/J1004
+  on TX2: no U.FL on the board, Prompt 45; its RX takes the fifth sampler, section 9);
 - the other channel unused;
 - **power and terminate unused channels as TN-02206 says.**
 
@@ -88,6 +89,9 @@ refclk; x8, x10, x16, x20, x25).
 - Master SPI from the W25Q128JV (16 MB);
 - JTAG and a UART through the FT2232H on USB-C, with rev A's faults fixed;
 - PROGRAMN and DONE pins, and LEDs.
+- **Recovery with nobody nearby** (strategy review B8, netlists rp13-rp15): a golden bitstream the flash falls back
+  to, a MAX6369 watchdog (U1004) on PROGRAMN that the pMCU arms, and a boot strap (PMCU_BOOT0, PMCU_NRST) by which the
+  FPGA can start the pMCU's ROM bootloader. docs/RECOVERY.md and docs/INTERFACES.md 7.
 
 ### 3.2 The rest of the digital side
 
@@ -100,8 +104,10 @@ refclk; x8, x10, x16, x20, x25).
 
 ### 3.3 The pod's circuits, at 5 Gb/s
 
-**Clock section:** LTC6957-1 squarer -> LMX2572 at **5.000 GHz** -> ADCLK944 (to 6.2 GHz) -> the flip-flops and the
-GNSS samplers; LMX2572 RFoutB -> LMK1D1204 (refclk and the fabric clock).
+**Clock section:** REF IN (125 MHz in flight from the drone's LBE-1421, 10 MHz a lab option; the owner, 2026-12-01) ->
+LMX2572 at **5.000 GHz** -> ADCLK944 (to 6.2 GHz) -> the flip-flops and the GNSS samplers; LMX2572 RFoutB ->
+LMK1D1204 (refclk and the fabric clock). The LTC6957-1 squarer was in the path until netlist rp17 (2026-12-01): it
+is DNP, and R180 / R181 carry REF IN round it (docs/review/DECISIONS.md of DroneChirp-TXR, "No squarer").
 
 **Flip-flops:** NB7V52M (guaranteed to 10 Gb/s).
 
@@ -113,14 +119,15 @@ GNSS samplers; LMX2572 RFoutB -> LMK1D1204 (refclk and the fabric clock).
 - Use DroneChirp-TXR/sim/filters_bank.py's stub model.
 - The coordinator does this and hands the values over.
 
-**Unchanged:** level monitor (ADL5904), step attenuator (PE43711), 10 dB pad, ESD, edge SMAs, the heater zone (65 C,
-TMP117s), and the GNSS front end (LNAs, samplers U710/U810, splitters, shield cans).
+**Unchanged:** level monitor (ADL5904), step attenuator (PE43711), 10 dB pad, ESD, edge SMAs, the heater zone (TMP117s;
+its set point per campaign since 2026-12-01: flight air + 55 C, 25-70 C, 65 C by default, docs/CAMPAIGN.md), and the GNSS front end (LNAs, samplers U710/U810, splitters, shield cans).
 
 **Thermal:**
 - The ECP5 dissipates about 1-2 W (estimate it from the data sheet's SerDes tables and Lattice's power calculator
   figures) and the PHY about 0.5 W.
 - **Keep both out of the heater zone,** and redo sim/thermal_layout.py for the new outline. The zone's 35 critical
-  parts must stay within the pod's ±1.5 C, lab to flight.
+  parts must stay within the pod's ±1.5 C, lab to flight. (Since 2026-11-26 the gate is timing, not degrees: P2f at
+  most 4.6 ps lab to flight, worst over the cover's variants, plus the level paths; docs/THERMAL.md 8, 12.)
 
 ### 3.4 Power from the drone
 
@@ -135,11 +142,14 @@ TMP117s), and the GNSS front end (LNAs, samplers U710/U810, splitters, shield ca
 ### 3.5 Board
 
 - **Stack:** JLC06161H-7628, 6 layers, 1.6 mm. Its top dielectric is 0.2104 mm, the same as the pod's JLC04161H-7628,
-  so the pod's CPWG and RF line geometry carry over unchanged.
+  so the pod's CPWG and RF line geometry carry over unchanged. **Since 2026-11-27: 8 layers, JLC08161H-7628**
+  (1.6028 mm, the same 0.2104 mm of 7628 under F and over B; confirmed from JLCPCB's stack-up dialog 2026-12-01),
+  FR4 TG170, vias in pads epoxy filled and capped (docs/STACK_8LAYER_PLAN.md; DECISIONS B10, Prompt 62).
 - **BGA:** 0.8 mm caBGA381; JLCPCB rules as on ECP5-2ADC-2DAC.
 - **Parts:** JLCPCB-assembled, both sides as needed. Consigned: the ECP5, and the pod's five lines (PE42540, ADL5904,
   NB7V52M, B8666, LFCV-1450+). No hand soldering except the GNSS shield cans, which clip on.
 - **Outline and mounting:** as small as the parts allow. Four M3 holes; a thermal cover (mech/). Report the mass.
+  (As built: 80 x 236 mm, six M3 holes with brass standoffs, mech/README.md.)
 
 ## 4. Gateware (LiteX, open toolchain: Yosys, nextpnr-ecp5, ecppack)
 
@@ -199,7 +209,8 @@ separately in CLAUDE_CODE_CHAT.md (the board agent's report).
   own EXTREFB, and the open flow's support for sharing DCU0's reference with DCU1 is not established. On a -25F the
   balls are unconnected and OUT3 is simply unterminated.
 - **OUT2's test point is a U.FL through a DNP 100 nF**, not a DNP 0 ohm: a scope's 50 ohm to ground would load the
-  LVDS driver's 1.2 V common mode (24 mA). OUT2 keeps its 100 ohm termination.
+  LVDS driver's 1.2 V common mode (24 mA). OUT2 keeps its 100 ohm termination. (Since: MMCX J106, REFCLK TP, through
+  470 ohm and a fitted 100 nF; docs/INTERFACES.md 2.)
 - **The MC100EP196B's word comes from a TCA6416A beside it** (U107, 0x20 on the FPGA-pMCU bus; phase 2, 2026-11-25:
   14 lines off the cold slot's bridges, the coordinator). D0-D9 take LVCMOS with VCF and VEF open (VIH 2.0 V, VIL
   0.8 V, Table 9) straight from the expander's ports, which run on the chip's own +3V3_DLY (VCCP; the I2C side's VCCI
@@ -236,15 +247,16 @@ on the mux's side**: with every port AC-coupled the switch needs its own bias (i
   commercial ones are rated 0-70 C. The FPGA in section 1 is the C grade: see the open questions.
 
 **Sheets:** the signal sheet grew to A0 (the delay chip and its regulator); the control sheet lost the SYZYGY connector,
-its translators and the pod's input power; four sheets were added (FPGA, power, Ethernet, USB). Four M3 holes.
+its translators and the pod's input power; four sheets were added (FPGA, power, Ethernet, USB). Four M3 holes (six
+since).
 
 **Power (3.4):**
-- **The input:** Molex Micro-Fit 3.0, 2 pins, SMT (43650-0212: latching, and JLCPCB places it); the drone's XT30
+- **The input** (an XT30 since the same afternoon: section 9's additions): Molex Micro-Fit 3.0, 2 pins, SMT (43650-0212: latching, and JLCPCB places it); the drone's XT30
   needs a short adapter lead. An 8 A fuse (Littelfuse 0437008.WR), a **bidirectional** SMBJ28CA (a unidirectional TVS ahead of the
   reverse-polarity FET would carry a reversed battery: the LM7480 data sheet), then an **LM74800 with two AO4262E**:
   reverse polarity to -65 V, the inrush limited by HGATE's dV/dt (about 0.4 A for 5 ms), off above 28.3 V, on above
   6.0 V.
-- **The 5 V buck is an LM61460** (6 A, 400 kHz; 36 V operating, kept below 29.1 V by the LM74800), and so is the
+- **The 5 V buck is an LM61460** (an LM76005 since the same afternoon, section 9's additions; 6 A, 400 kHz; 36 V operating, kept below 29.1 V by the LM74800), and so is the
   **3.3 V buck** (1 MHz, from +5V): one BOM line, internally compensated, values from its data sheet's Table 9-2.
 - **The mux is a TPS2121** (4.5 A): the drone's 5 V has priority; USB-C VBUS is cut off above 6.0 V; its status
   (`PWR_ST`) goes to an FPGA ball.
@@ -302,7 +314,8 @@ line-by-line measurement of the transmitted signal.
 - **The heaters have their own mux:** a second TPS2121 (drone first, USB second) feeds +5V_HEAT, measured by an INA226
   at 0x46; the main mux's worst case falls from 3.99 A to 2.55 A of its 4.5 A. USB's whole current still passes VBUS's
   shunt (0x42 channel 1).
-- **Telemetry (docs/TELEMETRY.md items 1-10)** on a new sheet (gen/sch_telem.py): REF_MON (LTC6957-1 OUT2 to H2/G1),
+- **Telemetry (docs/TELEMETRY.md items 1-10)** on a new sheet (gen/sch_telem.py): REF_MON (LTC6957-1 OUT2 to H2/G1;
+  since netlist rp17 REF IN's bypass node through R182, to L20/M20: docs/INTERFACES.md 2),
   Vtune's follower, an ADS7128 at 0x17 (the TLA2528 had 28 in stock, the ADS7828 none), ADL5904s on the reference and
   the 5 GHz clock, seven TMP1075s (0x58-0x5E), a BME688 (0x76; the BME280 had 3), an LSM6DSO (0x6A), TRIG OUT (both
   halves of a 74LVC2G17 through 68 ohm each: one gate through 33 ohm would need 40 mA into 50 ohm), ten MMCX test points
@@ -313,7 +326,7 @@ line-by-line measurement of the transmitted signal.
   5.5 GHz); the first stage keeps the flip-flops and gives its spare output to the 5 GHz detector and the CLK TP.
 - **+2V5_SMP**, a seventh TPS7A9401, powers the second stage and the three samplers: +2V5_CML would have carried
   0.97 A of its 1 A. The PE4259 runs on +2V5_SMP (its VDD maximum is 3.3 V; +3V3_RF reaches 3.37 V) with MON_SEL
-  level-shifted by a 74LVC1G17.
+  level-shifted by a 74LVC1G17. (The absorptive PE42540 that replaced it, U1402, runs on +3V3.)
 - **Row D is D-7** (hp200, LFCV-1450+, LFCV-1450+, LFCG-1800+; the pod's build/filter_rows_revb.json): the LC GNSS arms
   detuned as laid on the pod.
 

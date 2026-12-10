@@ -381,7 +381,7 @@ addresses on the bus: 0x50-0x57 and others; 0x47, 0x4F and 0x5F were taken on 20
 | Channel | Signal | Source | Range and scale |
 |---|---|---|---|
 | AIN0 | `ADC_VTUNE` | the LMX2572's Vtune through 100 k, a TLV9001 follower, 1 k / 1 nF (item 2) | 0-3.3 V, 1:1; healthy 0.4-2.8 V (alert outside) |
-| AIN1 | `DET_REF` | ADL5904 U1404: the reference after the 6 dB pad, a 220 ohm tap (item 4) | 36.5 mV/dB, intercept about -35 dBm at the detector; the tap is about -15 dB from the squarer's input node |
+| AIN1 | `DET_REF` | ADL5904 U1404: the reference after the 6 dB pad, a 220 ohm tap (item 4) | 36.5 mV/dB, intercept about -35 dBm at the detector; the tap is about -15 dB from REF IN's node after the pad (REF_SQIN, the DNP squarer's input since rp17) |
 | AIN2 | `DET_CLK` | ADL5904 U1405: the first fan-out's spare output Q3, 100 pF and a 220 ohm tap (item 4) | as AIN1; the 5 GHz amplitude the flip-flops see |
 | AIN3 | - | unused since 2026-11-27 (the FTUNE node's 10 k goes to the pMCU's PA6, `ADC_FTUNE`, section 3) | |
 | AIN4 | - | unused since 2026-11-27 (the Cube's TELEM 5 V sense, a DNP divider, was deleted) | |
@@ -554,7 +554,7 @@ Every line that can turn power on rests where an absent driver leaves it. Checke
 | `PLL_CSB`; `ATTA_LE`, `ATTB_LE` | pMCU | high: 10 k to +3V3_PLL; low: 10 k (no word is latched) |
 | `REFBUF_SEL` | pMCU | open: the LMK1D1204 then disables its inputs and holds its outputs low (its Table 8-1) |
 | `BAND_A_V1/V2`, `BAND_B_V1/V2` | pMCU | 100 k each way (row C for A, row D for B) |
-| `THERM_N` | the TMP117s' alerts, and `HEAT_ARM` | low until `HEAT_ARM` is high (2.2 k + 1 k to ground: 0.46 V at most against the bootloader's 25-55 k pull-up on PB11) |
+| `THERM_N` | the TMP117s' alerts, and `HEAT_ARM` | low until `HEAT_ARM` is high (2.2 k + 1 k to ground: 0.46 V at most against the bootloader's 25-55 k pull-up on PB11). **From netlist rp16, THERM_N low also removes +5V_HEAT:** U1314 (74LVC2G14) makes `HEAT_OFF`, which drives the heater mux U1311's OV1 directly and OV2 through D1304, so the TPS2121 turns both its inputs off (docs/THERMAL.md 15). A shorted pass device is then cut too |
 | `TX_EN`, `RX_SEL`, `GNSS_EN` | FPGA | low: 10 k each |
 | `SD_PWR_EN`, `TRIG_OUT`, `MON_SEL` (U107) | FPGA | low: 100 k, 10 k, 10 k |
 | `PMCU_BOOT0`, `WDT_KICK` | FPGA | low: 10 k each (rp13) |

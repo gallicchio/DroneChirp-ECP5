@@ -6,9 +6,11 @@ and dielectric patterns around SMAs, passive, and other components, run those. I
 specs at 5 GHz or 5.5 GHz or 6 GHz' types of surprises when the boards come back. You've got the long weekend to
 really get all of this right, so do everything within reason to simulate and check these things."
 
-This file is shared by both boards (docs/PARITY.md). Both boards now use the same stack (JLC06161H-7628, 6 layers: F,
-In1 GND, In2, In3, In4, B), the same RF block, the same SMA, MMCX and filter parts. So the line and launch library is
-built once and used by both.
+This file is shared by both boards (docs/PARITY.md). The pod uses JLC06161H-7628 (6 layers: F, In1 GND, In2, In3, In4,
+B); the ECP5 has used JLC08161H-7628 since 2026-11-27 (8 layers: F, In1 GND, In2, In3 GND, In4 supplies, In5, In6 GND,
+B), with the same 0.2104 mm of 7628 under F and over B. Both use the same RF block and the same SMA, MMCX and filter
+parts, so the line and launch library is built once, with the ECP5's eight-layer entries in their own files
+(sim/em_lib/README.md 6).
 
 ## 0. The bar
 

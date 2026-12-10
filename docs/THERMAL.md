@@ -1,7 +1,9 @@
 # Thermal: both boards' heated zones, in degrees and in time (thermal agents 1-3, 2026-11-26)
 
-One document for DroneChirp-ECP5 and DroneChirp-TXR (the pod): tools/parity_manifest.json shares docs/*.md, so the
-two copies are identical. The earlier layout study is each repo's sim/THERMAL_LAYOUT.md and docs/LAYOUT.md "Thermal".
+This is the ECP5's copy. It began as one document for DroneChirp-ECP5 and DroneChirp-TXR (the pod), but
+tools/parity_manifest.json lists docs/THERMAL.md as forked: each board keeps its own, and the two copies differ. For
+the pod, read its own copy. The earlier layout study is each repo's sim/THERMAL_LAYOUT.md and docs/LAYOUT.md
+"Thermal".
 
 - Thermal agent 1 (from about 10:40): the cover's per-case h, the robust searches, the lab fan, the bring-up h
   measurement, F401's cap on the pod (sections 1-7).
@@ -13,7 +15,11 @@ two copies are identical. The earlier layout study is each repo's sim/THERMAL_LA
   per campaign (14), the pass devices' two-line Tj gate, the fault in time and a shorted device (15).
   docs/CAMPAIGN.md is the campaign's own guide, shared by both boards.
 
-## 0. Where it stands (thermal agent 2, at hand-back)
+## 0. Where it stood on 2026-11-26 (thermal agent 2, at hand-back)
+
+**Superseded for the ECP5 by sections 11.5-15 (2026-12-01):** the heaters re-ranked once more (pl_t1, section 12),
+the frozen 8-layer placement's figures (section 12), the set point per campaign (14), the BUK98150-55A/CUF pass
+devices and their Tj gate (11.5, 15), and the heaters' supply cut on THERM_N (15). This section is the 11-26 record.
 
 - **Both boards meet the gate as laid out today:** ECP5 (t2 #1 as placed in pl_tap4, cover as built) P2f 3.49 ps;
   pod (f953, 9 mm roof foam as drawn, h 3.84, 7.5 W) 4.00 ps, against 4.6 ps worst over the variants. **The ECP5 now
@@ -545,7 +551,8 @@ docs/STACK_8LAYER_PLAN.md section 3 item 17: on 8 layers loops 1-2 reached their
 
 **The default is still five 1.5 ohm 2512s** (0.50 A, 2.5 W a group). The coordinator (2026-11-27, after 11.1-11.2):
 the 1.2 ohm strings stay an option, not for release (their pass devices reach the 125 C limit in the hot-day bound,
-11.3). The option is five FRC2512F1R20TS at up to
+11.3; that was the BCP56 and BSP295 on the single 125 C line. Section 15 gives the BUK98150-55A/CUF's figures for
+both strings on the two-line gate). The option is five FRC2512F1R20TS at up to
 0.599 A (the divider 7.5 k), 3.0 W a group. One name selects it everywhere:
 - `DRONECHIRP_HEATER=1r2` for gen/sch_heat.py (and sch_power.py's note), sim/thermal*.py and
   firmware/tools/heater_design.py;
@@ -944,7 +951,8 @@ _t68 and _t70.log. Hover to transit is taken as 30 % more outside convection (as
   36 s and within 10^-4 at 254 s.
 - A take-off into 40 C air at 70 C: the loops at 188 s; 10^-3 at 154 s, 10^-4 at 300 s.
 - At 70 C in 0 C air, a hover-to-transit change takes the heaters to the 9.0 W cap and the loops never settle (25 min
-  run). That set point is outside the window for 0 C air; the rule puts the set point at 58 C there (section 14).
+  run). That set point is outside the window for 0 C air; the rule puts the set point at 55 C there (section 14;
+  T1's first rule, +58 C, said 58 C).
 
 **"Ready to map"** (HEAT_STATE[3]): all four loops inside +-0.2 C for the whole window, no loop at a floor or limit, and
 the heaters' total (averaged over 10 s) changed by under 30 mW over the last 120 s; grade 2 (3 x 10^-4) 18 mW over
@@ -1047,7 +1055,8 @@ in the device, THERM_N cannot stop it; the other loops off once THERM_N falls. S
 
 - The 85 C-rated parts with no dissipation of their own pass their rating by 10-15 C. A fuse cannot tell the short from
   full heat (1.3 times full scale).
-- **THERM_N cannot shut the heater supply off today.** The heater buck U1313 (LM76005) is enabled by BUCK5_PG, the
+- **Before netlist rp16, THERM_N could not shut the heater supply off** (the switch below, as drawn in rp16, does).
+  The heater buck U1313 (LM76005) is enabled by BUCK5_PG, the
   main buck's power-good. The heater mux U1311 (TPS2121) has OV1 tied to ground, so with the buck off it would take
   USB's VBUS_S. The mux can serve as the switch: OV1 and OV2 above about 1.2 V turn both its inputs off, so driving them
   high while HEAT_ARM is low (which THERM_N already pulls) removes +5V_HEAT. The coordinator decides; the schematic

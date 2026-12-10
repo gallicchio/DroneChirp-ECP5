@@ -13,7 +13,8 @@ This file is shared between the two repositories (`tools/parity_check.py`).
   and recipe are in `docs/LAYOUT.md` (the latest "Pod layout agent N's state", and "RC3's recipe"). Before that, the
   review can cover RC3's schematic, plan and planned copper, but not the routed board.
 - **The ECP5:** at any time. Its schematic is netlist rp17 (8 layers, 80 x 236 mm, 1,411 parts), but its last routed
-  board is of 2026-11-26 (6 layers, 1,331 parts) and predates that schematic; the 8-layer board has its placement
+  board, in `hardware/`, is of 2026-11-26 (6 layers, 1,322 footprints, 101 nets in pieces; 1,331 parts is its gated
+  planned board, build/trials/tap1b) and predates that schematic; the 8-layer board has its placement
   frozen and its lanes planned, and has not been routed. Its review therefore covers the design, the planned copper and
   the method, not a final board.
 
@@ -169,6 +170,8 @@ radiated in flight is the one measured in the lab, and its emission time is know
 - **The pod's +2V5_CML:** RC3 has a planned In2 plane and remote sense (SNS_CML, R481 at the fanout), set to 2.505 V at
   the sense point by R418 16.7 k 0.1 %; no precision rail carries a waiver on RC3.
 - **The ECP5's board predates its schematic:** every ECP5 number measured on routed copper is the 11-26 board's.
+- **Both boards' heater gains are to be re-derived:** the pod's RC3 gains came from a layout solved on RC2.1's
+  155.5 mm outline (`make check-gen` flags it), the ECP5's from its 6-layer layout of 2026-11-26.
 
 **Ground rules.**
 1. **Read only.** Don't edit anything in either project.
@@ -292,7 +295,7 @@ Re-run `tools/pin_audit.py` and read its config: are its ranges the data sheet's
 - **The pMCU firmware:**
   - the heater control loops and their limits;
   - the fuse-derating power cap (pod);
-  - each board's build for its hardware (the pod: `make` builds RC2.1, `make POD_RC=3` RC3; the SYZYGY DNA's declared
+  - each board's build for its hardware (the pod: `make` builds RC3, `make POD_RC=2` RC2.1; the SYZYGY DNA's declared
     loads, `firmware/tools/pod_dna.json`, against each board's draw);
   - the USB input current cap (ECP5);
   - the watchdogs, and what happens on each fault;
@@ -315,7 +318,8 @@ Re-run `tools/pin_audit.py` and read its config: are its ranges the data sheet's
   check (`sim/pi/cavity.py`) that waives the residuals sound?
 - **The planned copper** (P27-P30, `gen/revb_plan.py`): does each item do what its parity entry says?
 - **JLCPCB manufacturability:**
-  - the stack (JLC's 6-layer impedance stack, as `gen/project.py` declares it), drill and annular ring, via-in-pad,
+  - the stacks (the pod's JLC06161H-7628 and the ECP5's JLC08161H-7628, as each `gen/project.py` declares it), drill
+    and annular ring, via-in-pad,
     the cold slot's milling;
   - assembly: rotations, the CPL, parts' stock, the extended-part count and cost;
   - the BOM against the schematic.

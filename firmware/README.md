@@ -308,8 +308,9 @@ SYNC mode for CHDIV's phase. At 5 GHz every reference gives an even N' at its ow
 2 %. The PLL's in-band floor, -232 + 20 log N' + 10 log fPD, is then -113.0 dBc/Hz at 5 GHz: 3 dB above fPD 62.5 MHz's
 -116.0, and 5 dB below the 10 MHz plan's -108.0. The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz. The jitter column
 is the model's: it scales the LBE-1421's measured 10 MHz phase noise to the carrier; the LBE-1421's own noise at
-125 MHz is not measured. This row's loop figures come from the pod's `sim/pll_loop.py` functions with its fitted
-filter at this VCO's 64.6 MHz/V, as the rows above (2026-12-01).
+125 MHz is not measured. This row's loop figures, as the rows above, are `sim/pll_loop.py`'s with the fitted filter (the pod's design, on
+this board) at this VCO's 64.6 MHz/V (2026-12-01); since 2026-12-09 the script also lists each plan as an "ECP5
+firmware" case (build/audit/pll_loop_proposed.json, the same numbers).
 
 The SYSREF_DELAY register and its table are kept for the code's interface and do nothing here. The rest of this
 section is the pod's (3.75 GHz, SYSREF on RFoutB), kept because the register-level findings carry over.
@@ -357,10 +358,12 @@ Other choices:
 - PFD_DLY_SEL = 0 (Table 3, integer mode, fVCO < 4 GHz).
 - FCAL_HPFD/LPFD_ADJ set per fPD (Table 8).
 - VCO2 partial-assist start values: equations 5-6 and Table 136.
-- OSCin differential (IPBUF_TYPE = 0) with its internal 50 Ω off (IPBUF_TERM = 0, R5 = 0x20C8). Rev B's LTC6957-1
-  drives LVPECL into OSCin through 100 nF on each leg, with 150 Ω pull-downs at the squarer and the external 100 Ω
-  across OSCinP/OSCinM (`gen/sch_signal.py` `pll()`; R108 in `hardware/checks/netlist.net`). The internal 50 Ω on
-  each pin (Table 13) would double-terminate it. Rev A's table had IPBUF_TERM = 1.
+- OSCin differential (IPBUF_TYPE = 0) with its internal 50 Ω off (IPBUF_TERM = 0, R5 = 0x20C8), the external 100 Ω
+  across OSCinP/OSCinM (R108; `gen/sch_signal.py` `pll()`). Until netlist rp17 the LTC6957-1 drove LVPECL into
+  OSCin through 100 nF on each leg, with 150 Ω pull-downs at the squarer. From rp17 it is DNP: REF IN, after the
+  pad, reaches OSCinP through R180 (0 Ω) and C105, and OSCinM sits at AC ground through R181 and C106; a 3.3 V CMOS
+  reference gives about 0.55 V p-p at OSCinP, inside the 0.15-1.0 V p-p the register setting expects
+  (build/frozen_hw_rp17/README.txt). The internal 50 Ω on each pin (Table 13) would double-terminate it. Rev A's table had IPBUF_TERM = 1.
 - Registers R107-R113 (read-only) are skipped in the write sequence.
 - R0 is never written outside a full programming: every R0 write must have FCAL_EN = 1, which recalibrates. That
   is why MUXout stays on lock detect and register read-back is not used.
@@ -376,21 +379,25 @@ Each of the four loops is a PI controller (`src/heater.c`):
   scaling.
 
 Loop k regulates TMP117 k: U505, U506, U507, U508 at 0x48-0x4B for loops 1-4. The groups are five 1.5 Ω 2512s and a
-BSP295 N-MOSFET each (the BCP56 until 2026-11-27): U501 (TLV9064, now on +5V_HEAT) drives each gate through 220 Ω, and the
-1 Ω source resistor carries the set point as current (docs/THERMAL.md 11.3). In prop wash the four take 6.7-7.7 W on 6 layers and 7.5-8.6 W on 8 (sim/thermal_layout.py, the cover's
-model and its h variants), under the 9 W cap; on 8 layers loops 1-2 then sit at 2.5 W.
+BUK98150-55A/CUF N-MOSFET each (Q501-Q504; adopted 2026-12-01, docs/THERMAL.md 11.5; the BSP295 from 2026-11-27, the
+BCP56 before): U501 (TLV9064, on +5V_HEAT) drives each gate through 220 Ω, and the 1 Ω source resistor carries the
+set point as current (docs/THERMAL.md 11.3). On the frozen 8-layer placement, prop wash at 65 °C in 0 °C air takes
+7.75 W of the 9 W cap, no loop at its 2.5 W limit (docs/THERMAL.md 12; the 6-layer layouts of 2026-11-26/27 took
+6.7-7.7 W, and 7.5-8.6 W on the first 8-layer placement, with loops 1-2 at 2.5 W).
 
 **The 1.2 Ω strings (opt-in).** `DRONECHIRP_HEATER=1r2 make` (and `make test`) builds with HEATER_STRING_1R2: five
 1.2 Ω 2512s, the divider's 7.5 k (0.599 A full scale, HEATER_FS_MA_AT_3V3 599), 3.0 W a group (HEATER_GROUP_MAX_MW
 3000), and that string's gains (both sets are in `src/gen/heater_params.h`). The same name selects the schematic
-(gen/sch_heat.py) and the thermal model (sim/). It is an option, not for release: its pass devices' junctions reach
-131 °C in the hot-day bound against 125 °C (sim/thermal_timing.py's TJ lines; docs/THERMAL.md 11).
+(gen/sch_heat.py) and the thermal model (sim/). It is an option, not for release (the coordinator, 2026-11-27): with the BSP295 its pass devices' junctions
+reached 131 °C in the hot-day bound against the single 125 °C line then in force (docs/THERMAL.md 11). With the
+BUK98150-55A/CUF and the two-line gate they read 115.8 °C steady (limit 125) and 135.3 °C in the fault bound (limit
+150; docs/THERMAL.md 15).
 
 **Shutdowns.**
 
 - Over-temperature (any sensor above 85 °C) turns all heaters off and mutes the outputs. It clears after 10 s with
   every sensor below 80 °C. Independently, the sensors' own THERM_N cuts the heater PWMs in hardware at the same
-  limits.
+  limits and, from netlist rp16, the heaters' supply +5V_HEAT as well (U1311's OV pins, through U1314).
 - A sensor failure turns off that sensor's loop. A failure is 3 NAKs, bus errors or implausible values in a row;
   8 good reads clear it.
 - A heater fault turns off that group. A fault is the measured current (PB0-PB2, and PA5 for group 4) differing
@@ -398,26 +405,29 @@ model and its h variants), under the 9 W cap; on 8 layers loops 1-2 then sit at 
 
 **The PWM.** TIM1 CH1-CH4 on PA8-PA11 at 3.9 kHz with 12-bit resolution, each gated by THERM_N in hardware (a
 74LVC1G08; U509 for group 4). The schematic's set-point filter (gen/sch_heat.py) is 16.9 k + 1 µF + 16.9 k + 1 µF ‖
-6.04 k. That is a gain of 6.04/39.84, so 3.3 V gives 0.500 V across the 1 Ω sense: 0.500 A full scale
-(HEATER_FS_MA_AT_3V3 = 500; the 1.2 Ω strings' 7.5 k: 0.599 A). It has poles at 14.6 and 40.0 Hz (13.6 and 35.9 Hz with
-7.5 k). The full scale scales with the measured VDD and can be overridden per group in CAL. The command is power,
+6.81 k (netlist rp15 on; 6.04 k before). That is a gain of 6.81/40.61, so 3.3 V gives 0.553 V across the 1 Ω sense:
+0.553 A full scale (HEATER_FS_MA_AT_3V3 = 553), 0.50 A down to +3V3 at 2.98 V, and the firmware caps each group at
+its 0.50 A design current (HEATER_GROUP_MAX_MA; the 1.2 Ω strings' 7.5 k: 0.599 A). It has poles at 14.1 and 37.5 Hz
+(13.6 and 35.9 Hz with 7.5 k). The full scale scales with the measured VDD and can be overridden per group in CAL. The command is power,
 converted to current with the measured 5 V rail. `tools/heater_design.py` computes the filter from the component
 values. It checks the full scale against config.h, adds the filter's 15-16 ms of lag to the loop's dead time, and puts
 the 3.9 kHz ripple at 12 µA. The closed-loop test's plant runs the same ladder.
 
-**Gains** (`src/gen/heater_params.h`, derived in `tools/heater_design.py` from `build/thermal_layout_ecp5_cover.json`:
-t2 #1 as placed in pl_tap4, 6 layers, on the cover's model; the 1.2 Ω strings' from the same layout re-saved for them,
+**Gains** (`src/gen/heater_params.h` of 2026-12-01, derived in `tools/heater_design.py` from
+`build/thermal_layout_ecp5_cover.json`: t2 #1 as placed in pl_tap4, 6 layers, on the cover's model. They are that
+layout's, not the frozen 8-layer placement's (T1's pl_t1 moved six 2512s and two TMP117s): re-derive them on the
+frozen placement before release; the 1.2 Ω strings' from the same layout re-saved for them,
 `build/thermal_layout_ecp5_cover_1r2.json`; CHANGES-ecp5.md section 6):
 
 | Loop | Kp (mW/°C) | Ki (mW/°C/s) | Ti (s) | loop gain (K/W) | dead time (s) | 1.2 Ω: Kp, Ki, loop gain |
 |---|---|---|---|---|---|---|
-| 1 | 719.6 | 11.92 | 60.4 | 9.8 | 5.1 | 637.7, 10.56, 11.1 |
-| 2 | 773.7 | 15.67 | 49.4 | 9.5 | 2.3 | 741.9, 15.02, 9.9 |
-| 3 | 629.3 | 11.10 | 56.7 | 11.8 | 4.2 | 644.7, 11.37, 11.5 |
-| 4 | 628.7 | 10.82 | 58.1 | 12.1 | 4.5 | 625.1, 10.76, 12.2 |
+| 1 | 719.3 | 11.91 | 60.4 | 9.8 | 5.1 | 637.6, 10.56, 11.1 |
+| 2 | 773.6 | 15.66 | 49.4 | 9.5 | 2.3 | 742.2, 15.03, 9.9 |
+| 3 | 628.5 | 11.08 | 56.7 | 11.8 | 4.2 | 644.2, 11.36, 11.5 |
+| 4 | 628.6 | 10.82 | 58.1 | 12.1 | 4.5 | 625.1, 10.76, 12.2 |
 
 1. **Steady state.** `sim/thermal_layout.py`'s plate, with the layout file's heaters and sensors patched in as its
-   `--show` does, gives each loop sensor's response to a watt in each group's five resistors and in its BSP295, per
+   `--show` does, gives each loop sensor's response to a watt in each group's five resistors and in its pass device, per
    case. A group's heat divides by current (the resistors take KR P², KR = 7.5 Ω / (5 V)² = 0.30 per watt; 0.24 with
    the 1.2 Ω strings), so the plant is not linear in P. The script solves the loops' steady state (each at 65 °C, or
    held at 0 or the group limit) and
@@ -438,7 +448,7 @@ t2 #1 as placed in pl_tap4, 6 layers, on the cover's model; the 1.2 Ω strings' 
 | Test | What | Result |
 |---|---|---|
 | `tools/band_table.py --check` | `test/gen/band_table.h` still matches `gen/bank.py`, and `gen/bank.py` agrees with the PE42540 data sheet | passes |
-| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 10,665 checks, 0 failures, with either heater string (2026-11-27; 2026-11-25 with the sensors' block: 10,561) |
+| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 15,804 checks, 0 failures, with either heater string (rebuilt from the sources of 2026-12-01 and run 2026-12-09; 10,665 on 2026-11-27) |
 | `test_lmx2572_words.py` | parses `src/gen/lmx2572_regs.h`, replays the words on a register model, decodes the fields | 1,414 checks, 0 failures |
 
 `make check-gen` passes: the LMX2572 words, the heater gains (the pod's, from `tools/pod_heater_gains.json`) and the
