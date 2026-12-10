@@ -9144,3 +9144,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     3. The finish on the closed board.
   - The coordinator also corrected the times on this evening's log entries and three DECISIONS rulings to match the
     commits (several had been written up to 1.5 hours late).
+
+- **00:55 (12-10), the soft-row reworks end at 6 nets; option 3 under way** (Pod layout agent 21; the coordinator).
+  - zs61 and zs62 end at KiCad 6 nets / 9 links (z2: 8/13), and zs61 is the best board. The four plan-walled nets are
+    whole. Left: GND 1, HEAT4_I, SNS_SCL, SNS_SDA, C501's pad, FF_NTC_B_N.
+  - GND's last link on every RC3 board is D404.1: its pad and an F.Cu fill island with no via. tools/rc3/gnd_islands.py
+    missed it (it flooded through a zone object) and is fixed. On the plan a via fits at (20.40, 18.55); it goes into g9
+    as a planned ground row.
+  - Option 3:
+    - Re-planning the walling rows whole moved the rails (101-149 refused). A local cut of 32 items round the pads
+      still moved them.
+    - So all four heater sense lines go in at the plan point, with the rails-stage rows re-trialled after the rails
+      (n5's recipe). Two variants run: g9P keeps VIO's and F9PB_3V3's power rows hard, and g9Q re-trials them too.
+  - Coordinator's pre-rulings:
+    - g9Q may fold if the moved power rows keep layer, class and feeds, and pass DC (VIO 3 %) with no new IPC row;
+      otherwise g9P.
+    - SNS_CML is +2V5_CML's remote sense and must keep the plan's terms before folding: 0.15 mm on In3 between ground
+      fills, 0.35 mm from fast nets, one track on the lane-1 bridge. Otherwise its old row stays hard.
