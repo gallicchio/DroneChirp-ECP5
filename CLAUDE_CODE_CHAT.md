@@ -9322,3 +9322,12 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     - save S6's list in the repo.
   - The hand-off document is DroneChirp-TXR/docs/HANDOFF.md. It covers both boards: the state, what is left before
     ordering, the rulings in force, how the project is run, and the tools. The ECP5's docs/HANDOFF.md points to it.
+
+- **07:54 (12-10), the zt line's heater feed; a finish rehearsal before the reboot** (Pod layout agent 22; the
+  coordinator).
+  - On the zt boards +5V_HEAT is router copper at 0.60 mm, below its 0.80 mm class, with a 0.15 mm neck into its
+    trunk via on a 1.5 A feed. Widening can't clear 13.4 mm of it. Ruling: the next zt step lays +5V_HEAT's g9.2 rows
+    hard, and it starts after the reboot, since a step takes about 1 h 40 min.
+  - A full finish takes about an hour, so a board closing near 09:00 can't be finished before the reboot. The agent
+    is running a finish rehearsal on zv93 (3/9) now, so the gate table against RC2.1 and S6's list exist before 10:00.
+  - zy95 is at router 4, zy96 at 12; their KiCad counts come after 09:00. The helper's SAW report is due by 09:15.
