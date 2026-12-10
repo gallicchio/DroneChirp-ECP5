@@ -8959,3 +8959,26 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Closure: z7 (three variants, on z2's board, KiCad 8 nets / 13 links) and z8 (on z3's, 9/12) restarted at 20:10.
     The agent's first widening code had crashed z4; +3V3_PLL is now widened on the finished board by
     tools/rc3/widen_net.py.
+
+## Prompt 78 (2026-12-09, evening)
+
+> Keep going. Make sure everything is up to date and all information is consistent with the latest schematic and PCB
+> and simulations. If something is out of date or if a simulation needs to be rerun or something, do it. Keep going.
+
+- **Coordinator: a consistency audit of both repos, alongside RC3's closure.**
+  - Found on a first look:
+    - The pod's power budget (build/budget.json, sim/budget.py) dates from 11-26, before RC3's rail moves, the
+      heater changes and the 125 MHz reference.
+    - sim/pi/cases_pod.py still draws an LTC6957-1 current on +3V3_RF, though U101 was ruled DNP (no squarer).
+  - A consistency audit agent now checks every document, figure and simulation in both repos against the latest
+    sources:
+    - the pod: RC3's frozen netlist (9m) and the decisions; RC2.1's copper for PCB-level numbers until RC3 closes;
+    - the ECP5: rp17.
+  - It reruns the stale simulations (budget, PLL, GNSS chain, thermal timing, cover mass and modes for the 161.5 mm
+    board, cost). It fixes the text and figures, labels the board-level numbers that RC3's finish will rerun, and
+    corrects docs/DESIGN_REVIEW_PROMPT.md in both repos.
+  - Its guardrails:
+    - It edits no generator, routing or hardware file.
+    - A budget change that would alter a value in the frozen netlist comes to the coordinator for a ruling.
+    - Shared files change only by patches the coordinator applies.
+  - Pod layout agent 20 carries on with closure, and was told what may reach its gates.
