@@ -9810,3 +9810,23 @@ pointers from HANDOFF section 7 and DECISIONS. RC3 is unchanged.
 - **The note records:** the passive F9P path with DC pass; the optional switchable bias, default off; the L2/L5
   isolation check against the transmitter's 300-1500 MHz band; about a week's cost on RC3's pipeline; and the ECP5's
   shared front end.
+
+### Prompt 91 (the owner; 2026-12-11, 09:43 by `date`)
+
+> I forgot that there were two whole channels. We would want to build in the splitter for each channels, so yes, two
+> new SMA ports. How strong is the isolation argument? If it's only a matter of extra layout time and some extra board
+> space, given that I'm not going to send these off for manufacture in the next week, I'm leaning toward implementing
+> this now to save two GNSS splitters and two additional SMA cables on an already tangled drone. If there is a strong
+> isolation argument to be made to protect the ZED-F9P's RTK accuracy and the accuracy of this DroneChrip board's timing
+> estimate, I'm grudgingly ok accepting the two external splitters and two extra SMA cables.
+
+**Response (the coordinator):** the isolation argument is weak, so build it in. The change goes on the closing board;
+nothing restarts. The numbers are in DroneChirp-TXR docs/EXTENSIONS.md section 1 and DECISIONS.
+- **The F9P's L2 group** needs 65-67 dB with today's band C and D patterns. The strip models give 70.9 / 77.6 dB at
+  L5 at the jack node, about 0.16 / 0.03 dB of C/N0.
+- **L1** has 69-76 dB against 59.
+- **The airborne path** costs 10-14 dB regardless of where the splitter is.
+- **The pod's timing** is unaffected, or slightly better.
+- **Open checks:** RC3's EM with the F9P branch and the L2 group, and the 1250 MHz reference harmonic.
+- **Room:** each edge has room once the TMP117 below the jack moves about 4-5 mm.
+- **Fallback:** an external splitter, with the F9P jack capped.
