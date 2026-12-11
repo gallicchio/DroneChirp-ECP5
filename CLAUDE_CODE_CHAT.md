@@ -9676,3 +9676,13 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     In2-In4 sliver over an In3 +3V3_RF track is pre-ruled, with conditions.
   - **clean_drc:** a dangling track is cut back to a via on its middle; a breaking deletion is undone and the rounds
     go on. dry6's board: 0 items, unconnected 6 -> 6.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 05:53-06:42 by `date`)
+
+- **zt:** closure step zt3s2 came to 5 nets / 5 links (+2V5_CML whole now). REF_FILTA has been in pieces at every step.
+  a24_zt4s1 / zt4s2 rip 14 nets, with REF_FILTA's and S_ALERT_N's rows soft (and PLL_MUXOUT's on s2).
+- **9f:**
+  - c18 (g10.1c) came to 14-15 nets in pieces; closure z1 runs on its best seed, s4.
+  - +3V3_PLL can't reach 1 % on g10.1c (2.35 % after the pll step) or g10.1h (+3V3_RF breaks). The In2 room is too
+    tight for a wider row.
+  - Ruled: one trial of the 0.8 trunk with +2V5_CML's R496 rows pinned; fallback, pb17's east feed with B at 0.5 mm.
