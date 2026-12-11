@@ -9462,3 +9462,23 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     DRONECHIRP_SPLIT_COST=1 (gen/routes.split_dear): a fast net's In3 steps under a supply pour or on a bridge cost 5x.
     Trial a23_tx1 (PGID 106391, from 21:36) re-routes TX1_P/N on zy95 with it. Agent 23 was told about it for 9f.
   - Committed and pushed in both repos (b68b89d; the ECP5's chat log). Lessons committed to CLAUDE_PCB.md (97276a5).
+
+### Prompt 83, continued (the coordinator; 21:40-21:44 by `date`)
+
+- Committed and pushed e3144ea (pod) and 63738be (ECP5 chat log): clean_drc, split_fix, fix_vias' pad gap, and the
+  opt-in router cost DRONECHIRP_SPLIT_COST=1. DECISIONS has the ruling "The release bar's must-pass items, as tools
+  in the finish; in5_split's floor is RC2.1's 0".
+- **analog_ref's 10 nets**, from the frozen netlist: the heater sense nodes are 0.5 ohm shunts. The NTC dividers are
+  filtered by 10 nF and read ratiometrically by ADS112C04s at 20 SPS. CML_SNS_A is telemetry. REF_MON_AC is an AC
+  sum node. Net-(C122-Pad1) is the LMX2572 loop filter's R110 -> C122 leg. Pre-ruled in DECISIONS (21:50): they pass
+  on the closed board within 1.5x of dry_zv93's lengths, with no switching rail over them.
+- **cp_ground's excess comes from one router detour.** R110 and C122 sit 2.4 mm apart, but the leg runs 40.4 mm on
+  In2 round a Q501 gate via between their pads (RC2.1: 2.4 mm). build/rc3/a23/detours.py lists zy95's long detours:
+  FF_NTC_A_N +84 mm, TP_FF_A +51, Net-(C122-Pad1) +37, SWCLK/SWDIO +27. The next zt step rips Net-(C122-Pad1) and
+  Net-(Q501-G), with TX1 under DRONECHIRP_SPLIT_COST=1 (LAYOUT.md, the coordinator's update above "Next commands").
+- The sheet hug was tried on the cleaned rehearsal (translate_board --hug): 140 x 235 at (25, 15), "B is A moved".
+- Thermal: the gate's model at every campaign set point (CAMPAIGN.md's table; patch build/rc3/a22h/patch/air.py).
+  21 runs: 9e, 9f and RC2.1 (PGID 110937, from 21:44). This settles THERMAL section 16's open 0 C campaign item ahead
+  of the closed board.
+- Running: zz97/zz98 (zt closure), dry2_zv93 (the finish rehearsal, at grow), a23_tx1 (TX1 with the split cost), and
+  agent 23 (9f / g10, starting lane servers). The ECP5 stays paused.
