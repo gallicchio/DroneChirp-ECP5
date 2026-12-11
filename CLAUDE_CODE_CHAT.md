@@ -9917,3 +9917,10 @@ recommendation is RC4, not RC3.
 - **Lock-in:** the ZED-X20P has the same size (the migration guide decides), and an SMA variant can stay.
 - **Cost:** system cheaper, board dearer.
 - **New check for the RC3 splitter now:** the pod chain's echo into the UBLOX branch, at least 89 dB, given to agent 24.
+
+### Prompt 96 (the owner; 2026-12-11, 11:51 by `date`)
+
+> ZED-F9Ps kept for RC4 or maybe even a second revision of the board.
+
+**Response (the coordinator):** recorded in EXTENSIONS section 2 and DECISIONS. RC3 carries on with the splitter and
+passive bias only.
