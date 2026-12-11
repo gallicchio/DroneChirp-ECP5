@@ -9686,3 +9686,30 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - +3V3_PLL can't reach 1 % on g10.1c (2.35 % after the pll step) or g10.1h (+3V3_RF breaks). The In2 room is too
     tight for a wider row.
   - Ruled: one trial of the 0.8 trunk with +2V5_CML's R496 rows pinned; fallback, pb17's east feed with B at 0.5 mm.
+
+### Prompt 85 (the owner; 2026-12-11, asked at about 07:24 by `date`)
+
+> Where are we with this board this morning? Are we going in circles, or is a board that is likely to work close to
+> being done?
+
+**Response (the coordinator, 07:24-07:26 by `date`):** not quite circles, but the last stretch is slow.
+- **Verified on the zt line's rehearsal finish (dry6b):**
+  - level with or better than RC2.1 on almost every gate, DRC 0 violations;
+  - lane match 0.1 ps, pair_skew PASS, in5_split 0, detour 0;
+  - every rail's DC drop within its limit, +3V3_PLL 0.82 %; heater Tj PASS, P2f 4.14 ps of 4.6;
+  - the finish now fixes its own cavity flags, vias and DRC clean-up.
+- **The circling is closure:** zt hovered at 3-6 nets in pieces for about a day. zy95 3/7, then zz97 5/6 after the
+  +5V_HEAT fix, then 10/11 after TX1's port, then 6/6 and 5/5. REF_FILTA has failed on every step.
+- **Left on zt:** close the last 5 nets; 5 heater vias by hand; hug the sheet; S6 EM on the touched boxes; the release
+  package. About a day of machine time if closure converges. 9f (P2f 2.84 ps) is at 14-15 nets after another plan
+  change, a day or more behind.
+- **Proposed:** freeze zt's plan and close the last links one net at a time. Asked whether to give 9f a deadline.
+
+### Prompt 86 (the owner; 2026-12-11, 07:28 by `date`)
+
+> There is no real deadline, so I'm ok continuing with both in parallel as long as forward progress is being made on
+> the 3-day time scale.
+
+**Response (the coordinator):** recorded as a ruling in DECISIONS and HANDOFF section 5. Both lines continue while
+each improves closure or the release gates over 3 days; a flat line goes back to the owner. The coordinator's own
+calls stand: zt's plan is frozen, and after zt4 its last links are closed one net at a time.
