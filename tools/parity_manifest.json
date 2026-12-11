@@ -152,6 +152,26 @@
   ],
   [
    "home",
+   "docs/EXTENSIONS.md",
+   "home=DroneChirp-TXR: potential extensions for both boards; one copy (the coordinator, 2026-12-11)"
+  ],
+  [
+   "home",
+   "sim/gnss_splitter.py",
+   "home=DroneChirp-TXR: the pod's RC3 GNSS splitter (netlist revision 10); shared when the ECP5 takes the splitter (the coordinator, 2026-12-11)"
+  ],
+  [
+   "home",
+   "sim/gnss_ripple.py",
+   "home=DroneChirp-TXR: the pod's RC3 GNSS splitter's ripple; as sim/gnss_splitter.py (the coordinator, 2026-12-11)"
+  ],
+  [
+   "home",
+   "sim/gnss_bias.py",
+   "home=DroneChirp-TXR: the pod's RC3 passive antenna bias; as sim/gnss_splitter.py (the coordinator, 2026-12-11)"
+  ],
+  [
+   "home",
    "docs/RC3_PLAN.md",
    "home=DroneChirp-TXR: the pod's RC3 plan; one copy (the coordinator, 2026-12-01)"
   ],
