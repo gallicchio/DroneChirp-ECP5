@@ -9774,3 +9774,25 @@ not RC3. The question of RC3 or the next revision is put to the owner.
   front end too.
 - **Worth it on this drone?** The F9Ps fly anyway: UART1 to the Cube Orange, UART2 to the RTK yaw link, and F9P A's
   TIMEPULSE labels GPS seconds on the pod's sample counter. So only the splitter would be saved.
+
+### Prompt 89 (the owner; 2026-12-11, 09:22 by `date`)
+
+> Alternatively, how difficult would it be to do the active antenna splitter on this board, such that only the ZED-F9P
+> and antenna plug in, amd there is no bulky external splitter?
+
+**Response (the coordinator):** feasible, and the cleanest version is passive. It is harder than the bias tee, and it
+is recommended for the next revision, not RC3.
+- **Topology:** antenna SMA, then a small SMT 2-way splitter rated across 1.16-1.61 GHz (the F9P is multi-band: L1
+  with L2 or L5).
+  - One branch goes to the pod's chain behind C701, as today. The other goes to a new F9P jack per lane, SMA or MMCX.
+  - A DC path made of two RF chokes and a trace runs around the splitter from the F9P jack to the antenna jack, so the
+    F9P powers the antenna as it does now.
+  - The levels match today's external splitter (about 3.5 dB per branch).
+  - It is fully passive, so the F9P and the autopilot's navigation keep working with the pod off.
+- **The hard part:** the transmitter's band (300-1500 MHz) covers L5 (1176) and L2 (1227). An on-board, unfiltered
+  multi-band path to the autopilot's receiver is a new way for the pod to leak into it. It needs to sit inside the
+  GNSS cans with new EM isolation checks; the strip's checks today cover only the L1 chain.
+- **Cost:** two new edge jacks, placement in the cans, then re-plan, re-closure and EM again. That is more than the
+  bias tee, about a week here, and the ECP5 too.
+- The SAMP test jacks (J702 / J802) can't stand in: they're L1 only, a 1 k pick-off at the sampler, and depend on the
+  pod's power.
