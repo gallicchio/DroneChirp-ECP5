@@ -9470,7 +9470,7 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   in the finish; in5_split's floor is RC2.1's 0".
 - **analog_ref's 10 nets**, from the frozen netlist: the heater sense nodes are 0.5 ohm shunts. The NTC dividers are
   filtered by 10 nF and read ratiometrically by ADS112C04s at 20 SPS. CML_SNS_A is telemetry. REF_MON_AC is an AC
-  sum node. Net-(C122-Pad1) is the LMX2572 loop filter's R110 -> C122 leg. Pre-ruled in DECISIONS (21:50): they pass
+  sum node. Net-(C122-Pad1) is the LMX2572 loop filter's R110 -> C122 leg. Pre-ruled in DECISIONS (written between 21:41 and 21:43 by `date`): they pass
   on the closed board within 1.5x of dry_zv93's lengths, with no switching rail over them.
 - **cp_ground's excess comes from one router detour.** R110 and C122 sit 2.4 mm apart, but the leg runs 40.4 mm on
   In2 round a Q501 gate via between their pads (RC2.1: 2.4 mm). build/rc3/a23/detours.py lists zy95's long detours:
@@ -9482,3 +9482,20 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   of the closed board.
 - Running: zz97/zz98 (zt closure), dry2_zv93 (the finish rehearsal, at grow), a23_tx1 (TX1 with the split cost), and
   agent 23 (9f / g10, starting lane servers). The ECP5 stays paused.
+
+### Prompt 83, continued (the coordinator; 21:44-21:50 by `date`)
+
+- **Tagged RC2.1** at 3e680e4, the 12-01 milestone. hardware/ has not changed since then. The tag is pushed. This is
+  release step 8's first item, so installing RC3 later can't lose RC2.1.
+- **gates.sh now runs detour_check**, one of make_release's gates. On zy95 it FAILS: TP_FF_A, J202's MMCX test jack
+  net, runs 58.5 mm on a 7.8 mm tree. RC2.1 passes, and its line was added to build/rc3/rc21_gates. TP_FF_A is on
+  the next zt step's rip list (LAYOUT.md). net_check (134 of 134 paths) and pin_audit (PASS) pass on the frozen
+  netlist 9m.
+- **Thermal, the campaigns** (THERMAL section 16, DECISIONS 21:50): the gate's model at every CAMPAIGN.md row, with
+  the laid copper.
+  - RC2.1's worst is 1.73 ps and 9f's 2.85; 9e reads 4.73 at -20/-10 C.
+  - P2f is set by how far below the set point the calibration is done. At 32 C below, 9e reads at most 4.44.
+  - If 9e ships, RC3's calibration gets that rule (CAMPAIGN.md is shared, so the edit is made at the docs step).
+  - The old 4.82 was a run without the copper map.
+- Corrected four times written earlier in this prompt, which were not read from `date` (HANDOFF, LAYOUT, DECISIONS,
+  this log).
