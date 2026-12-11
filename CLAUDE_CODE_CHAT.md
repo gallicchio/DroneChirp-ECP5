@@ -9885,3 +9885,35 @@ fix:
 9. what the F9P's antenna supervisor reports;
 10. the sampler level with about 1 dB less loss.
 Then noise, bandwidth (1160-1615 MHz) and EM isolation as planned.
+
+### Prompt 95 (the owner; 2026-12-11, 10:56 by `date`)
+
+> This is an even more ambitious thing to look into than the splitter, but what would it take have the two Ublox
+> ZED-F9P cans onboard, with only SMAs out to one antenna each? There would be one JST-GH connector each up to the Cube
+> Orange, and one SMA input antenna each, with the splitter and bias tee on this PCB. The I2C connection to the FPGA and
+> the UART2 connection between the two ZED-F9P units would all be onboard. and require no external cabling. The
+> disadvantage would be that it would lock us into ZED-F9Ps, but the advantage is simpler setup and cabling. What I
+> don't know is if the Brain-1 could supply enough power for both ZED-F9P units. If it would need to come from the
+> CubeOrange, that makes this less convenient for bench testing. I also don't know what the noise and thermal
+> implications of having the two ZED-F9P cans onboard would be. Would the interfere with what we're receiving? Would our
+> transmissions interfere more with the ZED-F9Ps than they do through the antennas? Would this actually be better for
+> the RTK because both ZED-F9Ps would be thermally controlled and together?
+
+Mid-turn, the owner added:
+
+> It would obviously increase the cost of the board, but might reduce the cost and complexity of the system.
+
+**Response (the coordinator):** recorded as potential extension 2 in DroneChirp-TXR docs/EXTENSIONS.md. The
+recommendation is RC4, not RC3.
+- **Space:** about 1,500 mm², which means a new placement and a full re-route (weeks).
+- **Power:** both SYZYGY pins are near their limits at full heat. The answer is a heater cap, or a diode-OR with the
+  Cube's 5 V.
+- **Thermal:** in the zone the modules' heat replaces heater heat, but they use up most of the hot-day margin.
+- **Interference:**
+  - their RF input is the already-modelled UBLOX branch;
+  - coupling into the module body is the unknown, to be tested on RC3 with a SparkFun board lying on the pod;
+  - the modules into the pod: low risk.
+- **RTK:** little gain.
+- **Lock-in:** the ZED-X20P has the same size (the migration guide decides), and an SMA variant can stay.
+- **Cost:** system cheaper, board dearer.
+- **New check for the RC3 splitter now:** the pod chain's echo into the UBLOX branch, at least 89 dB, given to agent 24.
