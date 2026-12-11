@@ -9649,3 +9649,17 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **9f:** the +3V3_PLL trunk line is closed (pb20 refused 4 rows). c17's g10.1 seeds came to 16-21 nets in pieces,
   all with G1_INJP, so agent 23 is trialling G1_INJP and three others at the plan point (t103). Pre-ruled: TX1 v2
   stays, and G1_INJP gets a planned row if needed.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 03:55-04:45 by `date`)
+
+- **zt:** the closure step a24_zt2s1 / zt2s2 came to 6 nets / 6 links (from 10 / 11) on both seeds: +2V5_CML,
+  S_ALERT_N, REF_FILTA, DET_CLK_DECL, S_F9PA_SDA, FF_NTC_A_P. a24_zt3s1 / zt3s2 rip those six and the nine walls round
+  them. dry6_zt2s1 rehearses the finish with TX1 v2 on the zt board (TROM 6.3, the cavity box, FIX_PLAN zt_tx1_p9e).
+- **9f (agent 23):**
+  - G1_INJP has a planned row in g10.1c: 42.6 mm and 4 vias, against c16 s1's 191 mm router route. TX1 v2 is
+    untouched.
+  - pb21 passes the rails stage: 0 refused, rails whole, KiCad 0 pieces on the trial nets, detour 0. Campaign c18 is
+    running on g10.1c.
+  - Heater string 1's 12 lone vias wait for the finished board; twins fit beside 9 on pb17.
+- **CLAUDE_PCB:** three lessons committed (e2f4374): keep other nets' escapes when re-planning one; a planned row ends
+  on its via's centre (remove_unused_layers); a 6 mm stitch grid rings at 11 GHz.
