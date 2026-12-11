@@ -9722,3 +9722,19 @@ calls stand: zt's plan is frozen, and after zt4 its last links are closed one ne
   - Campaign c19 runs on it (4 seeds). Closure z1 on c18 s4 is negotiating, at 7-8 nets in pieces.
 - **9f's plan chain is tracked:** build/rc3/rc3_slow_g10*.json, with g10.1d (ed757fca844d) the plan, and the rejected
   ones kept as the record.
+
+### Prompt 86, continued (the coordinator; 2026-12-11 08:10-08:57 by `date`)
+
+- **zt closure has plateaued at 5 nets / 5 links:**
+  - zt3s2 5/5, then zt4s2 5/5 (zt4s1 6/7, pruned). Only REF_FILTA is in pieces on both; the other four differ, so the
+    repair trades nets in the congested PLL corner round U101/U102.
+- **Targeted closure tried:**
+  - join_pieces (straight joins): 0 of 5. The gaps run 9-97 mm.
+  - Freerouting on the leftovers with all copper locked: 0 of 5. It reads the locked board as 1976 clearance
+    violations and plane links as 883 unrouted, so it never really routes.
+  - zy95's whole REF_FILTA route as rows: 13 conflicts with zt4s2 across 8 nets, so not laid.
+- **Next:** a24_zt5s1-s4, four variants from zt4s2, ripping the 5 nets and 9 walls:
+  - s1 negotiation and halo; s2 no halo; s3 no negotiation; s4 double repair time (4800 s).
+- **Tools:** rework.sh reads the planned nets from the run's own GEN plan, and a GEN with no plan is an error (agent
+  23's catch; zt unaffected).
+- **9f:** pb23 (g10.1d) passes; c19 runs. Closure z1 on c18 s4 went 14/15 -> 12/15, and z2 is running.
