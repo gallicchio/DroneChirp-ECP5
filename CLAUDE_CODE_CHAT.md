@@ -9583,3 +9583,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   a24_zt1x1 and a24_zt1x2.
 - **dry4's fix step:** power_vias 111 -> 63 and fast_return 43 -> 37. Five heater-string vias got their second via.
 - **Docs:** LAYOUT and HANDOFF have the late-evening state, and DECISIONS has TX1 v2's follow-up.
+
+### Prompt 84, continued (the coordinator; 23:38-23:41 by `date`)
+
+- **A correction: the in2 failure was read in the wrong frame.** launch_check prints the design frame, with the corner
+  at (25, 25). Its "(69.86, 60.46)" is board (44.86, 35.46), beside G1_N1's In2 line. It is not the +3V3_RF via
+  diamond at board (70.5, 60.3) that this log named at 22:45.
+  - The real cause: grow_vias added a +5V second via at board (44.58, 35.59), 0.31 mm from the failing point. Its
+    antipad cut the line's In3 reference.
+  - The touch rule (grown vias keep off their own net's via pads) stays. It answers dry2's 80 touching pairs, which
+    KiCad joins and flashes, but it was not this failure's fix.
+- **tools/rc3/in2_guard.py (new):** grow_vias and fix_vias now grow, move or add no rail via within 1.5 mm of an In2
+  50 ohm line, testing each via's landing spot. The rehearsal dry5_zv93 (PGID 181405) checks it.
+- **dry4's gates:** power_vias_dc 16 of 63 left (all heater nets), fast_return 37, in2 1 (the +5V via above). The rest
+  as dry3.
+- CLAUDE_PCB 11 has the frame lesson (only DroneChirp's hunk committed).
