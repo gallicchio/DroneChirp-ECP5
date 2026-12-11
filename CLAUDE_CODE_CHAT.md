@@ -9854,3 +9854,14 @@ Mid-turn, the owner added:
 - **Who:** a new agent, pod agent 24, designs and verifies it: netlist revision 10, the circuit simulation, the
   placement dry run, and the EM.
 - **Runs in flight:** none stopped. They carry over to the change, and the CPU hog is another session's job.
+
+### Prompt 93 (the owner; 2026-12-11, 10:04 by `date`)
+
+> Your plan sounds good. Do this. Make sure that all 3 GNSS bands go to the GNSS receiver, not only the ones that we
+> use or the ones that the ZED-F9P uses. One day it might be good to swap in a tri-band GNSS receiver, and I don't want
+> this board to become obsolete quickly because of that.
+
+**Response (the coordinator):** done in the spec. Pod agent 24 now designs and verifies the UBLOX path over
+1160-1615 MHz as one continuous band. That covers L5/E5a/B2a, E5b, L2/G2, E6/B3, the L-band correction services and
+L1/E1/B1/G1, with nothing band-limiting in that branch. The EM is swept across the whole range. The pod's own chain
+stays L1. Recorded in DECISIONS.
