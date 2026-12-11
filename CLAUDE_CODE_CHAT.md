@@ -9713,3 +9713,12 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 **Response (the coordinator):** recorded as a ruling in DECISIONS and HANDOFF section 5. Both lines continue while
 each improves closure or the release gates over 3 days; a flat line goes back to the owner. The coordinator's own
 calls stand: zt's plan is frozen, and after zt4 its last links are closed one net at a time.
+
+### Prompt 86, continued (the coordinator; 2026-12-11 07:30-08:07 by `date`)
+
+- **9f:** pb23, the plan test on g10.1d, passes:
+  - 0 refused, rails whole in KiCad, and the trunk holds at the local stage (no gen alias needed).
+  - +3V3_PLL 0.652 % after the pll step, +3V3_RF 0.736 %; no new cavity flags; P2f 2.84 ps.
+  - Campaign c19 runs on it (4 seeds). Closure z1 on c18 s4 is negotiating, at 7-8 nets in pieces.
+- **9f's plan chain is tracked:** build/rc3/rc3_slow_g10*.json, with g10.1d (ed757fca844d) the plan, and the rejected
+  ones kept as the record.
