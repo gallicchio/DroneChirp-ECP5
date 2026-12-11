@@ -9627,3 +9627,13 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - c16 (pb16, one seed) came to KiCad 13 nets / 16 links. c17 (g10.1, four seeds) is routing.
 - **finish.sh's pll step now widens +3V3_PLL from 0.20 mm,** as cml does. On pb17's board it took 2.369 % to 1.282 %
   (dc.py), where --min 0.25 left the 0.2 mm route as it was.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 02:17-02:29 by `date`)
+
+- **The zt line's TX1 port (a24_zt1x1 / zt1x2) is done.** TX1 is clear of in5_split (15 crossings left on LOOP0 and
+  TX0, which split_fix clears), and detour_check is 0 (TP_FF_A fixed). Both seeds come to 10 nets / 11 links, from
+  zz97's 5 / 6: P2C_CLK and +2V5_CML round the moved stem, and 7 slow nets. The closure step a24_zt2s1 / zt2s2 runs on
+  zt1x1 (15 nets).
+- **9f:** pb19 (g10.2b) broke +2V5_CML like pb18: the pinned +3V3_PLL trunk pushes +3V3_RF, and +3V3_RF pushes
+  +2V5_CML. pb20 (g10.2c, +2V5_CML pinned too) is the last trunk try; otherwise g10.1 plus the finish. c17's four
+  g10.1 seeds are in repair.
