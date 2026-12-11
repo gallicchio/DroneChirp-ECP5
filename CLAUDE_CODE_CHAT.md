@@ -9830,3 +9830,27 @@ nothing restarts. The numbers are in DroneChirp-TXR docs/EXTENSIONS.md section 1
 - **Open checks:** RC3's EM with the F9P branch and the L2 group, and the 1250 MHz reference harmonic.
 - **Room:** each edge has room once the TMP117 below the jack moves about 4-5 mm.
 - **Fallback:** an external splitter, with the F9P jack capped.
+
+### Prompt 92 (the owner; 2026-12-11, about 09:55-10:00 by `date`)
+
+> Great. Stop whatever is worth stopping and add this. Be sure the SMAs are clearly labeled something like ANT1, ANT2,
+> Ubox1, Ubox2 or something like that. In terms of providing our own bias t for the antenna, couldn't some combination
+> of diodes do this passively and for free? If the Ublox provides a voltage higher than our voltage, its diode turns on
+> and powers the antenna, otherwise we power the antenna? This way we could just hook up an antenna to ANT1 or ANT2
+> without an external receiver and still get useful data. If this works, this doesn't even need to be switched in
+> software because the diodes just do the right thing without any switches or FPGA intervention.
+
+Mid-turn, the owner added:
+
+> I don't understand what you mean by "which F9P belongs to which lane". There is one side, which is all "1" or "A"
+> and the other side is "2" or "B".
+
+**Response (the coordinator, 10:00):**
+- **The diode-OR works, and is adopted.** Per lane: one dual Schottky, with the u-blox's bias on one anode and the
+  pod's +3V3 through a resettable fuse on the other. The pod alone gives about 3.0 V. Nothing back-feeds anything, and
+  no DC from us reaches the UBLOX jack.
+- **Labels by side:** the left lane, with OUT A, is side A. The jacks are ANT A / UBLOX A and ANT B / UBLOX B, and
+  SAMP A / SAMP B.
+- **Who:** a new agent, pod agent 24, designs and verifies it: netlist revision 10, the circuit simulation, the
+  placement dry run, and the EM.
+- **Runs in flight:** none stopped. They carry over to the change, and the CPU hog is another session's job.
