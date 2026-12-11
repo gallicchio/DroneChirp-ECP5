@@ -9796,3 +9796,17 @@ is recommended for the next revision, not RC3.
   bias tee, about a week here, and the ECP5 too.
 - The SAMP test jacks (J702 / J802) can't stand in: they're L1 only, a 1 k pick-off at the sampler, and depend on the
   pod's power.
+
+### Prompt 90 (the owner; 2026-12-11, 09:26 by `date`)
+
+> Record it not as a requirement, but as a potential extension. I was thinking that it would only require one
+> additional SMA: two total -- one for ZED-F9P and one for the antenna.
+
+**Response (the coordinator):** recorded as a potential extension in DroneChirp-TXR docs/EXTENSIONS.md section 1, with
+pointers from HANDOFF section 7 and DECISIONS. RC3 is unchanged.
+- **The SMA count is right per lane:** two per lane, one for the antenna and one for the ZED-F9P. The pod has two
+  lanes (J701, J801), so it would carry four GNSS SMAs where it has two today. The extension can also go on one lane
+  only.
+- **The note records:** the passive F9P path with DC pass; the optional switchable bias, default off; the L2/L5
+  isolation check against the transmitter's 300-1500 MHz band; about a week's cost on RC3's pipeline; and the ECP5's
+  shared front end.
