@@ -9663,3 +9663,16 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - Heater string 1's 12 lone vias wait for the finished board; twins fit beside 9 on pb17.
 - **CLAUDE_PCB:** three lessons committed (e2f4374): keep other nets' escapes when re-planning one; a planned row ends
   on its via's centre (remove_unused_layers); a 6 mm stitch grid rings at 11 GHz.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 05:20-05:52 by `date`)
+
+- **Finish rehearsal dry6 / dry6b on zt2s1 (TX1 v2 on the zt board):**
+  - in5_split 0 (split_fix), lane match 0.1 ps (TROM 6.3), detour 0, in2 PASS, thermal 4.14 ps, analog_ref 7 nets.
+  - dc and pdn fail because +2V5_CML is still in pieces (closure).
+  - Two new 11.3 GHz cavity flags.
+  - DRC 2 items, from clean_drc stopping on a restore.
+- **Fixed in the finish:**
+  - **cav step** (cavity_fix.sh): flags measured, boxed, stitched and measured again. INJ0_N's is cleared. SQ_P's
+    In2-In4 sliver over an In3 +3V3_RF track is pre-ruled, with conditions.
+  - **clean_drc:** a dangling track is cut back to a via on its middle; a breaking deletion is undone and the rounds
+    go on. dry6's board: 0 items, unconnected 6 -> 6.
