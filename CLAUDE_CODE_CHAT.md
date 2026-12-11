@@ -9637,3 +9637,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **9f:** pb19 (g10.2b) broke +2V5_CML like pb18: the pinned +3V3_PLL trunk pushes +3V3_RF, and +3V3_RF pushes
   +2V5_CML. pb20 (g10.2c, +2V5_CML pinned too) is the last trunk try; otherwise g10.1 plus the finish. c17's four
   g10.1 seeds are in repair.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 02:30-03:55 by `date`)
+
+- **Heater vias:** dc.py's run_heaters (shared, synced to the ECP5) records each heater link's via currents.
+  power_vias_dc judges heater vias by them, which takes dry5's heater items from 16 to 5. The Kelvin-line vias carry
+  0 A. Left are string 1's lone vias at 0.75 A, and R532.2's 0.25 mm drill at 0.5 A.
+- **Cavity:** stitch_rc3.py has a "cavity" step, a 2.5 mm grid of ground vias in named boxes that keeps off other
+  nets' F/B pours. On the box under 9e's Q501 it clears dry5's In1-In2 11.3 GHz flag with 11 vias; DRC, in2, thermal
+  and dc are unchanged. finish.sh sets it on 9e, and uses TROM 6.3 on both lines.
+- **9f:** the +3V3_PLL trunk line is closed (pb20 refused 4 rows). c17's g10.1 seeds came to 16-21 nets in pieces,
+  all with G1_INJP, so agent 23 is trialling G1_INJP and three others at the plan point (t103). Pre-ruled: TX1 v2
+  stays, and G1_INJP gets a planned row if needed.
