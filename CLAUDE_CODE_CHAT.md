@@ -9598,3 +9598,18 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **dry4's gates:** power_vias_dc 16 of 63 left (all heater nets), fast_return 37, in2 1 (the +5V via above). The rest
   as dry3.
 - CLAUDE_PCB 11 has the frame lesson (only DroneChirp's hunk committed).
+
+### Prompt 84, continued (the coordinator; 2026-12-10 23:52 to 2026-12-11 00:45 by `date`)
+
+- **dry5_zv93's grow step passes launch_check --in2.** in2_guard left 1 grow and 1 pairing alone; the rest of its
+  finish and gates are running.
+- **pb16 (g10's plan test on 9f) passes the plan list.** 0 refused at every stage, rails whole, plan_ends 0
+  near-miss joints, clk_clear 0, detour 0, thermal P2f 2.80 ps. Rulings (DECISIONS):
+  - CLK_Q2's lane move is accepted, with its ground via back in the plan (3.75 GHz: 1.0 mm, no waiver).
+  - REFCLK's 0.1 mm move is accepted.
+  - HEAT1_I's Kelvin topology is accepted under analog_ref's pre-ruling.
+  - The campaign judges the free ends.
+  - The new In4-B cavity flag is to be cleared.
+- **Next on 9f:** t101 (TX1's 12 nets on g10.1), the fold, pb17, then the campaign. One early pb16 seed (a23f_c16)
+  is the hedge.
+- **The zt line:** the TX1 ports a24_zt1x1 and a24_zt1x2 are in their repair.
