@@ -9499,3 +9499,28 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The old 4.82 was a run without the copper map.
 - Corrected four times written earlier in this prompt, which were not read from `date` (HANDOFF, LAYOUT, DECISIONS,
   this log).
+
+### Prompt 83, continued (the coordinator; 21:52-22:05 by `date`)
+
+- **dry2_zv93 finished its steps** (fix, then split: in5_split down to TX1's 6). Its fields step wrote no board:
+  finish.sh passed production_fields.py's arguments in the wrong order. Fixed, and installed by mv.
+- **launch_check --in2 still failed twice under G1_N1.** dry2 has 80 overlapping same-net via pairs, and the fault
+  was in two tools:
+  - grow_vias' pairing ring starts at 0.6 mm, so two 0.6 mm pads touch: 74 pairs.
+  - fix_vias' via_blockers skipped same-net items once the hole test passed, so grown or moved vias landed
+    0.56-0.59 mm from 0.60 mm neighbours: 6 pairs. One of them, +3V3_RF at (69.91, 60.24)/(70.50, 60.30), sits under
+    G1_N1's In2 line.
+  - Both now keep a new via's pad 0.05 mm off every via of its own net.
+  - The rehearsal dry3_zv93 (PGID 126719) runs dry2's fence board through the fixed grow, then fix, split, clean,
+    fields and the gates.
+- **TX1 (DECISIONS 22:04):** TX1 is a planned lane, so the router's split cost can't move it, and a23_tx1 was
+  stopped at 21:58.
+  - In3 sits 0.2028 mm under In2 and 0.40 mm over In4, so In2 is TX1's nearer reference: no waiver.
+  - G1's jack line on F.Cu (x 50-74.6, y 35-37) forces TX1 to cross it on an inner layer inside its P29 window, under
+    the +2V5_CML stem.
+  - Agent 23 re-plans TX1's lane and the In2 pours in g10: a GND channel through +3V3 with B.Cu jumpers, In2 across
+    lane 1's bridge, the CML stem moved east. The zt line takes the same gen change by a rework.
+  - Agent 23 reports TX0, LOOP0 and P2C_CLK cross on the planned boards too; the finish's split step clears them.
+- The coordinator's 9e lane server a23_lsx (PGID 123398) is parked and offered to agent 23.
+- Install-time note in HANDOFF step 8: seven Python lines read DRONECHIRP_REV themselves, so gen/rev.py's default
+  can't flip alone. RC3's sheet goes to the hug's 140 x 235 at (25, 15) only at the install.
