@@ -9865,3 +9865,23 @@ Mid-turn, the owner added:
 1160-1615 MHz as one continuous band. That covers L5/E5a/B2a, E5b, L2/G2, E6/B3, the L-band correction services and
 L1/E1/B1/G1, with nothing band-limiting in that branch. The EM is swept across the whole range. The pod's own chain
 stays L1. Recorded in DECISIONS.
+
+### Prompt 94 (the owner; 2026-12-11, 10:35 by `date`)
+
+> Great. In terms of reports, I'm most interested at the moment about potential problems with the added SMA port and
+> bias tee passive diode scheme. If that all checks out, and the noise and bandwidth and interference and all other
+> tests all come back good, I'll be happy about today's addition.
+
+**Response (the coordinator):** pod agent 24 has a ten-item failure-mode checklist, to be reported as pass, problem or
+fix:
+1. the antenna voltage from the pod alone, and from a u-blox through its diode;
+2. a short at ANT sagging +3V3 before the fuse trips;
+3. diode leakage putting DC on UBLOX (a bleed resistor);
+4. ANT's match with UBLOX open, and its group-delay ripple into the timing;
+5. +3V3 noise into the antenna LNA;
+6. 12.7 mm jack pitch for wrenches (the TMP117s move further);
+7. the extra coax's heat leak from the zone;
+8. the ESD parts' 5 V working voltage;
+9. what the F9P's antenna supervisor reports;
+10. the sampler level with about 1 dB less loss.
+Then noise, bandwidth (1160-1615 MHz) and EM isolation as planned.
