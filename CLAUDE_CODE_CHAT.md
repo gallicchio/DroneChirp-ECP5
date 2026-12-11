@@ -9552,3 +9552,21 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **Agent 23 hit its 200-turn limit and was resumed** (22:11) with priorities: the g10 plan path first, and TX1's
   lane and pour re-plan given to its one helper.
 - zz97/zz98 are still running at 22:45, in a 24-net negotiation with 2 nets in pieces.
+
+### Prompt 84, continued (the coordinator; 22:45-22:58 by `date`)
+
+- **Rulings in DECISIONS:**
+  - **fast_return:** the 125 MHz reference nets (SQ, REF_OUT2, OSCinM) pass at up to 2.0 mm. The extra return
+    inductance is about 0.45 nH, 1.8 ohm at the 5th harmonic. GHz nets keep 1.0 mm.
+  - **TX1's re-plan:** its +41.4 ps is accepted on four conditions: lane_match at every eps_eff corner, the trombone
+    in TX0's reserve, dc.py and IPC on the reworked pours, and detour_check. pb16 runs first, then g10.1 with TX1.
+  - **power_vias:** judged by dc.py's solved via current. An item passes at half its drill's limit or under.
+  - **cavity:** dry3's flag is marginal (0.33 against 0.30) and sits under 9e's Q501 drain pour.
+- **Tools:**
+  - **dc.py** writes every via's barrel current into its JSON (via_currents).
+  - **tools/rc3/power_vias_dc.py** is new, and gates.sh runs it as the gate power_vias_dc. On dry3 it clears 46 of
+    66; the 20 left are all heater-string vias.
+  - **fix_vias' shove** may now detour planned slow-row and rail tracks, both ends outside every EM box (part of
+    --nudge-planned's pre-ruling).
+  - On dry3 --nudge-planned had moved nothing. The planned ground vias near the items are pads' vias.
+- **Agent 23:** TX1's helper design (v2) clears TX1 and P2C in5_split on a lane board. g10 trial t3 is running.
