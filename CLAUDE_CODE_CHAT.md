@@ -9524,3 +9524,12 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - The coordinator's 9e lane server a23_lsx (PGID 123398) is parked and offered to agent 23.
 - Install-time note in HANDOFF step 8: seven Python lines read DRONECHIRP_REV themselves, so gen/rev.py's default
   can't flip alone. RC3's sheet goes to the hug's 140 x 235 at (25, 15) only at the install.
+
+## Prompt 84 (the owner, 2026-12-10, 22:06 by `date`)
+
+> Keep going and for these kinds of questions, just go with your recommendations. This is true especially in cases
+> where you can verify success.
+
+- Recorded as a standing instruction in docs/HANDOFF.md section 5: design and layout calls are the coordinator's,
+  verified by the gates. Uploads and orders still wait for the owner. Work continues: the next zt closure step from
+  zz97/zz98, dry3's gate table, and agent 23's g10 with TX1's re-plan.
