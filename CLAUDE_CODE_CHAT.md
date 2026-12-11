@@ -9533,3 +9533,22 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - Recorded as a standing instruction in docs/HANDOFF.md section 5: design and layout calls are the coordinator's,
   verified by the gates. Uploads and orders still wait for the owner. Work continues: the next zt closure step from
   zz97/zz98, dry3's gate table, and agent 23's g10 with TX1's re-plan.
+
+### Prompt 84, continued (the coordinator; 22:06-22:46 by `date`)
+
+- **The rehearsal dry3_zv93** (dry2's fence board -> grow_vias with the pad gap -> fix with --nudge-planned -> split
+  -> clean -> fields -> gates; table build/rc3/a23/gate_table_dry3_zv93_vs_rc21.txt). Against RC2.1:
+  - **Better than RC2.1 or level:** dc PASS (RC2.1 FAIL: 3 rails over); dc_pin PASS; heater_tj PASS; thermal PASS
+    (P2f 4.17 ps; RC2.1 3.42); return_vias 37 (40); pair_planes 4 of 23 (6); rules 2 failing (4); DRC 0 violations,
+    0 parity (only the 9 unconnected of an unclosed board); lane_match 0.9 ps.
+  - **Still open:** in2 1 failure (2 before); cavity 1 mode flagged (In1-In2, 11.30 GHz near the clocks' third
+    harmonic, 29.8 mm2 round (65.8, 60.7), INJ1_P's via the strongest; dry_zv93 and RC2.1 flag none); fast_return 38;
+    power_vias 66; in5_split 6 (TX1); detour (TP_FF_A); sheet (the hug comes last).
+- **in2's last failure** is a +3V3_RF via diamond at a 0.57 mm pitch whose corners grow_vias grew to 0.60 mm, so two
+  touch and flash. grow_vias now checks before growing or nudging, one via at a time, so of two touching vias one
+  grows. 43 vias stay at their size on dry2's fence board. The rehearsal dry4_zv93 (PGID 148803) checks it.
+- fix_vias' --nudge-planned now never moves a planned via inside an EM box (the pre-ruling's condition). The finish
+  passes it by default.
+- **Agent 23 hit its 200-turn limit and was resumed** (22:11) with priorities: the g10 plan path first, and TX1's
+  lane and pour re-plan given to its one helper.
+- zz97/zz98 are still running at 22:45, in a 24-net negotiation with 2 nets in pieces.
