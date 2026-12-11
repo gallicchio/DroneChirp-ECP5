@@ -9419,3 +9419,15 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
   - The experiments' NEG_SAVE hang was fixed later. Their per-net, span-scaled soft budget for negotiate.py was never
     built, so it is now listed in HANDOFF.md section 4 as an untried option for the ECP5's resume.
   - Doc checks: the pod 40 claims, the ECP5 67 claims, 0 stale; parity_check PASS.
+
+## Prompt 83 (2026-12-10; `date` read 16:23 just after it; bell had rebooted again at about 16:16)
+
+> Contine working on DroneChirp schematic, PCB layout, simulation, and everything else. Both this one in
+> ~/pcbs/DroneChirp-TXR and also keeping ~/pcbs/DroneChirp-ECP5 up to date. There should be a handoff document. I want
+> to push DroneChirp-TXR all the way to production if possible.
+
+(Then, mid-turn: "Keep going.")
+
+- **Coordinator (16:23-, by `date`):** read docs/HANDOFF.md. Nothing of DroneChirp's ran after the reboot (the
+  final_checks.py / make_release.py job seen at 16:23 is CostasLink-FMC's, left alone). Started the 9f round: Q501's
+  spot, checked first with the gate's thermal model (build/rc3/a22h/, jobs10/jobs11; PGIDs in build/rc3/a23_pgids.txt).
