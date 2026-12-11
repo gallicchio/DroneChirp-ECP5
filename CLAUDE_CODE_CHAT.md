@@ -9613,3 +9613,17 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **Next on 9f:** t101 (TX1's 12 nets on g10.1), the fold, pb17, then the campaign. One early pb16 seed (a23f_c16)
   is the hedge.
 - **The zt line:** the TX1 ports a24_zt1x1 and a24_zt1x2 are in their repair.
+
+### Prompt 84, continued (the coordinator; 2026-12-11 00:46-02:16 by `date`)
+
+- **dry5_zv93 (the finish with in2_guard) passes launch_check --in2.** DRC shows 0 violations and 0 parity items
+  (the 9 unconnected are zv93's). What stays open is the closure's (pieces, TP_FF_A, TX1's in5_split), 16 heater
+  vias, fast_return, the 9e cavity flag and the hug. Table: build/rc3/a23/gate_table_dry5_zv93_vs_rc21.txt.
+- **9f:**
+  - pb17 (g10.1: TX1 v2, t101's fold, three pinned GND vias) passes: CLK_Q2's via and stitch points fixed, In4-B 0
+    flagged, in5_split 15 -> 7 (TX1 0), +2V5_CML 0.116 %.
+  - It loses +3V3_PLL to the rails router: 2.375 % at 0.2 mm. g10.2 pins pb16's trunk, but pb18 broke +2V5_CML.
+    g10.2b cuts the trunk's south leg, and pb19 is running.
+  - c16 (pb16, one seed) came to KiCad 13 nets / 16 links. c17 (g10.1, four seeds) is routing.
+- **finish.sh's pll step now widens +3V3_PLL from 0.20 mm,** as cml does. On pb17's board it took 2.369 % to 1.282 %
+  (dc.py), where --min 0.25 left the 0.2 mm route as it was.
