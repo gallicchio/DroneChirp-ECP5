@@ -9570,3 +9570,16 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
     --nudge-planned's pre-ruling).
   - On dry3 --nudge-planned had moved nothing. The planned ground vias near the items are pads' vias.
 - **Agent 23:** TX1's helper design (v2) clears TX1 and P2C in5_split on a lane board. g10 trial t3 is running.
+
+### Prompt 84, continued (the coordinator; 23:05-23:38 by `date`)
+
+- **TX1 v2 meets its four conditions on 9f.** Agent 23's helper measured: lane_match 0.2 ps (corners up to 4.4),
+  TX0's trombones in the reserve at 6.3 mm, in5_split TX1 0 and P2C 0, dc.py PASS with no IPC rows, thermal P2f
+  2.84 ps, detour_check 0.
+- **Rulings:** the 6.3 mm trombone depth goes in the line's gen copy, and finish.sh's new FINISH_LINE=9f exports it
+  for the tune step. The bridge condition is met (the thermal gate measures it).
+- **The zt line:** zz97 came to 5 nets / 6 links with +5V_HEAT's rows hard and is the base; zz98 came to 5 / 8 and is
+  pruned. zt_tx1_p9e (TX1 v2 on 9e) lays all lanes and refuses 22 rows on 11 nets. The TX1 port runs on zz97 as
+  a24_zt1x1 and a24_zt1x2.
+- **dry4's fix step:** power_vias 111 -> 63 and fast_return 43 -> 37. Five heater-string vias got their second via.
+- **Docs:** LAYOUT and HANDOFF have the late-evening state, and DECISIONS has TX1 v2's follow-up.
