@@ -303,6 +303,7 @@ def run_heaters(B, case, h, temp):
                 try:
                     r = analyse(C, fake, na, [(nb, amps, "%s -> %s" % (p, q))],
                                 "heater %d %s" % (s, net.split("/")[-1]))
+                    r["via_currents"] = via_currents(C)   # (the coordinator, 2026-12-11) for power_vias_dc.py
                 except RuntimeError as e:
                     r = dict(rail="heater %d %s" % (s, net.split("/")[-1]), error=str(e),
                              loads=[dict(load="%s -> %s" % (p, q), drop_mv=float("nan"))], heat=[])
