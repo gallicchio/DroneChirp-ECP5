@@ -9738,3 +9738,39 @@ calls stand: zt's plan is frozen, and after zt4 its last links are closed one ne
 - **Tools:** rework.sh reads the planned nets from the run's own GEN plan, and a GEN with no plan is an error (agent
   23's catch; zt unaffected).
 - **9f:** pb23 (g10.1d) passes; c19 runs. Closure z1 on c18 s4 went 14/15 -> 12/15, and z2 is running.
+
+### Prompt 87 (the owner; 2026-12-11, about 09:00 by `date`)
+
+> For the GNSS input, can I just plug in a GNSS antenna and it works? Do I need an external Bias tee? Do I need an
+> external bias tee and an amplifier and filter? What is built into this boards GNSS antenna receiver chain?
+
+**Response (the coordinator, from the frozen netlist 9m, HARNESS.md and build/gnss_chain.json):**
+- An *active* antenna, powered from outside the pod, works directly. No external amplifier or filter is needed. A
+  passive antenna, or an unpowered active one, won't work.
+- **Each lane, in order:** SMA, a 0.05 pF ESD diode, a 33 pF DC block, then four SAW filters (Murata
+  SAFFB1G56AC0F0A, 1559-1606 MHz) alternating with four BGA524N6 LNAs (19.6 dB, 0.55 dB NF), with a 10 dB pad after
+  LNA 2. Then the NB7V52M one-bit sampler and the HD3SS3212 RX mux to the GTP.
+- **Totals:** 62.4 dB of gain, 2.28 dB NF at the jack.
+- **Not on the pod:** no antenna bias (C701 blocks DC; up to 5 V DC on the jack is safe). The design case is a
+  28 dB active antenna through a splitter, with the ZED-F9P powering it through the splitter's DC port. The level at
+  the jack must stay under -45 dBm in band.
+- **Firmware:** S_GNSS_EN high powers the LNAs (`dctx.py gnss on`), and `dctx.py rxsel gnss` selects the mux.
+
+### Prompt 88 (the owner; 2026-12-11, 09:21 by `date`)
+
+> How much more would it take to build in the bias tee, such that it works directly with an active antenna and also
+> works from a GNSS splitter powered by a ublox receiver? Is it worth it to potentially allow operation without the
+> ZED-F9P and splitter, which could be bulky anf heavy on the scale of a small drone?
+
+**Response (the coordinator):** the circuit is small; the schedule cost is not. Recommended for the next revision,
+not RC3. The question of RC3 or the next revision is put to the owner.
+- **Circuit:** per lane, a switchable bias feed: an RF choke onto the jack side of C701, decoupling, and a
+  current-limited load switch with reverse-current blocking, from +3V3 or +5V, default off. That is about 5-7 small
+  parts a lane, plus one enable.
+  - It works into a splitter's DC-blocked port or its DC load, and never back-drives an external bias.
+  - NF cost: about 0.1-0.2 dB at the pod, negligible behind the antenna's LNA.
+- **Schedule cost:** a netlist change in the GNSS strip, inside the cans and the isolation-critical region. It means
+  re-placement, re-planning, re-closure and the GNSS EM checks again: several days on this pipeline, and the ECP5
+  front end too.
+- **Worth it on this drone?** The F9Ps fly anyway: UART1 to the Cube Orange, UART2 to the RTK yaw link, and F9P A's
+  TIMEPULSE labels GPS seconds on the pod's sample counter. So only the splitter would be saved.
