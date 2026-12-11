@@ -164,6 +164,7 @@ def run_rail(B, case, h, temp, landing=False):
                                      copper_pct=float("nan"), landing="not joined"))
     itot = sum(a for _, a, _ in sinks)
     res["hot"] = hot_spots(C, fault_scale=(case["fault_a"] / itot) if case.get("fault_a") and itot > 0 else None)
+    res["via_currents"] = via_currents(C)
     if case.get("fault_a"):
         res["fault_a"] = case["fault_a"]
     if sense_note:
@@ -201,6 +202,25 @@ def _landing(B, C, keep, ref, nets, reach=6.0):
     cand.sort()
     out = [n for _, _, ns in cand for n in ns]
     return sorted(set(out)), ", ".join("%s at %.1f mm" % (w, d) for d, w, _ in cand[:4])
+
+
+def via_currents(C, floor_a=0.0):
+    """(the coordinator, 2026-12-10) every via's barrel current, the largest over its layer pieces: [{net, at, drill_mm,
+    amps}] for each over floor_a (all of them by default: a modelled via at 0 A differs from one not modelled), so tools/rc3/power_vias_dc.py can judge checks.py's power_vias items by the solved
+    current, not by the rail's whole current shared among its neighbours."""
+    out = []
+    for net, m in C.models.items():
+        I = np.abs(C.edge_currents(net))
+        if not len(I):
+            continue
+        seen = {}
+        for j in np.nonzero(m.kind == 2)[0]:
+            xy = (round(float(m.x[m.a[j]]), 2), round(float(m.y[m.a[j]]), 2))
+            if xy not in seen or I[j] > seen[xy][0]:
+                seen[xy] = (float(I[j]), float(m.width[j]))
+        out += [dict(net=net.split("/")[-1], at=xy, drill_mm=d, amps=round(a, 3))
+                for xy, (a, d) in seen.items() if a >= floor_a]
+    return sorted(out, key=lambda r: -r["amps"])
 
 
 def hot_spots(C, dt=10.0, via_a=1.0, short_mm=3.0, fault_scale=None, dt_fault=40.0):
