@@ -9431,3 +9431,34 @@ The coordinator asked how to proceed with RC3's stalled routing. The options:
 - **Coordinator (16:23-, by `date`):** read docs/HANDOFF.md. Nothing of DroneChirp's ran after the reboot (the
   final_checks.py / make_release.py job seen at 16:23 is CostasLink-FMC's, left alone). Started the 9f round: Q501's
   spot, checked first with the gate's thermal model (build/rc3/a22h/, jobs10/jobs11; PGIDs in build/rc3/a23_pgids.txt).
+
+- **Q501's site, three questions to the owner (16:30-20:49; each answer's time was not read, the ruling's `date` read
+  20:49).**
+  - First answer: "1, but I didn't have time to fully evaluate the implications, so don't take this as a very strong
+    recommendation." That chose option A, "the empty cold-end corner". It was withdrawn: the corner (x 65-80, y 0-12)
+    is the cutaway beside the tongue, off the board. The thermal model had accepted the off-board points. The owner was
+    told, and the question asked again.
+  - Second answer: "B: zone plateau (Recommended)".
+  - Measured cost of the plateau: about 16 nets' planned B copper is displaced (not 2-3 as first said). Third answer:
+    **"Both in parallel"**. The zt line on 9e (Q501 unmoved) is the release candidate. The 9f re-plan (Q501 on the
+    plateau at (55.5, 57.5), rot 90) runs as Pod layout agent 23 on idle cores. DECISIONS.md has the ruling.
+- **Coordinator (20:49-21:39, by `date`): the release bar's must-pass items, worked on the rehearsal board dry_zv93.**
+  - zt steps a23_zz97 / zz98 on zy95 (3 nets / 7 links), from 20:49.
+  - DRC parity: gen/board.py now copies the "Production" field onto footprints (it had copied only LCSC and MPN), and
+    tools/rc3/production_fields.py does the same on a routed board: 9 parity items -> 0.
+  - +2V5_CML's IPC row: widen_net on +2V5_CML takes it from FAIL to "ok"; every rail's DC still passes. New finish step
+    "cml".
+  - JLC in5_split: new tools/rc3/split_fix.py edits the In2 zone outlines along each crossing fast In3 chain, keeping an
+    edit only if KiCad's unconnected count does not grow: 23 -> 6. New finish step "split". The 6 left are all TX1's.
+    RC2.1 scores 0 there, so these must be fixed (see below).
+  - DRC 19 -> 0: new tools/rc3/clean_drc.py (dangling tracks and vias deleted; the two '+5V entry' pours joined; the
+    silk placed again with the frozen netlist's names; U505's pin-1 mark clipped off J801.2). New finish step "clean".
+  - launch_check --in2: the two holes in G1_N1's In3 reference came from a +5V via pair whose pads overlapped. KiCad then
+    keeps both pads on every plane. fix_vias.py placed second vias 0.55 mm away; it now keeps their pads 0.05 mm apart
+    (84 such pairs on dry_zv93).
+  - Finish rehearsal dry2_zv93 (PGID 93152, from 21:09), with the new steps and fix_vias' change.
+  - TX1: the router ran it 15 mm on In3 under the +3V3 pour and across lane 1's bridge on In3 under +2V5_CML. No plane
+    edit clears that without cutting off part of +3V3, and no straight jumper fits. New opt-in router cost
+    DRONECHIRP_SPLIT_COST=1 (gen/routes.split_dear): a fast net's In3 steps under a supply pour or on a bridge cost 5x.
+    Trial a23_tx1 (PGID 106391, from 21:36) re-routes TX1_P/N on zy95 with it. Agent 23 was told about it for 9f.
+  - Committed and pushed in both repos (b68b89d; the ECP5's chat log). Lessons committed to CLAUDE_PCB.md (97276a5).
