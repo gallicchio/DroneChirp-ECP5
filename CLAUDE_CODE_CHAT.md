@@ -9924,3 +9924,16 @@ recommendation is RC4, not RC3.
 
 **Response (the coordinator):** recorded in EXTENSIONS section 2 and DECISIONS. RC3 carries on with the splitter and
 passive bias only.
+
+### Prompt 97 (the owner; 2026-12-12, 09:59 by `date`)
+
+> Where are on the routing? Are we making progress or spinning our wheels? Would making the board slightly larger help?
+
+**Response (the coordinator):** on closing the last open nets, both lines have stalled since the afternoon of 12-11:
+zt is at 3 open links (zt8a, zt12b), and 9f at 4 signal links (f3, g1, g3). Each closure step fixes its targets and
+breaks two or three neighbours, all in one patch (x 26-48, y 62-100: U416, U107, U102, the PLL strip). The finished
+board's quality and the checks have moved forward: DRC 0, every rail's drop passes, and the new fast-signal spacing
+gate passes. DET_CLK routes on 9f for the first time. A larger board would not help: the 6 mm RC3 added at the cold end
+carries about 160 mm of signal copper per 10 mm band against 1000-1500 in the middle, and the crowding is local. The
+change made: one joint plan for every net in the patch (the method that closed DET_CLK and FF_NTC_A_N at the first
+try), then one rework per line. If that fails, a few parts move 1-2 mm into the lighter column beside the patch.
