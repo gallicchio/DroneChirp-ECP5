@@ -9960,3 +9960,24 @@ Revision 10 is starting three more seeds, a run rebased on 9f's newest plan, and
 for the 3-day check on 12-14: if 9f is not down to 1 open net or fewer, rerouting has failed there, and the fix is
 physical (parts moved 1-2 mm out of the patch, then 8 layers as the owner's call). The same rule applies to revision
 10's west patch if all its seeds fail there.
+
+### Prompt 99 (the owner; 2026-12-12, 21:04 by `date`)
+
+> If you need to grow the board and move things around to de-congest the congested area, do that.
+
+**Response (the coordinator):** taken as standing permission to change the outline and placement now, not only after
+the 12-14 check. Two crowded areas, two answers:
+
+- **9f's central pocket (x 26-48, y 62-100):** it isn't short of area. On 9f's best board (g3s210), signal copper fills
+  about a quarter of the track capacity even in the densest 5 mm cells. The most nets crossing any horizontal cut is
+  69, against several hundred tracks of room. The nets that fail are walled in within a few cells of their own pads.
+  Growing the board doesn't touch that, but moves of 1 mm or less do: the earlier 0.10 and 0.15 mm moves of R395 and
+  C836 each closed a net. Agent 23 is preparing a move list for every walled pad. If the six seeds on the whole-pocket
+  plan don't land at 4 open nets or fewer, the list becomes placement 9g.
+- **Revision 10's splitter blocks:** here area is the problem. Revision 10 put 35 parts against the west edge and 39
+  against the east, in the corridors the slow control nets ran through. f9 ended at 13 open nets, 7 of them in the
+  west block, and the east block cost S_TRIG and S_ALERT_N copper. Agent 24 is comparing two fixes. The first moves
+  each block, within the 80 mm outline, so a 3 mm corridor stays open beside it. The second grows the outline by 3-4 mm
+  on each side, with the jacks and blocks moving out. Each candidate is tested by a joint trial of the corridor nets,
+  and the first fix wins if it works, because it keeps every other coordinate. A trial on today's placement (wp1) is
+  also running; if it closes, nothing moves.
