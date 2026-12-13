@@ -9937,3 +9937,26 @@ gate passes. DET_CLK routes on 9f for the first time. A larger board would not h
 carries about 160 mm of signal copper per 10 mm band against 1000-1500 in the middle, and the crowding is local. The
 change made: one joint plan for every net in the patch (the method that closed DET_CLK and FF_NTC_A_N at the first
 try), then one rework per line. If that fails, a few parts move 1-2 mm into the lighter column beside the patch.
+
+### Prompt 98 (the owner; 2026-12-12, 20:35 by `date`)
+
+> If using more cores would help, use more cores on bell. Be sure to nice everything you're doing and save at least 2
+> cores for other tasks. I'm worried that iterating on this is taking days and days, and it's not clear to me how well
+> it's converging.
+
+**Response (the coordinator):** convergence, read from every best board since 12-09 (now kept in
+build/rc3/convergence.tsv): closing from about 15 open nets down to 3-4 takes half a day, and the last 3-4 have not
+closed by rerouting. The base board first reached 3 on 12-10 at 07:26. TX1 v2 and the zt/9f split sent it back up, and
+both lines were down again by 12-11 at 17:00 (zt 3, 9f 4). Both have been flat for about 27 hours since. The open nets
+sit in one patch (x 26-48, y 62-100), where the router closes one net by breaking a neighbour. Today's change is
+structural: the patch's 21 nets were planned together and routed whole at the plan stage, for the first time. The full
+board test of that plan, rework rw106, has 11 nets in pieces before its repair passes, because the planned rows
+displaced 24 neighbours' copper. Revision 10 (the splitter, which the release board needs) is further back, at 18-20
+open nets in a second patch at the west edge, and lane 1's EM isolation is at 47 dB against a 71 dB bar. Cores: each
+routing run is single-threaded, so more cores make no run faster, but they let one round try many variants instead of
+one or two. bell had about 7 of 32 cores busy. The budget is now 29 busy at most, every job at nice 19, with a check
+(build/rc3/cores_ok.sh) before each launch. 9f is starting a six-seed campaign on the whole-pocket plan beside rw106.
+Revision 10 is starting three more seeds, a run rebased on 9f's newest plan, and the EM splits all at once. The stopping rule
+for the 3-day check on 12-14: if 9f is not down to 1 open net or fewer, rerouting has failed there, and the fix is
+physical (parts moved 1-2 mm out of the patch, then 8 layers as the owner's call). The same rule applies to revision
+10's west patch if all its seeds fail there.
