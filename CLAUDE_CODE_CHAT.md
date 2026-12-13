@@ -9981,3 +9981,21 @@ the 12-14 check. Two crowded areas, two answers:
   on each side, with the jacks and blocks moving out. Each candidate is tested by a joint trial of the corridor nets,
   and the first fix wins if it works, because it keeps every other coordinate. A trial on today's placement (wp1) is
   also running; if it closes, nothing moves.
+
+### Prompt 100 (the owner; 2026-12-13, 00:09 by `date`, when logged a few minutes after it arrived)
+
+> Are you using all 6 layers appropriately for the temperature-sense pair and the power rails?
+
+**Response (the coordinator):** not quite, and the gap is on In2. The stack is F / In1 ground / In2 / In3 / In4
+ground / B. In1 and In4 stay solid ground on purpose: they are the return planes for the RF lines on F and for the
+GHz clock and transceiver lines, several of which run through the very pocket in question (CLK_Q0, LOOP0, U103-Q2_N).
+They also set the RF isolation the EM bar checks, so routing on them would trade the pocket's congestion for
+impedance and isolation faults. The router may put the temperature-sense pair (FF_NTC) on all four routing layers. It
+tries F and B first, which face solid ground, then In2 and In3. In the trials the pair used B, In2 and In3. The rails
+are on F and In2 tracks plus In2 pours, In2 being the supply layer. The check on g10.7b's plan board, in the 12 x 14 mm
+box round the sense ADC U416: F carries 74 mm of track, In3 86 mm and B 102 mm, but In2 only 22 mm. The +3V3_PLL pour
+sits right under U416 (x 34-46, y 73.5-85.5), so the pair's ADC pins can't drop to In2 there. That corner of the pour
+feeds nothing: the PLL rail is fed at (44.3, 74.1), and its loads are all east of x 36.7 and south of y 76.4. The next
+trial (pk8) notches that corner off U416 and lets the pair and the two rail pieces use In2 there. The PLL rail's drop
+(0.696 % now, bar 1 %) decides whether the notch stays. The +2V5_CML bar across In2 at y 59.6-67 stays: it carries the
+flip-flops' current, and the plan forbids In2 crossings there.
