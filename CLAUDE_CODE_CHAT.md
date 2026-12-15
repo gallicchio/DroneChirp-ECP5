@@ -10013,3 +10013,21 @@ Where things stand at the pause: revision 10 on the rails of record (rr4b) passe
 still in pieces (fix approved: RX1's via pair moves about 0.5 mm, then HEAT1_I's 24 mm B link is planned). The
 +3V3_RF drop at U104 (fix ready: the frozen east link, in hx2 and rr4c). +3V3 is at or under 1.82 % at every load.
 Nothing is ordered or uploaded.
+
+### Prompt 102 (the owner; 2026-12-15, 14:09 by `date`)
+
+> Keep going on this. There is no rush to order this board. Feel free to use available cores on bell, but nice your jobs and save a few cores for other work.
+
+**Response (coordinator):** continuing, with no deadline pressure on the order. The core budget stands as the owner set
+it on 12-12, and it matches this:
+- every job at nice 19;
+- build/rc3/cores_ok.sh before each launch, with a cap of 29 of bell's 32 cores busy, so at least 3 stay free for
+  other work;
+- agent 23 has 10 (+2) cores and agent 24 has 14 (+2).
+
+The 3-day check (due 12-14, run today on resumption) failed its bar: the best boards are zt at 3 nets and 9f at 4,
+and revision 10 hasn't had a full route since f9. So the work continues on two fronts:
+- revision 10 with every rail frozen as planned copper (fr1, then fr2 with HEAT1_I), with 4 seeds as the measure;
+- a moves study (analysis only) for the one crowded band at y 60-75.
+
+8 layers would go to the owner only if neither closes the board.
