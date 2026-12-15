@@ -10031,3 +10031,16 @@ and revision 10 hasn't had a full route since f9. So the work continues on two f
 - a moves study (analysis only) for the one crowded band at y 60-75.
 
 8 layers would go to the owner only if neither closes the board.
+
+### Prompt 103 (the owner; 2026-12-15, 15:41 by `date`)
+
+> Of the claude projects running, you are the one with the longest time horizon, so let others use the cores and always keep a few free for them.
+
+**Response (coordinator):** DroneChirp now yields bell to the other projects.
+- build/rc3/cores_ok.sh, which every launch script calls before launching, now allows a launch only while 6 cores
+  stay free afterwards (cap 26 of 32, was 29) and 24 GB of memory stays free (was 16).
+- Every job stays at nice 19, so once others start, running DroneChirp jobs give them the CPU.
+- When bell is busy, DroneChirp's jobs queue and wait. Other projects' jobs are never stopped or reniced.
+- At the time of this prompt, bell was at about 29 of 32 busy, mostly other projects' simulations. DroneChirp had 5
+  processes, all at nice 19.
+- The agents were told.
