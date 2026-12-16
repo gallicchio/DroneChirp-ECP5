@@ -1532,8 +1532,40 @@ def _seg_grid(segs, cell=1.0):
     return g
 
 
+def _pin_partners(N):
+    """(agent 23f, 2026-12-16; the coordinator's DECISIONS 1bee113 item 3) {net: {its pair partners}} from the netlist's
+    pin functions: on one part, a pin F_N (or FN, F-) and a pin F, F_P (FP, F+) are a pair's two legs, whatever their
+    nets are called (the netlist's pin functions without their "_<pin number>").  _partner's names miss a leg whose net was named by hand on one side and by KiCad on the other:
+    CLK_Q2P with Net-(U103-Q2_N), CLK_Q0P with Net-(U103-Q0_N) (the ADCLK944's Q2 / Q2_N)."""
+    out = collections.defaultdict(set)
+    if N is None:
+        return out
+    by = collections.defaultdict(dict)
+    sig = lambda n: n and not n.split("/")[-1].startswith(("+", "GND", "unconnected-"))
+    for (ref, pin), (net, func, typ) in N.pins.items():
+        # signal pins only (inputs, outputs, bidirectional, tri-state): not supplies, references (an ADC's REFP / REFN)
+        # or passive pins, and no supply, ground or unconnected net
+        if sig(net) and func and (typ or "").split("+")[0] in ("input", "output", "bidirectional", "tri_state"):
+            if pin and func.endswith("_" + pin):      # the netlist's pinfunction carries the pin number: Q2_N_9, Q2_10
+                func = func[:-len(pin) - 1]
+            by[ref][func] = net
+    for ref, fn in by.items():
+        for f, net in fn.items():
+            for neg, pos in (("_N", ("", "_P")), ("N", ("P",)), ("-", ("+",))):
+                if not f.endswith(neg) or len(f) <= len(neg):
+                    continue
+                base = f[:-len(neg)]
+                for sfx in pos:
+                    other = fn.get(base + sfx)
+                    if other and other != net and base + sfx != f:
+                        out[net].add(other)
+                        out[other].add(net)
+    return out
+
+
 def r_spacing_3w(N, G, cfg, pro=None):
     of, classes, _ = net_classes(G, pro)
+    pinpart = _pin_partners(N)
     if of is None:
         return res(0, "no .kicad_pro beside the board", [], info=True)
     segs = G.tracks
@@ -1549,7 +1581,7 @@ def r_spacing_3w(N, G, cfg, pro=None):
         if not k or s[4] <= 0:
             continue
         need = k * s[4]
-        part = _partner(s[6])
+        part = _partner(s[6]) | pinpart.get(s[6], set())
         seen = set()
         r = need + 1.0
         for cx in range(int((min(s[0], s[2]) - r) // 1.0), int((max(s[0], s[2]) + r) // 1.0) + 1):
