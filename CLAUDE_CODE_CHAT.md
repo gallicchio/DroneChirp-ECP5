@@ -10044,3 +10044,26 @@ and revision 10 hasn't had a full route since f9. So the work continues on two f
 - At the time of this prompt, bell was at about 29 of 32 busy, mostly other projects' simulations. DroneChirp had 5
   processes, all at nice 19.
 - The agents were told.
+
+### Prompt 104 (the owner; 2026-12-16, 08:53 by the session transcript's timestamp)
+
+> Are we making progress or spinning our wheels, flip flopping back and forth as we plug one hole, only to open another?
+
+**Response (coordinator):** Progress, though slower than the open-net count alone suggests. The count is now the
+thing to watch, under a stopping rule.
+- **The rev-9 line** plateaued at 3 open nets for about 20 h. The resets after it were deliberate design changes
+  (revision 10's GNSS splitter and bias change, then revision 11), not regressions.
+- **The current line** went from 21 to 5 open nets. Most of the day's new "holes" were defects that already existed
+  and were found by new checks, not opened by the fixes:
+  - J1 peg and edge clearances;
+  - the router's tidy reshaping planned copper;
+  - grow_vias' duplicate rows;
+  - and later the same day, 37 stacked vias, 173 doubled tracks and 3 dead pocket stubs.
+- **Stopping rule:** if two plan rounds in a row don't lower the open-net count, stop and bring the owner the
+  8-layer and I2C-expander options, with numbers.
+- **Later the same day:**
+  - fr5c's opens are all closed on fr5h's seeds.
+  - s507/s508 open a different small set: GND x2 and U102-VregIN at the same points on both seeds, plus C507,
+    SWCLK or S_RX_SEL.
+  - fr5j (0 stacked vias, plan_drc 0) is the main line, with seeds 509/510 running.
+  - The rule is applied to each round's finished boards.
