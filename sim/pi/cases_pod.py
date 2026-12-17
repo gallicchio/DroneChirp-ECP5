@@ -109,7 +109,21 @@ def cases(root):
                     amps=HEATER_A, v=5.0, limit_pct=3.0, precision=False))
     if RC3:
         _rc3(out, adl, pe, b)
+        _r10(out)
     return out
+
+
+# (pod agent 24, 2026-12-11) RC3 netlist revision 10: each lane's antenna bias limiter (TPS2553, U750 / U850) on +3V3,
+# its IN pins 1 and 3, at the antenna's 50 mA design point (docs/HARNESS.md's ANT row: the limiter itself trips at
+# 110-150 mA, a fault, not a load).  "optional": dc.py skips them on a board without the parts (revision 9).
+R10_ANT_A = 0.050
+
+
+def _r10(out):
+    v33 = {c["rail"]: c for c in out}["+3V3"]
+    v33["optional"] = list(v33.get("optional", [])) + ["U750", "U850"]
+    v33["sinks"] = v33["sinks"] + [(u, ["1", "3"], R10_ANT_A, "TPS2553 %s, antenna bias %s (50 mA)" % (u, lane))
+                                   for u, lane in (("U750", "A"), ("U850", "B"))]
 
 
 # ---- RC3 (DRONECHIRP_REV=rc3, gen/rev.py's switch; Pod layout agent 11, 2026-12-01) ---------------------------------

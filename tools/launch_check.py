@@ -370,6 +370,60 @@ RETURN_NAMES = ("INJ",)                  # besides every leg of every pair in si
 
 
 GROUND_JOIN = 0.15                       # mm: a return via's pad over each ground fill it passes, at least
+# (pod agent 24, 2026-12-16; DECISIONS 2026-12-16 13:21 and 21:51, ruling 2: a Phase 2 gate change, behind the flag)
+# DRONECHIRP_RV_REFPLANES=1: a return via is judged against the transition's own reference planes, not every ground fill
+# round it.  For each layer the fast net's copper leaves the via on, the reference planes are the nearest plane above
+# and the nearest below that copper (walking outward through the stack from its layer, the first layer whose GND fill,
+# or another net's pour, lies under the net's copper RV_NEAR from the via); the ground via must join the GND ones among
+# them.  B.Cu, say, is no reference of an F <-> In3 transition (G1_MQB), nor any cut layer of a slot bridge (TX0_P).
+# A via whose copper leaves on fewer than two layers is judged on every layer, as before.  Off: as before, exactly.
+RV_REFPLANES = os.environ.get("DRONECHIRP_RV_REFPLANES", "") == "1"
+RV_NEAR = (0.5, 1.5)                     # mm from the fast via: where its copper's planes are read
+RV_STEP = 0.1                            # mm: the sampling step along that copper
+
+
+def _rv_refs(B, v, stack, fills, pours):
+    """(the layers the fast via v's own net leaves it on, their GND reference layers, their other-net pour layers), or
+    None when the net's copper leaves on fewer than two layers."""
+    x, y, r = v["x"], v["y"], v["size"] / 2
+    lo, hi = RV_NEAR
+    on, pts = set(), {}
+    for s in B["segs"]:
+        if s["net"] != v["net"] or s["layer"] not in stack:
+            continue
+        (ax, ay), (bx, by) = s["a"], s["b"]
+        if any(math.hypot(px - x, py - y) <= r for px, py in (s["a"], s["b"])):
+            on.add(s["layer"])
+        n = max(1, int(math.ceil(math.hypot(bx - ax, by - ay) / RV_STEP)))
+        for i in range(n + 1):
+            px, py = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
+            if lo <= math.hypot(px - x, py - y) <= hi:
+                pts.setdefault(s["layer"], []).append((px, py))
+    for k, p in B["pads"].items():                # (a via in an SMD pad of its own net: the pad's side)
+        if p["net"] == v["net"] and math.hypot(p["x"] - x, p["y"] - y) <= max(p["w"], p["h"]) / 2:
+            L = B["fps"].get(k[0], {}).get("layer")
+            if L in stack:
+                on.add(L)
+    if len(on) < 2:
+        return None
+    ring = [(x + R * math.cos(a), y + R * math.sin(a)) for R in (lo + 0.1, (lo + hi) / 2, hi - 0.1)
+            for a in (k * math.pi / 8 for k in range(16))]
+    gnd, other = set(), set()
+    for L in on:
+        P = pts.get(L) or ring                    # (no copper of its own out there: the ring round the via)
+        i = stack.index(L)
+        for d in (-1, 1):
+            j = i + d
+            while 0 <= j < len(stack):
+                M = stack[j]
+                if M in fills and any(fills[M].covers(px, py) for px, py in P):
+                    gnd.add(M)
+                    break
+                if M in pours and any(pours[M].covers(px, py) for px, py in P):
+                    other.add(M)
+                    break
+                j += d
+    return sorted(on, key=stack.index), sorted(gnd, key=stack.index), sorted(other, key=stack.index)
 
 
 def _ground_fills(pcb, other=False):
@@ -441,6 +495,9 @@ def return_vias(pcb, name=None):
     gsize = {(v["x"], v["y"]): v["size"] for v in vias if short(v["net"]) == "GND"}
     fails, unjoined = [], []
     nofill = []
+    if RV_REFPLANES:
+        stack = board_stack(pcb)[0]
+        return_vias.refs = dict(own=0, every=0, noref=[])
     for v in fast:
         d = min((math.hypot(v["x"] - x, v["y"] - y) for x, y in gnd), default=1e9)
         if d > RETURN_REACH:
@@ -450,9 +507,25 @@ def return_vias(pcb, name=None):
         # by GROUND_JOIN at least: a fast via's antipads, 0.8-0.9 mm, can swallow a nearer ground via whole)
         why = []
         poured = []
+        need = None
+        if RV_REFPLANES:
+            t = _rv_refs(bd.B, v, stack, fills, pours)
+            if t is None:
+                return_vias.refs["every"] += 1
+            else:
+                return_vias.refs["own"] += 1
+                need = t[1]
+                trans = "%s, reference planes %s" % ("<->".join(L.split(".")[0] for L in t[0]),
+                                                      "/".join(L.split(".")[0] for L in t[1]) or "none")
+                if not need:
+                    return_vias.refs["noref"].append("NO GND REFERENCE: %s via at (%.2f, %.2f) (%s; other pours %s)" % (
+                        short(v["net"]), v["x"] - ox, v["y"] - oy, trans, "/".join(L.split(".")[0] for L in t[2]) or "none"))
+                    continue
         for x, y in gnd:
             if math.hypot(v["x"] - x, v["y"] - y) <= RETURN_REACH:
                 bad = _unjoined_layers(fills, x, y, gsize[(x, y)] / 2)
+                if need is not None:              # (DRONECHIRP_RV_REFPLANES: the transition's own planes only)
+                    bad = [L for L in bad if L in need]
                 # (2026-11-26, the coordinator: a layer where another net's pour covers the ground via's spot has no
                 # ground fill there to join: not a failure, reported apart as "no GND fill on layer")
                 pour = [L for L in bad if L in pours and pours[L].covers(x, y)]
@@ -467,9 +540,15 @@ def return_vias(pcb, name=None):
             nofill.append("NO GND FILL ON LAYER: %s via at (%.2f, %.2f): its ground via %s sits in another net's pour" % (
                 short(v["net"]), v["x"] - ox, v["y"] - oy, poured[0]))
         if why is not None:
-            unjoined.append("GND VIA UNJOINED: %s via at (%.2f, %.2f): its ground vias %s" % (
-                short(v["net"]), v["x"] - ox, v["y"] - oy, "; ".join(why)))
+            if need is not None:
+                unjoined.append("GND VIA UNJOINED: %s via at (%.2f, %.2f) (%s): its ground vias %s" % (
+                    short(v["net"]), v["x"] - ox, v["y"] - oy, trans, "; ".join(why)))
+            else:
+                unjoined.append("GND VIA UNJOINED: %s via at (%.2f, %.2f): its ground vias %s" % (
+                    short(v["net"]), v["x"] - ox, v["y"] - oy, "; ".join(why)))
     fails += unjoined
+    if RV_REFPLANES:                              # (a transition with no GND plane at all: a failure of its own)
+        fails += return_vias.refs["noref"]
     return_vias.unjoined = len(unjoined)
     return_vias.nofill = nofill
     if not nets or not fast:
@@ -487,6 +566,11 @@ def main_return(argv):
         print("  - " + f)
     print("launch_check --return-vias: GND VIA UNJOINED: %d; no GND fill on the layer (another net's pour, not a failure): %d" % (
         getattr(return_vias, "unjoined", 0), len(getattr(return_vias, "nofill", []))))
+    if RV_REFPLANES:
+        rf = getattr(return_vias, "refs", dict(own=0, every=0, noref=[]))
+        print("launch_check --return-vias: DRONECHIRP_RV_REFPLANES=1: %d fast vias judged on their transition's own "
+              "reference planes, %d on every ground layer (copper on fewer than two layers); NO GND REFERENCE: %d" % (
+                  rf["own"], rf["every"], len(rf["noref"])))
     print("launch_check --return-vias: %s" % ("%d failure(s)" % len(fails) if fails else
                                               "every one has a ground via within %.1f mm, joined to every ground fill "
                                               "it passes" % RETURN_REACH))
@@ -498,7 +582,9 @@ def main_return(argv):
 # the LNA) and the GNSS cans (footprint key: its outline, mm, unrotated).  The fast nets are every leg of every pair in
 # sim/pair_skew.py's list for the board, through its series parts (as --return-vias).
 GNSS_KEEPOUT = {
-    "DroneChirp-TXR": dict(jacks=("J701", "J801"), input_re=r"(^|/)G[01]_(JACK|N1|S0|A0)$",
+    # (RC3 netlist revision 10, pod agent 24: the on-board splitter's arms and outputs and the UBLOX jacks; on a board
+    # without them nothing matches)
+    "DroneChirp-TXR": dict(jacks=("J701", "J801", "J703", "J803"), input_re=r"(^|/)G[01]_(JACK|N1|S0|A0|SM1|SM2|SP|SU|UB)$",
                            cans={"S03-15100300": (15.0, 10.0)}),
     "DroneChirp-ECP5": dict(jacks=("J701", "J801"), input_re=r"(^|/)G[01]_(JACK|N1|S0|A0)$",
                             cans={"S03-15100300": (15.0, 10.0)}),

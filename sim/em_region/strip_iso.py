@@ -16,6 +16,9 @@ gnss1   lane 1's mirror (S2e, 2026-11-26, parity item P29): J801 and its line to
         flip-flop U301, the 3.75 GHz clock leg Q2 from U103, the sampler U810.  Ports: 1 J801 pin (in-plane, east side,
         away from its track), 2 FL801 in, 3/4 U301 Q/Qb, 5/6 the TX1 lane at C301/C302, 7/8 U103 Q2/Q2b, 9 U810 D,
         10 T301.1.  strip_analyse reads it as "gnss1" with the same port meanings.
+gnss_r10 / gnss1_r10   (pod agent 24, 2026-12-11) RC3 netlist revision 10's lane on an RC3 board (--board required):
+        the splitter, the UBLOX jack J?03 (port 11), the aggressors of the old models' ten ports, item 11's later chain
+        stages (12-16) and on lane 1 P2C_CLK and REFCLK (17-20); excite 11, 1 and 2 (reciprocity).  gnss_r10's doc.
 fanout  U103's neighbourhood: its four output pairs' first millimetres.  Ports at the eight output pins and at the
         sampler pairs' blocks (C723, C724, C823, C824).
 
@@ -37,6 +40,9 @@ import em_region as ER          # noqa: E402
 import extract_rf as X          # noqa: E402
 
 BOARD = os.path.join(os.path.dirname(SIM), "build", "tx_path_12g_board.kicad_pcb")
+# (pod agent 24, 2026-12-12) DRONECHIRP_BULGE_W (gen/outline.BULGE_W, RC3's west bulge: lane 0's GNSS block and the west
+# edge W mm further out over board y 33-66.7): gnss_r10's lane-0 window starts at the lobe's edge, board x -W
+BULGE_W = float(os.environ.get("DRONECHIRP_BULGE_W", "0") or 0)
 
 
 def jack_port(B, jk, blk):
@@ -152,6 +158,67 @@ def gnss_e5(lane, dxy=0.13, extra_ports=()):
     return R, dict(window=win, ports=ports, nterms=len(set(terms)), cans=cans, jack_void_mm=round(r, 2))
 
 
+def gnss_r10(lane, dxy=0.13, extra_terms=()):
+    """(pod agent 24, 2026-12-11) RC3 netlist revision 10's lane (the on-board splitter and the UBLOX jack, gen/rc3_split)
+    on an RC3 board, design frame (board mm + 25): the window from the board's edge to U103's clock leg, both cans
+    (from the SH?1x clip pads: walls at board x 20.5 / 35.5 and 44.5 / 59.5, y 36.8-46.8 and 48.4-58.4, 3 mm high).
+    The lane's parts are off, each signal pad 50 ohm to In1, but C?01 (the pod's DC block) and C?55 (the receiver's)
+    are links, so port 2 sees the pod's output line from the splitter to the first SAW and port 11 the receiver's
+    branch from the splitter's SU node to the UBLOX jack.  Ports: 1 the ANT jack J?01 (in-plane, outward), 2 FL?01 in,
+    3/4 the flip-flop's Q/Qb, 5/6 the TX lane at its blocks, 7/8 U103's clock leg, 9 the sampler's D, 10 the balun's
+    T?01.1 (the old models' ten), 11 the UBLOX jack J?03 (in-plane, outward), 12/13 the chain's LNA3 and LNA4 outputs,
+    14 the injection node (R?13.1), 15/16 the sampler's Q/Qb (item 11's later stages, with 9), and on lane 1 only 17/18
+    P2C_CLK at C137.2 / C138.2 (117.1875 MHz LVDS beside the splitter) and 19/20 REFCLK at C135.2 / C136.2.
+    Excite the victims (11, 1, 2): the structure is reciprocal, so S(k, 11) is the coupling from every aggressor k
+    into the receiver's branch."""
+    B = X.load(BOARD)
+    P = B["pads"]
+    d = "78"[lane]
+    t = "23"[lane]
+    jk, ub, saw, blk, ublk = "J%s01" % d, "J%s03" % d, "FL%s01" % d, "C%s01" % d, "C%s55" % d
+    win = ((25.0, 52.0, 68.5, 98.5), (61.5, 52.0, 105.0, 98.5))[lane]
+    if lane == 0 and BULGE_W:      # (pod agent 24, 2026-12-12: the west bulge) lane 0's window from the lobe's edge
+        win = (25.0 - BULGE_W,) + win[1:]
+    src = (ub, "1") not in P      # (23:44) a board before revision 10 (the dry runs' SRC): no UBLOX jack and no C?55,
+    jack, r = jack_port(B, jk, blk)  # so port 11 is left out and ports 12-20 come one earlier (excitations 1, 2 alike)
+    if not src:
+        jack2, r2 = jack_port(B, ub, ublk)
+        jack2["name"] = "%s.1" % ub
+    q = ("15", "14") if lane == 0 else ("10", "9")
+    ports = [jack, (saw, "1"), ("U%s01" % t, "11"), ("U%s01" % t, "10"), ("C%s01" % t, "1"), ("C%s02" % t, "1"),
+             ("U103", q[0]), ("U103", q[1]), ("U%s10" % d, "2"), ("T%s01" % t, "1")] + ([] if src else [jack2]) + [
+             ("U%s04" % d, "3"), ("U%s05" % d, "3"), ("R%s13" % d, "1"), ("U%s10" % d, "11"), ("U%s10" % d, "10")]
+    if lane == 1:
+        ports += [("C137", "2"), ("C138", "2"), ("C135", "2"), ("C136", "2")]
+    x0, y0, x1, y1 = win
+    for p in list(ports):
+        if not isinstance(p, dict) and not (x0 <= P[p]["x"] <= x1 and y0 <= P[p]["y"] <= y1):
+            raise ValueError("port %s.%s at (%.2f, %.2f) outside the window" % (p[0], p[1], P[p]["x"], P[p]["y"]))
+    pk = {(p[0], p[1]) for p in ports if not isinstance(p, dict)} | {(jk, "1"), (ub, "1")}
+    terms = []
+    for (ref, num), p in P.items():
+        if (ref, num) in pk or p["net"] in ("GND", "") or p["net"].startswith("+") or ref in (blk, ublk):
+            continue
+        if not (x0 <= p["x"] <= x1 and y0 <= p["y"] <= y1):
+            continue
+        if re.match(r"^(FL|U|L|C|R|D|Q|FB)%s\d\d$" % d, ref) and ref not in ("U%s10" % d, "U%s11" % d):
+            terms.append((ref, num))
+    terms += [k for k in (("C%s09" % t, "1"), ("C%s11" % t, "1"), ("T%s01" % t, "3"), ("T%s01" % t, "5"),
+                          ("C%s03" % t, "1"), ("C%s04" % t, "1")) if k in P]
+    terms = [k for k in terms if k not in pk] + [k for k in extra_terms if k not in pk]   # (00:42) --terms
+    cx = (20.5, 44.5)[lane] + 25.0
+    cans = [(cx, 61.8, cx + 15.0, 71.8, 3.0), (cx, 73.4, cx + 15.0, 83.4, 3.0)]
+    clips = [(p["x"], p["y"]) for (ref, n), p in P.items() if re.match(r"^SH%s[12]\d$" % d, ref) and p["w"] > 1]
+    for (qx, qy) in clips:                                 # every clip pad on its can's wall line
+        assert any((abs(qy - c[1]) < 0.01 or abs(qy - c[3]) < 0.01) and c[0] <= qx <= c[2] or
+                   (abs(qx - c[0]) < 0.01 or abs(qx - c[2]) < 0.01) and c[1] <= qy <= c[3] for c in cans), (qx, qy)
+    R = ER.Region(BOARD, win, ports=ports, terms=sorted(set(terms)),
+                  shorts=[((blk, "1"), (blk, "2"))] + ([] if src else [((ublk, "1"), (ublk, "2"))]), cans=cans, dxy=dxy)
+    return R, dict(window=win, ports=[p if not isinstance(p, dict) else p["name"] for p in ports],
+                   nterms=len(set(terms)), cans=cans, jack_void_mm=[round(r, 2), None if src else round(r2, 2)],
+                   clips=len(clips), src=src)
+
+
 def fanout(dxy=0.08):
     win = (56.0, 80.0, 74.0, 98.0)
     ports = [("U103", n) for n in ("15", "14", "12", "11", "10", "9", "7", "6")] + \
@@ -162,7 +229,8 @@ def fanout(dxy=0.08):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("model", choices=("gnss", "gnss1", "fanout", "gnss_e5", "gnss1_e5", "gnss_e5x", "gnss1_e5x"))
+    ap.add_argument("model", choices=("gnss", "gnss1", "fanout", "gnss_e5", "gnss1_e5", "gnss_e5x", "gnss1_e5x",
+                                      "gnss_r10", "gnss1_r10"))
     ap.add_argument("--board", default=None, help="the board (default: build/tx_path_12g_board.kicad_pcb)")
     ap.add_argument("--excite", type=int, nargs="+", default=[1])
     ap.add_argument("--threads", type=int, default=4)
@@ -175,6 +243,9 @@ if __name__ == "__main__":
                     "tag of its own (the pulse covers 0.1-3.1 GHz only), as S2g's p30_diag runs")
     ap.add_argument("--fc", type=float, default=None, help="the pulse's 20 dB half-width, Hz")
     ap.add_argument("--end-crit", type=float, default=1e-5, help="openEMS's energy end criterion (1e-5: -50 dB)")
+    ap.add_argument("--fband", type=float, nargs=3, default=None, metavar=("LO", "HI", "STEP"),
+                    help="(pod agent 24) the frequencies the ports are evaluated at, Hz (default 0.05-12 GHz in 25 MHz "
+                         "steps): e.g. 1.0e9 1.8e9 2.5e6 for the GNSS band's continuous sweep (with --f0 1.6e9 --fc 1.5e9)")
     ap.add_argument("--short", nargs="*", default=[], help="S2h: extra pad-to-pad PEC shorts, REF.PAD:REF.PAD (a "
                     "decoupling capacitor at RF, as em_region's shorts; the two pads should face each other)")
     ap.add_argument("--nb7", nargs="*", default=[], help="S2h: NB7V52M refs (U?10, U?01) whose internal 50 ohm input "
@@ -188,6 +259,13 @@ if __name__ == "__main__":
     ap.add_argument("--ports", nargs="*", default=[], metavar="REF.PAD", help="S5 (the pod's gnss / gnss1): more ports "
                     "after the model's ten, numbered 11 on: P30 from the sampler's outputs is U?10.11 U?10.10 (Q, Q-bar) "
                     "and the RX pair at the mux, U?11.4 U?11.3 (strategy review A, finding A6)")
+    ap.add_argument("--drop-nets", nargs="*", default=[], metavar="NET", help="(pod agent 24, 2026-12-12) a diagnostic: "
+                    "these nets' tracks, vias and zone fills left out of the model (their pads stay); a name or its "
+                    "last path part")
+    ap.add_argument("--keep-nets", nargs="*", default=[], metavar="PATTERN", help="(pod agent 24, 2026-12-12) the "
+                    "bracket diagnostic: every net's tracks, vias and zone fills left out of the model (their pads stay) "
+                    "but GND's and the nets matching a PATTERN: an fnmatch pattern on the name or its last path part, or "
+                    "own:REGEX, a net whose every pad is on a part whose reference matches REGEX (own:^[A-Z]+8[0-9][0-9]$)")
     ap.add_argument("--terms", nargs="*", default=[], metavar="REF.PAD", help="S5: more pads ended in 50 ohm (the mux's "
                     "inputs U?11.15 U?11.14, which the models leave open)")
     ap.add_argument("--seam", action="store_true", help="S5 (gnss): the cans as clip-mounted cans, p30_diag.seam_cans "
@@ -200,12 +278,47 @@ if __name__ == "__main__":
     if a.board:
         BOARD = os.path.abspath(a.board)
     xp, xt = ([tuple(q.split(".", 1)) for q in v] for v in (a.ports, a.terms))
-    if (xp or xt) and a.model not in ("gnss", "gnss1"):
-        sys.exit("strip_iso: --ports and --terms are the pod's gnss / gnss1 models' (the ECP5's take extra_ports)")
+    if (xp or xt) and a.model not in ("gnss", "gnss1") and not (a.model in ("gnss_r10", "gnss1_r10") and not xp):
+        sys.exit("strip_iso: --ports and --terms are the pod's gnss / gnss1 models' (the ECP5's take extra_ports; "
+                 "gnss_r10 / gnss1_r10 take --terms, 2026-12-12)")
     R, meta = {"gnss": lambda: gnss(extra_ports=xp, extra_terms=xt) if (xp or xt) else gnss(),
                "gnss1": lambda: gnss1(extra_ports=xp, extra_terms=xt) if (xp or xt) else gnss1(), "fanout": fanout,
                "gnss_e5": lambda: gnss_e5(0),
-               "gnss1_e5": lambda: gnss_e5(1), "gnss_e5x": lambda: gnss_e5x(0), "gnss1_e5x": lambda: gnss_e5x(1)}[a.model]()
+               "gnss1_e5": lambda: gnss_e5(1), "gnss_e5x": lambda: gnss_e5x(0), "gnss1_e5x": lambda: gnss_e5x(1),
+               "gnss_r10": lambda: gnss_r10(0, extra_terms=xt), "gnss1_r10": lambda: gnss_r10(1, extra_terms=xt)}[a.model]()
+    if a.drop_nets:          # (pod agent 24, 2026-12-12, revision 10's f5: which floating net bridges TX1 to the pod line)
+        dn = set(a.drop_nets)
+        nb = {k: len(R.B[k]) for k in ("segs", "vias", "fills")}
+        for k in nb:
+            R.B[k] = [q for q in R.B[k] if not (q.get("net", "") in dn or q.get("net", "").split("/")[-1] in dn)]
+        R.shapes = R._collect()
+        meta["drop_nets"] = sorted(dn)
+        meta["dropped"] = {k: nb[k] - len(R.B[k]) for k in nb}
+        print("drop-nets %s: %s left out" % (" ".join(sorted(dn)), meta["dropped"]), flush=True)
+    if a.keep_nets:          # (pod agent 24, 2026-12-12, revision 10's f5: the bracket, every floating net out at once)
+        import fnmatch
+        pats = [q for q in a.keep_nets if not q.startswith("own:")]
+        owns = [re.compile(q[4:]) for q in a.keep_nets if q.startswith("own:")]
+        refs = {}
+        for (ref, num), p in R.B["pads"].items():
+            refs.setdefault(p["net"], set()).add(ref)
+
+        def _keep(n):
+            if n.split("/")[-1] == "GND" or any(fnmatch.fnmatchcase(n, q) or fnmatch.fnmatchcase(n.split("/")[-1], q)
+                                                 for q in pats):
+                return True
+            r = refs.get(n, ())
+            return bool(r) and any(all(o.search(q) for q in r) for o in owns)
+        nb = {k: len(R.B[k]) for k in ("segs", "vias", "fills")}
+        kept = sorted({q.get("net", "") for k in nb for q in R.B[k] if _keep(q.get("net", ""))})
+        for k in nb:
+            R.B[k] = [q for q in R.B[k] if _keep(q.get("net", ""))]
+        R.shapes = R._collect()
+        meta["keep_nets"] = sorted(a.keep_nets)
+        meta["kept"] = [n.split("/")[-1] for n in kept]
+        meta["dropped"] = {k: nb[k] - len(R.B[k]) for k in nb}
+        print("keep-nets %s: kept %s; %s left out" % (" ".join(a.keep_nets), " ".join(meta["kept"]), meta["dropped"]),
+              flush=True)
     R.elements = []
     NB7_PAIRS = (("2", "1"), ("3", "4"), ("6", "5"), ("7", "8"), ("14", "13"), ("15", "16"))
     for ref in a.nb7:
@@ -255,5 +368,6 @@ if __name__ == "__main__":
         import p30_diag as PD
         PD.seam_cans(R, a.tag or a.model)
     for k in a.excite:
-        r = R.run(excite=k, threads=a.threads, tag=a.tag or a.model, setup_only=a.setup_only, end_crit=a.end_crit)
+        fr = np.arange(a.fband[0], a.fband[1] + 1.0, a.fband[2]) if a.fband else None
+        r = R.run(excite=k, threads=a.threads, tag=a.tag or a.model, setup_only=a.setup_only, end_crit=a.end_crit, f=fr)
         print(r if not a.setup_only else json.dumps(r[0])[:500], flush=True)

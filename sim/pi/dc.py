@@ -138,6 +138,8 @@ def run_rail(B, case, h, temp, landing=False):
         sense, sense_note = None, "SNS pin not joined; drop from the OUT pin"
     sinks, landed = [], {}
     for ref, pins, amps, name in case["sinks"]:
+        if ref in case.get("optional", ()) and ref not in B.pads_by_ref:
+            continue                                # (pod agent 24, 2026-12-11) a revision-10 load on an older board
         own = [B.net(pins)] if isinstance(pins, str) else [B.net(n) for n in case["nets"]]   # (S3b) its own net
         pins = resolve_pins(B, ref, pins, nets[-1])
         nodes = C.pad_cells(ref, pins)
@@ -399,7 +401,7 @@ def main():
         if a.only and case["rail"] != a.only:
             continue
         if case.get("pin_total"):
-            out["pins"].append(pin_total(case))
+            out["pins"].append(pin_total(case, B))
         if case["rail"] == "heaters":
             out["heaters"] = run_heaters(B, case, a.h, a.temp)
             continue
@@ -424,11 +426,14 @@ def main():
         print("->", dst)
 
 
-def pin_total(case):
+def pin_total(case, B=None):
     """(helper to Pod layout agent 20, 2026-12-09) The whole current through a case's source pin: its sinks (all of
-    them, joined or not: this is the budget) and its "extra" loads, against the pin's limit."""
+    them, joined or not: this is the budget) and its "extra" loads, against the pin's limit.  (pod agent 24) An
+    "optional" sink whose part is not on the board B is left out, as run_rail leaves it."""
     pt = case["pin_total"]
-    rows = [dict(load=n, ma=round(1e3 * a, 2)) for _, _, a, n in case["sinks"]] + \
+    opt = set(case.get("optional", ()))
+    rows = [dict(load=n, ma=round(1e3 * a, 2)) for r, _, a, n in case["sinks"]
+            if not (r in opt and B is not None and r not in B.pads_by_ref)] + \
         [dict(load=n, ma=round(1e3 * a, 2), drawn=False) for a, n in pt.get("extra", [])]
     amps = sum(r["ma"] for r in rows) / 1e3
     return dict(rail=case["rail"], pin=pt["pin"], what=pt.get("what", ""), amps=round(amps, 4), limit_a=pt["limit_a"],

@@ -152,6 +152,21 @@
   ],
   [
    "home",
+   "tools/r10_bias/*",
+   "home=DroneChirp-TXR: RC3 netlist revision 10's bias-network layout tools (agent 24); no ECP5 meaning (the coordinator, 2026-12-17)"
+  ],
+  [
+   "home",
+   "sim/em_region/strip_r10.py",
+   "home=DroneChirp-TXR: RC3 revision 10's GNSS lane analysis (S6); no ECP5 meaning (the coordinator, 2026-12-17)"
+  ],
+  [
+   "home",
+   "sim/em_lib/data/launch_sma/rc3g_*",
+   "home=DroneChirp-TXR: RC3 GNSS launch cases measured on s511 (S6 row 6) (the coordinator, 2026-12-17)"
+  ],
+  [
+   "home",
    "docs/EXTENSIONS.md",
    "home=DroneChirp-TXR: potential extensions for both boards; one copy (the coordinator, 2026-12-11)"
   ],

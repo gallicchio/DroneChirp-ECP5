@@ -161,7 +161,7 @@ def solve_cavity(B, g, la, lb, region, clocks, freqs, no_shorts=False):
     for fc in clocks:
         w2 = (2 * math.pi * fc) ** 2
         try:
-            k = min(int(os.environ.get("DRONECHIRP_CAVITY_K", "8")), n - 2)   # (pod agent 24, 2026-12-16) DRONECHIRP_CAVITY_K: modes per clock (K=24 finds REFCLK2_P's 11.11 GHz mode, s504/s507)
+            k = min(int(os.environ.get("DRONECHIRP_CAVITY_K", "24")), n - 2)   # (pod agent 24, 2026-12-16) DRONECHIRP_CAVITY_K: modes per clock (K=24 finds REFCLK2_P's 11.11 GHz mode, s504/s507); default 24 from Phase 2 (2026-12-17; was 8, DRONECHIRP_CAVITY_K=8 for the old)
             ev, V = spla.eigsh(K, k=k, M=sp.identity(n, format="csc") * C, sigma=w2, which="LM")
         except Exception as e:  # noqa: BLE001
             res["modes"].append(dict(near_hz=fc, error=str(e)))

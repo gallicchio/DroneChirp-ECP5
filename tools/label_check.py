@@ -91,6 +91,8 @@ def main(pcb, out, shown):
     fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
     is_rf = lambda fp: any(k in str(fp.GetFPID().GetLibItemName()).upper() for k in RF_JACK)
     rf = sorted(r for r, fp in fps.items() if is_rf(fp))
+    if "J703" in fps and hasattr(SK, "R10_LABELS"):  # (RC3 netlist revision 10, pod agent 24: the splitter's jacks and
+        SK.LABELS.update(SK.R10_LABELS)              # names, as gen/silk.py lays them on a board with J703)
     jack = {r: jack_box(fps[r]) for r in set(rf) | (set(SK.LABELS) & set(fps))}
     edge = box(board.GetBoardEdgesBoundingBox())
     texts = []

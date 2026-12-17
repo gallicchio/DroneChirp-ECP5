@@ -273,6 +273,8 @@ def setup(pdn, case):
     ports = {}
     last = B.net(case["nets"][-1])
     for ref, pins, amps, name in case["sinks"]:
+        if ref in case.get("optional", ()) and ref not in B.pads_by_ref:
+            continue                                # (pod agent 24, 2026-12-11) a revision-10 load on an older board
         c = pdn.cells(ref, resolve_pins(B, ref, pins, last))
         if c:
             ports["%s %s" % (ref, name.replace("(", "").replace(")", ""))] = (c, amps)
