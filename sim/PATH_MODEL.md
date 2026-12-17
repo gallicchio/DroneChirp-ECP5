@@ -1375,7 +1375,9 @@ fan-out check and item 6 are still open.
 - **Analysis, once the runs land:**
   - `sim/em_region/bank_analyse.py --ch A` (and `B`): S2-3 per row, and S2-1 with the leak. Writes
     build/bank_leak_<ch>.json and docs/images/sim/bank_leak_<ch>.png.
-  - `sim/em_region/strip_analyse.py`: FRONTEND.md 3.3 at L1 (59 dB with the +6 dB pair bound), L5/E5b for the
+  - `sim/em_region/strip_analyse.py`: FRONTEND.md 3.3 at L1 (59 dB with the +6 dB pair bound; for RC3 re-stated on
+    2026-12-17 as per leg with phase kept, plus DS187's 12 ps TOSKEW, 5 ps carrier skew and 5 % imbalance at worst
+    phase, the pair bound kept as information; DETAILS.md and DECISIONS 2026-12-17), L5/E5b for the
     record, the 3.75 GHz clock at LNA1 (-32 dBm asked), 3.4's sampler-to-jack, and the fan-out's -21 dB bound.
     Writes build/strip_iso.json.
   - `sim/em_stubs/section_12g_analyse.py`: the EM stubs moved +1.5 % (S1's mask), the worst S21 over every row's
