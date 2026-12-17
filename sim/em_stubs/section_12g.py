@@ -41,12 +41,16 @@ BOARDS = {
 OUT = os.path.join(HERE, "out")
 
 
-def configure(name):
+def configure(name, board_file=None):
+    """Set section_em's origin and parts for a board; returns the board file to read.  (agent 23f, 2026-12-17; row 5)
+    The pod's origin, its switch's RFC pad, is read from the board that is modelled (board_file when given): it was read
+    from hardware/, whose U207 sits 6 mm short of RC3's (y 135.877 against s514's 141.877), which put s511's and s514's
+    sections 6 mm along the domain, L?95, L?96 and TL?04 inside port 2's span and the x PML (every run diverged)."""
     b = BOARDS[name]
     ox, oy = b["ox"], b["oy"]
     if ox is None:                                   # the pod: its U207 RFC pad (podB: U307's)
         import extract_rf as X
-        B = X.load(b["path"])
+        B = X.load(board_file or b["path"])
         p = B["pads"][(b.get("sw", "U207"), "13")]
         ox, oy = p["y"], p["x"]
     SEC.OX, SEC.OY = ox, oy
@@ -56,7 +60,17 @@ def configure(name):
         SEC.L_PRE, SEC.TL_PRE = b["pre"]
         SEC.MIRROR = bool(b.get("mirror"))
         SEC.IND = {b["pre"][0] + k[3:]: v for k, v in SEC.IND.items()}
-    return b["path"]
+    return board_file or b["path"]
+
+
+def check_span(B):
+    """(23f) Refuse a section that reaches port 2's span (section_em.X_HI - XP): its run would be meaningless."""
+    lim = SEC.X_HI - SEC.XP
+    far = max([d["x"] + SEC.PAD_PITCH / 2 + SEC.PAD_L / 2 for d in B["inductors"]] +
+              [d["x"] + d["w"] / 2 for d in B["stubs"]] + [-1e9])
+    if far > lim:
+        raise SystemExit("section_12g: the section reaches x %.2f, past port 2's span from %.2f (origin %.3f, %.3f)"
+                         % (far, lim, SEC.OX, SEC.OY))
 
 
 def run(name, case, excite=1, tand=SEC.SE.TAND, threads=4, nrts=600_000, end_crit=1e-5, tag="", ideal_l=False,
@@ -68,10 +82,9 @@ def run(name, case, excite=1, tand=SEC.SE.TAND, threads=4, nrts=600_000, end_cri
     frozen copy of the board in place of BOARDS[name]["path"]."""
     from CSXCAD import ContinuousStructure
     from openEMS import openEMS
-    board = configure(name)
-    if board_file:
-        board = board_file
+    board = configure(name, board_file)
     B = SEC.read_board(board)
+    check_span(B)
     G = SEC.layout(B, case)
     SEC.IND_IDEAL = bool(ideal_l)
     if f_kappa:
@@ -137,8 +150,9 @@ if __name__ == "__main__":
     ap.add_argument("--board-file", default=None, help="S2d: a frozen copy of the board (default BOARDS[board]['path'])")
     a = ap.parse_args()
     if a.check:
-        path = configure(a.board)                       # sets SEC.OX / OY, which read_board uses
-        B = SEC.read_board(a.board_file or path)
+        path = configure(a.board, a.board_file)         # sets SEC.OX / OY, which read_board uses
+        B = SEC.read_board(path)
+        check_span(B)
         print(json.dumps(dict(inductors=B["inductors"], stubs=B["stubs"], nvias=len(B["vias"]), IND=SEC.IND), default=str)[:1500])
         sys.exit(0)
     for c in a.case:
