@@ -33,6 +33,10 @@ BOARDS = {
                  ind={"L292": (2.4e-9, 15.5e9, 54.0), "L293": (3.3e-9, 14.0e9, 54.0), "L294": (3.3e-9, 14.0e9, 54.0),
                       "L295": (3.0e-9, 12.5e9, 54.0), "L296": (2.4e-9, 15.5e9, 54.0)}),
     "pod": dict(path=os.path.join(ROOT, "hardware", "DroneChirp-TXR.kicad_pcb"), ox=None, oy=None, ind=None),
+    # (agent 23f, 2026-12-16; row 5) channel B: U307's RFC pad, L392-L396 (the same parts as L292-L296), TL301-TL304,
+    # read mirrored (section_em.MIRROR): its stubs point the other way across the board
+    "podB": dict(path=os.path.join(ROOT, "hardware", "DroneChirp-TXR.kicad_pcb"), ox=None, oy=None, ind=None,
+                 sw="U307", pre=("L39", "TL30"), mirror=True),
 }
 OUT = os.path.join(HERE, "out")
 
@@ -40,14 +44,18 @@ OUT = os.path.join(HERE, "out")
 def configure(name):
     b = BOARDS[name]
     ox, oy = b["ox"], b["oy"]
-    if ox is None:                                   # the pod: its U207 RFC pad
+    if ox is None:                                   # the pod: its U207 RFC pad (podB: U307's)
         import extract_rf as X
         B = X.load(b["path"])
-        p = B["pads"][("U207", "13")]
+        p = B["pads"][(b.get("sw", "U207"), "13")]
         ox, oy = p["y"], p["x"]
     SEC.OX, SEC.OY = ox, oy
     if b["ind"]:
         SEC.IND = dict(b["ind"])
+    if b.get("pre"):                                 # channel B (podB): its parts, the same values as channel A's
+        SEC.L_PRE, SEC.TL_PRE = b["pre"]
+        SEC.MIRROR = bool(b.get("mirror"))
+        SEC.IND = {b["pre"][0] + k[3:]: v for k, v in SEC.IND.items()}
     return b["path"]
 
 

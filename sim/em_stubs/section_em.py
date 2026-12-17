@@ -75,6 +75,12 @@ FENCE_Y = W / 2 + GAP + 0.45           # 0.845: the lead-in's and lead-out's fen
 SEPTUM_Y = (0.80, 1.45, 2.10, 2.75)    # S2h, D7: the septum's vias off the line's centre (built+septum)
 FENCE_SEC = 1.0                        # the optional fence along the section: 0.43 mm out from the pads' clearance
 R_FINE, R_MID, R_FAR, NZ = 0.04, 0.2, 0.4, 4
+# (agent 23f, 2026-12-16; row 5, channel B) the channel read: its parts' reference prefixes and the side its stubs
+# point.  section_12g --board podB sets "L39", "TL30" and MIRROR: channel B (U307, L392-L396, TL301-TL304) is channel A
+# mirrored across the board's centre line, so its across coordinate is the line's board x less board x (y toward its
+# stubs, the board edge at -14 as A's); along the line nothing changes.  The defaults read channel A as before.
+L_PRE, TL_PRE = "L29", "TL20"
+MIRROR = False
 
 
 # --------------------------------------------------------------------------------------------- the board, read once
@@ -85,7 +91,7 @@ def read_board(path):
     pads, vias = {}, []
     for fp in kids(t, "footprint"):
         ref = next((val(p, 2) for p in kids(fp, "property") if val(p, 1) == "Reference"), None)
-        if not ref or not (re.fullmatch(r"L29[2-6]", ref) or re.fullmatch(r"TL20[1-4]", ref)):
+        if not ref or not (re.fullmatch(L_PRE + r"[2-6]", ref) or re.fullmatch(TL_PRE + r"[1-4]", ref)):
             continue
         at = kid(fp, "at")
         fx, fy = float(val(at, 1)), float(val(at, 2))
@@ -106,20 +112,27 @@ def read_board(path):
         vias.append((float(val(a, 1)), float(val(a, 2)), val(n, len(n) - 1)))
     inds = []
     for k in range(5):
-        ref = "L29%d" % (2 + k)
+        ref = L_PRE + "%d" % (2 + k)
         p1, p2 = pads[(ref, "1")], pads[(ref, "2")]
         c = (p1["y"] + p2["y"]) / 2 - OX
         assert abs(p1["x"] - OY) < 1e-3 and abs(abs(p2["y"] - p1["y"]) - PAD_PITCH) < 1e-3, ref
         inds.append(dict(ref=ref, x=c))
     stubs = []
     for k in range(4):
-        ref = "TL20%d" % (1 + k)
+        ref = TL_PRE + "%d" % (1 + k)
         p = pads[(ref, "1")]
         xs = [q[0] for q in p["poly"]]
         ys = [q[1] for q in p["poly"]]
-        stubs.append(dict(ref=ref, x=(min(ys) + max(ys)) / 2 - OX, w=max(ys) - min(ys), y0=min(xs) - OY, y1=max(xs) - OY,
-                          fp=p["fp"]))
-    gv = [(y - OX, x - OY) for x, y, n in vias if n == "GND" and -1.0 < y - OX < 13.5 and Y_EDGE < x - OY < Y_HI]
+        if MIRROR:
+            stubs.append(dict(ref=ref, x=(min(ys) + max(ys)) / 2 - OX, w=max(ys) - min(ys), y0=OY - max(xs), y1=OY - min(xs),
+                              fp=p["fp"]))
+        else:
+            stubs.append(dict(ref=ref, x=(min(ys) + max(ys)) / 2 - OX, w=max(ys) - min(ys), y0=min(xs) - OY, y1=max(xs) - OY,
+                              fp=p["fp"]))
+    if MIRROR:
+        gv = [(y - OX, OY - x) for x, y, n in vias if n == "GND" and -1.0 < y - OX < 13.5 and Y_EDGE < OY - x < Y_HI]
+    else:
+        gv = [(y - OX, x - OY) for x, y, n in vias if n == "GND" and -1.0 < y - OX < 13.5 and Y_EDGE < x - OY < Y_HI]
     gv = [(x, y) for x, y in gv if not (x < -0.05 and -2.0 < y < 2.0)]          # the switch's own (exposed pad, pins)
     return dict(inductors=inds, stubs=stubs, vias=gv)
 
@@ -156,7 +169,7 @@ def layout(B, case):
     for m in mods:                                      # L4=5.14: TL204's length in mm (from the line's edge)
         if re.fullmatch(r"L[1-4]=[\d.]+", m):
             k, v = int(m[1]) - 1, float(m.split("=")[1])
-            stubs = [dict(st, y1=st["y0"] + v) if st["ref"] == "TL20%d" % (k + 1) else st for st in stubs]
+            stubs = [dict(st, y1=st["y0"] + v) if st["ref"] == TL_PRE + "%d" % (k + 1) else st for st in stubs]
     metal, voids = [], []
     cuts = [(d["x"] - PAD_PITCH / 2 + PAD_L / 2, d["x"] + PAD_PITCH / 2 - PAD_L / 2) for d in inds]   # the gaps
     xs = [X_LO] + [v for c in cuts for v in c] + [X_HI]
