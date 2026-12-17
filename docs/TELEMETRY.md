@@ -66,6 +66,15 @@ ADL5904 output detectors, LMX2572 lock on MUXout, heater currents, and every rai
   - item 10's correlator: the received monitor stream against the pattern, accumulated over N periods, each line's
     complex amplitude read out over UDP.
 - **The Brain-1 gateware:** the counter on S_REF_MON (S8) and TRIG OUT on S_TRIG (S12).
+- **RX_SEL, the loopback mux state (parity item P28; added 2026-12-16):**
+  - The gateware drives it, on S_RX_SEL on the TXR, and the pMCU cannot read it. So the gateware reports it.
+  - It is logged in every BLOCK record's flags (docs/RECORDING_FORMAT.md, bit 3; GNSS_EN is bit 4). A recording file
+    holds no header, so the flags are where PARITY's "each recording's header" lives.
+  - It is logged with each calibration record.
+  - **Why it must be logged:** the two states load the flip-flop's Q node differently. Option Y's designed difference
+    is 0.26-0.39 dB, against a lab-to-flight magnitude budget of 0.03 dB RSS. So no layout bar protects calibration.
+    The rule does: calibrate and fly in the same RX_SEL state, with the loopback deselected (sim/PATH_MODEL.md,
+    P28's procedure). The logged state is that rule's record.
 
 ## 4. Costs
 

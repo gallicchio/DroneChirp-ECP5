@@ -15,6 +15,7 @@ re-built for the six-layer stack and this project's line:
   top copper's gaps and 15 um over it;
 * the line: 0.29 mm CPWG, 0.25 mm gaps, the fence (0.45 mm vias at +-0.845 mm from 2.575 mm off the pin, every
   1.2 mm) as gen/routes lays it;
+* gnd_vias (S6, 2026-12-16): more ground vias at given (x, y), as a board lays them round its jack (RC3's GNSS launches);
 * the knobs: the void radius on each layer (r_void: {"In1.Cu": 2.2, ...}; None = no copper on that layer within the
   model, the pod's In3/In4 at its SMA end), the F.Cu clearance radius round the pad (r_f, 1.9 = LAUNCH_CLEAR 0.9 +
   the 1.0 mm pad), a keyhole (the void extended along the line: key_len from the pin's centre, key_hw half-width, on
@@ -394,6 +395,14 @@ def build(CSX, FDTD, p):
                                 priority=42)
             fence.append(xv)
             xv += LINE["fence_pitch"]
+    # (S6 row 6, agent 23f, 2026-12-16) gnd_vias: more ground vias as a board lays them, [[x, y], ...] in the model's frame
+    # (the pin at the origin, the line along +x), each from B.Cu to F.Cu at the fence's 0.45 mm, joined to every plane it
+    # passes, as the fence's are: RC3's GNSS launches (J701/J801: the ruled via 3.3 mm behind the pin, the line's stitch
+    # and halo vias).  Those within 0.3 mm of the window's edge are left out.  Absent or empty: the model is unchanged.
+    xvias = [(float(v[0]), float(v[1])) for v in p.get("gnd_vias") or ()
+             if x_lo + 0.3 <= v[0] <= x_hi - 0.3 and abs(v[1]) <= y_h - 0.3]
+    for (vx, vy) in xvias:
+        pec.AddCylinder([vx, vy, ZB1], [vx, vy, ZF1], radius=LINE["via_d"] / 2, priority=42)
     # the coax above the pad
     ri, ro = COAX["d_i"] / 2, COAX["d_o"] / 2
     ros = ro + 0.35
@@ -416,10 +425,14 @@ def build(CSX, FDTD, p):
     fx += [x_neck, p["key_len"]] if p["key_len"] > 0 else [x_neck]
     for xv in fence:
         fx += [xv - LINE["via_d"] / 2, xv + LINE["via_d"] / 2]
+    fx += [vx for (vx, vy) in xvias]    # gnd_vias: a line through each centre only (their edges beside the jack's
+    #                                     features cut slivers that halve the time step; at the GNSS band the via
+    #                                     staircases on the window's own cells)
     fy = [0.0] + [s * r for r in feat_r for s in (-1, 1)]
     fy += [s * v for v in (w / 2, w / 2 + g, nw / 2, nw / 2 + g, LINE["fence_y"] - LINE["via_d"] / 2,
                             LINE["fence_y"] + LINE["via_d"] / 2, p["key_hw"]) for s in (-1, 1) if v > 0]
     fy += [s * q + d for s in (-1, 1) for d in (-SMA["leg_drill"] / 2, SMA["leg_drill"] / 2, -PIN["leg_w"] / 2, PIN["leg_w"] / 2)]
+    fy += [vy for (vx, vy) in xvias]
     # fine across the line's width (it runs to the x boundary)
     fy += list(np.arange(-w / 2, w / 2 + 1e-9, w / 6))
     rin = max(2.6, max(v for v in p["r_void"].values() if v) + 0.4, p["r_f"] + 0.5)
