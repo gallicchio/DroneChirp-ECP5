@@ -1,11 +1,13 @@
-# DroneChirp-ECP5: hand-off pointer (2026-12-10)
+# DroneChirp-ECP5: hand-off pointer (2026-12-18)
 
 The coordinator's hand-off for both DroneChirp boards is in the pod's repo: ~/pcbs/DroneChirp-TXR/docs/HANDOFF.md
 ([on GitHub](https://github.com/gallicchio/DroneChirp-TXR/blob/main/docs/HANDOFF.md)). Section 4 there covers this
 board.
 
-This board is paused until the pod's RC3 is ready to upload. Its own routing record and the notes for whoever resumes
-it are [docs/HANDOFF_ROUTING.md](HANDOFF_ROUTING.md):
+This board was paused until the pod's RC3 was ready to upload. **It resumed on 2026-12-18:** the pod's RC3 is
+installed, and only the owner's order decision remains. rp18 is generated in scratch (the pod's DECISIONS, 2026-12-18),
+and the resume's order is in the pod's HANDOFF section 4. Its own routing record and the resume notes are
+[docs/HANDOFF_ROUTING.md](HANDOFF_ROUTING.md):
 - section 19.9, the state at the pause;
 - section 19.c, the coordinator's notes for the resume.
 
