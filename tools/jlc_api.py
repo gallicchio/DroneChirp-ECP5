@@ -13,6 +13,11 @@ point of the annotated BOM is to say what stock was at a stated moment.  Re-run
 with --refresh to re-query; otherwise a cache entry younger than MAX_AGE_H is
 reused so that building the release ten times does not hammer their server.
 
+The cache file is written at the end of the run (atexit) and after every
+SAVE_EVERY new answers on the way, not after each query: the file is hundreds of
+MB, and rewriting it per query made one release refresh (~165 codes) write tens
+of GB.  A crash loses at most SAVE_EVERY - 1 answers.  flush() writes at once.
+
 Nothing here writes to the board or the schematic.  It is read-only.
 
     python3 tools/jlc_api.py C2286 "SN75161B"          search, Basic parts first
@@ -21,7 +26,7 @@ Nothing here writes to the board or the schematic.  It is read-only.
 (Copied from the ECP5-2ADC-2DAC project's tools/ via GPiBridge, where it was written;
 search_ex() and sweep() were added for the halloween1 parts survey.)
 """
-import json, os, sys, time, urllib.request, urllib.error, datetime
+import atexit, json, os, sys, time, urllib.request, urllib.error, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "jlc_cache.json")
@@ -58,6 +63,32 @@ def _save(c):
 
 _cache = _load()
 
+# (2026-12-18) Answers not yet written to disk, and how many may wait: each write is _save's merge-and-rename of the
+# whole file, so it is done every SAVE_EVERY new answers and once more at exit (JLC_CACHE_SAVE_EVERY overrides; 1
+# writes after every answer, as before).
+SAVE_EVERY = max(1, int(os.environ.get("JLC_CACHE_SAVE_EVERY") or 20))
+_unsaved = 0
+
+
+def flush():
+    """Write the cache now if it holds answers not yet on disk.  Runs at exit; call it before handing the file to
+    another process."""
+    global _unsaved
+    if _unsaved:
+        _save(_cache)
+        _unsaved = 0
+
+
+def _added():
+    """One new answer in _cache: write the file when SAVE_EVERY of them are waiting."""
+    global _unsaved
+    _unsaved += 1
+    if _unsaved >= SAVE_EVERY:
+        flush()
+
+
+atexit.register(flush)
+
 
 def _post(keyword, page_size):
     body = json.dumps({"currentPage": 1, "pageSize": page_size,
@@ -90,7 +121,7 @@ def search(keyword, page_size=20, refresh=False):
     now = datetime.datetime.now().astimezone()
     _cache[key] = {"list": lst, "fetched": now.isoformat(timespec="seconds"),
                    "fetched_epoch": time.time()}
-    _save(_cache)
+    _added()
     time.sleep(0.35)                 # be polite to their server
     return lst, _cache[key]["fetched"]
 
@@ -169,7 +200,7 @@ def search_ex(keyword, page_size=100, page=1, refresh=False, slim=True, **filter
     _cache[key] = {"list": lst, "total": total,
                    "fetched": now.isoformat(timespec="seconds"),
                    "fetched_epoch": time.time()}
-    _save(_cache)
+    _added()
     time.sleep(0.35)                 # be polite to their server
     return lst, _cache[key]["fetched"], total
 
