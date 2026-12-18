@@ -3914,3 +3914,12 @@ single-ended return vias).
   - The README's renders, the clock and bank schematic crops (both cut at an edge), the clock-legs plot (titled "as
     routed") and the vias plot (unreadable legend) all need redoing after routing. The clock-chain crop and the vias
     plot are out of the README until then.
+- **Narrow same-net joins (2026-12-17, from the pod):** KiCad's min_connection is 0.0 in this board's
+  gen/project.py, so DRC never checks how narrow a join between a net's own tracks, vias and pads can get. The pod
+  found 7 to 10 joins under 0.127 mm on each finished RC3 board, and one was the only join on its net. Before any
+  ECP5 release:
+  - run the pod's tools/rc3/neck_gate.py (with neck_lib.py) on the finished board;
+  - set min_connection to 0.127 in the release .kicad_pro;
+  - KiCad's DRC must then report 0 connection_width items.
+  The pod repairs these joins with tools/rc3/fix_necks.py v2e. It makes each join solid or opens it, choosing by the
+  board's own pair_skew walk so that no pair's length match moves. The lesson is in ~/OpticsPCBs/CLAUDE_PCB.md.
