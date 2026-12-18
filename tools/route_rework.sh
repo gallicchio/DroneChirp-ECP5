@@ -6,7 +6,7 @@
 # NAME's board, log and pid go to build/rework/NAME/.  SRC is a routed board (a seed's, or an earlier step's).  NETS: 15 or
 # fewer (a pair counts once; name either leg).  The kept settings of tools/route_campaign8.sh are set; VAR=value adds or
 # overrides (DRONECHIRP_RAILS_PLANNED=1 and the rest of the planned board's knobs must match SRC's build).  The placement
-# is hardware/placement.json, the netlist HW (default build/frozen_hw_rp16).  Stop with kill -- -$(cat build/rework/NAME/pid).
+# is hardware/placement.json, the netlist HW (default build/frozen_hw_rp18).  Stop with kill -- -$(cat build/rework/NAME/pid).
 set -e
 R=$(cd "$(dirname "$0")/.." && pwd); cd $R
 REC=$R/tools/route_rework_recipe.json

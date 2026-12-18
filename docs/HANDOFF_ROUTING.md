@@ -3941,6 +3941,27 @@ single-ended return vias).
   - With the three flags on, la12q_v6h has no net worse (764 to 763 links). On sv30, which has no planes, GND has
     28 more links: the long joins the fix refuses. Every other net is no worse, and 8 are better.
   - Set any of the three to 0 to turn it off; with all three at 0, tidy gives the old board byte for byte.
+- **Resume step 4, the walled-set trial (pod agent 24, E6, 2026-12-18): nothing to close.** On rp18's frozen
+  placement REF_MON_P/N, Net-(U104-OUT3_P/N) and DLY_OUT_P/N are planned In2/In5 lanes, whole before the router runs
+  and after a full route. Neither negotiate takes planned copper or pairs, so no stage was trialled.
+  - **The first rp18 route** (seed 4; the pod's build/rc3/a24s/e6/runs/e6_base_s4, board 0c7fe457): 1,118 nets, 109
+    in pieces, 165 links by KiCad's count, equal to the ratsnest. Of the 109, 12 are rail and GND nets (53 links)
+    and 97 others (112 links).
+  - **Negotiate:** this board's own negotiate went from 147 to 114 nets in pieces in 11 rounds (33 minutes), and
+    marked 89 of the 109 HARD.
+  - **Small sets walling each other with router copper,** for step 5's rework: U412-AIN3 / CML_SNS_A; PHY_RX_CTL /
+    ETH_RXD1 / ETH_RXD2; SM_VT / R523-Pad1 / THERM_N; DREF_DECL / C501-Pad1; PPS_F9P / SPI_SCK / SPI_MOSI /
+    F9PA_READY; REF_FILTA / C515-Pad1 / R537-Pad1; PWR_ST / MUX_SS.
+  - **route_drc_gate:** 6 clearance items, all in the planned copper (GND tracks at U405/U406 pad 7 and U1202 pad
+    16). The route added 0. They must be fixed before release.
+- **Step 5, the route:** `HW=$PWD/build/frozen_hw_rp18 DRONECHIRP_RAILS_PLANNED=1
+  DRONECHIRP_IN4_PLAN=$PWD/gen/in4_plan_v6.json nice -n 19 tools/route_campaign8.sh TAG hardware/placement.json 4 5 6`.
+  - Code and defaults are as they stand, with the tidy fixes on and DRONECHIRP_SVIA 0.30/0.15 unless the 0.20 mm
+    via price says otherwise. Each seed takes about 1.5 h on 1 core.
+  - Gate each seed with tools/route_gates.sh and `tools/route_kicad_pieces.py BOARD --router route_report.json`.
+  - Then rework the best seed's leftovers (tools/route_rework.sh, 15 nets a step), starting with the sets above.
+    Port the pod's walled-set stage only if the rework cannot close them.
+  - route_campaign8.sh's HW default is now rp18 (it was rp12).
 - **Schematic and README items found by the coordinator's README check (2026-12-09):**
   - hardware/signal.kicad_sch's loop-filter note is the pod's text ("10 MHz reference, N 375 ... 3.75 GHz"). Replace
     it with this board's own figures from sim/pll_loop.py's check (5.000 GHz, Kvco 64.6 MHz/V, the 125 MHz reference

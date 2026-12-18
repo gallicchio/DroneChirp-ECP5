@@ -312,7 +312,7 @@ by a script in build/), the frozen netlist sets and the gate scripts are all in 
 | 16-1 | 16.2 | The bridge option: In2 widened to 0.28 mm over the slot, In3 cut | CLOSED in code (bridge_width_step). s2's log: 0 In2 50 ohm segments cross a bridge today |
 | 16-2 | 16.3 | The 6-layer inner pairs are 78-87 ohm | SUPERSEDED: on 8 layers the legs are 0.12 / 0.15 (100.1 ohm) |
 | 16-3 | 16.3 | "Pair to pour" table in this repo's SIMULATION_PLAN.md, not pushed | **OWNER (O2)** |
-| 16-4 | 16.c | Left by the clusters helper: G1_INJN, USB_CC2, R520-Pad2, REF_MON, OUT3_N, DLY_OUT, OUT1_N, DLY_IN | USB_CC2, R520-Pad2, OUT1_N, DLY_IN, REF_MON: whole on all three seeds. **OPEN:** G1_INJN, OUT3_N, DLY_OUT |
+| 16-4 | 16.c | Left by the clusters helper: G1_INJN, USB_CC2, R520-Pad2, REF_MON, OUT3_N, DLY_OUT, OUT1_N, DLY_IN | USB_CC2, R520-Pad2, OUT1_N, DLY_IN, REF_MON: whole on all three seeds. **CLOSED 2026-12-18 (the pod's E6):** on rp18's frozen placement all eight are whole on a full route (seed 4, 109 nets in pieces, none of these); REF_MON, OUT3 and DLY_OUT are planned lanes (gen/lanes.json v11), whole before the router runs |
 | 16-5 | 16.5 | 8-layer follow-ups: pair widths, In4 pours for the precision rails, the antipad plan, the bridge width step | CLOSED in §17's code |
 
 ## 13. §17 Layout agent 10 and its helpers
@@ -326,7 +326,7 @@ by a script in build/), the frozen netlist sets and the gate scripts are all in 
 | 17-5 | 17.4 (2) | The In2 0.12/0.15 pair across a slot bridge; then decide BRIDGE_FAST_F | **OPEN.** S5 solves it. BRIDGE_FAST_F stays off meanwhile |
 | 17-6 | 17.4 (3), 17.c, 17.c2 | G1_INJN: an F escape from R814.1 to a via at (41.35, 57.94) | **OPEN.** A draft, hand-checked on la10_p11 only. Any change near G1_VT goes to the P30 rerun |
 | 17-7 | 17.4 (4), 17.c2 | REF_MON's bias column (build/pl_tap20.json) and build/la10/clu2/clu8_cand.py | **OPEN.** Neither was built or checked. REF_MON is whole on la10_k2 without them, at 121.8 mm with 3 return-via failures |
-| 17-8 | 17.4 (4), 17.c2 | OUT3_N's escape to (49.30, 63.50): its ground via; DLY_OUT: R152/R153 about 0.8 mm west | **OPEN.** Drafts only |
+| 17-8 | 17.4 (4), 17.c2 | OUT3_N's escape to (49.30, 63.50): its ground via; DLY_OUT: R152/R153 about 0.8 mm west | **CLOSED 2026-12-18 (the pod's E6):** the la9/la10 escapes no longer apply; on the frozen placement OUT3 and DLY_OUT are planned lanes, whole before and after the route |
 | 17-9 | 17.4 (5a) | +2V5_SMP's trunk R1404.1 to U1403 lays 7.7 mm on In2/In5 | **OPEN** (1.059 % on la10_p13) |
 | 17-10 | 17.4 (6) | The stack-up written into the .kicad_pcb | **OPEN.** s2's board has no `(stackup` block |
 | 17-11 | 17.4 (6) | cost_estimate at 8 layers | **OPEN** (row 6-6) |

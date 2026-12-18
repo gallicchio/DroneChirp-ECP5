@@ -4,7 +4,7 @@
 # (Layout agent 11, 2026-12-01: Layout agent 10's build/la10/campaign.sh, moved into tools/ for HANDOFF_ROUTING.md 15.3.)
 # The kept settings are gen/routes.py's defaults since 2026-12-01; they are still passed here so a campaign's log
 # shows them.  Any VAR=value in the caller's environment reaches every seed (tools/route_campaign.sh).
-# HW (default build/frozen_hw_rp12) is the frozen netlist and library; LOAD_MAX (default 24) the 1-min load to wait for.
+# HW (default build/frozen_hw_rp18, the frozen netlist since 2026-12-18; rp12 before) is the frozen netlist and library; LOAD_MAX (default 24) the 1-min load to wait for.
 # Each seed runs in its own session: build/campaign/TAG/s<k>/pid holds its process-group id (stop one with
 # kill -- -$(cat .../pid)).  A waiter (its PGID in build/campaign/TAG/wait.pid) runs tools/route_gates.sh on each seed
 # when its build ends and logs to build/campaign/TAG/campaign.log.
@@ -15,7 +15,7 @@ C=$R/build/campaign/$tag; mkdir -p $C
 # so later edits to live gen/ cannot reach them.  TREE=0 runs from this tree's own gen/; TREE=<dir> from that tree.
 T=$R
 case ${TREE:-1} in 0) ;; 1) [ -e $C/tree ] || tools/route_tree.sh $C/tree $R >> $C/campaign.log; T=$C/tree;; *) T=$(readlink -f $TREE);; esac
-HW=${HW:-$R/build/frozen_hw_rp12}
+HW=${HW:-$R/build/frozen_hw_rp18}
 while :; do l=$(cut -d' ' -f1 /proc/loadavg); awk -v l=$l -v m=${LOAD_MAX:-24} 'BEGIN{exit !(l < m)}' && break; sleep 60; done
 env OMP_NUM_THREADS=1 COSTASLINK_IN2_COST=1.6 DRONECHIRP_EXIT_LAYERS=F DRONECHIRP_HW_FROZEN=$HW DRONECHIRP_PAD_VIAS_ALL=1 \
     DRONECHIRP_POWER_CLASS=1 DRONECHIRP_SMALL_VIAS=sig,bb DRONECHIRP_SNAP=1 DRONECHIRP_GND_FINAL=1 \
