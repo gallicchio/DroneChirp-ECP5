@@ -3992,7 +3992,23 @@ single-ended return vias).
       and pair_skew's 19 rows unchanged. The lane-match row is not measured: its clocks are unrouted there.
     - The 6 left are 4 GND pour pinches (a pour matter), SDRAM_DQ1's 0.1 mm escape running past BGA_FANOUT to
       y 72.4, and one 0.079 mm GND B.Cu spot at (79.0, 90.7) that KiCad reports and the library cannot locate.
-  - **min_connection 0.127 needs a BGA exception.** Alone it flags the 0.1 mm escapes: 144 of la12q_v6h's 162
-    items. The drafted gen/project.py change adds the rule "BGA fanout escapes" (connection_width 0.1 mm for
-    non-zone items in BGA_FANOUT; pours keep 0.127). It is held until it is measured on a planned rp18 board
-    through pcb_check --placement. Its patch is the pod's build/rc3/a24s/e7/e7_project_min_connection.patch.
+  - **min_connection is 0.127, installed 2026-12-18 (the pod's E7b, v2 patch dbd7f370).**
+    - **The exception:** gen/board.rule_areas adds BGA_EXITS, each BGA_FANOUT grown 5 mm. The rule "BGA escapes and
+      exits" holds non-zone items there at the escapes' own 0.1 mm; pours keep 0.127. Only that rule reads the area.
+    - **Why 5 mm:** the escapes end 1 mm past the body (gen/bga.EXIT), and routes.exit_stacks lays 0.1 mm lines up
+      to 4 mm past it. On rp18's first route, the body-only exception left 77 such items of 99.
+    - **Effect, own rules -> v2:** pcb_check --placement on rp18's planned board goes 25 -> 43 items (18 of them
+      connection_width); the seed-4 route goes 200 -> 222 items (22 connection_width).
+    - **Identity (the coordinator's):** two `gen/board.py --planned` builds, seed 4, from a78c236 with and without
+      the patch. As sets of items they differ by the two BGA_EXITS areas alone, and the control equals E6's plan
+      item for item (the build's write order varies from run to run).
+    - **hardware/'s own .kicad_pro and .kicad_dru** keep 0.0 until rp18 is installed there; boards built from
+      now on carry the rule.
+  - **The placement gate already failed before this change, on 25 items** of rp18's planned board:
+    - 11 parity (a 'Production' field missing on 11 RF jacks);
+    - 6 clearance (U405/U406 pad 7, U1202 pad 16; the pod's E8);
+    - 5 items_not_allowed (3 vias in fiducial keepouts, 2 +5V tracks in a keepout at (62-63, 65));
+    - 2 copper_edge_clearance (R405);
+    - 1 isolated_copper (+3V3_RF In4).
+    The pod's E9 is tracing each to its gen/ source, together with the planned rails' 13 narrow joins on 8 spots
+    and a 0.079 mm GND sliver at (79.0, 90.7), which is copper, not a rule.

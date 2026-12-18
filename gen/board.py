@@ -489,9 +489,15 @@ def refill_by_project():
         raise SystemExit("board: the refill failed")
 
 
+EXITS_BAND = 5.0   # mm past the body: bga.EXIT 1 + routes.EXIT_STACK_X 2.4 at most + EXIT_STACK_RUN 0.6, and 1 to spare
+
+
 def rule_areas(board, fps):
     """DroneChirp-ECP5: the rule areas gen/project.py's rules name: BGA_FANOUT over the FPGA's and the eMMC's bodies, where
-    the escapes (gen/bga.py) run at 0.1 mm with 0.3/0.15 mm vias (ECP5-2ADC-2DAC's build_pcb.py: the body, 17 mm)."""
+    the escapes (gen/bga.py) run at 0.1 mm with 0.3/0.15 mm vias (ECP5-2ADC-2DAC's build_pcb.py: the body, 17 mm).
+    (E7b, 2026-12-18) BGA_EXITS, the same box grown EXITS_BAND mm, holds the escapes' ends (gen/bga.EXIT, 1 mm past the
+    body) and the 0.1 mm lines gen/routes.exit_stacks / exit_vias lay on from them (up to 4 mm past the body, 3.8 on
+    rp18's first route): only the connection_width rule names it, so its clearance and widths stay the board's."""
     import bga
     for ref, (hx, hy) in ((bga.REF, (8.5, 8.5)), (bga.EMMC, bga.EMMC_BODY)):
         if ref not in fps:
@@ -500,23 +506,25 @@ def rule_areas(board, fps):
         cx, cy = B(fp.GetPosition())
         if abs(fp.GetOrientationDegrees()) % 180 > 1:
             hx, hy = hy, hx
-        z = pcbnew.ZONE(board)
-        z.SetIsRuleArea(True)
-        z.SetZoneName("BGA_FANOUT")
-        ls = pcbnew.LSET()
-        for layer in ST.pcb_layers(ST.CU):
-            ls.AddLayer(layer)
-        z.SetLayerSet(ls)
-        for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowTracks", "SetDoNotAllowVias", "SetDoNotAllowPads",
-                       "SetDoNotAllowFootprints"):
-            if hasattr(z, setter):
-                getattr(z, setter)(False)
-        ol = z.Outline()
-        ol.NewOutline()
-        for x, y in ((cx - hx, cy - hy), (cx + hx, cy - hy), (cx + hx, cy + hy), (cx - hx, cy + hy)):
-            v = P(x, y)
-            ol.Append(v.x, v.y)
-        board.Add(z)
+        for name, g in (("BGA_FANOUT", 0.0), ("BGA_EXITS", EXITS_BAND)):
+            z = pcbnew.ZONE(board)
+            z.SetIsRuleArea(True)
+            z.SetZoneName(name)
+            ls = pcbnew.LSET()
+            for layer in ST.pcb_layers(ST.CU):
+                ls.AddLayer(layer)
+            z.SetLayerSet(ls)
+            for setter in ("SetDoNotAllowZoneFills", "SetDoNotAllowTracks", "SetDoNotAllowVias", "SetDoNotAllowPads",
+                           "SetDoNotAllowFootprints"):
+                if hasattr(z, setter):
+                    getattr(z, setter)(False)
+            ol = z.Outline()
+            ol.NewOutline()
+            for x, y in ((cx - hx - g, cy - hy - g), (cx + hx + g, cy - hy - g), (cx + hx + g, cy + hy + g),
+                         (cx - hx - g, cy + hy + g)):
+                v = P(x, y)
+                ol.Append(v.x, v.y)
+            board.Add(z)
 
 
 def refill_only():

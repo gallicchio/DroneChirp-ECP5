@@ -34,7 +34,13 @@ LIMITS = {
     "min_text_height": 0.8,
     "min_text_thickness": 0.15,
     "min_copper_edge_clearance": 0.3,
-    "min_connection": 0.0,
+    # (E7, 2026-12-18) KiCad's connection_width at the pod's 0.127 mm (its gen/project.py since 60db4db, after C447.1's
+    # 0.064 mm neck): same-net copper narrower than this where the current crosses (a track end short of a pad's or a
+    # via's middle, two vias' overlap, a pour's pinch) is a DRC item; the BGA escapes' and their exit lines' own 0.1 mm
+    # by the "BGA escapes and exits" rule below (E7b: over BGA_EXITS, gen/board.rule_areas).  The routing steps read none of it (no gen/ code reads min_connection or runs KiCad's DRC,
+    # and pcbnew's zone fill hashes the same at 0.0 and 0.127 on la12q_v6h): only the checks see it.
+    # tools/route_fix_necks.py clears the items it can and lists the rest.
+    "min_connection": 0.127,
     "min_resolved_spokes": 1,
     "solder_mask_clearance": 0.0,
     "solder_mask_min_width": 0.0,
@@ -139,6 +145,13 @@ DRU = '''(version 1)
     (constraint track_width (min 0.1mm))
     (constraint clearance (min 0.1mm))
     (condition "A.intersectsArea('BGA_FANOUT')"))
+# The board setup's min_connection (0.127 mm) at the escapes' own 0.1 mm over the ball fields and the band round them
+# where the escapes end and their exit lines run (BGA_EXITS, gen/board.rule_areas: BGA_FANOUT grown 5 mm; gen/bga.W,
+# gen/routes.exit_stacks), for tracks, vias and pads; the pours keep 0.127.  (E7: without it KiCad reads 144 of
+# la12q_v6h's 162 items on the escapes; E7b: 77 of rp18's first route's 99 on the exit lines past BGA_FANOUT.)
+(rule "BGA escapes and exits"
+    (constraint connection_width (min 0.1mm))
+    (condition "A.Type != 'Zone' && A.intersectsArea('BGA_EXITS')"))
 @INNER@# U1302 (the drone input's INA226 shunt monitor): its pads 0.15 mm apart (as DRC measures them), +VIN, +VIN_BUCK and
 # GND side by side (coordinator, 2026-11-27: a footprint rule at the part's own pin gap, as for the USB-C pegs)
 (rule "U1302 pin to pin"
