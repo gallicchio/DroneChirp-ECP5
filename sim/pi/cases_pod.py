@@ -138,7 +138,20 @@ def _r10(out):
 #     converters (U416, U417) and the two HD3SS3212 tap switches (U712, U812) on +3V3_RF.  The INA3221 U410 stays on
 #     +3V3 (its VS, pin 4, in RC2.1 and RC3 alike); its pin 14 on +3V3_RF is IN-2, the rail's sense input, which draws
 #     10 uA at most (ina3221 7.5: input bias current at IN-, 10 uA || 670 k).
-RC3 = os.environ.get("DRONECHIRP_REV", "") == "rc3"
+def _rev_rc3():
+    """gen/rev.py's switch, loaded by its path (docs/HANDOFF.md 3.8: every reader follows it).  A repo without
+    gen/rev.py (DroneChirp-ECP5, which shares this file) keeps the variable's own rule."""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir, "gen", "rev.py")
+    if not os.path.exists(p):
+        return os.environ.get("DRONECHIRP_REV", "") == "rc3"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_dronechirp_rev", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.RC3
+
+
+RC3 = _rev_rc3()
 RC3_GROUP_A = 0.50                  # a 5 V group's design current (1.5 ohm strings, 2.5 W)
 RC3_GROUP1_A = 0.75                 # the 3.3 V group (2.5 W at 3.3 V)
 TPS22975_RON = 0.023                # TPS22975N on-resistance, ohm: 16 mohm typical at 5 V, the high-temperature maximum
