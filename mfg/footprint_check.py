@@ -326,7 +326,10 @@ def land_pattern(code, refresh=False):
     result, ts = svgs(code, refresh)
     body = None
     for r in result:
-        b = r.get("svg", "").split("</style>", 1)[-1]
+        s = r.get("svg")
+        if not isinstance(s, str):      # a symbol with no drawing comes back as svg: false (C458219, 2026-12-18)
+            continue
+        b = s.split("</style>", 1)[-1]
         if 'c_partid="part_pad"' in b or 'c_partid="part_hole"' in b:
             body = b
             break
@@ -376,7 +379,9 @@ def body_centre(code):
     parts a half turn about this point (jlc_rotation.VIEWER_HALF_TURN), so it decides where the CPL point goes."""
     res, ts = svgs(code)
     for r in res:
-        b = r.get("svg", "")
+        b = r.get("svg")
+        if not isinstance(b, str):      # svg: false, a symbol with no drawing (C458219)
+            continue
         if 'c_partid="part_pad"' not in b and 'c_partid="part_hole"' not in b:
             continue
         body = b.split("</style>", 1)[-1]

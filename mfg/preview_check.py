@@ -42,7 +42,9 @@ def their_pin(code, name):
         return VIEWER_READ[code][0]
     res, ts = FC.svgs(code)
     for r in res:
-        b = r.get("svg", "")
+        b = r.get("svg")
+        if not isinstance(b, str):      # svg: false, a symbol with no drawing (C458219, 2026-12-18)
+            continue
         if 'c_partid="part_pin"' not in b:
             continue
         texts = re.findall(r"<text[^>]*>([^<]{1,8})</text>", b)
