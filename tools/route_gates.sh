@@ -19,6 +19,9 @@ PI=${PI:-$R/sim/pi}
 cd $R; export DRONECHIRP_LAYERS=${DRONECHIRP_LAYERS:-8}
 rm -f $o/done
 python3 tools/pcb_check.py --board $B > $o/drc.txt 2>&1
+# (pod agent 24, 2026-12-18, E5) the pod's rule 25 on pcb_check's report ($d/drc.json): copper shorts, crossings,
+# clearance and hole-clearance errors, gated at 0 (tools/route_drc_gate.py)
+python3 tools/route_drc_gate.py --report $d/drc.json --json $o/copper_short.json > $o/copper_short.txt 2>&1; echo "route_drc_gate exit $?" >> $o/copper_short.txt
 python3 tools/launch_check.py --in2 $B > $o/in2.txt 2>&1
 python3 tools/launch_check.py --return-vias $B > $o/return_vias.txt 2>&1
 python3 tools/launch_check.py --gnss-keepout $B > $o/gnss.txt 2>&1
@@ -42,7 +45,7 @@ HWD=${HW:-$DRONECHIRP_HW_FROZEN}
 python3 tools/route_rules_gate.py $B $o/rules ${HWD:+--hw $HWD} > $o/rules_gate.txt 2>&1
 python3 tools/label_check.py --board $B --json $o/labels.json > $o/labels.txt 2>&1; echo "label_check exit $?" >> $o/labels.txt
 { echo "== $d ($DRONECHIRP_LAYERS layers)"; grep -h "in pieces" $d/log.txt | tail -3
-  tail -1 $o/drc.txt; grep -h "launch_check" $o/in2.txt $o/return_vias.txt $o/gnss.txt | tail -6
+  tail -1 $o/drc.txt; grep -h "^route_drc_gate" $o/copper_short.txt; grep -h "launch_check" $o/in2.txt $o/return_vias.txt $o/gnss.txt | tail -6
   grep -h "ANTIPAD SHRUNK" $d/log.txt | tail -1 | cut -c1-70
   grep -cE "FAIL|ERROR" $o/pair_skew.txt | sed 's/^/pair_skew FAIL or ERROR rows: /'; tail -1 $o/pair_skew.txt
   grep -h "lane match" $o/pair_skew.txt | cut -c1-200; echo "pair_planes (no plane beside a pair for 2 mm or more): $(tail -1 $o/pair_planes.txt)"

@@ -7,6 +7,7 @@ corner.  Run it after the zones are filled (a stub that ends in a pour is not da
 them again after it.
 """
 import math
+import os
 import pcbnew
 import holes as HL                   # (layout agent 8) the hole rule in _collides
 
@@ -14,9 +15,93 @@ _KEEP = []          # every item taken off the board, kept referenced: once a re
                     # KiCad 10's SWIG wrappers break (the next GetTracks() fails, "'SwigPyObject' object is not iterable")
 
 
+# (pod agent 24, 2026-12-18, E5: the pod's tidy fixes, each behind its own flag; with every flag off tidy does what it
+# did, item for item.  The pod has them on: DRONECHIRP_TIDY_GUARD defaults to on there and off here.)
+#   DRONECHIRP_TIDY_DEDUP=1  merge_close_vias keeps one of two coincident same-net vias.  It removed vias by
+#       (net, x, y), so a via merged into one at the same point took that one with it: both went, and the tracks on
+#       either side were left apart (the pod's +2V8_GNSS in 8 pieces on every c1 seed, 2026-12-02).  On: exact twins
+#       (one net, size, drill and layer span, centres TWIN_TOL or less apart) become one with nothing moved, and each
+#       merge removes the very via merged, by its KiCad id.
+#   DRONECHIRP_TIDY_JOIN=1   the near-miss join is held to REACH and to CLEAR.  A pad's join point is where the line
+#       toward its centre enters its copper, not the centre (the pod's c7_s3 refill joined a GND end 6.6 mm across
+#       RX0_P/RX0_N to a ground pad's centre), a join longer than REACH is an AssertionError, and a join that comes
+#       within CLEAR of another net's track, via or pad is not made (join_clear).  join_isolated_pads makes no join that
+#       no width clears its neighbours at (it had kept the narrowest anyway).
+#   DRONECHIRP_TIDY_GUARD=1  no removal or trim may leave a net (GND aside) in more pieces holding a pad than it was in
+#       before (pad_pieces, KiCad's own connectivity): whatever did is put back and protected (_undo_splits).
+def _flag(name):
+    return os.environ.get("DRONECHIRP_TIDY_" + name, "") == "1"
+
+
+_PROTECT = set()    # uuids of items a removal put back because taking them out split their net (TIDY_GUARD)
+_KEEP_NET = []      # (index in _KEEP, net code) of each removed item: a removed item no longer knows its net
+_NOT_ADDED = []     # joins made and refused (TIDY_JOIN): never on the board, kept referenced as the removed are
+TWIN_TOL = 0.001    # mm (TIDY_DEDUP)
+
+
 def _remove(board, item):
+    if _id(item) in _PROTECT:
+        return False
+    _KEEP_NET.append((len(_KEEP), item.GetNetCode()))
     _KEEP.append(item)
     board.Remove(item)
+    return True
+
+
+def pad_pieces(board, skip=("GND",)):
+    """(the pod's layout agent 18, 2026-12-09) {net code: how many of KiCad's connected pieces of the net hold a pad},
+    by KiCad's own connectivity (zones as filled now): the count tidy must not raise (TIDY_GUARD)."""
+    board.BuildConnectivity()
+    conn = board.GetConnectivity()
+    pads = {}
+    for fp in board.GetFootprints():
+        for pd in fp.Pads():
+            if pd.GetNetCode() > 0 and pd.GetNetname() not in skip:
+                pads.setdefault(pd.GetNetCode(), []).append(pd)
+    out = {}
+    for net, ps in pads.items():
+        seen, n = set(), 0
+        for pd in ps:
+            if _id(pd) in seen:
+                continue
+            n += 1
+            todo = [pd]
+            seen.add(_id(pd))
+            while todo:
+                it = todo.pop()
+                for q in conn.GetConnectedItems(it):
+                    k = _id(q)
+                    if k not in seen:
+                        seen.add(k)
+                        todo.append(q)
+        out[net] = n
+    return out
+
+
+def _undo_splits(board, base, k0, log, what, trims=()):
+    """(the pod's layout agent 18) every item removed since _KEEP[k0], and every track trimmed (trims: (track, net,
+    start, end) before), whose net now has more pieces holding a pad than `base` goes back as it was, and is protected
+    from removal and trimming.  Returns how many items went back."""
+    now = pad_pieces(board)
+    worse = {n for n, c in now.items() if c > base.get(n, c)}
+    if not worse:
+        return 0
+    nt = 0
+    for t, net, a, b in trims:
+        if net in worse:
+            t.SetStart(a)
+            t.SetEnd(b)
+            _PROTECT.add(_id(t))
+            nt += 1
+    nets = dict(_KEEP_NET)
+    back = [(_KEEP[i], nets[i]) for i in range(k0, len(_KEEP)) if nets.get(i) in worse and _id(_KEEP[i]) not in _PROTECT]
+    for it, net in back:
+        board.Add(it)
+        it.SetNetCode(net)
+        _PROTECT.add(_id(it))
+    names = {board.GetNetInfo().GetNetItem(n).GetNetname().split("/")[-1] for n in worse}
+    log("   tidy: %s would split %s: %d items put back, %d trims undone" % (what, " ".join(sorted(names)), len(back), nt))
+    return len(back)
 
 
 REACH = 0.45        # mm: how far a dangling end may be joined
@@ -65,10 +150,30 @@ def _touches(board, item, p, layer, net, pads, zones):
     return False
 
 
+def _pad_entry(pad, layer, p, c):
+    """(the pod's layout agent 15, 2026-12-08; TIDY_JOIN) where a straight line from p toward the pad's centre c first
+    meets the pad's copper on `layer`, carried 0.03 mm on into the pad (or to c when that is nearer): the end a join to
+    this pad should have.  None when the line meets the pad nowhere short of its centre."""
+    L = math.hypot(c[0] - p[0], c[1] - p[1])
+    if L < 1e-6:
+        return c
+    n = max(1, int(L / 0.01))
+    for k in range(n + 1):
+        f = k / float(n)
+        q = (p[0] + (c[0] - p[0]) * f, p[1] + (c[1] - p[1]) * f)
+        if pad.HitTest(pcbnew.VECTOR2I(pcbnew.FromMM(q[0]), pcbnew.FromMM(q[1])), 0):
+            g = min(1.0, f + 0.03 / L)
+            return (p[0] + (c[0] - p[0]) * g, p[1] + (c[1] - p[1]) * g)
+    return None
+
+
 def _nearest(board, item, p, layer, net, pads):
-    """the nearest same-net copper point within REACH on `layer` (mm), or None"""
+    """the nearest same-net copper point within REACH on `layer` (mm), or None.  (TIDY_JOIN: a pad's point is where the
+    line toward its centre enters its copper, and the join's own length must be within REACH; else the pad's centre,
+    whenever the end comes within REACH of the pad's bounding box)"""
     best = None
     vp = pcbnew.VECTOR2I(pcbnew.FromMM(p[0]), pcbnew.FromMM(p[1]))
+    held = _flag("JOIN")
     for pad in pads.get(net, []):
         if not pad.IsOnLayer(layer):
             continue
@@ -76,6 +181,16 @@ def _nearest(board, item, p, layer, net, pads):
         d = math.hypot(p[0] - c[0], p[1] - c[1])
         bb = pad.GetBoundingBox()
         half = max(pcbnew.ToMM(bb.GetWidth()), pcbnew.ToMM(bb.GetHeight())) / 2.0
+        if held:
+            if d - half > REACH:
+                continue
+            q = _pad_entry(pad, layer, p, c)
+            if q is None:
+                continue
+            dq = math.hypot(p[0] - q[0], p[1] - q[1])
+            if dq <= REACH and (best is None or dq < best[0]):
+                best = (dq, q)
+            continue
         if d - half <= REACH and (best is None or d - half < best[0]):
             best = (d - half, c)                               # join to the pad's centre
     for t in board.GetTracks():
@@ -92,6 +207,32 @@ def _nearest(board, item, p, layer, net, pads):
             if d <= REACH and (best is None or d < best[0]):
                 best = (d, q)
     return None if best is None else best[1]
+
+
+CLEAR = 0.15        # mm: the board's track clearance; a join must keep it from every other net's track, via and pad
+
+
+def join_clear(board, seg, layer, net):
+    """(the pod's layout agent 15, 2026-12-08; TIDY_JOIN) True when a new joining segment `seg` (net code `net`, on
+    `layer`) keeps CLEAR from every other net's track, via and pad on that layer."""
+    cl = pcbnew.FromMM(CLEAR) - 1000
+    shp = seg.GetEffectiveShape(layer)
+    bb = seg.GetBoundingBox()
+    bb.Inflate(pcbnew.FromMM(1.0))
+    for t in board.GetTracks():
+        if t.GetNetCode() == net or not t.IsOnLayer(layer) or not bb.Intersects(t.GetBoundingBox()):
+            continue
+        if shp.Collide(t.GetEffectiveShape(layer), cl):
+            return False
+    for fp in board.GetFootprints():
+        if not bb.Intersects(fp.GetBoundingBox(False)):
+            continue
+        for pd in fp.Pads():
+            if pd.GetNetCode() == net or not pd.IsOnLayer(layer):
+                continue
+            if shp.Collide(pd.GetEffectiveShape(layer), cl):
+                return False
+    return True
 
 
 def _r(p):
@@ -238,10 +379,17 @@ def join_isolated_pads(board, log=print):
             # copper on its layer by 0.155 mm (gate_final: U106 pad 3's 0.6 mm +5V join came 0.06 mm from pad 4, PG)
             w0 = pcbnew.ToMM(t.GetWidth())
             near = _near_other(board, seg, layer, net, 0.8)
+            clear = False
             for w in [w0] + [x for x in (0.5, 0.4, 0.3, 0.25, 0.2, 0.15) if x < w0 - 1e-6]:
                 seg.SetWidth(pcbnew.FromMM(w))
                 if not _collides(seg, near, layer):
+                    clear = True
                     break
+            if not clear and _flag("JOIN"):
+                _NOT_ADDED.append(seg)
+                log("   tidy: NOT joined %s pad %s (%s) to its line %.2f mm away: no width clears its neighbours" % (
+                    fp.GetReference(), pad.GetNumber(), pad.GetNetname(), d))
+                continue
             board.Add(seg)
             tracks_by_net[net].append(seg)
             joined += 1
@@ -293,6 +441,8 @@ def drop_covered_stubs(board, log=print):
             if t.GetClass() == "PCB_VIA" or not conn.TestTrackEndpointDangling(t, False):
                 continue
             a, b = _mm(t.GetStart()), _mm(t.GetEnd())
+            if _id(t) in _PROTECT:
+                continue
             if math.hypot(b[0] - a[0], b[1] - a[1]) <= pcbnew.ToMM(t.GetWidth()) + 1e-6 or _covered(board, t):
                 out.append(t)
         for t in out:
@@ -311,12 +461,20 @@ def tidy(board, log=print):
     removing a thing (a via removed before the tracks that nearly reached it were joined took the
     whole path with it, Response 14's first run).  Then dead stubs, then vias touching nothing."""
     joined = removed = 0
+    guard, held = _flag("GUARD"), _flag("JOIN")
     snap_to_vias(board, log)
+    if guard:
+        base = pad_pieces(board)          # (TIDY_GUARD) no removal from here may leave a net in more pieces than this
+    k0 = len(_KEEP)
     removed += merge_close_vias(board, max_move=0.15, log=log)
     removed += dedupe(board, log)
     joined += join_isolated_pads(board, log)
     removed += drop_covered_stubs(board, log)
+    if guard:
+        removed -= _undo_splits(board, base, k0, log, "merging vias, removing duplicates and covered stubs")
     for _ in range(8):
+        k0 = len(_KEEP)
+        trims = []
         board.BuildConnectivity()
         conn = board.GetConnectivity()
         pads, zones = {}, {}
@@ -344,6 +502,9 @@ def tidy(board, log=print):
                 q = _nearest(board, t, e, layer, net, pads)
                 if q is not None and _seg_near(q, ends[0], ends[1])[0] <= w / 2.0 + 0.001:
                     q = None                                   # back along the stub itself: nothing new in reach
+                if held and q is not None and math.hypot(q[0] - e[0], q[1] - e[1]) > REACH + 1e-3:
+                    raise AssertionError("tidy: a join of %s from (%.2f, %.2f) to (%.2f, %.2f) is longer than REACH" % (
+                        t.GetNetname(), e[0], e[1], q[0], q[1]))
                 if q is not None and math.hypot(q[0] - e[0], q[1] - e[1]) > 1e-4:
                     s = pcbnew.PCB_TRACK(board)
                     s.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(e[0]), pcbnew.FromMM(e[1])))
@@ -351,6 +512,11 @@ def tidy(board, log=print):
                     s.SetWidth(t.GetWidth())
                     s.SetLayer(layer)
                     s.SetNetCode(net)
+                    if held and not join_clear(board, s, layer, net):
+                        _NOT_ADDED.append(s)      # (never added; kept referenced all the same)
+                        log("   tidy: NOT joined %s at (%.2f, %.2f) to (%.2f, %.2f): another net within %.2f mm" % (
+                            t.GetNetname(), e[0], e[1], q[0], q[1], CLEAR))
+                        continue
                     board.Add(s)
                     joins += 1
                     done = True
@@ -377,8 +543,9 @@ def tidy(board, log=print):
                     if _touches(board, t, pt, layer, net, pads, zones):
                         cut = pt
                         break
-                if cut is not None and math.hypot(cut[0] - ae[0], cut[1] - ae[1]) > 0.01:
+                if cut is not None and math.hypot(cut[0] - ae[0], cut[1] - ae[1]) > 0.01 and _id(t) not in _PROTECT:
                     vp = pcbnew.VECTOR2I(pcbnew.FromMM(cut[0]), pcbnew.FromMM(cut[1]))
+                    trims.append((t, t.GetNetCode(), pcbnew.VECTOR2I(t.GetStart()), pcbnew.VECTOR2I(t.GetEnd())))
                     if fe == _mm(t.GetStart()):
                         t.SetStart(vp)
                     else:
@@ -387,15 +554,22 @@ def tidy(board, log=print):
                     removed += 1
                     continue
             if length < STUB or nfree == 2:
-                log("   tidy: removed a %.2f mm dead stub of %s" % (length, t.GetNetname()))
-                _remove(board, t)
-                removed += 1
-        if stubs:
+                if _remove(board, t):
+                    log("   tidy: removed a %.2f mm dead stub of %s" % (length, t.GetNetname()))
+                    removed += 1
+        if guard and stubs:
+            removed -= _undo_splits(board, base, k0, log, "removing and trimming dead stubs", trims)
+        if stubs and (not guard or len(_KEEP) > k0):
             continue                                           # vias only once no stub is left to settle
+        k1 = len(_KEEP)
         for v in vias:
-            log("   tidy: removed a dangling via of %s at (%.2f, %.2f)" % ((v.GetNetname(),) + _mm(v.GetPosition())))
-            _remove(board, v)
-            removed += 1
+            if _remove(board, v):
+                log("   tidy: removed a dangling via of %s at (%.2f, %.2f)" % ((v.GetNetname(),) + _mm(v.GetPosition())))
+                removed += 1
+        if guard and len(_KEEP) > k1:
+            removed -= _undo_splits(board, base, k1, log, "removing dangling vias")
+        if guard and len(_KEEP) == k0:
+            break                                              # nothing more came off (what is left is protected)
     return joined, removed
 
 
@@ -501,25 +675,44 @@ def merge_close_vias(board, min_gap=0.25, max_move=0.15, log=print):
     gap = pcbnew.FromMM(min_gap)
     tol = pcbnew.FromMM(0.01)
     drop, moves = [], []                              # vias to remove; (net, from xy, to xy) for the track ends
+    dedup = _flag("DEDUP")
+    twins, drop_ids = set(), set()                    # (TIDY_DEDUP) uuids: exact twins; the merged vias themselves
+    ttol = pcbnew.FromMM(TWIN_TOL)
     for net, vs in by_net.items():
         gone = set()
         for i, (_, ax, ay, ad, _a) in enumerate(vs):
             if i in gone:
                 continue
+            grp = [_a]                                # (TIDY_DEDUP) _a and its exact twins
             for j in range(i + 1, len(vs)):
                 if j in gone:
                     continue
                 _, bx, by, bd, bobj = vs[j]
+                if dedup and abs(ax - bx) <= ttol and abs(ay - by) <= ttol and ad == bd \
+                        and _a.GetWidth(_a.TopLayer()) == bobj.GetWidth(bobj.TopLayer()) \
+                        and (_a.TopLayer(), _a.BottomLayer()) == (bobj.TopLayer(), bobj.BottomLayer()):
+                    gone.add(j)
+                    grp.append(bobj)
+                    continue
                 d = math.hypot(ax - bx, ay - by)
                 if d >= (ad + bd) / 2 + gap or d > pcbnew.FromMM(max_move):
                     continue
                 gone.add(j)
                 drop.append((net, bx, by))
+                drop_ids.add(_id(bobj))
                 moves.append((net, (bx, by), (ax, ay)))
                 log("   tidy: merged a %s via at (%.2f, %.2f) into the one at (%.2f, %.2f)" % (
                     bobj.GetNetname(), pcbnew.ToMM(bx), pcbnew.ToMM(by), pcbnew.ToMM(ax), pcbnew.ToMM(ay)))
+            if len(grp) > 1:
+                kept = max(grp, key=lambda o: _id(o) in _PROTECT)     # a protected one, else the first: the same via
+                twins |= {_id(o) for o in grp if _id(o) != _id(kept)}
+                log("   tidy: a %s via at (%.3f, %.3f) stood on %d exact twin(s): one kept" % (
+                    _a.GetNetname(), pcbnew.ToMM(ax), pcbnew.ToMM(ay), len(grp) - 1))
+    if twins:
+        for v in [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and _id(t) in twins]:
+            _remove(board, v)
     if not drop:
-        return 0
+        return len(twins)
     for t in board.GetTracks():
         if t.GetClass() == "PCB_VIA":
             continue
@@ -533,9 +726,10 @@ def merge_close_vias(board, min_gap=0.25, max_move=0.15, log=print):
                 t.SetEnd(pcbnew.VECTOR2I(int(ax), int(ay)))
     drop = set(drop)
     for v in [t for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]:     # fresh proxies: older ones went stale
-        if (v.GetNetCode(), v.GetPosition().x, v.GetPosition().y) in drop:
+        # (TIDY_DEDUP) the merged via itself, by its id: by (net, x, y) a via merged into one at its own point took both
+        if (_id(v) in drop_ids) if dedup else ((v.GetNetCode(), v.GetPosition().x, v.GetPosition().y) in drop):
             _remove(board, v)
     for t in [t for t in board.GetTracks() if t.GetClass() != "PCB_VIA"]:     # the tracks that joined the pair: no length now
         if t.GetStart().x == t.GetEnd().x and t.GetStart().y == t.GetEnd().y:
             _remove(board, t)
-    return len(drop)
+    return len(drop) + len(twins)
