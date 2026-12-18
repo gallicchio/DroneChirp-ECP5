@@ -3979,3 +3979,20 @@ single-ended return vias).
   - KiCad's DRC must then report 0 connection_width items.
   The pod repairs these joins with tools/rc3/fix_necks.py v2e. It makes each join solid or opens it, choosing by the
   board's own pair_skew walk so that no pair's length match moves. The lesson is in ~/OpticsPCBs/CLAUDE_PCB.md.
+  **Ported 2026-12-18 (the pod's E7):** tools/route_neck_gate.py, route_neck_lib.py and route_fix_necks.py.
+  - **What the fork adds:**
+    - a 0.1 mm limit for items in BGA_FANOUT, which is the ECP5's legal escape width;
+    - ECP5_PAIRS for the pair_skew walk;
+    - a ratsnest guard, since la12q_v6h is at KiCad's 499-item cap;
+    - NARROW TRACK, reported rather than bridged.
+  - **Identity:** on the pod's R1 board, the fork's listing equals the pod tool's line for line (134 joins, PASS).
+  - **la12q_v6h:** 93 narrow joins, 6 load-bearing.
+    - fix_necks makes 12 bridges. The gate goes from FAIL to PASS.
+    - KiCad's connection_width items go 18 -> 6 under the rules below, with 0 new DRC copper items, no net worse,
+      and pair_skew's 19 rows unchanged. The lane-match row is not measured: its clocks are unrouted there.
+    - The 6 left are 4 GND pour pinches (a pour matter), SDRAM_DQ1's 0.1 mm escape running past BGA_FANOUT to
+      y 72.4, and one 0.079 mm GND B.Cu spot at (79.0, 90.7) that KiCad reports and the library cannot locate.
+  - **min_connection 0.127 needs a BGA exception.** Alone it flags the 0.1 mm escapes: 144 of la12q_v6h's 162
+    items. The drafted gen/project.py change adds the rule "BGA fanout escapes" (connection_width 0.1 mm for
+    non-zone items in BGA_FANOUT; pours keep 0.127). It is held until it is measured on a planned rp18 board
+    through pcb_check --placement. Its patch is the pod's build/rc3/a24s/e7/e7_project_min_connection.patch.
