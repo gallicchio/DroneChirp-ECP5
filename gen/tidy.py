@@ -16,7 +16,9 @@ _KEEP = []          # every item taken off the board, kept referenced: once a re
 
 
 # (pod agent 24, 2026-12-18, E5: the pod's tidy fixes, each behind its own flag; with every flag off tidy does what it
-# did, item for item.  The pod has them on: DRONECHIRP_TIDY_GUARD defaults to on there and off here.)
+# did, item for item.  The pod has them on: DRONECHIRP_TIDY_GUARD defaults to on there.)
+# (the coordinator, 2026-12-18: all three default to on here too, for the next ECP5 route; DRONECHIRP_TIDY_X=0 turns
+# one off.  E5's checks: no DRC item tidy adds on sv30, sv30tw or la12q_v6h, against today's tidy's 40 on sv30.)
 #   DRONECHIRP_TIDY_DEDUP=1  merge_close_vias keeps one of two coincident same-net vias.  It removed vias by
 #       (net, x, y), so a via merged into one at the same point took that one with it: both went, and the tracks on
 #       either side were left apart (the pod's +2V8_GNSS in 8 pieces on every c1 seed, 2026-12-02).  On: exact twins
@@ -30,7 +32,7 @@ _KEEP = []          # every item taken off the board, kept referenced: once a re
 #   DRONECHIRP_TIDY_GUARD=1  no removal or trim may leave a net (GND aside) in more pieces holding a pad than it was in
 #       before (pad_pieces, KiCad's own connectivity): whatever did is put back and protected (_undo_splits).
 def _flag(name):
-    return os.environ.get("DRONECHIRP_TIDY_" + name, "") == "1"
+    return os.environ.get("DRONECHIRP_TIDY_" + name, "1") == "1"
 
 
 _PROTECT = set()    # uuids of items a removal put back because taking them out split their net (TIDY_GUARD)

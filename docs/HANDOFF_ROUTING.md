@@ -3878,6 +3878,10 @@ single-ended return vias).
     The router builds from it: DRONECHIRP_HW_FROZEN=build/frozen_hw_rp18 for gen/board.py and tools/route_gates*.sh,
     and the default of tools/route_rework.sh and tools/rails_gate.sh. hardware/placement.json holds all 1,411 of its
     parts. hardware/ stays rp17 until a routed rp18 board is installed.
+  - hardware/DroneChirp-ECP5.kicad_pcb itself is older than rp17: the 6-layer board of 2026-11-26 (campaign c3
+    seed 1, 1,322 parts, 1,063 nets on its pads; unchanged since 2115bb0). Only hardware/'s netlist, sheets and
+    project are rp17. The newest routed rp17 board is the trial build/trials/la12q_v6h (2026-12-01: 8 layers,
+    1,411 parts, the frozen placement).
 - **The 1.2 ohm heater strings** are eligible on Tj grounds with the BUK98150-55A (115.8 C steady, 135.3 C fault
   bound) and stay out of release until this resume decides them, against the power budget and the cold-end window,
   with heater gains on the frozen placement (the coordinator, 2026-12-09; docs/THERMAL.md 11).
@@ -3896,6 +3900,9 @@ single-ended return vias).
 - **gen/tidy.merge_close_vias:** on the pod (2026-12-02, Pod layout agent 12) it deleted both of two coincident
   same-net vias. That left +2V8_GNSS in 8 pieces in every seed. Check whether the ECP5's copy has the same bug before
   the router step.
+  **Done 2026-12-18 (pod agent 24, E5):** the ECP5's copy had the bug. The fix is DRONECHIRP_TIDY_DEDUP, on by
+  default: on sv30 with 24 exact twin vias seeded, each of the 24 keeps one via (the old tidy kept 0 of 24, and 18
+  more nets were left in pieces).
 - **NEAR placement:** on the pod it put new parts on the face opposite a fine-pitch chip's pin field, which killed
   every via spot there. Pod layout agent 12's place_near fix keeps parts off such fields, and its trial mode
   (gen/routes.trial, DRONECHIRP_TRIAL_WHY) names what bans each via spot.
@@ -3904,12 +3911,36 @@ single-ended return vias).
   (asserted), keeping 0.15 mm from every other net (tidy.join_clear). The ECP5's gen/tidy.py has the same join code;
   port the fix before the router step. The pod's gen/drcfix.py `_in_own_pad` fix (a step inside its own pad) and
   tools/rc3/checks.py rule 25 `copper_short` (KiCad DRC shorts and clearance gated at 0) apply too.
+  **Done 2026-12-18 (E5):**
+  - The join fix is DRONECHIRP_TIDY_JOIN, on by default: tidy.join_clear, a join longer than 0.45 mm stops tidy
+    with an AssertionError, and join_isolated_pads makes no join that no width clears.
+  - Rule 25 is tools/route_drc_gate.py. It gates shorting_items, tracks_crossing, clearance and hole_clearance
+    errors at 0; with --base it gates only the items a step added. tools/route_gates.sh runs it on pcb_check's
+    drc.json and writes gates/copper_short.txt.
+  - On the router's own snapshot of trial la12_sv30 (no fill, no tidy), the old tidy added 40 such items: 14
+    shorts, 15 crossings and 11 clearance, all GND joins over 0.45 mm across G0_*/G1_* lines. The new tidy adds 0
+    there, and 0 on la12q_v6h's finished board.
+  - What stays is in the router's input: 4 +1V2/GND pad clearances at the decoupling caps under the BGA (sv30), and
+    6 GND tracks at U405/U406 pad 7 and U1202 pad 16 (la12q_v6h). The finished board must still reach 0.
+  - The ECP5 has no gen/drcfix.py, so `_in_own_pad` does not apply.
 - **Plan a fine-pitch connector's escapes as one piece** before any of its nets' routes (the pod's J1 corner cost
   campaigns c1-c10; ~/OpticsPCBs/CLAUDE_PCB.md has the lesson).
 - **Port the pod's RC3 router and tidy work before routing** (2026-12-09): gen/negotiate.py (PathFinder rounds for nets
   that wall each other in either order; off by default), gen/tidy.py's guard (DRONECHIRP_TIDY_GUARD: put back any
   removal that splits a net) and tools/rc3/kicad_pieces.py (KiCad's own count at the end of every build). The pod's
   docs/LAYOUT.md, "Pod layout agent 18's state", has the numbers.
+  **Done 2026-12-18 (pod agent 24, E4 and E5):** the guard and the count are ported; negotiate's trial is next.
+  - The guard is DRONECHIRP_TIDY_GUARD, on by default. On sv30 it put items back three times: the covered-stub pass
+    would have split 7 nets, the dangling-via pass +3V3_RF, and three trims FF_NTC_A_N and WDT_EN.
+  - The count is tools/route_kicad_pieces.py BOARD [--rules DIR] [--refill] [--router REPORT] [--base JSON].
+    KiCad's DRC lists at most 499 unconnected items, so the tool also reads KiCad's ratsnest, which has no limit.
+    Under the limit the two must agree. At the limit each net is counted from KiCad's connectivity (its pieces less
+    one; one zone's islands count as one piece).
+  - On la12q_v6h: 1,118 nets, 420 in pieces, 765 links by net (the ratsnest 770). The router's route_report.json
+    agrees exactly on 410 nets. Every difference is the fill or the refill's tidy, as the board's log shows.
+  - With the three flags on, la12q_v6h has no net worse (764 to 763 links). On sv30, which has no planes, GND has
+    28 more links: the long joins the fix refuses. Every other net is no worse, and 8 are better.
+  - Set any of the three to 0 to turn it off; with all three at 0, tidy gives the old board byte for byte.
 - **Schematic and README items found by the coordinator's README check (2026-12-09):**
   - hardware/signal.kicad_sch's loop-filter note is the pod's text ("10 MHz reference, N 375 ... 3.75 GHz"). Replace
     it with this board's own figures from sim/pll_loop.py's check (5.000 GHz, Kvco 64.6 MHz/V, the 125 MHz reference
