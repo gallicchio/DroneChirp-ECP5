@@ -185,8 +185,27 @@ def board_stack(pcb):
              (L["In2_bridge"]["w50"], tuple(L["In2_bridge"]["ref"]))])
 
 
-def in2_reference_all(pcb, k=IN2_REF_K):
-    """in2_reference for each of the board's In2 50 ohm widths and each of its reference layers (board_stack)."""
+def accepted_entry(net, layer, ref_layer, a, b, n_bad):
+    """The entry of gen/board_info.ACCEPTED (optional; none by default) that accepts this In2 failure, else None.
+    (pod agent 24, 2026-12-18; DECISIONS 2026-12-18, blocker 1.)  A board lists, with the DECISIONS that accept them, the
+    items it is released with.  An entry is narrow: the check ("in2"), the net (its last path part), the line's layer,
+    the reference layer it lacks, both ends of the segment within tol mm (either way round, in the design frame this
+    check reads the board file in: tools/board_frame.py), and no more failing points than max_points.  Anything
+    else, or the same item grown, still fails."""
+    for e in getattr(BI, "ACCEPTED", None) or ():
+        if (e.get("check"), e.get("net"), e.get("layer"), e.get("ref_layer")) != ("in2", net.split("/")[-1], layer, ref_layer):
+            continue
+        p, q = e["segment"]
+        t = e["tol"]
+        near = lambda u, v: math.hypot(u[0] - v[0], u[1] - v[1]) <= t
+        if ((near(a, p) and near(b, q)) or (near(a, q) and near(b, p))) and n_bad <= e["max_points"]:
+            return e
+    return None
+
+
+def in2_reference_all(pcb, k=IN2_REF_K, accepted=None):
+    """in2_reference for each of the board's In2 50 ohm widths and each of its reference layers (board_stack).
+    accepted: as in2_reference."""
     rows, fails = [], []
     lines = board_stack(pcb)[2]
     for i, (w0, refs) in enumerate(lines):
@@ -196,7 +215,7 @@ def in2_reference_all(pcb, k=IN2_REF_K):
             # on In2 at its normal width with no step: a pair-width leg's points inside a "bridge ..." rule area are
             # checked against In1 alone.  The single-ended 50 ohm lines keep their 0.28 mm bridge width
             br = len(lines) == 3 and i == 1 and ref != refs[0]
-            r, f = in2_reference(pcb, ref_layer=ref, k=k, w0=w0, bridge_free=br)
+            r, f = in2_reference(pcb, ref_layer=ref, k=k, w0=w0, bridge_free=br, accepted=accepted)
             for x in r:
                 x["ref"] = ref
             rows += r
@@ -249,9 +268,11 @@ def _doc(pcb):
     return _DOC[key]
 
 
-def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None, bridge_free=False):
+def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None, bridge_free=False, accepted=None):
     """The In2 50 ohm segments and the fill under them (the module's docstring).  Returns (rows, failures).
-    bridge_free: points inside a "bridge ..." no-fill rule area on ref_layer are not sampled (in2_reference_all)."""
+    bridge_free: points inside a "bridge ..." no-fill rule area on ref_layer are not sampled (in2_reference_all).
+    accepted: None (every caller but the release's main), or a list: a failure gen/board_info.ACCEPTED accepts
+    (accepted_entry) goes into it as (failure, entry) instead of into the failures."""
     import rf_lines
     w0 = rf_lines.IN2_W if w0 is None else w0
     doc = _doc(pcb)
@@ -345,9 +366,14 @@ def in2_reference(pcb, ref_layer="In3.Cu", ref_net="GND", k=IN2_REF_K, w0=None, 
         rows.append(dict(net=net, a=[round(a[0], 2), round(a[1], 2)], b=[round(b[0], 2), round(b[1], 2)], w=w,
                          points=n_pts, uncovered=len(bad), first=bad[0] if bad else None))
         if bad:
-            fails.append("%s: In2 line (%.2f, %.2f)-(%.2f, %.2f), %.2f mm: %d of %d points without %s %s fill under or "
-                         "%.0f widths beside it, first at (%.2f, %.2f), %.2f mm off its centre"
-                         % (net.split("/")[-1], a[0], a[1], b[0], b[1], w, len(bad), n_pts, ref_layer, ref_net, k, *bad[0]))
+            msg = ("%s: In2 line (%.2f, %.2f)-(%.2f, %.2f), %.2f mm: %d of %d points without %s %s fill under or "
+                   "%.0f widths beside it, first at (%.2f, %.2f), %.2f mm off its centre"
+                   % (net.split("/")[-1], a[0], a[1], b[0], b[1], w, len(bad), n_pts, ref_layer, ref_net, k, *bad[0]))
+            e = accepted_entry(net, "In2.Cu", ref_layer, a, b, len(bad)) if accepted is not None else None
+            if e:
+                accepted.append((msg, e))
+            else:
+                fails.append(msg)
     if not polys:
         fails.append("no %s %s fill in %s (unfilled board?)" % (ref_layer, ref_net, os.path.basename(pcb)))
     return rows, fails
@@ -1091,12 +1117,19 @@ def main(argv):
             for ang, L, w in real:
                 if abs(abs(ang) - 180) > 30:
                     fails.append("%s: a %.2f mm track leaves the pin at %.0f deg in the footprint's frame; the taper points along -x (180)" % (ref, L, ang))
-    in2_rows, in2_fails = in2_reference_all(BI.PCB)      # the board file's In2 50 ohm lines over In3 (the docstring)
+    in2_acc = []                                          # (gen/board_info.ACCEPTED: accepted_entry)
+    in2_rows, in2_fails = in2_reference_all(BI.PCB, accepted=in2_acc)   # the board file's In2 50 ohm lines over In3
     fails += in2_fails
-    print("  In2 50 ohm lines: %d segments, %d without In3's fill under them" % (len(in2_rows), len(in2_fails)))
+    print("  In2 50 ohm lines: %d segments, %d without In3's fill under them" % (len(in2_rows), len(in2_fails) + len(in2_acc)))
+    for msg, e in in2_acc:                                # listed, never hidden: each with what accepts it
+        print("  ACCEPTED: %s (%s; at most %d points)" % (msg, e["ref"], e["max_points"]))
+    for e in getattr(BI, "ACCEPTED", None) or ():
+        if e.get("check") == "in2" and not any(e is x for _, x in in2_acc):
+            print("  ACCEPTED entry matched nothing (fixed, or moved?): %s %s %s (%s)" % (e["net"], e["layer"], e["segment"], e["ref"]))
     out = os.path.join(BI.CHECKS, "launches.json")
     os.makedirs(BI.CHECKS, exist_ok=True)
-    json.dump(dict(gerbers=os.path.relpath(gdir, ROOT), rows=rows, in2_lines=in2_rows, failures=fails), open(out, "w"), indent=1)
+    acc = dict(accepted=[dict(failure=m, ref=e["ref"], max_points=e["max_points"]) for m, e in in2_acc]) if in2_acc else {}
+    json.dump(dict(gerbers=os.path.relpath(gdir, ROOT), rows=rows, in2_lines=in2_rows, failures=fails, **acc), open(out, "w"), indent=1)
     for row in rows:
         print("  %-8s (%6.2f, %6.2f)  %s" % (row["ref"], row["x"], row["y"],
               "  ".join("%s %s" % (k, ("%.2f mm" % v) if v else ">4 mm") for k, v in row.items() if k.endswith("_Cu"))))
@@ -1105,7 +1138,9 @@ def main(argv):
         for f in fails:
             print("  - " + f)
         return 1
-    print("launch_check: %d SMA launches and %d relieved pads as designed -> %s" % (len(RS.LAUNCH_SMAS), len(RS.RELIEF_PADS), os.path.relpath(out, ROOT)))
+    print("launch_check: %d SMA launches and %d relieved pads as designed%s -> %s" % (
+        len(RS.LAUNCH_SMAS), len(RS.RELIEF_PADS),
+        ", %d accepted item(s) listed above (gen/board_info.ACCEPTED)" % len(in2_acc) if in2_acc else "", os.path.relpath(out, ROOT)))
     return 0
 
 
