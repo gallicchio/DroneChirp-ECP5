@@ -27,7 +27,7 @@ EOF
   echo "recorded $name: $pieces"; exit 0
 fi
 name=$1; src=$(readlink -f $2); nets=$3; shift 3
-T=$(readlink -f ${TREE:-$R}); HW=${HW:-$R/build/frozen_hw_rp16}
+T=$(readlink -f ${TREE:-$R}); HW=${HW:-$R/build/frozen_hw_rp18}
 d=$R/build/rework/$name; [ -e $d ] && { echo "route_rework: $d exists"; exit 1; }; mkdir -p $d
 n=$(python3 -c "import sys; ns=[x for x in sys.argv[1].split(',') if x]; print(len({x[:-2] if x.endswith(('_P','_N')) else x for x in ns}))" "$nets")
 [ "$n" -le 15 ] || { echo "route_rework: $n nets (pairs once): the rule is 15 or fewer a step"; exit 1; }

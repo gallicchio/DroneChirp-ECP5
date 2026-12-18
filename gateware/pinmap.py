@@ -141,7 +141,7 @@ OPTIONAL = {"user_btn": "BTN0"}             # used when the plan has them (the b
 # name as expected, its provisional ball).  A different name from the board: change it here.
 OPTIONAL_TELEMETRY = {
     # (the plan has all four now: these fallbacks are the board's own balls, 2026-11-26 02:02)
-    "ref_mon.p":   ("REF_MON_P", "L20"),     # LTC6957-1 OUT2, the GPSDO's 10 MHz, LVDS: PCLKT3_1 (bank 3)
+    "ref_mon.p":   ("REF_MON_P", "L20"),     # REF IN's bypass node, the GPSDO's 125 MHz, LVDS: PCLKT3_1 (bank 3)
     "ref_mon.n":   ("REF_MON_N", "M20"),     # its complement (PCLKC3_1)
     "trig_out":    ("TRIG_OUT",  "A2"),      # the MMCX buffer (33 ohm, 3.3 V), bank 7
     # (MON_SEL left the FPGA on 2026-11-27, the coordinator's item 4 (M1): it is U107's P16, the delay word's

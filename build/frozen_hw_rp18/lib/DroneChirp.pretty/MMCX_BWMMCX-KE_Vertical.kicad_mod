@@ -1,0 +1,139 @@
+(footprint "MMCX_BWMMCX-KE_Vertical"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "MMCX jack, vertical, through-hole: Bat Wireless BWMMCX-KE (LCSC C5137198), 0-6 GHz, 500 cycles")
+	(tags "MMCX coaxial vertical")
+	(property "Reference" "REF**"
+		(at 0 -3.2 0)
+		(layer "F.SilkS")
+		(uuid "e67e4fc3-9988-52b3-bfc7-a7a0bc2957ef")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "MMCX_BWMMCX-KE_Vertical"
+		(at 0 3.2 0)
+		(layer "F.Fab")
+		(uuid "785ba72f-dde2-58a7-8618-771fd07980bf")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "6ecfa2c7-5ddf-505a-805a-cf2519cea316")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "d2bc03ed-e496-500e-88c2-7cf925330cef")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -2.25 -2.25)
+		(end 2.25 2.25)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "516e5b23-94fa-56d5-b55d-5a0c23c2335c")
+	)
+	(fp_rect
+		(start -2.45 -2.45)
+		(end 2.45 2.45)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "ac9bb776-4755-5da8-9e1e-a3b920028122")
+	)
+	(fp_rect
+		(start -1.8 -1.8)
+		(end 1.8 1.8)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "fc0aa334-6128-5be4-9f8b-fee4b03ed1e8")
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 1.52 1.52)
+		(drill 0.92)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "3aaa370c-05ed-5a09-aadb-5a273fe67ecc")
+	)
+	(pad "2" thru_hole circle
+		(at -1.25 -1.25)
+		(size 1.6 1.6)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "1aaa8056-648f-5202-912e-2125b92e78a4")
+	)
+	(pad "2" thru_hole circle
+		(at -1.25 1.25)
+		(size 1.6 1.6)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "4d7a8017-c6c8-50ef-bdec-95f38748d411")
+	)
+	(pad "2" thru_hole circle
+		(at 1.25 -1.25)
+		(size 1.6 1.6)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7322e4c2-e28c-519d-9f4f-9216a3da03b2")
+	)
+	(pad "2" thru_hole circle
+		(at 1.25 1.25)
+		(size 1.6 1.6)
+		(drill 1.1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "832ae6fa-a5f6-5715-9d6a-0e9419a98575")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/DroneChirp.3dshapes/MMCX-TH_BWMMCX-KE.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

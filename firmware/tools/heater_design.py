@@ -11,12 +11,16 @@ phase 2).  Until it does:
 When build/thermal_layout_ecp5.json exists (LAYOUT_ECP5: the name to give sim/thermal_layout.py's --json for this
 board), the script derives the gains from it instead, on this tree's sim/thermal.py and gen/outline.py; `--check` then
 fails until `make gen` has been run, which is the point: the committed gains are for a board that no longer exists.
+(2026-12-18) The layout is the frozen 8-layer placement's (hardware/placement.json), solved in the environment of the
+routing record's thermal command (FROZEN_ENV: 8 layers, the bridges as measured on the 8-layer board wb_r1 read
+"width", In4 0.3 on the centre bridge, the drain pours) and saved with it by --make-layout; the derivation applies the
+environment the file records, or stops if the caller's differs, so `make check-gen` needs no environment.
 The heat capacity scales with the zone's area (C_PER_MM2 x outline.ZONE), and the 7.2 W budget is checked against
 the layout file's p_total.
 
 Two heater strings (2026-11-27, STRINGS): the default five 1.5 ohm 2512s (0.50 A, 2.5 W a group;
-build/thermal_layout_ecp5_cover.json) and the opt-in five 1.2 ohm (DRONECHIRP_HEATER=1r2 in gen/ and sim/, the
-firmware's HEATER_STRING_1R2: 0.60 A, 3.0 W; build/thermal_layout_ecp5_cover_1r2.json, the same layout re-saved with
+build/thermal_layout_ecp5_frozen.json) and the opt-in five 1.2 ohm (DRONECHIRP_HEATER=1r2 in gen/ and sim/, the
+firmware's HEATER_STRING_1R2: 0.60 A, 3.0 W; build/thermal_layout_ecp5_frozen_1r2.json, the same layout solved with
 that string).  Every run derives both and writes both into the headers, the 1.2 ohm set under #if
 defined(HEATER_STRING_1R2), so `make check-gen` does not depend on the setting.
 
@@ -44,8 +48,9 @@ Derivation (printed by the script, numbers from the model):
      (the integrator holds while the output is limited in the direction the error pushes), clamped to 0..P_GROUP_MAX.
      The script closes all four loops on the coupled nonlinear model (P_GROUP_MAX per group, P_TOTAL_MAX in all, the rate limit, the
      TMP117's quantisation) from cold and through a 10 C ambient drop; test/test_heater.c repeats that against the
-     firmware's own controller code.  Every case still holds a further 10 C drop (prop wash then at about 8.5-8.6 W
-     of the 9 W, either string); where a case cannot, the model says so (no loop regulates) and the test expects it.
+     firmware's own controller code.  On the frozen placement prop wash cannot hold a further 10 C drop, either
+     string: its four groups would need more than the 9 W (no loop regulates; the lab and the hot day hold it).
+     Where a case cannot, the model says so and the test expects it.
      The heater current's set-point filter (16.9 k / 1 uF / 16.9 k / 1 uF || 7.5 k; its poles and lag as printed)
      adds its time constants to the dead time.
 
@@ -55,8 +60,10 @@ out: in it this layout's loop 3 sits at 0 W and loop 1 near 2 W.
 
     python3 tools/heater_design.py           # writes src/gen/heater_params.h and test/gen/thermal_model.h
     python3 tools/heater_design.py --check   # fails if they are stale
+    python3 tools/heater_design.py --make-layout   # re-solves both strings' layout files in FROZEN_ENV
 """
 import argparse
+import filecmp
 import json
 import math
 import os
@@ -70,14 +77,19 @@ FW = os.path.dirname(HERE)
 ROOT = os.path.dirname(FW)
 POD_ROOT = os.path.expanduser("~/pcbs/DroneChirp-TXR")                # the pod's tree, for --snapshot-pod only
 POD_LAYOUT = os.path.join("build", "thermal_layout_revb.json")        # rev B: f953 (its sim/THERMAL_LAYOUT.md "Rev B")
-LAYOUT_ECP5 = os.path.join(ROOT, "build", "thermal_layout_ecp5.json")  # this board's, when the board agent has made it
 # thermal agent 2 (2026-11-26): the layout as placed saved on the cover's model, the cover as built and the lab fan
-# (sim/thermal_layout.py --show placed --json, which now records its model and frozen placement); the gains come from it
-# when it exists (docs/THERMAL.md 10).  Thermal agent 3: t2 #1 as placed in pl_tap4 (frozen as
-# build/placement_thermal_tap4.json; until then pl_tap1's heaters)
-LAYOUT_ECP5_COVER = os.path.join(ROOT, "build", "thermal_layout_ecp5_cover.json")
-if os.path.exists(LAYOUT_ECP5_COVER):
-    LAYOUT_ECP5 = LAYOUT_ECP5_COVER
+# (sim/thermal_layout.py --show placed --json, which records its model, frozen placement and, from 2026-12-18, its
+# environment; docs/THERMAL.md 10).  Thermal agent 3: t2 #1 as placed in pl_tap4 on 6 layers
+# (build/thermal_layout_ecp5_cover.json and _cover_1r2.json, untracked, kept as the record).  (2026-12-18, the ECP5's
+# resume: docs/THERMAL.md 11) the frozen 8-layer placement in FROZEN_ENV, tracked, written by --make-layout.
+LAYOUT_ECP5 = os.path.join(ROOT, "build", "thermal_layout_ecp5_frozen.json")
+LAYOUT_ECP5_1R2 = os.path.join(ROOT, "build", "thermal_layout_ecp5_frozen_1r2.json")
+# the routing record's thermal command (docs/HANDOFF_ROUTING.md 17.3; Thermal agent T2's frozen-placement gate): wb_r1's
+# measured bridges, tracked as build/thermal_bridges_ecp5_wb_r1.json (a copy of build/la8/long/bridges_wb_r1.json);
+# every other variable of sim/thermal_layout.py's SOLVE_ENV unset
+FROZEN_ENV = dict(DRONECHIRP_LAYERS="8", THERMAL_BRIDGE8="width", THERMAL_IN4_CENTRE="0.3",
+                  THERMAL_BRIDGES="build/thermal_bridges_ecp5_wb_r1.json", THERMAL_PLACEMENT="hardware/placement.json",
+                  THERMAL_POUR_GROUPS="9.95,10.05,2.02,1.38;7.95,15.80,0.02,0.00;11.95,7.55,1.27,-0.12;9.95,10.05,0.27,1.38")
 POD_GAINS = os.path.join(HERE, "pod_heater_gains.json")
 OUT_PARAMS = os.path.join(FW, "src", "gen", "heater_params.h")
 OUT_MODEL = os.path.join(FW, "test", "gen", "thermal_model.h")
@@ -93,6 +105,48 @@ def frozen_placement(root, layout):
         return
     if p and not os.environ.get("THERMAL_PLACEMENT") and os.path.exists(os.path.join(root, p)):
         os.environ["THERMAL_PLACEMENT"] = os.path.join(root, p)
+
+
+ENV_PATHS = ("THERMAL_BRIDGES", "THERMAL_PLACEMENT")    # sim/thermal_layout.py's SOLVE_ENV_PATHS: JSON[:MODE]
+
+
+def solve_env(root, layout):
+    """(2026-12-18) The environment the layout file was solved in ("env", which sim/thermal_layout.py --json records):
+    a variable the caller left unset takes the file's value (a path from `root`); one the caller set to anything else
+    (for a file: another file's bytes) stops the run, and so does a file the environment names that does not exist
+    (the model would fall back to its tables, and the powers check would fail without saying why).  A file without
+    "env" (the pod's) keeps frozen_placement()'s rule.  True if the file had one."""
+    try:
+        env = json.load(open(layout)).get("env")
+    except (OSError, ValueError):
+        return False
+    if env is None:
+        return False
+    name = os.path.basename(layout)
+    for k, v in sorted(env.items()):
+        have = os.environ.get(k) or None
+        want = v
+        if v is not None and k in ENV_PATHS:
+            p, sep, mode = v.partition(":")
+            if not os.path.exists(os.path.join(root, p)):
+                raise SystemExit("heater_design: %s was solved with %s=%s, which does not exist" % (name, k, v))
+            want = os.path.join(root, p) + sep + mode
+        if have is None:
+            if want is not None:
+                os.environ[k] = want
+            continue
+        if want is None:
+            same = False
+        elif k in ENV_PATHS:
+            h, w = have.partition(":"), want.partition(":")
+            same = os.path.isfile(h[0]) and filecmp.cmp(h[0], w[0], shallow=False) and h[2] == w[2]
+        else:
+            same = have == want
+        if not same:
+            raise SystemExit("heater_design: %s was solved with %s, the environment has %s=%s: unset it, or re-solve "
+                             "the layout (--make-layout)" % (name, "%s=%s" % (k, v) if v is not None else k + " unset",
+                                                             k, have))
+    return True
 
 
 def load_modules(root):
@@ -132,7 +186,7 @@ RATE_W_PER_S = 0.2             # W/s per group
 STRINGS = {
     "1r5": dict(p_group_max=2.5, r3=6.81e3, layout=LAYOUT_ECP5,
                 label="five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default)"),
-    "1r2": dict(p_group_max=3.0, r3=7.5e3, layout=os.path.join(ROOT, "build", "thermal_layout_ecp5_cover_1r2.json"),
+    "1r2": dict(p_group_max=3.0, r3=7.5e3, layout=LAYOUT_ECP5_1R2,
                 label="five 1.2 ohm 2512s, 0.60 A full scale, 3.0 W a group (HEATER_STRING_1R2, opt-in)"),
 }
 STRING = "1r5"                 # the string being derived (select_string)
@@ -284,7 +338,7 @@ def simulate(T0, GR, GQ, C, lags, kp, ki, t_end, step_at=None, dt=0.05):
 
 def derive(root, layout):
     """The whole derivation on the tree at `root` for the layout file `layout`: every number the two headers need."""
-    frozen_placement(root, layout)             # before thermal.py reads the placement
+    solve_env(root, layout) or frozen_placement(root, layout)     # before thermal.py reads its environment
     load_modules(root)
     d, lay, el, nodes = load_layout(layout)
     assert d["groups"] == NG and d["split"] == "current", "expected the four-group, current-split layout"
@@ -366,11 +420,41 @@ def derive(root, layout):
                                   reg_drop=[int(x) for x in r["reg_drop"]]) for name, r in res.items()})
 
 
+def restore_env(env):
+    for k in set(os.environ) - set(env):
+        del os.environ[k]
+    os.environ.update(env)
+
+
+def make_layout():
+    """Both strings' layout files: sim/thermal_layout.py --show placed --json on the frozen placement in FROZEN_ENV (the
+    caller's THERMAL_* and DRONECHIRP_LAYERS replaced), which records that environment in the file."""
+    import subprocess
+    for name in ("1r5", "1r2"):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("THERMAL_") and k != "DRONECHIRP_LAYERS"}
+        env.update(FROZEN_ENV, DRONECHIRP_HEATER=name)
+        out = os.path.relpath(STRINGS[name]["layout"], ROOT)
+        cmd = [sys.executable, os.path.join("sim", "thermal_layout.py"), "--groups", "%d" % NG, "--tset", "%g" % T_SET,
+               "--show", "placed", "--json", out]
+        print("== heater string %s: %s" % (name, " ".join(cmd)))
+        r = subprocess.run(cmd, cwd=ROOT, env=env)
+        if r.returncode:
+            raise SystemExit("heater_design: sim/thermal_layout.py exit %d" % r.returncode)
+        d = json.load(open(os.path.join(ROOT, out)))
+        d["source"] = ("firmware/tools/heater_design.py --make-layout: the frozen 8-layer placement (%s) on the cover's "
+                       "model, in FROZEN_ENV (the routing record's thermal command, docs/HANDOFF_ROUTING.md 17.3)"
+                       % FROZEN_ENV["THERMAL_PLACEMENT"])
+        json.dump(d, open(os.path.join(ROOT, out), "w"), indent=1)
+        print("wrote %s (env %s)" % (out, d["env"]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--snapshot-pod", nargs="?", const=POD_ROOT, metavar="POD_ROOT",
                     help="derive the pod's gains on its tree (read only) and write tools/pod_heater_gains.json")
+    ap.add_argument("--make-layout", action="store_true",
+                    help="re-solve both strings' layout files (the frozen placement, FROZEN_ENV) with sim/thermal_layout.py")
     a = ap.parse_args()
     if a.snapshot_pod:
         r = derive(a.snapshot_pod, os.path.join(a.snapshot_pod, POD_LAYOUT))
@@ -378,11 +462,13 @@ def main():
         json.dump(r, open(POD_GAINS, "w"), indent=1)
         print("wrote %s" % os.path.relpath(POD_GAINS, FW))
         return
-    env = {k: os.environ.get(k) for k in ("DRONECHIRP_HEATER", "THERMAL_PLACEMENT")}
+    if a.make_layout:
+        make_layout()
+        return
+    env = dict(os.environ)
     rs = {}
     for name in ("1r5", "1r2"):
-        for k, v in env.items():                 # each string's derivation starts from the caller's environment
-            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        restore_env(env)                         # each string's derivation starts from the caller's environment
         select_string(name)
         layout = STRINGS[name]["layout"]
         print("== heater string %s: %s" % (name, STRINGS[name]["label"]))
@@ -397,13 +483,11 @@ def main():
             print("   Kp %s mW/C, Ki %s mW/(C s), Ti %s s" % (np.round(np.array(r["kp"]) * 1e3, 1),
                                                              np.round(np.array(r["ki"]) * 1e3, 4), np.round(r["ti"], 1)))
         else:
-            raise SystemExit("heater_design: %s is missing: save it with DRONECHIRP_HEATER=1r2 THERMAL_PLACEMENT=<the "
-                             "default layout's frozen placement> python3 sim/thermal_layout.py --groups 4 --tset 65 "
-                             "--show placed --json %s" % (os.path.relpath(layout, ROOT), os.path.relpath(layout, ROOT)))
+            raise SystemExit("heater_design: %s is missing: solve it with tools/heater_design.py --make-layout"
+                             % os.path.relpath(layout, ROOT))
         r["string"] = STRINGS[name]["label"]
         rs[name] = r
-    for k, v in env.items():
-        os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+    restore_env(env)
     params = render_params(rs)
     model = render_model(rs)
     if a.check:

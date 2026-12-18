@@ -9,6 +9,9 @@
 2. On every ball in both: the board's port must name the pin plan's net on that ball (its LPF names ports after the
    nets, lower case), and so must ours, by the resource names of dc_platform.py (RENAME below): a swap within a bus
    on either side shows here.
+3. (2026-12-18) Each FREQUENCY PORT of the board's must be in ours, on the same net and at the same MHz: the build
+   reads only ours (LiteX writes it from soc.py's add_period_constraint), so the board's clock rates reach nextpnr's
+   timing check only if the two agree (REF_MON at 125 MHz, netlist rp18).
 Exits 1 on anything else."""
 import json, os, re, sys
 
@@ -47,6 +50,10 @@ def balls(fn):
     return out
 
 
+def freqs(fn):
+    return {norm(p): float(f) for p, f in re.findall(r'FREQUENCY PORT "([^"]+)" ([0-9.]+) MHZ', open(fn).read(), re.I)}
+
+
 def main():
     args = sys.argv[1:] + [None] * 3
     ours_fn = args[0] or os.path.join(GW, "build", "45F_5g", "gateware", "dronechirp.lpf")
@@ -74,6 +81,17 @@ def main():
                 if as_net(p) not in nets]
         if len(ours[b]) > 1:
             bad.append(f"{b}: used twice in ours: {ours[b]}")
+    fo = {as_net(p): f for p, f in freqs(ours_fn).items()}
+    fb = freqs(board_fn)
+    if not fb:
+        bad.append("no FREQUENCY PORT in the board's LPF: no clock rate compared")
+    for p, f in sorted(fb.items()):
+        if p not in fo:
+            bad.append(f"FREQUENCY {p} {f:g} MHz: the board's, not constrained in ours")
+        elif abs(fo[p] - f) > 1e-6:
+            bad.append(f"FREQUENCY {p}: the board's {f:g} MHz, ours {fo[p]:g} MHz")
+    print(f"clocks: {len(fb)} of the board's " + ", ".join(f"{p} {f:g}" for p, f in sorted(fb.items()))
+          + f" MHz; {sum(p in fo and abs(fo[p] - f) <= 1e-6 for p, f in fb.items())} the same in ours")
     print(f"common balls: {len(common)}; mismatches: {len(bad)}")
     for x in bad:
         print("  " + x)

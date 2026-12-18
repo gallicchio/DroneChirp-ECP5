@@ -1,0 +1,303 @@
+power nets:
+   +1V0_PHY        11 pins
+   +1V2            49 pins
+   +1V2_HRX         8 pins
+   +1V2_HTX        11 pins
+   +1V2_VCCA       14 pins
+   +1V8_FTDI        9 pins
+   +2V5             5 pins
+   +2V5_AUX        11 pins
+   +2V5_AUXA       10 pins
+   +2V5_CML        39 pins
+   +2V5_SMP        34 pins
+   +2V8_GNSS       12 pins
+   +3V3           318 pins
+   +3V3_DLY        16 pins
+   +3V3_ETH        19 pins
+   +3V3_FTPHY       6 pins
+   +3V3_PLL        25 pins
+   +3V3_RF         60 pins
+   +5V             26 pins
+   +5V_BUCK         6 pins
+   +5V_HEAT        10 pins
+   +5V_HEAT_BUCK   10 pins
+   +VIN            10 pins
+   +VIN_BUCK       18 pins
+   GND            1255 pins
+paths:
+   ch A data (TX0)              ok: TX0_P >C202> Net-(U201-D_N) > U201(3->2) > Net-(U201-D) >C201> TX0_N
+   ch A clock                   ok: Net-(U103-Q0) >C203> Net-(U201-CLK) > U201(6->7) > Net-(U201-CLK_N) >C204> Net-(U103-Q0_N)
+   ch A out-bar                 ok: FFQB_A >C211> Net-(T201-Secondary_Dot)
+   ch A enable                  ok: TX_EN > U202(1->4) > Net-(R204-Pad2) >R204> Net-(U201-R_N)
+   ch A enable, pMCU            ok: FF_EN_A
+   ch A detector                ok: POSTF_A >R207,C212> DETIN_A > U203(1->10) > DET_A >R423> DET_A_ADC
+   ch A FF TP                   ok: FFQ_A >R1441,C1459> TP_FFA
+   ch A OUT TP                  ok: POSTF_A >R1443,C1461> TP_OUTA
+   ch B data (TX1)              ok: TX1_P >C302> Net-(U301-D_N) > U301(3->2) > Net-(U301-D) >C301> TX1_N
+   ch B clock                   ok: Net-(U103-Q2) >C303> Net-(U301-CLK) > U301(6->7) > Net-(U301-CLK_N) >C304> Net-(U103-Q2_N)
+   ch B out-bar                 ok: FFQB_B >C311> Net-(T301-Secondary_Dot)
+   ch B enable                  ok: TX_EN > U302(1->4) > Net-(R304-Pad2) >R304> Net-(U301-R_N)
+   ch B enable, pMCU            ok: FF_EN_B
+   ch B detector                ok: POSTF_B >R307,C312> DETIN_B > U303(1->10) > DET_B >R424> DET_B_ADC
+   ch B FF TP                   ok: FFQ_B >R1442,C1460> TP_FFB
+   ch B OUT TP                  ok: POSTF_B >R1444,C1462> TP_OUTB
+   TX_EN pull-down              ok: TX_EN >R401> GND
+   TX_EN to the pMCU            ok: TX_EN
+   TX2 to its MMCXs (DCU1 ch0)  ok: TX2_MMCX_P >C1002> TX2_P > U1001(W13->W14) > TX2_N >C1003> TX2_MMCX_N
+   ch A out, row A              ok: FFQ_A >C209> Net-(T201-Secondary) > T201(3->1) > BANK_A_IN > U206(13->18) > ROW_AA_IN > C2101(1->2) > Net-(C2101-Pad2) > C2102(1->2) > Net-(C2102-Pad2) > C2103(1->2) > Net-(C2103-Pad2) > L2103(1->2) > Net-(L2103-Pad2) > L2105(1->2) > Net-(L
+   ch A out, row B              ok: FFQ_A >C209> Net-(T201-Secondary) > T201(3->1) > BANK_A_IN > U206(13->23) > ROW_AB_IN > C2201(1->2) > Net-(C2201-Pad2) > C2203(1->2) > Net-(C2203-Pad2) > C2205(1->2) > Net-(C2205-Pad2) > C2207(1->2) > Net-(C2207-Pad2) > L2204(1->2) > Net-(L
+   ch A out, row C              ok: FFQ_A >C209> Net-(T201-Secondary) > T201(3->1) > BANK_A_IN > U206(13->2) > ROW_AC_IN > C2301(1->2) > Net-(C2301-Pad2) > C2303(1->2) > Net-(C2303-Pad2) > C2305(1->2) > Net-(C2305-Pad2) > C2307(1->2) > Net-(FL2301-ANT) > FL2301(1->9) > Net-(F
+   ch A out, row D              ok: FFQ_A >C209> Net-(T201-Secondary) > T201(3->1) > BANK_A_IN > U206(13->7) > ROW_AD_IN > C2401(1->2) > Net-(C2401-Pad2) > C2403(1->2) > Net-(C2403-Pad2) > C2405(1->2) > Net-(C2405-Pad2) > C2407(1->2) > Net-(FL2401-IN) > FL2401(1->2) > Net-(FL
+   ch A band V1                 ok: BAND_A_V1
+   ch A band V1 inverted        ok: BAND_A_V1 > U208(1->6) > BAND_A_V1N
+   ch A band V2                 ok: BAND_A_V2
+   ch A band V2, SW2            ok: BAND_A_V2
+   ch B out, row A              ok: FFQ_B >C309> Net-(T301-Secondary) > T301(3->1) > BANK_B_IN > U306(13->7) > ROW_BA_IN > C3101(1->2) > Net-(C3101-Pad2) > C3102(1->2) > Net-(C3102-Pad2) > C3103(1->2) > Net-(C3103-Pad2) > L3103(1->2) > Net-(L3103-Pad2) > L3105(1->2) > Net-(L3
+   ch B out, row B              ok: FFQ_B >C309> Net-(T301-Secondary) > T301(3->1) > BANK_B_IN > U306(13->2) > ROW_BB_IN > C3201(1->2) > Net-(C3201-Pad2) > C3203(1->2) > Net-(C3203-Pad2) > C3205(1->2) > Net-(C3205-Pad2) > C3207(1->2) > Net-(C3207-Pad2) > L3204(1->2) > Net-(L3
+   ch B out, row C              ok: FFQ_B >C309> Net-(T301-Secondary) > T301(3->1) > BANK_B_IN > U306(13->23) > ROW_BC_IN > C3301(1->2) > Net-(C3301-Pad2) > C3303(1->2) > Net-(C3303-Pad2) > C3305(1->2) > Net-(C3305-Pad2) > C3307(1->2) > Net-(FL3301-ANT) > FL3301(1->9) > Net-(
+   ch B out, row D              ok: FFQ_B >C309> Net-(T301-Secondary) > T301(3->1) > BANK_B_IN > U306(13->18) > ROW_BD_IN > C3401(1->2) > Net-(C3401-Pad2) > C3403(1->2) > Net-(C3403-Pad2) > C3405(1->2) > Net-(C3405-Pad2) > C3407(1->2) > Net-(FL3401-IN) > FL3401(1->2) > Net-(F
+   ch B band V1                 ok: BAND_B_V1
+   ch B band V1 inverted        ok: BAND_B_V1 > U308(1->6) > BAND_B_V1N
+   ch B band V2                 ok: BAND_B_V2
+   ch B band V2, SW2            ok: BAND_B_V2
+   GNSS 0 front end             ok: G0_JACK >C701> G0_N1 > FL701(1->4) > G0_S0 >L701> G0_A0 > U702(5->3) > G0_O0 > FL702(1->4) > G0_S1 >L702> G0_A1 > U703(5->3) > G0_O1 >R702> G0_P > FL703(1->4) > G0_S2 >L703> G0_A2 > U704(5->3) > G0_O2 > FL704(1->4) > G0_S3 >L704> G0_A3 > U7
+   GNSS 0 sampler clock         ok: CLK_S0_P >C723> G0_CK > U710(6->7) > G0_CKB >C724> CLK_S0_N
+   GNSS 0 sampler out (RX0)     ok: G0_Q >C730> G0_MQ > U711(14->4) > G0_MUX_P >C734> RX0_P > U1001(Y5->Y6) > RX0_N >C735> G0_MUX_N > U711(3->15) > G0_MQB >C731> G0_QB
+   GNSS 0 mux bias              ok: G0_MUX_P >R717> GND
+   GNSS 0 mux bias N            ok: G0_MUX_N >R718> GND
+   ch A loopback                ok: FFQ_A >R205,C208> LOOP0_T_P > U712(4->18) > LOOP0_P > U711(18->4) > G0_MUX_P >C734> RX0_P > U1001(Y5->Y6) > RX0_N >C735> G0_MUX_N > U711(3->19) > LOOP0_N > U712(19->3) > LOOP0_T_N >C210,R206> FFQB_A
+   ch A loopback load           ok: FFQ_A >R205,C208> LOOP0_T_P > U712(4->14) > G0_LDUM_P >R720> GND
+   ch A loopback load N         ok: FFQB_A >R206,C210> LOOP0_T_N > U712(3->15) > G0_LDUM_N >R721> GND
+   ch A loopback select         ok: RX_SEL
+   GNSS 0 injection             ok: FFQ_A >R284,C725,R713> G0_D > U710(2->3) > G0_DB >R714,C726,R285> FFQB_A
+   GNSS 0 RX select             ok: RX_SEL
+   GNSS 0 TP                    ok: G0_TP >C736,R719> G0_D
+   GNSS 1 front end             ok: G1_JACK >C801> G1_N1 > FL801(1->4) > G1_S0 >L801> G1_A0 > U802(5->3) > G1_O0 > FL802(1->4) > G1_S1 >L802> G1_A1 > U803(5->3) > G1_O1 >R802> G1_P > FL803(1->4) > G1_S2 >L803> G1_A2 > U804(5->3) > G1_O2 > FL804(1->4) > G1_S3 >L804> G1_A3 > U8
+   GNSS 1 sampler clock         ok: CLK_S1_P >C823> G1_CK > U810(6->7) > G1_CKB >C824> CLK_S1_N
+   GNSS 1 sampler out (RX1)     ok: G1_Q >C830> G1_MQ > U811(14->4) > G1_MUX_P >C834> RX1_P > U1001(Y7->Y8) > RX1_N >C835> G1_MUX_N > U811(3->15) > G1_MQB >C831> G1_QB
+   GNSS 1 mux bias              ok: G1_MUX_P >R817> GND
+   GNSS 1 mux bias N            ok: G1_MUX_N >R818> GND
+   ch B loopback                ok: FFQ_B >R305,C308> LOOP1_T_P > U812(4->18) > LOOP1_P > U811(18->4) > G1_MUX_P >C834> RX1_P > U1001(Y7->Y8) > RX1_N >C835> G1_MUX_N > U811(3->19) > LOOP1_N > U812(19->3) > LOOP1_T_N >C310,R306> FFQB_B
+   ch B loopback load           ok: FFQ_B >R305,C308> LOOP1_T_P > U812(4->14) > G1_LDUM_P >R820> GND
+   ch B loopback load N         ok: FFQB_B >R306,C310> LOOP1_T_N > U812(3->15) > G1_LDUM_N >R821> GND
+   ch B loopback select         ok: RX_SEL
+   GNSS 1 injection             ok: FFQ_B >R384,C825,R813> G1_D > U810(2->3) > G1_DB >R814,C826,R385> FFQB_B
+   GNSS 1 RX select             ok: RX_SEL
+   GNSS 1 TP                    ok: G1_TP >C836,R819> G1_D
+   RX_SEL pull-down             ok: RX_SEL >R907> GND
+   GNSS LNAs' enable            ok: GNSS_EN >R902> GNSS_LDO_EN
+   reference (the bypass)       ok: Net-(D101-A1) >R102,C101> REF_SQIN > REF_SQIN >R180> SQ_P > SQ_P >C105> Net-(U102-OSCinP)
+   reference, OSCinM at AC ground (R181) ok: Net-(U102-OSCinM) >C106> SQ_N > SQ_N >R181> REF_INM > REF_INM >C102> GND
+   reference detector (DET_REF) ok: REF_SQIN >R1425,C1428> DREF_IN > U1404(1->10) > DET_REF
+   REF TP                       ok: SQ_P >R1439,C1457> TP_REF
+   REF_MON from the bypass (R182) ok: SQ_P >R182> SQ2_N > SQ2_N >C1426> REF_MON_P
+   REF_MON_N at the bias, AC-grounded ok: REF_MON_N >C1425> SQ2_P > SQ2_P >R1419> GND
+   bit clock                    ok: Net-(U102-RFoutAP) >C123> Net-(U103-CLK) > U103(1->4) > Net-(U103-CLK_N) >C124> Net-(U102-RFoutAM)
+   second fan-out               ok: CLK_FO2_P >C1405> FO2_INP > U1401(1->4) > FO2_INN >C1406> CLK_FO2_N
+   clock detector (DET_CLK)     ok: CLK_MON_P >C1433,R1429,C1434> DCLK_IN > U1405(1->10) > DET_CLK
+   CLK TP                       ok: CLK_MON_N >R1440,C1458> TP_CLK
+   RFoutB to the delay chip     ok: RFOUTB_P >C150> DLY_IN_N > U105(5->4) > DLY_IN_P >C151> RFOUTB_N
+   the delay chip to the LMK1D1204 ok: DLY_OUT_P >C130> Net-(U104-IN0_P) > U104(6->7) > Net-(U104-IN0_N) >C131> DLY_OUT_N
+   REFCLK (DCU0)                ok: Net-(U104-OUT0_P) >C135> REFCLK_P > U1001(Y11->Y12) > REFCLK_N >C136> Net-(U104-OUT0_N)
+   REFCLK1 (DCU1)               ok: Net-(U104-OUT3_P) >C139> REFCLK1_P > U1001(Y19->W20) > REFCLK1_N >C140> Net-(U104-OUT3_N)
+   P2C_CLK                      ok: Net-(U104-OUT1_P) >C137> P2C_CLK_P > U1001(G2->F1) > P2C_CLK_N >C138> Net-(U104-OUT1_N)
+   P2C_CLK termination          ok: P2C_CLK_P >R1014,R1015> P2C_CLK_N
+   REF_MON termination          ok: REF_MON_P >R1420,R1422> REF_MON_N
+   REFCLK TP                    ok: REFBUF_OUT2_P >R124,C162> REFBUF_TP
+   REFBUF_SEL                   ok: REFBUF_SEL
+   Vtune buffer                 ok: PLL_VTUNE >R1433> VT_IN > U1406(3->1) > VT_BUF >R1434> ADC_VTUNE
+   FTUNE to the ADC             ok: DLY_FTUNE_A >R1435> ADC_FTUNE
+   DLY_D0                       ok: DLY_D0
+   DLY_D1                       ok: DLY_D1
+   DLY_D2                       ok: DLY_D2
+   DLY_D3                       ok: DLY_D3
+   DLY_D4                       ok: DLY_D4
+   DLY_D5                       ok: DLY_D5
+   DLY_D6                       ok: DLY_D6
+   DLY_D7                       ok: DLY_D7
+   DLY_D8                       ok: DLY_D8
+   DLY_D9                       ok: DLY_D9
+   DLY_LEN                      ok: DLY_LEN >R164> DLY_LEN_E
+   DLY_LEN pull-down            ok: DLY_LEN_E >R166> GND
+   DLY_SETMIN                   ok: DLY_SETMIN >R167> DLY_SETMIN_E
+   DLY_SETMIN pull-down         ok: DLY_SETMIN_E >R169> GND
+   DLY_SETMAX                   ok: DLY_SETMAX >R170> DLY_SETMAX_E
+   DLY_SETMAX pull-down         ok: DLY_SETMAX_E >R172> GND
+   DLY_FTUNE (optional level)   ok: DLY_FTUNE >R175> DLY_FTUNE_A (DNP R175)
+   delay expander SDA           ok: PMCU_SDA
+   delay expander SCL           ok: PMCU_SCL
+   PLL_CE                       ok: PLL_CE
+   PLL_SYNC                     ok: PLL_SYNC
+   PLL_CSB                      ok: PLL_CSB
+   PLL_MUXOUT                   ok: PLL_MUXOUT
+   PLL_SYSREFREQ                ok: PLL_SYSREFREQ
+   SPI_SCK                      ok: SPI_SCK
+   SPI_MOSI                     ok: SPI_MOSI
+   SPI_SCK, attenuators         ok: SPI_SCK
+   SPI_MOSI, attenuator B       ok: SPI_MOSI
+   ATTA_LE                      ok: ATTA_LE
+   ATTB_LE                      ok: ATTB_LE
+   REF_FILTA                    ok: REF_FILTA
+   monitor tap A                ok: POSTF_A >R1411,C1412> MON_RF1
+   monitor tap B                ok: POSTF_B >R1412,C1413> MON_RF2
+   monitor sampler              ok: MON_RFC >C1416> SM_D
+   monitor sampler clock        ok: CLK_SM_P >C1422> SM_CKB > U1403(7->6) > SM_CK >C1421> CLK_SM_N
+   monitor sampler out (RX2)    ok: SM_Q >C1423> RX2_N > U1001(Y15->Y14) > RX2_P >C1424> SM_QB
+   MON_SEL                      ok: MON_SEL
+   MON_SEL pull-down            ok: MON_SEL >R1413> GND
+   monitor switch V2 low        ok: GND
+   PPS (GPSDO)                  ok: Net-(D401-A1) >R407> Net-(R407-Pad2) > U402(2->4) > PPS_GPSDO
+   PPS to the pMCU              ok: PPS_GPSDO
+   F9P A TIMEPULSE              ok: F9P_PPS_IN >R904> F9P_PPS_BUF > U902(2->4) > F9P_PPS_OUT >R906> PPS_F9P
+   F9P B TIMEPULSE              ok: F9PB_PPS_J >R1550> F9PB_PPS_BUF > U1508(2->4) > F9PB_PPS_OUT >R1552> PPS_F9P_B
+   TELEM RX in                  ok: TELEM_P2 >R1555> TELEM_RX_B > U1503(1->6) > TELEM_RX
+   TELEM CTS in                 ok: TELEM_P5 >R1557> TELEM_CTS_B > U1503(3->4) > TELEM_CTS
+   TELEM TX out                 ok: TELEM_TX > U1504(1->6) > TELEM_TX_D >R1559> TELEM_P3
+   TELEM RTS out                ok: TELEM_RTS > U1504(3->4) > TELEM_RTS_D >R1560> TELEM_P4
+   TRIG OUT, gate 1             ok: TRIG_OUT > U1417(1->6) > TRIG_Y1 >R1437> TRIG_J
+   TRIG OUT, gate 2             ok: TRIG_OUT > U1417(3->4) > TRIG_Y2 >R1438> TRIG_J
+   TRIG_OUT pull-down           ok: TRIG_OUT >R1436> GND
+   pMCU I2C SCL                 ok: PMCU_SCL
+   pMCU I2C SDA                 ok: PMCU_SDA
+   pMCU I2C SCL pull-up         ok: PMCU_SCL >R402> +3V3
+   pMCU I2C SDA pull-up         ok: PMCU_SDA >R403> +3V3
+   PMCU_NRST                    ok: PMCU_NRST
+   pMCU SWD                     ok: SWDIO > U407(35->36) > SWCLK
+   MON_CC1                      ok: MON_CC1 >R1205> USB_CC1
+   MON_CC2                      ok: MON_CC2 >R1206> USB_CC2
+   CC ADC SCL                   ok: SNS_SCL
+   CC ADC SDA                   ok: SNS_SDA
+   CC1 ESD                      ok: USB_CC1
+   CC2 ESD                      ok: USB_CC2
+   CC ESD ground                ok: GND
+   IMU_INT1                     ok: IMU_INT1
+   IMU_INT2                     ok: IMU_INT2
+   BUCK5_PG                     ok: BUCK5_PG
+   PWR_ST                       ok: PWR_ST
+   F9P A SDA                    ok: F9PA_SDA_J > U1506(7->6) > F9PA_SDA
+   F9P A SCL                    ok: F9PA_SCL_J > U1506(2->3) > F9PA_SCL
+   F9P A SDA pull-up            ok: F9PA_SDA >R1539> +3V3
+   F9P A SCL pull-up            ok: F9PA_SCL >R1540> +3V3
+   F9P A enable                 ok: F9PA_3V3 >R1536> F9PA_EN
+   F9P A READY                  ok: F9PA_READY
+   F9P B SDA                    ok: F9PB_SDA_J > U1507(7->6) > F9PB_SDA
+   F9P B SCL                    ok: F9PB_SCL_J > U1507(2->3) > F9PB_SCL
+   F9P B SDA pull-up            ok: F9PB_SDA >R1546> +3V3
+   F9P B SCL pull-up            ok: F9PB_SCL >R1547> +3V3
+   F9P B enable                 ok: F9PB_3V3 >R1543> F9PB_EN
+   F9P B READY                  ok: F9PB_READY
+   sensors' I2C SCL             ok: SNS_SCL > SNS_SCL >R534> +3V3
+   sensors' I2C SDA             ok: SNS_SDA > SNS_SDA >R535> +3V3
+   microSD CLK                  ok: SD_CLK >R1503> SD_CLK_J
+   microSD CMD                  ok: SD_CMD >R1504> SD_CMD_J
+   microSD CMD pull-up          ok: SD_CMD_J >R1509> SD_VDD
+   microSD D0                   ok: SD_D0 >R1505> SD_D0_J
+   microSD D0 pull-up           ok: SD_D0_J >R1510> SD_VDD
+   microSD D1                   ok: SD_D1 >R1506> SD_D1_J
+   microSD D1 pull-up           ok: SD_D1_J >R1511> SD_VDD
+   microSD D2                   ok: SD_D2 >R1507> SD_D2_J
+   microSD D2 pull-up           ok: SD_D2_J >R1512> SD_VDD
+   microSD D3                   ok: SD_D3 >R1508> SD_D3_J
+   microSD D3 pull-up           ok: SD_D3_J >R1513> SD_VDD
+   microSD card detect          ok: SD_CD_N
+   microSD power                ok: SD_PWR_EN > U1501(3->6) > SD_VDD
+   SD_PWR_EN pull-down          ok: SD_PWR_EN >R1501> GND
+   eMMC CLK                     ok: EMMC_CLK >R1515> EMMC_CLK_J
+   eMMC CMD                     ok: EMMC_CMD >R1516> EMMC_CMD_J
+   eMMC CMD pull-up             ok: EMMC_CMD_J >R1526> +3V3
+   eMMC RST_N                   ok: EMMC_RST_N >R1525> EMMC_RST_N_J
+   eMMC RST_N pull-up           ok: EMMC_RST_N_J >R1535> +3V3
+   eMMC D0                      ok: EMMC_D0 >R1517> EMMC_D0_J
+   eMMC D0 pull-up              ok: EMMC_D0_J >R1527> +3V3
+   eMMC D1                      ok: EMMC_D1 >R1518> EMMC_D1_J
+   eMMC D1 pull-up              ok: EMMC_D1_J >R1528> +3V3
+   eMMC D2                      ok: EMMC_D2 >R1519> EMMC_D2_J
+   eMMC D2 pull-up              ok: EMMC_D2_J >R1529> +3V3
+   eMMC D3                      ok: EMMC_D3 >R1520> EMMC_D3_J
+   eMMC D3 pull-up              ok: EMMC_D3_J >R1530> +3V3
+   eMMC D4                      ok: EMMC_D4 >R1521> EMMC_D4_J
+   eMMC D4 pull-up              ok: EMMC_D4_J >R1531> +3V3
+   eMMC D5                      ok: EMMC_D5 >R1522> EMMC_D5_J
+   eMMC D5 pull-up              ok: EMMC_D5_J >R1532> +3V3
+   eMMC D6                      ok: EMMC_D6 >R1523> EMMC_D6_J
+   eMMC D6 pull-up              ok: EMMC_D6_J >R1533> +3V3
+   eMMC D7                      ok: EMMC_D7 >R1524> EMMC_D7_J
+   eMMC D7 pull-up              ok: EMMC_D7_J >R1534> +3V3
+   SDRAM (W9825G6KH U1002)      ok: SDRAM_A0 > U1002(23->24) > SDRAM_A1 > U1001(A14->C13) > SDRAM_A10 > U1002(22->35) > SDRAM_A11 > U1001(B16->C16) > SDRAM_A12 > U1002(36->25) > SDRAM_A2 > U1001(C14->D14) > SDRAM_A3 > U1002(26->29) > SDRAM_A4 > U1001(E14->E15) > SDRAM_A5 > U1
+   Ethernet RGMII and MDIO (RTL8211FI U1101) ok: ETH_TXD0 >R1103> PHY_TXD0 > U1101(18->17) > PHY_TXD1 >R1104> ETH_TXD1 > U1001(E18->E17) > ETH_TXD2 >R1105> PHY_TXD2 > U1101(16->15) > PHY_TXD3 >R1106> ETH_TXD3 > U1001(E16->E20) > ETH_TX_CTL >R1102> PHY_TX_CTL > U1101(19->20) > PHY_TXC >R11
+   flash (W25Q128JV U1003)      ok: FLASH_CS_N > U1003(1->6) > FLASH_SCK > U1001(U3->W2) > FLASH_IO0 > U1003(5->2) > FLASH_IO1 > U1001(V2->Y2) > FLASH_IO2 > U1003(3->7) > FLASH_IO3
+   FT2232H (JTAG, serial, PROGRAMN, DONE, INITN) ok: JTAG_TCK >R1209> FT_TCK > U1202(16->17) > FT_TDI >R1210> JTAG_TDI > U1001(R5->V4) > JTAG_TDO >R1212> FT_TDO > U1202(18->19) > FT_TMS >R1211> JTAG_TMS > U1001(U5->W3) > PROGRAMN >R1219> FT_PROGRAMN > U1202(21->22) > FT_DONE >R1217> DONE > U1
+   TC2030 JTAG (J1202)          ok: JTAG_TMS > J1202(2->3) > JTAG_TDO > U1001(V4->T5) > JTAG_TCK > J1202(4->6) > JTAG_TDI
+   CLK25                        ok: CLK25_OSC >R1021> CLK25
+   drone input                  ok: VIN_RAW > F1301(1->2) > VIN_F > Q1301(1->5) > VIN_CD > Q1302(5->1) > +VIN > +VIN >R1306> +VIN_BUCK > +VIN_BUCK
+   LM74800 DGATE                ok: Q1_G
+   LM74800 HGATE                ok: Q2_G
+   USB VBUS                     ok: VBUS > VBUS >R1312> VBUS_S > VBUS_S
+   main mux to +5V              ok: +5V_BUCK > U1304(7->1) > ISNS_5V > ISNS_5V >R1318> +5V > +5V
+   heaters' mux to +5V_HEAT     ok: ISNS_HEAT > ISNS_HEAT >R1344> +5V_HEAT > +5V_HEAT
+   heater 1                     ok: HEAT1_SET > U502(1->4) > Net-(R501-Pad1) >R501,R502> Net-(U501C-+) > U501(10->8) > Net-(C503-Pad2) >R504> Net-(Q501-G) > Q501(1->3) > HEAT1_I
+   heater 2                     ok: HEAT2_SET > U503(1->4) > Net-(R512-Pad1) >R512,R513> Net-(U501A-+) > U501(3->1) > Net-(C506-Pad2) >R515> Net-(Q502-G) > Q502(1->3) > HEAT2_I
+   heater 3                     ok: HEAT3_SET > U504(1->4) > Net-(R523-Pad1) >R523,R524> Net-(U501B-+) > U501(5->7) > Net-(C509-Pad2) >R526> Net-(Q503-G) > Q503(1->3) > HEAT3_I
+   heater 4                     ok: HEAT4_SET > U509(1->4) > Net-(R537-Pad1) >R537,R538> Net-(U501D-+) > U501(12->14) > Net-(C517-Pad2) >R540> Net-(Q504-G) > Q504(1->3) > HEAT4_I
+   DET_A to the pMCU            ok: DET_A >R423> DET_A_ADC
+   DET_A to its converter       ok: DET_A >R440> Net-(U412-AIN3) > Net-(U412-AIN3) >C442> GND
+   Kelvin tap A                 ok: +2V5_CML > R295(1->2) > CML_SNS_A
+   Kelvin tap A, the divider's lower half at the converter ok: CML_SNS_A > R442(1->2) > GND
+   Kelvin tap A, 100 nF at the converter ok: CML_SNS_A > C444(1->2) > GND
+   thermometer A, the chain     ok: +3V3_RF > R446(1->2) > FF_NTC_A_P > TH201(1->2) > FF_NTC_A_N > R447(1->2) > GND
+   thermometer A, REFP on the NTC's lower end ok: FF_NTC_A_N
+   thermometer A, 10 nF across the pair ok: FF_NTC_A_P > C447(1->2) > FF_NTC_A_N
+   thermometer A, 10 nF across the reference ok: FF_NTC_A_N > C446(1->2) > GND
+   converter A SDA              ok: SNS_SDA
+   converter A SCL, and A0 on it ok: SNS_SCL > U412(14->15) > SNS_SCL
+   converter A RESET on DVDD    ok: U412(1->11) > +3V3_RF
+   DET_B to the pMCU            ok: DET_B >R424> DET_B_ADC
+   DET_B to its converter       ok: DET_B >R450> Net-(U413-AIN3) > Net-(U413-AIN3) >C452> GND
+   Kelvin tap B                 ok: +2V5_CML > R395(1->2) > CML_SNS_B
+   Kelvin tap B, the divider's lower half at the converter ok: CML_SNS_B > R452(1->2) > GND
+   Kelvin tap B, 100 nF at the converter ok: CML_SNS_B > C454(1->2) > GND
+   thermometer B, the chain     ok: +3V3_RF > R456(1->2) > FF_NTC_B_P > TH301(1->2) > FF_NTC_B_N > R457(1->2) > GND
+   thermometer B, REFP on the NTC's lower end ok: FF_NTC_B_N
+   thermometer B, 10 nF across the pair ok: FF_NTC_B_P > C457(1->2) > FF_NTC_B_N
+   thermometer B, 10 nF across the reference ok: FF_NTC_B_N > C456(1->2) > GND
+   converter B SDA              ok: SNS_SDA
+   converter B SCL, and A0 on it ok: SNS_SCL > U413(14->15) > SNS_SCL
+   converter B RESET on DVDD    ok: U413(1->11) > +3V3_RF
+   converter A, A1 on DVDD (0x47) ok: U412(16->11) > +3V3_RF
+   converter B, A1 on SCL (0x4F) ok: SNS_SCL
+   TMP1075 U513, A1 on SCL (0x5F; it was 0x4F) ok: SNS_SCL
+   HEAT1_SET pull-down at its gate ok: HEAT1_SET >R548> GND
+   HEAT2_SET pull-down at its gate ok: HEAT2_SET >R549> GND
+   HEAT3_SET pull-down at its gate ok: HEAT3_SET >R550> GND
+   HEAT4_SET pull-down at its gate ok: HEAT4_SET >R551> GND
+   PMCU_NRST pull-up            ok: PMCU_NRST >R460> +3V3
+   PMCU_NRST 100 nF at the pMCU ok: PMCU_NRST >C460> GND
+   HEAT_ARM to THERM_N's pull-up ok: HEAT_ARM > R536(1->2) > THERM_N
+   HEAT_ARM pull-down           ok: HEAT_ARM >R552> GND
+   LTC6957-1 bypass, + leg (R180) ok: REF_SQIN > R180(1->2) > SQ_P
+   LTC6957-1 bypass, - leg (R181) ok: REF_INM > R181(1->2) > SQ_N
+   LTC6957-1 IN- at AC ground   ok: REF_INM >C102> GND
+   watchdog kick                ok: WDT_KICK > WDT_KICK >R1026> GND
+   watchdog onto PROGRAMN       ok: WDT_WDO >R1028> PROGRAMN
+   watchdog arm: DONE into the AND ok: DONE
+   watchdog arm: WDT_EN (PA0) into the AND ok: WDT_EN
+   watchdog arm: WDT_EN pull-down ok: WDT_EN >R1027> GND
+   watchdog SET2 = DONE AND WDT_EN ok: WDT_SET2
+   watchdog SET0 = NOT SET2     ok: WDT_SET0
+   watchdog SET1 high           ok: +3V3
+   watchdog arm gates' supplies ok: +3V3
+   heater cut: THERM_N into U1314 ok: THERM_N
+   heater cut: HEAT_OFF onto OV1, 100 k down ok: HEAT_OFF > HEAT_OFF >R1351> GND
+   heater cut: HEAT_OFF through D1304 onto OV2 ok: HEAT_OFF >D1304> HMUX_OV2
+   heater cut: OV2's VBUS divider kept ok: HMUX_OV2 >R1342> GND
+   U202's 100 nF on its VCC pin's net ok: +2V5_CML
+   U202's 100 nF to ground      ok: GND
+   U302's 100 nF on its VCC pin's net ok: +2V5_CML
+   U302's 100 nF to ground      ok: GND
+   PMCU_BOOT0                   ok: PMCU_BOOT0 >R444> SWCLK > SWCLK
+   PMCU_BOOT0 pull-down         ok: SWCLK >R445> GND
+   tap switch U712 on +3V3_RF   ok: +3V3_RF
+   tap switch U812 on +3V3_RF   ok: +3V3_RF
+   pads without a net, excused by NC_PADS (the datasheet calls them NC/RFU): 120 on U1505
+   FPGA U1001: 153 signals of build/fpga_pins.json checked on their balls, 120 LPF sites; 0 problems
+net check: 1411 parts, 1118 nets, 273 of 273 paths ok, 0 problems

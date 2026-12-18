@@ -1,0 +1,68 @@
+   ok  the pin plan's size (build/fpga_pins.json)                           1
+   ok  the I/O balls checked against Trellis                                1
+   ok  the balls the -25F lacks, unused (fpga_pins also_fits, the netlist)   1
+   ok  the -25F's missing balls                                             1
+   ok  the schematic's size (the root sheet, the netlist)                   1
+   ok  ERC (hardware/checks/erc.json)                                       1
+   ok  the power budget in the README (build/power_budget.json)             1
+   ok  DCU1's connectors (from the TX2 balls)                               1
+   ok  DCU1's port                                                          1
+   ok  a regulator's row (build/power_budget.json)                         15
+   ok  the drone's input power                                              1
+   ok  USB-C without the heaters                                            1
+   ok  USB-C without the heaters, in the plan                               1
+   ok  the GNSS LNAs (the netlist)                                          1
+   ok  the +3V3 switches (the netlist)                                      1
+   ok  the tap switches on +3V3_RF (the netlist)                            1
+   ok  the samplers' rail (the netlist: what is on +2V5_SMP)                1
+   ok  the delay chip's regulator (build/power_budget.json)                 1
+   ok  the TPS7A9401s (the netlist)                                         1
+   ok  the transceiver reference (the LPF's p2c_clk_p)                      1
+   ok  the reference's copies (the LPF)                                     4
+   ok  the line rate                                                        1
+   ok  the system clock (the LPF's clk25)                                   1
+   ok  the PHY's clock (the LPF's eth_rxc)                                  1
+   ok  the banks' VCCIO (the netlist)                                       2
+   ok  the pMCU's I2C address (firmware/src/config.h)                       1
+   ok  the pMCU's I2C pull-ups                                              1
+   ok  TX_EN's pull-down                                                    1
+   ok  the CC lines' resistors                                              1
+   ok  the ADC's address and step                                           1
+   ok  the new sensors' addresses (the straps)                              1
+   ok  the heaters' INA226 (the straps)                                     1
+   ok  the two new INA3221s (the straps)                                    1
+   ok  the microSD's series resistors                                       1
+   ok  SD_PWR_EN's pull-down                                                1
+   ok  the eMMC's resistors                                                 1
+   ok  the eMMC's size (its part)                                           1
+   ok  the F9P buses' pull-ups                                              1
+   ok  MON_SEL's pull-down                                                  1
+   ok  TRIG_OUT's pull-down                                                 1
+   ok  the monitor taps                                                     1
+   ok  the monitor switch and its tap (the netlist)                         1
+   ok  the terminations at the FPGA (P2C_CLK, REF_MON)                      1
+   ok  P2C_CLK's termination in the plan                                    1
+   ok  the REFCLK test point                                                1
+   ok  REF_MON's feed and DC blocks                                         1
+   ok  the delay chip's ECL inputs                                          1
+   ok  the delay chip's D lines, straight from the expander                 1
+   ok  FTUNE's divider and trim resistor                                    1
+   ok  the RX muxes' bias                                                   1
+   ok  TRIG OUT's resistors                                                 1
+   ok  the RX lanes' muxes                                                  1
+   ok  CAMPAIGN: the set point's limits                                     1
+   ok  CAMPAIGN: the calibration's set-point tolerance                      1
+   ok  CAMPAIGN: ready to map, 10^-3                                        1
+   ok  CAMPAIGN: ready to map, 3 x 10^-4                                    1
+   ok  CAMPAIGN: a loop at its floor or limit                               1
+   ok  CAMPAIGN: the over-temperature levels                                1
+   ok  CAMPAIGN: the ECP5's flight band                                     1
+   ok  CAMPAIGN: the ECP5's calibration band                                1
+   ok  docs/INTERFACES.md 1, the pin map                                  153
+   ok  balls named in the prose                                            35
+   ok  docs/INTERFACES.md 3, the pMCU's pins                               11
+   ok  docs/INTERFACES.md 4, the I2C map                                   30
+   ok  docs/INTERFACES.md 4.1, the ADC's channels                          14
+   ok  docs/HARNESS.md, the connectors                                      6
+   ok  docs/POWER_BUDGET.md, the regulators                                 6
+doc check: 67 claims in 6 documents, 333 matches, 0 stale

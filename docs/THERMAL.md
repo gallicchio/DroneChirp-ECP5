@@ -585,9 +585,19 @@ build/la10/heater/):
 - The total stays under P17's 9 W cap: at most 8.76 W in prop wash (flight zone h +10 %), and no group above 2.71 W.
 - A 1.3 ohm string (6.5 ohm) falls between the two: on 8 layers P1 6.22, P3 3.85, P4 1.30 ps. It leaves the BCP56
   only 0.5 V at 0.6 A, against 0.8 V with 1.2 ohm.
-- The 1.2 ohm gains come from the default's layout (pl_tap4) re-saved for that string,
-  build/thermal_layout_ecp5_cover_1r2.json: Kp 637.7, 741.9, 644.7 and 625.1 mW/C (the default's 719.6, 773.7, 629.3
-  and 628.7). Both sets need deriving again once the 8-layer layout has its own file.
+- **The gains on the frozen placement (2026-12-18, the resume).** firmware/tools/heater_design.py derives both strings
+  from the frozen 8-layer placement (hardware/placement.json) on the cover's model, in the routing record's thermal
+  environment (8 layers, the bridges as measured on wb_r1 read "width", In4 0.3 on the centre bridge;
+  docs/HANDOFF_ROUTING.md 17.3). build/thermal_layout_ecp5_frozen.json and _frozen_1r2.json record that environment,
+  and the script applies it, or stops if the caller's differs. 1.5 ohm: Kp 877.6, 420.7, 646.9 and 673.1 mW/C, Ki
+  18.85, 4.77, 11.99 and 12.24 mW/(C s). 1.2 ohm: Kp 817.5, 407.5, 663.4 and 671.4. pl_tap4's on 6 layers were
+  719.3, 773.6, 628.5 and 628.6, and 637.6, 742.2, 644.2 and 625.1.
+  - Loop 2's sensor is 11.1 mm from its nearest heater element (12.0 s of dead time, against 1.6-3.8 s for the
+    others), so its Kp is about half the others'.
+  - The hot day overshoots 0.42 C on warm-up (0.16 C on pl_tap4).
+  - Prop wash no longer holds a further 10 C drop with either string: its four groups would need more than the 9 W.
+  - The 1.5 ohm strings stay (the pod's DECISIONS, 2026-12-18): the 1.2 ohm strings take P1 over its budget on the
+    frozen placement (7.06 ps against 7.0).
 - **The parts** (JLC stock as fetched 2026-11-27 15:13-15:22). The heater element is FRC2512F1R20TS (FOJAN, LCSC
   C2960682), the 1.5 ohm's family: 1 W, +-1 %, 200 ppm/C, 3,451 in stock (the board takes 20). It runs at 0.43 W, 49 %
   of the 0.88 W left at 80 C if the usual 70-155 C derating applies (docs/TO_FETCH.md asks for the curve). The 1 ohm

@@ -1685,6 +1685,27 @@ def model_info(name):
     return dict(name=name, cases={c: base_case(c) for c in CASES}, h_sens=H_SENS, parts_moved=moved)
 
 
+# (2026-12-18) The environment the plate was built in: every variable sim/thermal.py reads for the board (the layers,
+# the bridges' copper and its 8-layer reading, In4 on the centre bridge, the body copper, the placement), and the pass
+# devices' drain pours (sim/thermal_passdev.py's; T2's runs set them).  --json records it as "env" (paths relative to
+# the tree, None for unset), and firmware/tools/heater_design.py applies it, or stops, when it derives the gains from
+# the file.  DRONECHIRP_HEATER is not in it: the file's r_string records the string.
+SOLVE_ENV = ("DRONECHIRP_LAYERS", "THERMAL_BRIDGES", "THERMAL_BRIDGE8", "THERMAL_STRIP8", "THERMAL_IN4_CENTRE",
+             "THERMAL_BODY8", "THERMAL_PLACEMENT", "THERMAL_POUR_GROUPS")
+SOLVE_ENV_PATHS = ("THERMAL_BRIDGES", "THERMAL_PLACEMENT")     # JSON[:MODE], a path from the working directory
+
+
+def solve_env():
+    out = {}
+    for k in SOLVE_ENV:
+        v = os.environ.get(k) or None
+        if v and k in SOLVE_ENV_PATHS:
+            p, sep, mode = v.partition(":")
+            v = os.path.relpath(os.path.abspath(p), ROOT) + sep + mode
+        out[k] = v
+    return out
+
+
 def main():
     global P_MIN, P_CAP, P_TOTAL_CAP, NG, BOTTOM_KEEP, HARD_FOLD, R_STRING, I_MAX, KR, P_GROUP_MAX, HOT_WEIGHT, BASE, H_SENS, C_WEIGHT
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -1800,7 +1821,7 @@ def main():
                              hottest_part_c=max(v["max_part_c"] for v in c.values()),
                              powers_w={n: c[n]["P"] for n in CASES}, table=r["table"], check=r)
                 json.dump(dict(model=model_info(a.model), placement=dict(frozen=os.path.relpath(TH.PLACEMENT, ROOT)),
-                               tset=a.tset, groups=ng, split=a.split, hot=not a.no_hot,
+                               env=solve_env(), tset=a.tset, groups=ng, split=a.split, hot=not a.no_hot,
                                string_max=a.string_max,
                                t_part_max=a.t_part_max, exit_keep=EXIT_KEEP, p_min=P_MIN, p_max=P_CAP, r_string=R_STRING, i_max=I_MAX,
                                p_total=P_TOTAL_CAP, layouts=[entry]), open(a.json, "w"), indent=1)

@@ -3874,6 +3874,10 @@ single-ended return vias).
     with its comment naming R182's bypass feed. A REF_MON constraint left at 10 MHz would not check the counter's
     timing at the flight's 125 MHz; the 12-01 build met 460.6 MHz on that path, so no failure is expected.
   - The two items below on REF IN and gen/lpf.py are these.
+  - **Done 2026-12-18:** rp18 is frozen in build/frozen_hw_rp18 (the six steps dated 2026-12-18; its README.txt).
+    The router builds from it: DRONECHIRP_HW_FROZEN=build/frozen_hw_rp18 for gen/board.py and tools/route_gates*.sh,
+    and the default of tools/route_rework.sh and tools/rails_gate.sh. hardware/placement.json holds all 1,411 of its
+    parts. hardware/ stays rp17 until a routed rp18 board is installed.
 - **The 1.2 ohm heater strings** are eligible on Tj grounds with the BUK98150-55A (115.8 C steady, 135.3 C fault
   bound) and stay out of release until this resume decides them, against the power budget and the cold-end window,
   with heater gains on the frozen placement (the coordinator, 2026-12-09; docs/THERMAL.md 11).

@@ -414,18 +414,20 @@ converted to current with the measured 5 V rail. `tools/heater_design.py` comput
 values. It checks the full scale against config.h, adds the filter's 15-16 ms of lag to the loop's dead time, and puts
 the 3.9 kHz ripple at 12 µA. The closed-loop test's plant runs the same ladder.
 
-**Gains** (`src/gen/heater_params.h` of 2026-12-01, derived in `tools/heater_design.py` from
-`build/thermal_layout_ecp5_cover.json`: t2 #1 as placed in pl_tap4, 6 layers, on the cover's model. They are that
-layout's, not the frozen 8-layer placement's (T1's pl_t1 moved six 2512s and two TMP117s): re-derive them on the
-frozen placement before release; the 1.2 Ω strings' from the same layout re-saved for them,
-`build/thermal_layout_ecp5_cover_1r2.json`; CHANGES-ecp5.md section 6):
+**Gains** (`src/gen/heater_params.h` of 2026-12-18, derived in `tools/heater_design.py` from
+`build/thermal_layout_ecp5_frozen.json`: the frozen 8-layer placement, `hardware/placement.json`, on the cover's model,
+solved in the environment the file records (8 layers, the bridges as measured on the 8-layer board wb_r1, In4 0.3 on
+the centre bridge: the routing record's thermal command), which the script applies, or stops if the caller's
+differs; `--make-layout` re-solves it. The 1.2 Ω strings' come from the same placement solved for them,
+`build/thermal_layout_ecp5_frozen_1r2.json`. Until 2026-12-18 they were t2 #1's as placed in pl_tap4 on 6 layers:
+Kp 719.3, 773.6, 628.5, 628.6; docs/THERMAL.md 11):
 
 | Loop | Kp (mW/°C) | Ki (mW/°C/s) | Ti (s) | loop gain (K/W) | dead time (s) | 1.2 Ω: Kp, Ki, loop gain |
 |---|---|---|---|---|---|---|
-| 1 | 719.3 | 11.91 | 60.4 | 9.8 | 5.1 | 637.6, 10.56, 11.1 |
-| 2 | 773.6 | 15.66 | 49.4 | 9.5 | 2.3 | 742.2, 15.03, 9.9 |
-| 3 | 628.5 | 11.08 | 56.7 | 11.8 | 4.2 | 644.2, 11.36, 11.5 |
-| 4 | 628.6 | 10.82 | 58.1 | 12.1 | 4.5 | 625.1, 10.76, 12.2 |
+| 1 | 877.6 | 18.85 | 46.6 | 10.0 | 1.6 | 817.5, 17.55, 10.7 |
+| 2 | 420.7 | 4.77 | 88.1 | 10.3 | 12.0 | 407.5, 4.62, 10.6 |
+| 3 | 646.9 | 11.99 | 53.9 | 10.4 | 3.5 | 663.4, 12.30, 10.2 |
+| 4 | 673.1 | 12.24 | 55.0 | 11.4 | 3.8 | 671.4, 12.21, 11.4 |
 
 1. **Steady state.** `sim/thermal_layout.py`'s plate, with the layout file's heaters and sensors patched in as its
    `--show` does, gives each loop sensor's response to a watt in each group's five resistors and in its pass device, per
@@ -435,24 +437,29 @@ frozen placement before release; the 1.2 Ω strings' from the same layout re-sav
    reproduces the layout file's per-group powers in all three cases. The cases are the layout file's: the lab with
    the fan and the cover (the calibration), prop wash and the hot day, both covered.
 2. **Loop gains** are the incremental gains at the design case's operating point (prop wash, where the groups run
-   hardest): 9.5-12.1 K/W (9.9-12.2 with the 1.2 Ω strings).
+   hardest): 10.0-11.4 K/W (10.2-11.4 with the 1.2 Ω strings).
 3. **Dynamics.** The heat capacity scales with the zone's area (C_PER_MM2 × gen/outline.py's ZONE): 36.9 J/K
-   (4.0 kJ/(m² K)), split four ways. τ_k = C_k·Meq_kk ≈ 91-111 s, Meq being the response with the heat in equal
-   sixths. Each sensor's nearest heater element is 3-6 mm away; over the plate's in-plane diffusivity that is 1-4 s
-   of lag, which with the TMP117's sampling and the set-point filter gives 2.3-5.1 s of dead time.
+   (4.0 kJ/(m² K)), split four ways. τ_k = C_k·Meq_kk ≈ 91-105 s, Meq being the response with the heat in equal
+   sixths. Loops 1, 3 and 4's sensors are 2.2-5.4 mm from their nearest heater element; over the plate's in-plane
+   diffusivity that is 0.4-2.5 s of lag, which with the TMP117's sampling and the set-point filter gives 1.6-3.8 s of
+   dead time. Loop 2's sensor is 11.1 mm from its nearest element: 10.8 s of lag and 12.0 s of dead time, so SIMC
+   gives it about half the others' Kp and the longest Ti.
 4. **Skogestad's SIMC rule** with τ_c = 10 s. On the script's nonlinear 4-node model every case settles within
-   ±0.004 °C (the hot day within 0.09 °C before its step). The hot day overshoots 0.16 °C on warm-up. After a further
-   10 °C drop every case still regulates; the warm-up from cold peaks at the 9 W total. Both strings alike.
+   ±0.004 °C before its step. The hot day overshoots 0.42 °C on warm-up (0.41 °C with the 1.2 Ω strings). After a
+   further 10 °C drop the lab and the hot day still regulate; prop wash does not, its four groups needing more than
+   the 9 W total, so no loop holds (the model says so, and `test/test_heater.c` expects it). The warm-up from cold
+   peaks at the 9 W total. Both strings alike.
 
 ## Tests (`make test`, all on the PC)
 
 | Test | What | Result |
 |---|---|---|
 | `tools/band_table.py --check` | `test/gen/band_table.h` still matches `gen/bank.py`, and `gen/bank.py` agrees with the PE42540 data sheet | passes |
-| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 15,804 checks, 0 failures, with either heater string (rebuilt from the sources of 2026-12-01 and run 2026-12-09; 10,665 on 2026-11-27) |
+| `test/unit_tests` (C, ASan + UBSan) | the firmware's portable sources on `test/sim.c` and `test/sim_sensors.c` (fake `board.h` with chip models) and `test/i2c_slave_model.c` (the STM32 I2C slave peripheral, driving the real `host_i2c_isr()`) | 15,806 checks, 0 failures, with either heater string (2026-12-18, the frozen placement's gains; 15,804 on 2026-12-09, 10,665 on 2026-11-27) |
 | `test_lmx2572_words.py` | parses `src/gen/lmx2572_regs.h`, replays the words on a register model, decodes the fields | 1,414 checks, 0 failures |
 
-`make check-gen` passes: the LMX2572 words, the heater gains (the pod's, from `tools/pod_heater_gains.json`) and the
+`make check-gen` passes: the LMX2572 words, the heater gains (this board's, from the frozen placement's layout files;
+in a fresh clone it needs only `build/pll_loop.json`, which `sim/pll_loop.py` writes for the LMX2572 check) and the
 band table. The pod's SmartVIO harness (Opal Kelly's `smartvio-brain.cpp` against the simulated pod) went with the
 DNA; so did the DNA tests' 6,000 or so image checks, which is most of the drop from the pod's 15,992.
 
@@ -573,9 +580,14 @@ What the unit tests cover:
   current loop into `tools/heater_design.py`'s nonlinear 4-node model (`test/gen/thermal_model.h`: each group's heat
   split by current between its resistors and its pass transistor, diffusion lags): 90 min from cold, then a 10 °C ambient
   drop for 90 min, in the lab, prop wash and hot-day cases.
-  - Overshoot 0.004 °C in the lab and prop wash; at most 0.13 °C on the hot day's warm-up (allowed 1.5 °C). Settled
-    within ±0.004 °C. `make test` and `DRONECHIRP_HEATER=1r2 make test` both pass (2026-11-27).
-  - After the drop: peak 0.54-0.70 °C and back within ±0.004 °C in every case.
+  - Overshoot 0.004 °C in the lab and prop wash; at most 0.42 °C on the hot day's warm-up (allowed 1.5 °C; 0.13 °C on
+    pl_tap4's model). Settled within ±0.004 °C. `make test` and `DRONECHIRP_HEATER=1r2 make test` both pass
+    (2026-12-18, the frozen placement's model).
+  - After the drop: peak 0.69-0.75 °C and back within ±0.004 °C in the lab and on the hot day. In prop wash the four
+    groups would need more than the 9 W, so no loop holds; the model says so and the test expects it.
+  - On the hot day loops 1 and 2 regulate under HEATER_FLOOR_MW (42 and 28 mW), so HEAT_STATE reports a loop at its
+    floor and "ready to map" does not come: the set point is low for that air (docs/THERMAL.md 14). The test takes its
+    expectation from the model's powers against config.h's floor and limit.
   - Total (9 W) and per-group (2.5 W, or 3 W with the 1.2 Ω strings) limits respected; the warm-up peaks at 9.0 W.
     At the set point every group, PWM channel 4 included, carries current, HEATER_MW and HEATER_MA match the model,
     and all four TEMP registers read 65.00 °C.

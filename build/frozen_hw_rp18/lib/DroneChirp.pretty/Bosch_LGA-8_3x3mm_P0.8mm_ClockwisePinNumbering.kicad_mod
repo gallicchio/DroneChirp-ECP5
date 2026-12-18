@@ -1,0 +1,200 @@
+(footprint "Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Bosch  LGA, 8 Pin (https://ae-bst.resource.bosch.com/media/_tech/media/datasheets/BST-BME680-DS001-00.pdf#page=44)")
+	(tags "Bosch LGA NoLead")
+	(property "Reference" "REF**"
+		(at 0 -2.45 0)
+		(layer "F.SilkS")
+		(uuid "67e72448-11cd-520b-bf75-0a1c873eb235")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"
+		(at 0 2.45 0)
+		(layer "F.Fab")
+		(uuid "e5e9bf87-e882-5789-bb89-f8bdc4662f1e")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0458b894-dbfa-5c1b-a1d4-084c46867fc9")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "035b6d98-7381-5842-8b4c-588b31a4bad1")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "KiLib_Generator" "package/no_lead"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "87eaf3ab-1037-59f8-ae8e-455c5677d678")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -1.71 1.61)
+		(end -1.71 -1.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "214c0d50-90ee-5b9b-8cc2-a593d4cab8a5")
+	)
+	(fp_line
+		(start 1.71 -1.61)
+		(end 1.71 1.61)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "fcd0a12b-68e0-51d3-a72b-def3d90e41e9")
+	)
+	(fp_poly
+		(pts
+			(xy -1.21 -1.72) (xy -1.45 -2.05) (xy -0.97 -2.05)
+		)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "12f7d283-1622-5915-bdc7-1fd48e219f3f")
+	)
+	(fp_rect
+		(start -1.75 -1.75)
+		(end 1.75 1.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "c29efed0-956b-581c-90b6-07353c69e7b1")
+	)
+	(fp_poly
+		(pts
+			(xy -0.75 -1.5) (xy 1.5 -1.5) (xy 1.5 1.5) (xy -1.5 1.5) (xy -1.5 -0.75)
+		)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "016610ac-674f-5b63-9e61-e7e9b9ca548e")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "2c3cd59a-1eb0-5804-b2ea-8b6dd83b555a")
+		(effects
+			(font
+				(size 0.75 0.75)
+				(thickness 0.11)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -1.2 -1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "63f39bf0-d634-5eab-bca8-be72b5a46853")
+	)
+	(pad "2" smd roundrect
+		(at -0.4 -1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "8fe82971-fbde-53ac-98f3-67415e245dea")
+	)
+	(pad "3" smd roundrect
+		(at 0.4 -1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "7d11fb1e-3120-57e5-9f68-d52729f91d77")
+	)
+	(pad "4" smd roundrect
+		(at 1.2 -1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "01ff1085-6b8b-596e-95e4-6c9c72b3858d")
+	)
+	(pad "5" smd roundrect
+		(at 1.2 1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "b966c84f-4aec-5b68-bf6a-7e5ce40fc14c")
+	)
+	(pad "6" smd roundrect
+		(at 0.4 1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "006e4e98-ff46-5b4b-b21c-64ba34b6af8a")
+	)
+	(pad "7" smd roundrect
+		(at -0.4 1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "07841c5e-8e54-5ecb-89fa-6dc20e9604d4")
+	)
+	(pad "8" smd roundrect
+		(at -1.2 1.1875)
+		(size 0.5 0.525)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.25)
+		(uuid "8941b09e-ba11-5707-b239-16505f91012a")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/DroneChirp.3dshapes/Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

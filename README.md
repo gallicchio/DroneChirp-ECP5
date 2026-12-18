@@ -15,16 +15,18 @@ It is the sister of [DroneChirp-TXR](https://github.com/gallicchio/DroneChirp-TX
 for the Opal Kelly Brain-1; [docs/PARITY.md](docs/PARITY.md) keeps the two in step.
 
 **Status (2026-12-09): paused while the pod's RC3 is finished.** The pod is ordered first.
-- The schematic is done (netlist rp17: 1,411 parts, 1,118 nets).
+- The schematic is done: netlist rp18, frozen on 2026-12-18 in build/frozen_hw_rp18 (1,411 parts, 1,118 nets).
+  hardware/ holds rp17 until a routed rp18 board is installed.
 - The board moved to 8 layers (JLC08161H-7628). Its placement is frozen and its 20 transceiver lanes are planned.
 - Routing on the frozen 8-layer placement has not started (the whole-board 8-layer campaigns of 2026-11-27 to 12-01
   stopped when the method changed: [docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md) 18.0, 19.9), and nothing is
   manufactured. The routed board in hardware/ is the 6-layer one of 2026-11-26 (1,322 footprints, 101 nets in
   pieces: docs/HANDOFF_AUDIT.md 0.1, O3). Every number below measured on copper is that board's or its planned
   copper's, as each row says, and is redone on the re-routed board.
-- **rp18 comes before any build** (2026-12-09): the generator sources now carry REF IN's +6 dBm (J101's value and
-  silk), this board's own loop on its loop-filter note, and REF_MON's 125 MHz timing constraint; hardware/ is still
-  rp17 ([docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md) 19.c lists each change).
+- **rp18 is frozen** (2026-12-18, build/frozen_hw_rp18). It carries the generator corrections of 2026-12-09:
+  REF IN's +6 dBm (J101's value; its silk comes with the board's silk pass), this board's own loop on its
+  loop-filter note, and REF_MON's 125 MHz in gateware/dronechirp_ecp5.lpf. hardware/ is still rp17
+  ([docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md) 19.c lists each change).
 
 Every number below is a simulation or an estimate, and the measured column waits for hardware.
 

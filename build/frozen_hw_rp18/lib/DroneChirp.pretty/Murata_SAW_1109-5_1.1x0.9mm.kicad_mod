@@ -1,0 +1,177 @@
+(footprint "Murata_SAW_1109-5_1.1x0.9mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Murata SAW 1.1x0.9 mm, 5 pads (SAFFB1G56AC0F0A), Murata's recommended land pattern (Rev. L)")
+	(tags "SAW filter Murata 1109")
+	(property "Reference" "REF**"
+		(at 0 -1.2 0)
+		(layer "F.SilkS")
+		(uuid "11c7c048-99e8-5de8-a5a9-04d09cf6fd1a")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Murata_SAW_1109-5_1.1x0.9mm"
+		(at 0 1.2 0)
+		(layer "F.Fab")
+		(uuid "8ebef393-27e1-516e-afe7-547530fa98b9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2c22fb9a-ee45-50fd-8f61-93e86faa86d1")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "3bb3a996-3f99-5a9b-9468-9b0ca8d3124f")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -0.2 -0.6)
+		(end 0.6 -0.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "05435018-7b61-54a4-aa22-e31455963b95")
+	)
+	(fp_line
+		(start -0.2 0.6)
+		(end 0.6 0.6)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "8bdb7f33-f57e-5c91-b969-29e3ad03c261")
+	)
+	(fp_circle
+		(center -0.75 0)
+		(end -0.67 0)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "c4231ded-8a33-5139-97ff-5efe88bd926b")
+	)
+	(fp_rect
+		(start -0.85 -0.7)
+		(end 0.8 0.7)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "78227bfc-cd2b-5e6d-8664-d5db9820338f")
+	)
+	(fp_line
+		(start -0.55 -0.3)
+		(end -0.4 -0.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "8db7e34a-ed0a-5ab5-9207-a42db691de9f")
+	)
+	(fp_line
+		(start -0.55 0.45)
+		(end -0.55 -0.3)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "18f4643a-9a7f-5055-8574-8b97bde16cbc")
+	)
+	(fp_line
+		(start -0.4 -0.45)
+		(end 0.55 -0.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "93f4ae4f-9a16-5fea-ae43-5755f87d9fc5")
+	)
+	(fp_line
+		(start 0.55 -0.45)
+		(end 0.55 0.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "1e44ba62-f79f-5e2f-abe3-802e45b4ff3a")
+	)
+	(fp_line
+		(start 0.55 0.45)
+		(end -0.55 0.45)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "52758799-1097-5077-8359-6e720e093007")
+	)
+	(pad "1" smd rect
+		(at -0.4 0)
+		(size 0.2 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "73481c99-04ec-5160-99db-f787aa63e2ee")
+	)
+	(pad "2" smd rect
+		(at 0 0.25)
+		(size 0.2 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "83a5991d-6c13-56ac-9c85-6f775696dce0")
+	)
+	(pad "3" smd rect
+		(at 0.4 0.25)
+		(size 0.2 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "0578d95d-ebc5-5018-88f1-c6be0ac3980d")
+	)
+	(pad "4" smd rect
+		(at 0.4 -0.25)
+		(size 0.2 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "314a09ff-cc9e-5d73-a477-bab240ca647f")
+	)
+	(pad "5" smd rect
+		(at 0 -0.25)
+		(size 0.2 0.25)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "241c3d5a-2a71-5929-82a4-25a5a234d8f6")
+	)
+	(embedded_fonts no)
+)

@@ -4,7 +4,7 @@
 > the floorplan below is unchanged. The placement is frozen in **hardware/placement.json**, which
 > tools/make_placement.py remakes from hardware/placement_base.json and nine tracked steps: the heater re-rank, the
 > slow ADC group, netlists rp14-rp16's parts, decoupling at the pins, SMA REF IN / PPS IN 14 mm apart (x 33 and 47),
-> and room for planned copper. Netlist: build/frozen_hw_rp16. The copper is built in this order (docs/HANDOFF_ROUTING.md
+> and room for planned copper. Netlist: build/frozen_hw_rp18. The copper is built in this order (docs/HANDOFF_ROUTING.md
 > §18.0, §19): 20 planned lanes for the fast pairs and long slow nets (gen/lanes.json), In4 as a planned split plane with
 > every rail and GND joined by plan (gen/railplan.py), then the router for local nets only, then rip-and-rework steps
 > (gen/rework.py, tools/route_rework_recipe.json). hardware/ holds the unrouted board of 2026-11-26 until the first

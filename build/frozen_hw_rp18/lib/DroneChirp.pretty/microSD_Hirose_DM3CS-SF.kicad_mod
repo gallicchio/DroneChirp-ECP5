@@ -1,0 +1,166 @@
+(footprint "microSD_Hirose_DM3CS-SF"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Hirose DM3CS-SF hinged-lid microSD socket, card detect (C202111): JLCPCB's land, Hirose's drawing")
+	(tags "microSD hinge DM3CS")
+	(property "Reference" "REF**"
+		(at 0 -8.5 0)
+		(layer "F.SilkS")
+		(uuid "73f8c4a3-f6da-5d1c-912a-264586badabb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "microSD_Hirose_DM3CS-SF"
+		(at 0 8.5 0)
+		(layer "F.Fab")
+		(uuid "8adb1462-0fdf-554e-88f5-91169a90bee6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "00918c8b-1357-5c64-979a-5534ef27acc2")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "b55569e4-98c5-5b00-915b-7cf07d69b974")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -7.6 -7.6)
+		(end 7.6 7.6)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "52858ac5-040e-501e-ae65-b7774fdf1a34")
+	)
+	(fp_rect
+		(start -6.9 -7.05)
+		(end 6.9 7.05)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "8eb3e672-632f-5fde-a747-2fc3e2345edf")
+	)
+	(pad "1" smd rect
+		(at 3.124 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "4593576e-0954-5177-b475-24fac3e9b255")
+	)
+	(pad "2" smd rect
+		(at 2.024 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "b13c37e7-317b-5094-918b-3ba4c71c3c90")
+	)
+	(pad "3" smd rect
+		(at 0.924 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "97418019-4df3-5b41-a541-03c5f00612fc")
+	)
+	(pad "4" smd rect
+		(at -0.178 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "748f8665-fbb2-56a0-9974-7b279840e556")
+	)
+	(pad "5" smd rect
+		(at -1.275 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "a54132c4-3ccb-594b-83d5-d8e5d209b017")
+	)
+	(pad "6" smd rect
+		(at -2.375 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "0b2a25f4-7ca7-5777-91ab-e02e42c85bd1")
+	)
+	(pad "7" smd rect
+		(at -3.475 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "349ae7ad-46c9-55dd-9bd2-5d77a431ef7e")
+	)
+	(pad "8" smd rect
+		(at -4.575 6.35)
+		(size 0.7 2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "4f304abb-4029-5f35-b2bc-3f5109859114")
+	)
+	(pad "9" smd rect
+		(at 4.775 -6.35)
+		(size 1.2 1.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "b4a58a7c-2fb4-52a4-aa2a-2c379d1649f6")
+	)
+	(pad "SH" smd rect
+		(at -6.676 5.85)
+		(size 1 2.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "07b3643e-b5c2-559a-88f1-8d7eec202072")
+	)
+	(pad "SH" smd rect
+		(at -3.175 -6.35)
+		(size 2.7 1.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "e9e81807-2166-5260-b098-cddb19173675")
+	)
+	(pad "SH" smd rect
+		(at 1.724 -6.35)
+		(size 2.7 1.4)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "101e9ebb-3e7e-54a0-ae53-f87aa1bfeb98")
+	)
+	(pad "SH" smd rect
+		(at 6.675 5.85)
+		(size 1.7 2.6)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "15f760a3-1e08-5fd7-aaa9-9fa4515937c5")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/lib/DroneChirp.3dshapes/DM3CS_box.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

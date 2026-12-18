@@ -96,8 +96,8 @@ def io_list(pins, device="45F"):
     ]
     if "user_btn" in P:
         io.append(("user_btn", 0, _p(P["user_btn"]), IOStandard("LVCMOS33"), Misc("PULLMODE=UP")))
-    if "ref_mon.p" in P:      # the GPSDO's 10 MHz, LVPECL AC-coupled into LVDS (docs/TELEMETRY.md 1).  As P2C_CLK: the
-        # board is expected to terminate and bias it; if it does not, add Misc("DIFFRESISTOR=100") here
+    if "ref_mon.p" in P:      # the GPSDO's reference (125 MHz in flight), AC-coupled into LVDS (docs/TELEMETRY.md 1)
+        # As P2C_CLK: the board is expected to terminate and bias it; if it does not, add Misc("DIFFRESISTOR=100") here
         io.append(("ref_mon", 0, _p(P["ref_mon.p"]), IOStandard("LVDS")))
     if "trig_out" in P:       # TRIG OUT: a 3.3 V buffer, 33 ohm, to the MMCX
         io.append(("trig_out", 0, _p(P["trig_out"]), IOStandard("LVCMOS33"), Misc("DRIVE=8")))

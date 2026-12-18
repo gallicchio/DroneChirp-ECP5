@@ -14,7 +14,7 @@ R=$(cd "$(dirname "$0")/.." && pwd); HERE=$(dirname "$(readlink -f "$0")")
 cd ${ROOT:-$HOME/pcbs/DroneChirp-ECP5}
 T=$1; BASE=${2:-build/la11/long/gates_la11l_base}; B=build/trials/$T/DroneChirp-ECP5.kicad_pcb; o=${GATES:-build/la12/rails}/gates_$T; mkdir -p $o
 KPY="$HOME/.local/kicad10/AppDir/AppRun python3.11"; EM=$HOME/.local/micromamba/envs/em/bin/python
-HWD=${HW:-$(if grep -q '(property "Reference" "C298"' $B; then echo build/frozen_hw_rp16; elif grep -q '(property "Reference" "C287"' $B; then echo build/frozen_hw_rp15; else echo build/frozen_hw_rp14; fi)}   # rp16 has C298, rp15 C287
+HWD=${HW:-$(if grep -q 'sine +6 to +16 dBm' $B; then echo build/frozen_hw_rp18; elif grep -q '(property "Reference" "C298"' $B; then echo build/frozen_hw_rp16; elif grep -q '(property "Reference" "C287"' $B; then echo build/frozen_hw_rp15; else echo build/frozen_hw_rp14; fi)}   # rp16 has C298, rp15 C287
 export DRONECHIRP_LAYERS=8 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
 python3 tools/pcb_check.py --placement --board $B > $o/pcb_check.txt 2>&1
 python3 $HERE/rails_unconnected.py build/trials/$T/drc.json > $o/rails_unconnected.txt 2>&1

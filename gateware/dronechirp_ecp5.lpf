@@ -250,7 +250,7 @@ IOBUF PORT "sd_d[3]" IO_TYPE=LVCMOS33 PULLMODE=NONE DRIVE=8 SLEWRATE=FAST;
 FREQUENCY PORT "clk25" 25.0000 MHZ;
 FREQUENCY PORT "eth_rxc" 125.0000 MHZ;
 FREQUENCY PORT "p2c_clk_p" 312.5000 MHZ;
-FREQUENCY PORT "ref_mon_p" 10.0000 MHZ;
+FREQUENCY PORT "ref_mon_p" 125.0000 MHZ;
 
 # The SerDes (placed by LOC, not by these balls):
 #   DCU0 ch0 TX W4/W5 -> flip-flop A; RX Y5/Y6 <- RX mux U711;  ch1 TX W8/W9 -> flip-flop B; RX Y7/Y8 <- U811

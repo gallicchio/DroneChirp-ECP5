@@ -1,0 +1,2 @@
+   component J101: value 'REF IN: 10-200 MHz, square, or sine +4 to +16 dBm' -> 'REF IN: 10-200 MHz, square, or sine +6 to +16 dBm'
+netlist_same: 1411 components, 1118 nets, 4611 pins on nets, 79 library parts against /home/jason/mnt/local4TB/2TBext4/frank/stuff/mudd/pcbs/DroneChirp-TXR/build/rc3/a24s/e3/a/DroneChirp-ECP5/build/frozen_hw_rp17/netlist.net: 1 DIFFERENCES

@@ -1,0 +1,5 @@
+#VRML V2.0 utf8
+# a stand-in made by gen/library.py: the part's size, no detail
+Transform { translation 0.0000 -0.0000 0.1772 children [ Shape {
+  appearance Appearance { material Material { diffuseColor 0.150 0.150 0.150 specularColor 0.2 0.2 0.2 shininess 0.3 } }
+  geometry Box { size 1.9685 1.9685 0.3543 } } ] }

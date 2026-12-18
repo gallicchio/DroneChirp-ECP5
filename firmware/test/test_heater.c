@@ -165,6 +165,22 @@ static int all_regulate(const int *reg)
     return 1;
 }
 
+/* (2026-12-18) config.h's "a loop at its floor or its limit" (app.c) on the model's steady-state powers p_w (W): a loop
+ * under HEATER_FLOOR_MW or over HEATER_LIMIT_PCT % of its group, or the four over that share of the default cap.  A loop
+ * can regulate in the model and still sit under the floor: the frozen placement's hot day, loops 1 and 2 at 42 and
+ * 28 mW. */
+static int floor_or_limit(const double *p_w)
+{
+    double tot = 0.0;
+    for (int k = 0; k < TM_NG; k++) {
+        double mw = p_w[k] * 1e3;
+        tot += mw;
+        if (mw < HEATER_FLOOR_MW || mw * 100.0 > (double)HEATER_GROUP_MAX_MW * HEATER_LIMIT_PCT)
+            return 1;
+    }
+    return tot * 100.0 > (double)HEATER_MAX_MW_DEFAULT * HEATER_LIMIT_PCT;
+}
+
 static int none_regulate(const int *reg)
 {
     for (int k = 0; k < TM_NG; k++)
@@ -646,13 +662,15 @@ static void t_ready_to_map(void)
     CHECK(hs() & HS_AT_LIMIT);
     CHECK_EQ(hs() & HS_READY, 0);
     pod_wreg16(REG_HEATER_MAX_MW, HEATER_MAX_MW_DEFAULT);
-    /* a set point the air does not suit: where the model says a loop cannot regulate, the bit says so */
+    /* a set point the air does not suit: where the model says a loop cannot regulate, or holds one under the floor or
+     * over the limit, the bit says so */
     for (int c = 0; c < TM_NCASES; c++) {
         setup(c, 1.0, 1.0);
         sim_run_ms(45 * 60 * 1000);
-        int all = all_regulate(tm_cases[c].reg);
+        int reg = all_regulate(tm_cases[c].reg), all = reg && !floor_or_limit(tm_cases[c].p_w);
         printf("    %-26s after 45 min: %s, HEAT_STATE %04x\n", tm_cases[c].name,
-               all ? "every loop regulates" : "a loop cannot regulate", hs());
+               all ? "every loop regulates" : reg ? "every loop regulates, one at its floor or limit"
+                                                  : "a loop cannot regulate", hs());
         if (all) {
             CHECK_EQ(hs() & HS_AT_LIMIT, 0);
             CHECK(hs() & HS_READY);

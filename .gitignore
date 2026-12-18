@@ -31,6 +31,12 @@
 !/build/bias_lb.json
 !/build/fpga_pins.json
 !/build/stubs_5g.json
+# the heater gains' inputs (2026-12-18; docs/THERMAL.md 11): the frozen 8-layer placement's layouts, which record the
+# environment they were solved in (firmware/tools/heater_design.py --make-layout), and the bridges that environment
+# names (wb_r1's, a copy of build/la8/long/bridges_wb_r1.json): make check-gen derives from them in a fresh clone
+!/build/thermal_layout_ecp5_frozen.json
+!/build/thermal_layout_ecp5_frozen_1r2.json
+!/build/thermal_bridges_ecp5_wb_r1.json
 
 # ---- Tools' droppings ---------------------------------------------------------------------------
 fp-info-cache
@@ -64,3 +70,12 @@ __pycache__/
 /hardware/lib/DroneChirp.3dshapes/*BWMMCX*
 /gen/vendored/*BWSMA*.wrl
 /gen/vendored/*BWMMCX*.wrl
+
+# ---- rp18, the frozen schematic set (2026-12-18; the pod's DECISIONS ac17937): the six steps' output (sheets, project,
+# library, checks/netlist.net, erc.json, roles.json), the design source the router builds from until a routed rp18 board
+# is installed in hardware/.  netlist.net beside it is the copy gen/board.py (DRONECHIRP_HW_FROZEN) and the gates read.
+# The vendors' 3D models stay untracked, as in hardware/lib.
+!/build/frozen_hw_rp18/
+/build/frozen_hw_rp18/lib/DroneChirp.3dshapes/QTH-020-01-F-D-DP-A.stp
+/build/frozen_hw_rp18/lib/DroneChirp.3dshapes/*BWSMA*
+/build/frozen_hw_rp18/lib/DroneChirp.3dshapes/*BWMMCX*

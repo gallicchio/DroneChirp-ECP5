@@ -1,0 +1,12 @@
+rp18 against rp17: rp17 with the generator corrections of 2026-12-09 (docs/HANDOFF_ROUTING.md 19.c): J101's value +6 dBm; schematic text only otherwise.  The full comparison is netlist_same_full.txt beside this file.
+
+parts removed (0): none
+parts added (0): none
+
+new parts: reference, value, footprint, LCSC, fitted or not, and each pin's net
+
+pins of kept parts whose net changed:
+0 pin changes on kept parts; 4611 -> 4611 pins on nets; 1411 -> 1411 parts
+
+kept parts whose value, footprint, DNP flag or fields changed:
+  J101 (REF IN: 10-200 MHz, square, or sine +6 to +16 dBm): value/footprint/DNP ('REF IN: 10-200 MHz, square, or sine +4 to +16 dBm', 'SMA_BWSMA-KWE-Z001', False) -> ('REF IN: 10-200 MHz, square, or sine +6 to +16 dBm', 'SMA_BWSMA-KWE-Z001', False)

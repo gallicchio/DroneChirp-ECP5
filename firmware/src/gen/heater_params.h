@@ -8,26 +8,26 @@
 
 #if defined(HEATER_STRING_1R2)
 /*
- * five 1.2 ohm 2512s, 0.60 A full scale, 3.0 W a group (HEATER_STRING_1R2, opt-in): this board's build/thermal_layout_ecp5_cover_1r2.json,
+ * five 1.2 ohm 2512s, 0.60 A full scale, 3.0 W a group (HEATER_STRING_1R2, opt-in): this board's build/thermal_layout_ecp5_frozen_1r2.json,
  * layout 'placed (build/placement.json)'.
- * Design case "flight, prop wash, cover": loop gains G_kk 11.07, 9.93, 11.48, 12.17 K/W; C_k 9.22 J/K;
- * tau_k = C_k Meq_kk 106.6, 91.0, 104.8, 110.5 s;
- * diffusion lags 3.9, 1.1, 3.0, 3.3 s; dead time 5.1, 2.3, 4.2, 4.5 s.
+ * Design case "flight, prop wash, cover": loop gains G_kk 10.69, 10.61, 10.17, 11.41 K/W; C_k 9.22 J/K;
+ * tau_k = C_k Meq_kk 101.7, 95.3, 91.0, 105.3 s;
+ * diffusion lags 0.4, 10.8, 2.3, 2.5 s; dead time 1.6, 12.0, 3.5, 3.8 s.
  */
-#define HEATER_KP_MW_PER_C   { 637.6f, 742.2f, 644.2f, 625.1f }
-#define HEATER_KI_MW_PER_CS  { 10.5592f, 15.0266f, 11.3583f, 10.7599f }
-#define HEATER_TI_S          { 60.4f, 49.4f, 56.7f, 58.1f }
+#define HEATER_KP_MW_PER_C   { 817.5f, 407.5f, 663.4f, 671.4f }
+#define HEATER_KI_MW_PER_CS  { 17.5540f, 4.6230f, 12.2967f, 12.2064f }
+#define HEATER_TI_S          { 46.6f, 88.1f, 54.0f, 55.0f }
 #else
 /*
- * five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default): this board's build/thermal_layout_ecp5_cover.json,
+ * five 1.5 ohm 2512s, 0.50 A design (0.553 A full scale), 2.5 W a group (the default): this board's build/thermal_layout_ecp5_frozen.json,
  * layout 'placed (build/placement.json)'.
- * Design case "flight, prop wash, cover": loop gains G_kk 9.81, 9.53, 11.77, 12.11 K/W; C_k 9.22 J/K;
- * tau_k = C_k Meq_kk 106.6, 91.0, 104.8, 110.5 s;
- * diffusion lags 3.9, 1.1, 3.0, 3.3 s; dead time 5.1, 2.3, 4.2, 4.5 s.
+ * Design case "flight, prop wash, cover": loop gains G_kk 9.96, 10.28, 10.43, 11.38 K/W; C_k 9.22 J/K;
+ * tau_k = C_k Meq_kk 101.7, 95.3, 91.0, 105.3 s;
+ * diffusion lags 0.4, 10.8, 2.3, 2.5 s; dead time 1.6, 12.0, 3.5, 3.8 s.
  */
-#define HEATER_KP_MW_PER_C   { 719.3f, 773.6f, 628.5f, 628.6f }
-#define HEATER_KI_MW_PER_CS  { 11.9128f, 15.6635f, 11.0817f, 10.8217f }
-#define HEATER_TI_S          { 60.4f, 49.4f, 56.7f, 58.1f }
+#define HEATER_KP_MW_PER_C   { 877.6f, 420.7f, 646.9f, 673.1f }
+#define HEATER_KI_MW_PER_CS  { 18.8457f, 4.7731f, 11.9908f, 12.2370f }
+#define HEATER_TI_S          { 46.6f, 88.1f, 53.9f, 55.0f }
 #endif
 #define HEATER_RATE_MW_PER_S 200.0f
 #define HEATER_SAMPLE_S      0.250f
