@@ -12,8 +12,8 @@ while [ ! -e logs/queue.stop ]; do
     n=$((n + 1))
     cmd=$(sed -n "${n}p" logs/queue.txt)
     echo "$(date +%H:%M:%S) start $n: $cmd" >> logs/queue.log
-    bash -c "$cmd" > "logs/job_$n.log" 2>&1
-    echo "$(date +%H:%M:%S) done  $n (exit $?)" >> logs/queue.log
+    bash -c "$cmd" > "logs/job_$n.log" 2>&1; x=$?
+    echo "$(date +%H:%M:%S) done  $n (exit $x)" >> logs/queue.log
     echo "$n" > logs/queue.done
   else
     sleep 20
