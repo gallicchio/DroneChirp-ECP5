@@ -16,8 +16,9 @@ ROOT = os.path.dirname(HERE)
 OUT = os.path.join(ROOT, "datasheets")
 sys.path.insert(0, HERE)
 
-UA = "kicad-release-tooling/1.0 (Python-urllib)"    # a plain client: never a browser's identity (house rule), and
+UA = "kicad-release-tooling/1.0"    # a plain client: never a browser's identity (house rule), and
 #                                                    no project or person in it (tools/jlc_api.py's; 2026-12-18)
+#                                                    and no "Python-urllib" token: easyeda.com answers it with 403 (2026-12-18)
 
 # (file name, source: a URL or an LCSC code, what it is)
 SHEETS = [

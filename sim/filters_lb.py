@@ -101,7 +101,7 @@ def fetch_sparams():
     import zipfile
     os.makedirs(SP_DIR, exist_ok=True)
     # a plain client: never a browser's identity (house rule), and no project or person in it (tools/jlc_api.py's)
-    req = urllib.request.Request(SP_URL, headers={"User-Agent": "kicad-release-tooling/1.0 (Python-urllib)", "Accept": "*/*"})
+    req = urllib.request.Request(SP_URL, headers={"User-Agent": "kicad-release-tooling/1.0", "Accept": "*/*"})
     try:
         data = urllib.request.urlopen(req, timeout=60).read()
     except Exception as e:

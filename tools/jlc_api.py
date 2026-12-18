@@ -30,7 +30,7 @@ URL = ("https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood"
 MAX_AGE_H = 24
 # A plain client name: no browser-style header (the house rule on fetching; Schematic agent 4, 2026-12-01).  No
 # project or person is named in it.
-UA = "kicad-release-tooling/1.0 (Python-urllib)"
+UA = "kicad-release-tooling/1.0"
 
 
 def _load():
