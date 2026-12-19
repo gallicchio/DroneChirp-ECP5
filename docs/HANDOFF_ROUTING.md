@@ -3962,6 +3962,47 @@ single-ended return vias).
   - Then rework the best seed's leftovers (tools/route_rework.sh, 15 nets a step), starting with the sets above.
     Port the pod's walled-set stage only if the rework cannot close them.
   - route_campaign8.sh's HW default is now rp18 (it was rp12).
+- **Step 5 run (pod agent 24, E8, 2026-12-18): seed 4 picked; no rework step kept.** The scratch tree was 89b6300.
+  The settings were the command above, with taskset, nice 19 and ionice c3. The records are in the pod's
+  build/rc3/a24s/e8 (m/ holds each measurement) and its STATE.md "E8".
+  - **The seeds,** with KiCad links equal to the ratsnest. The planned board e6_plan has 418 nets / 761 links.
+    - s4 (207151c2): 109 nets in pieces / 165 links. Its copper is identical to E6's seed 4 (0c7fe457), so the
+      route is deterministic.
+    - s5 (1928b440): 113 / 167.
+    - s6 (c3258d7a): 112 / 170.
+  - **The pick rule** was stated before any result: fewest links, then fewest signal nets, then fewest drc_gate
+    items, then the lower seed. Seed 4 wins on links.
+  - **The other gates** are the same on every seed:
+    - route_drc_gate: the 6 planned clearance items and 0 new;
+    - all six legs of the walled-set lanes whole;
+    - 4 lane nets in 2 pieces each (PMCU_NRST, PMCU_SDA, TX_EN, RX_SEL);
+    - DC 11 PASS, thermal PASS.
+  - **Rework,** from s4 with the 15-net walled sets, judged by route_kicad_pieces and route_drc_gate --base s4.
+    Every step was rejected:
+    - r1: 121 / 180;
+    - r2s: 119 / 181;
+    - r1t: 108 / 162, but 11 nets worse and 1 new hole_clearance;
+    - r2t: 107 / 165, with 9 nets worse.
+
+    **The walled sets swap rather than close.** U412-AIN3, PHY_RX_CTL and SM_VT close while CML_SNS_A, ETH_RXD2 and
+    R523-Pad1 open. Rework alone will not close them. **Next for the route:** port the pod's walled-set stage
+    (soft mutual costs and history, routed a set at a time), gated and off by default. It needs router.Grid.route's
+    soft= argument, the lay hooks, freeze_vias, routed_copper and rip/restore/walls.
+  - **The rework import, fixed behind a flag (installed 2026-12-18; DRONECHIRP_REWORK_SRC_COPPER, default 0).**
+    - **The fault:** this port sets R.plan_end just before autoroute. Every planned item SRC lacks therefore comes
+      back as new copper: the fan-outs, pad vias, local nets and rail plan that s4's prune, tidy, widening and
+      negotiate had changed. That pushes other nets out; on r1, 104 nets lost items. The pod sets plan_end before
+      its fan-outs.
+    - **With the flag at 1,** such an item is taken out unless its net is ripped, is GND, or is a planned lane's.
+      On r1's nets that is 1,225 items; 18 nets are met, not 104; 125 nets are in pieces before routing, not 189.
+      The flag fails loudly if gen/lanes.json can't be read.
+    - **With the flag at 0,** the test reduces to the old one, so the code is unchanged. Use 1 for any further
+      rework.
+  - **The 6 clearance items** are fixed at their source by the pod's E9 (a gnd_pass stub left the pad by a corner
+    cell toward the next pin). With E9 installed, s4's drc_gate would read 0.
+  - **+3V3_RF at U1405.14** is open on the plan and on every seed (2 of +3V3_RF's 7 links). The fan-out leaves the
+    pad a line but no via. The rail plan then logs "TAP LEFT U1405.14 (+3V3_RF): walled in" by its own copper,
+    NC pad 13 and one DCLK_VINM cell. It needs a fan-out via or a plan change, which no rework reaches.
 - **Schematic and README items found by the coordinator's README check (2026-12-09):**
   - hardware/signal.kicad_sch's loop-filter note is the pod's text ("10 MHz reference, N 375 ... 3.75 GHz"). Replace
     it with this board's own figures from sim/pll_loop.py's check (5.000 GHz, Kvco 64.6 MHz/V, the 125 MHz reference

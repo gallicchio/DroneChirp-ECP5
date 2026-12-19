@@ -27,6 +27,14 @@ ROOT = os.path.dirname(HERE)
 
 AUGMENT = {"GND"}           # nets whose new planned copper is added to SRC's (the decoupling's ground vias), not
 #                             in place of it
+# (pod agent 24, 2026-12-18, E8) DRONECHIRP_REWORK_SRC_COPPER=1: a planned item SRC lacks (its prune, tidy, widening or
+# negotiate changed or took it out) is taken out, as this docstring's step 2 says, unless its net is ripped, is ground
+# (AUGMENT) or is a planned lane's (gen/lanes.json): every other net is copper for copper what SRC had.  Off (0), every
+# planned item before plan_end is new copper (kept), and plan_end is set just before autoroute, so the fan-outs, pad
+# vias, local nets and rail plan the old flow had pruned or widened all come back and push SRC's router items of other
+# nets out: on rp18 seed 4 (E8 step r1, 15 nets named) 104 more nets lost items and 189 were in pieces before routing
+# (s4 had 109); the step ended at 120 in pieces against s4's 110 (the pod sets plan_end before its fan-outs)
+SRC_COPPER = os.environ.get("DRONECHIRP_REWORK_SRC_COPPER", "0") == "1"
 
 
 def _key_track(L, a, b, w):
@@ -176,11 +184,20 @@ def run(R, pads, src, rip_names, log=print):
             srcs.append((net, ("track", L, a, b, w)))
     # the plan's copper that SRC lacks: new (kept: a ripped net's, or a moved pad's) or taken out by the old flow
     new_items, killed = [], 0
+    lane_nets = set()
+    if SRC_COPPER:
+        try:
+            for ln in json.load(open(RS.LANES_FILE)).get("lanes", []):
+                lane_nets.update(x for x in (ln.get("pair") or [ln.get("net")]) if x)
+        except (OSError, ValueError, AttributeError) as e:
+            raise SystemExit("rework: DRONECHIRP_REWORK_SRC_COPPER=1 but the lanes can't be read (%s): no lane "
+                             "net would keep its planned copper" % e)
     for k, ids in planned.items():
         if k in matched:
             continue
         for i in ids:
-            if R.items[i].net in rip or _short(R.items[i].net) in AUGMENT or i < getattr(R, "plan_end", 0):
+            if R.items[i].net in rip or _short(R.items[i].net) in AUGMENT or (
+                    i < getattr(R, "plan_end", 0) and (not SRC_COPPER or _short(R.items[i].net) in lane_nets)):
                 new_items.append(i)              # (a ripped net's, ground's, or the plan's own: new copper)
             else:
                 R._kill(i)
