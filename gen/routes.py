@@ -1048,11 +1048,19 @@ def ep_ties(R, pads, width=0.2):
     in past the pad's tip, then to the nearest point 0.3 mm inside the paddle (a corner pin is not
     opposite the paddle, and a straight diagonal from it would graze the pin beside it).  Each tie
     is checked exactly against the other nets' pads; one that does not fit is left to the router
-    and named.  Returns (ties, left)."""
+    and named.  Returns (ties, left).
+
+    (E12, agent 23f, 2026-12-18; the coordinator's ep_ties ruling) each tie on its chip's own side: B.Cu for a chip on
+    the bottom.  The ties were laid on F.Cu for every chip, and under a B-side chip an F tie touches neither its pin nor
+    its paddle (both B-only pads): on rp18's plan the 9 such ties (U105, U107, U410, U411, U1404, U1405) touched only the
+    F ground fill and took F room (U1405.15's met R121 on F).  e12's refill test: the 9 ties deleted, or laid on B, change
+    no net's pieces; on B each one joins its pin to its paddle.  DRONECHIRP_EP_TIES_SIDE=0 lays them on F as before."""
     n, left = 0, []
+    own_side = os.environ.get("DRONECHIRP_EP_TIES_SIDE", "1") == "1"
     for ref, shape in R.ep_shape.items():
         _, cx, cy, hw, hh, ang = shape
-        copper = local_copper(R, 0, (cx - 5, cy - 5, cx + 5, cy + 5))
+        L = pads.layer.get(ref, 0) if own_side else 0     # (E12) the chip's own side: 2 (B.Cu) for a bottom chip
+        copper = local_copper(R, L, (cx - 5, cy - 5, cx + 5, cy + 5))
         need = width / 2 + RR.CLEAR
         for (r, num), xy in pads.xy.items():
             if r != ref or pads.net[(r, num)] != "GND":
@@ -1077,7 +1085,7 @@ def ep_ties(R, pads, width=0.2):
                 ty = cy - hh + 0.3 if u[1] > 0 else cy + hh - 0.3
             b = (tx, ty)
             if _clear_of(copper, "GND", (px, py), a, need) and _clear_of(copper, "GND", a, b, need):
-                R.polyline("GND", 0, [(px, py), a, b], width)
+                R.polyline("GND", L, [(px, py), a, b], width)
                 n += 1
             else:
                 left.append("%s.%s" % (r, num))
@@ -6456,6 +6464,7 @@ HOPS_GND = ([(54.60, 66.98, RT.VIA, [_PL12, ("J106", "1", (56.45, 64.45, 56.55, 
 # and its own parts, so pl_tap14 and older build as before.  Trials: build/trials/la9c_*.
 _PL15 = ("C1218", "1", (34.65, -78.13, 34.75, -78.03))
 CLU_ON = os.environ.get("DRONECHIRP_CLU", "1") == "1"
+_R121F = ("R121", "1", (46.50, 65.32, 46.62, 65.42))   # (E12) R121 on F by U104.3: IN1_P on F
 CLU_ESC = [
     # Net-(U201-CLK), flip-flop A's clock (C203.2, its DC block, to U201.6; 2.4 mm): "A's crosses lane A on In2: the
     # router's", so no PAIR_PATHS line, and in every seed (la7_c4 s1-s3, wb_r1) the router laid U201-R (the input
@@ -6475,7 +6484,12 @@ CLU_ESC = [
     # plan: west along pin 3's row, 45 degrees up past C1433.2 (0.30 mm) to a via at (45.70, 65.10), whence the router
     # joins R121.1 on In3 / B as it did there
     ("Net-(U104-IN1_P)", "U104", "3", [(-0.66, 0.0), (-1.74, -0.05), (-2.64, -0.95), (-2.84, -0.95)], 0.15, SMALL_VIA,
-     (45.65, 65.05, 45.75, 65.15), [_PL15, ("R122", "1", (46.70, 66.59, 46.80, 66.69))]),
+     (45.65, 65.05, 45.75, 65.15), [_PL15, ("R122", "1", (46.70, 66.59, 46.80, 66.69))], [_R121F]),
+    # (pod agent 23, E12, 2026-12-18) with R121 on F north-west of pin 3 (over U1405's south-west corner; R121.1 at
+    # (46.56, 65.37)), IN1_P stays on F: west out of pin 3, 45 degrees up clear of REFBUF_SEL's pad (0.28 mm) and north
+    # of U1405.14's +3V3_RF via spot (47.25, 65.95), into R121.1; no via, and the B leg and the In3 hop it needed are gone
+    ("Net-(U104-IN1_P)", "U104", "3", [(-0.44, 0.0), (-1.12, -0.68), (-1.98, -0.68)], 0.15, None,
+     (46.50, 65.32, 46.62, 65.42), [_PL15, _R121F]),
     # DLY_IN_N at U105.5 (the delay chip's IN-, bottom; its 49.9 ohm R151 to VBB stands 4.8 mm east, below R150's row):
     # the router laid DLY_VBB (pin 6 -> C152.2 -> between R150 and R151 -> R151.2) first and walled pin 5 in (la7_c4,
     # wb_r1, la9c_fp14: 65 steps, its pair's only wall left in fp14).  On B by plan: out of pin 5 along its axis, east

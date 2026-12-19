@@ -4139,3 +4139,50 @@ single-ended return vias).
   - ep_ties on each chip's own side (DRONECHIRP_EP_TIES_SIDE=0 for the old F ties under B chips).
   - The pod's E13 placement for the walled sets.
   - Judged by a 3-seed campaign.
+- **The E12+E13 placement batch, installed 2026-12-19 (the pod's E12/E13, agents 23 and 24).** Records are in the
+  pod's build/rc3/a24s/e12 (E13C_REPORT.md), e13 and e13i.
+  - **What it changes:**
+    - hardware/placement.json (ce6ec995): R121 B -> F by U104 pin 3; R1428 turned 180 degrees; R440 to R442's old
+      site; R442 to (13.0, 63.6); C1476 to (51.4, 105.45).
+    - gen/in4_plan_v6.json (46035038): RF-far's notch, and SMP-S's C1476.1 anchor moved with the cap.
+    - gen/routes.py (677973ab): IN1_P laid on F into R121.1 (CLU_ESC). ep_ties go on each chip's own side, with
+      DRONECHIRP_EP_TIES_SIDE=0 for the old F ties under B chips.
+  - **Identity:** the coordinator's build of 31cad62 plus the six patches, without the pod's print-only tracer,
+    equals agent 23's e13p item for item (14,149). The plan gate is 7 items, against 30143d8's 8.
+  - **The campaign (seeds 4-6, E11's settings) passed its pre-set rule:**
+
+    | | s4 | s5 | s6 |
+    |---|---|---|---|
+    | nets / links | 106 / 161 | 105 / 159 | 103 / 154 |
+    | route_drc_gate | 0 | 0 | 0 |
+
+    - Medians are 159 links and 105 nets, against E11's 166 and 107.
+    - U1405.14, U1404.14, U303.14 and AIN3 are joined on 3 of 3 seeds. SM_VT is whole on every seed.
+    - **The pick is s6:** board 479c58cb, in the pod's e12/camp/build/campaign/e12/s6.
+  - **Worse on every seed (open, E16):**
+    - Q2 lane 1's In2 is 141 mm against 84, and its lane match 100-200 ps (the bound is 5).
+    - LOOP1 has 5 vias and -52 to -73 ps skew.
+    - SQ_N's R181.2 is unjoined.
+    - DET_A and Net-(U501D--) are in pieces.
+    - The cause in each case is other nets' plan copper (heater vias, +3V3 and +3V3_RF tracks) re-laid onto E11's
+      routed paths by the board-wide rail and heater passes. None is a moved part.
+    - **E16** makes the timing nets independent of that re-lay: plan them, or hold their corridors.
+  - **Rules for the ECP5's plan fixes from here (the pod's DECISIONS):**
+    - (a) ripple reported;
+    - (b) no new counted gate item, with a re-laid neck that shares a copper item counted as moved;
+    - (c) no net newly in pieces;
+    - (e) blockers on the timing nets' reference paths reported;
+    - campaigns judged by 3 seeds against a rule set first, including a timing guard (no lane or skew row newly
+      FAILs or gets more than 5 ps worse).
+- **U712.6 / U812.6 (found 2026-12-19, the pod's e12/DOGLEG_NOTE.md).** placement.json's tap_hook 2/3 switch tracks
+  still name "+3V3", while the pins and C737.1 / C837.1 are on +3V3_RF.
+  - The router holds the doglegs on +3V3, KiCad relabels them, and autoroute's prune removes them as loose ends.
+  - So every routed board leaves both caps off. The plan doesn't show it, because --planned never prunes.
+  - A fix (the net corrected, plus a refusal in _leg_ties_hook for a switch track whose end is a pad centre on
+    another net) is under test.
+- **Next:**
+  - E15: a keep-out for the RGMII receive row's via spots against +3V3's first power hop. Its seed check is running.
+  - E14: a site search for the U1405 group, the release blocker. Plan builds only.
+  - E16: the timing nets.
+  - The dogleg fix's routed check.
+  - Then step 6 (necks), step 7 (silk) and step 8 (gateware).
