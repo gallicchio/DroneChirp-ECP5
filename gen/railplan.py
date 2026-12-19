@@ -821,7 +821,11 @@ def _spot_near(R, net, it, box, width, maxd):
         path.reverse()
         ck = g.k(x0, y0)                           # from the pad's centre, as _via_spot (no corner-only joins)
         if ck in it.cells[L] and path[0][1] != ck and not g.keep[L][ck]:
-            path.insert(0, (L, ck))
+            # (E9, agent 23f, 2026-12-18) and straight from it to the first cell outside the pad: the search starts from
+            # every cell of the pad, so its path began at the cell where it left, often a corner, and the stub from the
+            # centre ran to that corner and turned there.  rp18's plan: C1075.2's ground stub left by the corner beside
+            # C1075.1 (+1V2_VCCA), and B.Cu's ground fill met it there in a 0.079 mm neck.
+            path = [(L, ck)] + [q for q in path if q[1] not in it.cells[L]]
         return path, g.pos(best[1])
     finally:
         R.drop_ids(lifted)
@@ -1120,6 +1124,193 @@ class _CopperIndex:
             self._add(L, e)
 
 
+# (E9, agent 23f, 2026-12-18) copper of one net that barely meets, with nothing else of the net over the meeting point,
+# is joined by a sliver: KiCad's connection_width test (min_connection 0.127 mm) reads it.  rp18's plan: +2V5_SMP's
+# trunk companions 0.5996 mm apart (power_stitch's 0.65 and 1.25 mm spots on one track, two rounds) both grown here to
+# 0.60 mm, a 0.079 mm waist on the six layers no track covers; R1535.1's +3V3 via grown to 0.60 mm 0.6 mm from the end
+# of R1534.1's fan-out (fattened to 0.6 mm); VIN_CD's ring companion grown 0.421 mm from route_power's 0.25 mm line.
+# A via is grown only where, on every layer, its new land either clears each other copper of the net by VIA_APART,
+# overlaps it by a chord of VIA_CHORD or more (a track's side taken as a straight edge, its ends as discs; a pad as its
+# box), or meets it at a point that a third piece of the net's copper covers by COVER (a companion's stub, a trunk).
+VIA_APART = 0.012                                 # mm: KiCad's polygons (ERROR_OUTSIDE) stand up to 0.005 mm proud
+VIA_CHORD = 0.15                                  # mm: a join wider than min_connection with room to spare
+COVER = 0.05
+
+
+def _covers(c, e, by):
+    n, kind, sh, bb, what = e
+    if kind == "disc":
+        return math.hypot(c[0] - sh[0], c[1] - sh[1]) <= sh[2] - by
+    if kind == "seg":
+        return RT.pt_seg(c, sh[0], sh[1]) <= sh[2] - by
+    return sh[0] + by <= c[0] <= sh[2] - by and sh[1] + by <= c[1] <= sh[3] - by
+
+
+def _apart_or_merged(copper, net, x, y, r):
+    mine = [e for e in copper if e[0] == net and e[3][0] <= x + r + 1.5 and e[3][2] >= x - r - 1.5
+            and e[3][1] <= y + r + 1.5 and e[3][3] >= y - r - 1.5]
+    for e in mine:
+        n, kind, sh, bb, what = e
+        if kind == "disc":
+            d = math.hypot(sh[0] - x, sh[1] - y)
+            if d < 0.01:
+                continue                          # the via itself
+            q, r2 = (sh[0], sh[1]), sh[2]
+            if d >= r + r2 + VIA_APART or d <= abs(r - r2):
+                continue
+            c2 = (-d + r - r2) * (-d - r + r2) * (-d + r + r2) * (d + r + r2)
+            chord = math.sqrt(c2) / d if c2 > 0 else 0.0
+        elif kind == "seg":
+            (ax, ay), (bx, by), r2 = sh
+            l2 = (bx - ax) ** 2 + (by - ay) ** 2
+            t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2))
+            q = (ax + t * (bx - ax), ay + t * (by - ay))
+            d = math.hypot(q[0] - x, q[1] - y)
+            if d >= r + r2 + VIA_APART or d <= abs(r - r2):
+                continue
+            if 0.0 < t < 1.0:                     # the track's side: a straight edge r2 from its centre line
+                chord = 2 * math.sqrt(max(r * r - (d - r2) ** 2, 0.0)) if d > r2 else VIA_CHORD
+            else:
+                c2 = (-d + r - r2) * (-d - r + r2) * (-d + r + r2) * (d + r + r2)
+                chord = math.sqrt(c2) / d if c2 > 0 else 0.0
+        else:                                     # a pad's box
+            q = (min(max(x, sh[0]), sh[2]), min(max(y, sh[1]), sh[3]))
+            d = math.hypot(q[0] - x, q[1] - y)
+            if d <= 1e-9 or d >= r + VIA_APART:
+                continue
+            chord = 2 * math.sqrt(max(r * r - d * d, 0.0))
+        if chord >= VIA_CHORD:
+            continue
+        c = (x + r * (q[0] - x) / d, y + r * (q[1] - y) / d) if d > 1e-9 else (x, y)
+        if any(_covers(c, z, COVER) for z in mine if z is not e and not (z[1] == "disc" and
+                                                                          math.hypot(z[2][0] - x, z[2][1] - y) < 0.01)):
+            continue                              # the meeting point lies inside other copper of the net
+        return False
+    return True
+
+
+# (E9 p7, agent 23f, 2026-12-18) the same test for a track that Router.fatten widens: rp18's plan had R1534.1's +3V3
+# fan-out widened to 0.6 mm with its end's cap tangent to R1535.1's line, also widened to 0.6 mm (x 48.9), a 0.079 mm
+# waist; and, once p5 had moved the routes, a 0.2 mm +3V3 In4 line tangent to a trunk's end widened to 0.6 mm.  The new
+# copper is the segment a-b at half width hw: its ends are discs, its sides straight edges; each other piece of the net
+# on the layer is met at its closest points, and the join there is read as p6 reads a via's: apart by VIA_APART,
+# merged (centre lines crossing, one piece's centre inside the other, sides along each other, or a chord of VIA_CHORD
+# or more), or a meeting point that a third piece of the net covers by COVER.  `own`: the track's own entry, skipped.
+def _proj(p, a, b):
+    l2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2
+    t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l2))
+    return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])), t
+
+
+def _crosses(a, b, p, q):
+    def o(u, v, w):
+        return (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0])
+    return o(a, b, p) * o(a, b, q) < 0 and o(p, q, a) * o(p, q, b) < 0
+
+
+def _run(a, b, p, q):
+    """The length along which parallel segments a-b and p-q lie side by side (0 when they are not parallel)."""
+    n = math.hypot(b[0] - a[0], b[1] - a[1]); m = math.hypot(q[0] - p[0], q[1] - p[1])
+    if n < 1e-9 or m < 1e-9:
+        return 0.0
+    ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+    if abs(ux * (q[1] - p[1]) - uy * (q[0] - p[0])) > 1e-6 * m:
+        return 0.0
+    s0, s1 = sorted(((p[0] - a[0]) * ux + (p[1] - a[1]) * uy, (q[0] - a[0]) * ux + (q[1] - a[1]) * uy))
+    return min(s1, n) - max(s0, 0.0)
+
+
+def _seg_close(a, b, p, q):
+    """Closest points of segments a-b and p-q that do not cross: (on a-b, t, on p-q, u)."""
+    best = None
+    for pt, t, qt, u in ((None, None, p, 0.0), (None, None, q, 1.0), (a, 0.0, None, None), (b, 1.0, None, None)):
+        if pt is None:
+            pt, t = _proj(qt, a, b)
+        else:
+            qt, u = _proj(pt, p, q)
+        d = math.hypot(pt[0] - qt[0], pt[1] - qt[1])
+        if best is None or d < best[0]:
+            best = (d, pt, t, qt, u)
+    return best[1:]
+
+
+def _seg_box_close(a, b, bx):
+    """Closest points of segment a-b and box bx when the segment stays out of it: (on a-b, t, on the box, corner?),
+    or None when it enters the box."""
+    x0, y0, x1, y1 = bx
+    inside = lambda p: x0 <= p[0] <= x1 and y0 <= p[1] <= y1
+    cs = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+    if inside(a) or inside(b) or any(_crosses(a, b, cs[i], cs[(i + 1) % 4]) for i in range(4)):
+        return None
+    best = None
+    for c in cs:
+        pt, t = _proj(c, a, b)
+        d = math.hypot(pt[0] - c[0], pt[1] - c[1])
+        if best is None or d < best[0] - 1e-12:
+            best = (d, pt, t, c, True)
+    for pt, t in ((a, 0.0), (b, 1.0)):
+        q = (min(max(pt[0], x0), x1), min(max(pt[1], y0), y1))
+        d = math.hypot(pt[0] - q[0], pt[1] - q[1])
+        if d < best[0] - 1e-12:
+            best = (d, pt, t, q, q[0] in (x0, x1) and q[1] in (y0, y1))
+    return best[1:]
+
+
+def _seg_apart_or_merged(mine, own, a, b, hw):
+    sx0, sy0 = min(a[0], b[0]) - hw - VIA_APART, min(a[1], b[1]) - hw - VIA_APART
+    sx1, sy1 = max(a[0], b[0]) + hw + VIA_APART, max(a[1], b[1]) + hw + VIA_APART
+    for e in mine:
+        n, kind, sh, bb, what = e
+        if e is own or bb[0] > sx1 or bb[2] < sx0 or bb[1] > sy1 or bb[3] < sy0:
+            continue
+        if kind == "disc":
+            q, r2 = (sh[0], sh[1]), sh[2]
+            p, t = _proj(q, a, b)
+            theirs_round = True
+        elif kind == "seg":
+            if _crosses(a, b, sh[0], sh[1]) or _run(a, b, sh[0], sh[1]) >= VIA_CHORD:
+                continue                          # crossing, or side by side along a run: one polygon, no waist
+            r2 = sh[2]
+            p, t, q, u = _seg_close(a, b, sh[0], sh[1])
+            theirs_round = u <= 1e-9 or u >= 1 - 1e-9
+        else:
+            got = _seg_box_close(a, b, sh)
+            if got is None:
+                continue                          # the line runs into the pad
+            r2 = 0.0
+            p, t, q, corner = got
+        d = math.hypot(q[0] - p[0], q[1] - p[1])
+        if d >= hw + r2 + VIA_APART or d <= 1e-9:
+            continue
+        ours_round = t <= 1e-9 or t >= 1 - 1e-9
+        if kind not in ("disc", "seg"):
+            if ours_round:
+                chord = 2 * math.sqrt(max(hw * hw - d * d, 0.0))     # p6's pad test, the line's end as its disc
+            elif corner:
+                chord = 2 * max(hw - d, 0.0)          # a pad's corner into the line's side
+            else:
+                continue                              # the line's side along a pad's edge
+        elif ours_round and theirs_round:
+            if d <= abs(hw - r2):
+                continue
+            c2 = (-d + hw - r2) * (-d - hw + r2) * (-d + hw + r2) * (d + hw + r2)
+            chord = math.sqrt(c2) / d if c2 > 0 else 0.0
+        elif ours_round:                              # the line's end against their side
+            chord = 2 * math.sqrt(max(hw * hw - (d - r2) ** 2, 0.0)) if d > r2 else VIA_CHORD
+        elif theirs_round:                            # their disc or end against the line's side
+            chord = 2 * math.sqrt(max(r2 * r2 - (d - hw) ** 2, 0.0)) if d > hw else VIA_CHORD
+        else:
+            continue                                  # side by side: joined along their common run
+        if chord >= VIA_CHORD:
+            continue
+        c = (p[0] + hw * (q[0] - p[0]) / d, p[1] + hw * (q[1] - p[1]) / d)
+        if any(_covers(c, z, COVER) for z in mine if z is not e and z is not own and
+               z[3][0] <= c[0] <= z[3][2] and z[3][1] <= c[1] <= z[3][3]):
+            continue
+        return False
+    return True
+
+
 def _grow(RS, R, i, idx):
     """Grow via item i of a rail to TRUNK_VIA where the copper round it allows on every layer (exact: other nets' copper
     at the clearance, hole to hole, the In2 lines' via ban); returns the via's item index (new or the same) or None."""
@@ -1137,6 +1328,8 @@ def _grow(RS, R, i, idx):
     if not RS.in2_via_ok(R, net, x, y, r) or not HL.hole_free(copper[0], net, x, y, r):
         return None
     if not all(RS._clear_of(copper[L], net, (x, y), (x, y), r + RR.CLEAR) for L in range(RR.NL)):
+        return None
+    if not all(_apart_or_merged(copper[L], net, x, y, r) for L in range(RR.NL)):
         return None
     R._kill(i)
     R.via(net, x, y, size=TRUNK_VIA)

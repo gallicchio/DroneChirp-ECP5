@@ -1299,6 +1299,11 @@ class Router:
                 self.items[-1].routed = routed
         self.lift(net)
         done = total = 0
+        import railplan as RP_                            # (E9 p7) the net's copper by layer, gathered when first needed
+        ents, segs_ = {}, [self.items[i].seg for i in self.by_net.get(net, [])
+                           if self.items[i].what == "track" and self.items[i].seg]   # (a via's seg is (L, x, y, d))
+        box = (min(min(s[1][0], s[2][0]) for s in segs_) - 2, min(min(s[1][1], s[2][1]) for s in segs_) - 2,
+               max(max(s[1][0], s[2][0]) for s in segs_) + 2, max(max(s[1][1], s[2][1]) for s in segs_) + 2) if segs_ else (0, 0, 0, 0)
         try:
             for i in list(self.by_net.get(net, [])):
                 it = self.items[i]
@@ -1312,6 +1317,16 @@ class Router:
                     if wn <= w + 1e-6:
                         break
                     cls = self.cls_for(net, wn)
+                    # (E9 p7, agent 23f, 2026-12-18) no width at which the line barely meets the net's other copper
+                    # (gen/railplan.py _seg_apart_or_merged, p6's rule for a via grown in _grow)
+                    if L not in ents:
+                        import routes as RS_
+                        ents[L] = [e for e in RS_.local_copper(self, L, box) if e[0] == net]
+                    own = next((e for e in ents[L] if e[1] == "seg" and
+                                {(round(e[2][0][0], 3), round(e[2][0][1], 3)), (round(e[2][1][0], 3), round(e[2][1][1], 3))}
+                                == {(round(a[0], 3), round(a[1], 3)), (round(b[0], 3), round(b[1], 3))}), None)
+                    if not RP_._seg_apart_or_merged(ents[L], own, a, b, wn / 2):
+                        continue
                     # the centre line's cells: sampled with half a pitch of reach, since a line laid at
                     # pad coordinates lies between grid nodes and a radius-0 query found no cell at all
                     # (Response 9: fan-out stubs at QFN pins widened to 0.8 mm and shorted their neighbours)
@@ -1319,10 +1334,20 @@ class Router:
                     g, kl, zl, me = self.g.g[(L, cls)], self.g.keep[L], self.g.zone[L], self.nid(net)
                     if any(g[k] or kl[k] or (zl[k] and zl[k] != me) for k in cells):
                         continue
+                    # (E9, agent 23f, 2026-12-18) and no fiducial's circle under the new width (gen/routes.plan_and_route,
+                    # R.g.fid): rp18's plan had +5V widened to 1.5 mm 0.05 mm into a local fiducial's rule area
+                    fid = getattr(self.g, "fid", {}).get(L)
+                    if fid and any(k in fid for k in self.g.shape_cells(("seg", a[0], a[1], b[0], b[1], 0.0), wn / 2)):
+                        continue
                     it.obj.SetWidth(pcbnew.FromMM(wn))
                     it.seg = (L, a, b, wn)
                     it.stamp = self.g.obstacle(("seg", a[0], a[1], b[0], b[1], wn / 2), [L], max(R.CLEAR, self.net_clear.get(net, 0.0)))
                     done += 1
+                    if own is not None:                   # (E9 p7) the widened line, for the next line's test
+                        h_ = wn / 2
+                        ents[L][ents[L].index(own)] = (net, "seg", (own[2][0], own[2][1], h_),
+                                                        (min(a[0], b[0]) - h_, min(a[1], b[1]) - h_,
+                                                         max(a[0], b[0]) + h_, max(a[1], b[1]) + h_), "track")
                     break
         finally:
             self.drop(net)

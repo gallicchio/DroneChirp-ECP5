@@ -4051,5 +4051,34 @@ single-ended return vias).
     - 5 items_not_allowed (3 vias in fiducial keepouts, 2 +5V tracks in a keepout at (62-63, 65));
     - 2 copper_edge_clearance (R405);
     - 1 isolated_copper (+3V3_RF In4).
-    The pod's E9 is tracing each to its gen/ source, together with the planned rails' 13 narrow joins on 8 spots
+    The pod's E9 traced each to its gen/ source, together with the planned rails' 13 narrow joins on 8 spots
     and a 0.079 mm GND sliver at (79.0, 90.7), which is copper, not a rule.
+  - **E9, installed 2026-12-18 (seven patches, the pod's build/rc3/a24s/e9/E9_REPORT.md): the gate falls 43 -> 8.**
+    The patches install together. Built alone, p2b and p5 add +3V3 via pairs that _grow makes tangent, which p6
+    prevents.
+    - p1, gen/board.py: BOARD_FIELDS copies Production with LCSC/MPN, so the 11 DNP jacks pass parity.
+    - p2b, routes.py and routing.py:
+      - no via centre within 1.85 mm of a fiducial;
+      - no centre line within 1.7 mm on its layers;
+      - fatten may not widen into the 1.5 mm circle (R.g.fid).
+      This closes the 5 keepout items. +5V beside (64.45, 63.95) is now 1.0 mm wide for 2.3 mm.
+    - p3, hardware/placement.json: R405 moves from x 45 to 46, off SMA_BRIDGES' edge. This closes the 2 edge items.
+    - p4, routes.drop_orphan_pours, after the router: a non-GND pour that no via, pad or same-layer track of its net
+      reaches is taken off. On rp18 that is +3V3_RF In4.Cu 3; the build log lists what it drops ("POURS
+      DROPPED"). It doesn't follow joins from zone to zone; rp18's touching same-net In4 zones each have their own
+      copper.
+    - p5, railplan._spot_near: a gnd_pass stub runs straight out of its pad's centre, not from the corner cell where
+      the search left. This closes the GND 0.079 sliver, a +3V3 0.029 neck and the 6 clearance items at U405/U406
+      pad 7 and U1202 pad 16.
+    - p6, railplan._grow, and p7, Router.fatten: a grown via or a widened line must stand apart from the net's
+      other copper or merge with it by a chord of 0.15 mm or more on every layer. This closes +2V5_SMP x6, VIN_CD
+      and +3V3 0.079 at R1534/R1535. p7 narrows 24 short lines one width step.
+    - **Left (8, all connection_width):**
+      - the 4 GND pour necks;
+      - four same-net grazes: +2V5_CML 0.0876 at C298.1, +3V3 0.0473 at C1088.1, +3V3_RF 0.1119, and GND 0.1018 at
+        (70.5, 162.5).
+      These and WDT_EN 0.1152 (neck gate only) go to step 6's route_fix_necks.
+    - **Identity:** agent 23's all_c and the coordinator's own build on db69cb1 plus the seven patches are equal
+      item for item (14,073; board a0b7a6d7). The gate gives 8 items with 0 parity.
+    - **The route:** p2b and p5 move planned copper widely (about 400-450 items each), so seed 4's E8 route is not
+      this code's. Run a fresh campaign. DET_B_ADC loses one planned join, which the router routes.

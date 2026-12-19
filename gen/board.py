@@ -4,7 +4,7 @@ gen/placement.py), with the planned copper and the pours (gen/routes.py).
 
     python3 gen/board.py --place      outline, slots, marks, every part placed with its nets, the planes: no tracks
     python3 gen/board.py              the same, then the planned copper and the router (gen/routes.py)
-    python3 gen/board.py --sync-values  only the routed board's values and LCSC/MPN fields, from a new netlist (a change
+    python3 gen/board.py --sync-values  only the routed board's values and BOARD_FIELDS, from a new netlist (a change
                                       of part values only, such as the filter refit: no re-route)
 
 Runs inside KiCad's own Python (it relaunches itself there through tools/kienv.py), so pcbnew does every rotation
@@ -72,6 +72,13 @@ def P(x, y):
 def B(v):
     """KiCad's coordinates back to board millimetres."""
     return (pcbnew.ToMM(v.x) - ORIGIN[0], pcbnew.ToMM(v.y) - ORIGIN[1])
+
+
+# The symbol fields a footprint carries (hidden, on F.Fab): the part numbers, and Production (gen/sch_util.part: "DNP"
+# on the MMCX test jacks).  KiCad's DRC schematic parity check wants every symbol field on the footprint too: without
+# Production it reported "Missing symbol field 'Production' in footprint" on each of the 11 jacks (E9, agent 23f,
+# 2026-12-18; the pod's gen/board.py since 2026-12-10).
+BOARD_FIELDS = ("LCSC", "MPN", "Production")
 
 
 def read_netlist(path):
@@ -382,7 +389,7 @@ def place_parts(board, comps, nets, plan):
         fp.SetReference(ref)
         fp.SetValue(c["value"])
         for k, v in c["fields"].items():
-            if k in ("LCSC", "MPN"):
+            if k in BOARD_FIELDS:
                 fp.SetField(k, v)
                 f = fp.GetField(k) if hasattr(fp, "GetField") else fp.GetFieldByName(k)
                 f.SetVisible(False)
@@ -566,7 +573,7 @@ def refill_only():
 
 
 def sync_values():
-    """The routed board's values and LCSC/MPN fields brought up to the netlist, nothing else touched: for a change of
+    """The routed board's values and BOARD_FIELDS brought up to the netlist, nothing else touched: for a change of
     part values only (the filter refit, sim/refit_layout.py), which must not cost a re-route.  Refuses if any
     footprint, reference or net differs: that needs a build."""
     comps, nets = read_netlist(NETLIST)
@@ -583,7 +590,7 @@ def sync_values():
         changed = fp.GetValue() != c["value"]
         fp.SetValue(c["value"])
         for k, v in c["fields"].items():
-            if k in ("LCSC", "MPN"):
+            if k in BOARD_FIELDS:
                 f = fp.GetField(k) if hasattr(fp, "GetField") else fp.GetFieldByName(k)
                 changed |= f is None or f.GetText() != v
                 fp.SetField(k, v)

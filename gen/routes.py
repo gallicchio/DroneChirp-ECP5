@@ -853,6 +853,47 @@ def rf_voids(R, pads):
     return n
 
 
+def drop_orphan_pours(R):
+    """(E9, agent 23f, 2026-12-18) A supply pour that no copper of its net reaches when the copper is done (no via or
+    through-hole pad of the net in it, no track of the net on its layer touching it) is taken off the board: its fill
+    would be an island KiCad keeps and its DRC reports (isolated_copper).  rp18's plan: in4_plan_v6's RF-A-3
+    (+3V3_RF, In4), whose jumper to RF-A was walled in and whose one pad, C1437.1 on B.Cu, got no via down.  After the
+    router, so no route changes; the pour's net stays as open as it was."""
+    tracks = list(R.board.GetTracks())
+    pads = [p for fp in R.board.GetFootprints() for p in fp.Pads()]
+    gone = []
+    for z in list(R.board.Zones()):
+        if z.GetIsRuleArea() or z.GetNetname() in ("", "GND"):
+            continue
+        ol, code, layer = z.Outline(), z.GetNetCode(), z.GetLayer()
+        def inside(p, acc):
+            return ol.Contains(p, -1, acc)
+        hit = False
+        for t in tracks:
+            if t.GetNetCode() != code:
+                continue
+            if t.GetClass() == "PCB_VIA":
+                hit = inside(t.GetPosition(), t.GetWidth(layer) // 2)
+            elif t.GetLayer() == layer:
+                a, b = t.GetStart(), t.GetEnd()
+                n = max(1, int(pcbnew.ToMM((b - a).EuclideanNorm()) / 0.1))
+                hit = any(inside(pcbnew.VECTOR2I(a.x + (b.x - a.x) * k // n, a.y + (b.y - a.y) * k // n), t.GetWidth() // 2)
+                          for k in range(n + 1))
+            if hit:
+                break
+        if not hit:
+            for p in pads:
+                if p.GetNetCode() == code and p.IsOnLayer(layer) and inside(p.GetPosition(), max(p.GetSizeX(), p.GetSizeY()) // 2):
+                    hit = True
+                    break
+        if not hit:
+            gone.append("%s (%s)" % (z.GetZoneName(), R.board.GetLayerName(layer)))
+            R.board.Remove(z)
+            R.__dict__.setdefault("_dropped_zones", []).append(z)     # held: a removed item must stay referenced
+    print("copper: POURS DROPPED, no copper of their net reaches them: %s" % (", ".join(gone) if gone else "none"),
+          flush=True)
+
+
 def ground_fills(R):
     """GND on In1 (solid) and as fills on F.Cu, In2 and B.Cu, filled last by gen/board.py.
 
@@ -3795,6 +3836,10 @@ def gnss_keepouts(R, pads):
         len(victims), nseg, len(band), len(chan), len(jack))
 
 
+FID_VIA_MARGIN = 0.35         # mm: the largest via's land radius (0.6 mm trunk vias) and the grid's half pitch
+FID_TRACK_MARGIN = 0.2        # mm: a 0.3 mm line's half width and 0.05 for a diagonal step between two kept-clear cells
+
+
 def plan_and_route(R, pads, planned_only=False, rework=None):
     """Everything from the pours to the last widened rail; returns a dict of counts.  rework=(SRC, [nets]): the plan,
     then SRC's router copper put back but for those nets (gen/rework.py), then the router for what is left."""
@@ -3805,6 +3850,22 @@ def plan_and_route(R, pads, planned_only=False, rework=None):
         R.keepout(x - 1.5, y - 1.5, x + 1.5, y + 1.5, [0, 2], via=True)  # a fiducial: bare laminate round its dot (both sides)
     for x, y, side in getattr(PL, "LOCAL_FIDUCIALS", ()):   # (ECP5 layout agent 12) a local one: its face, and no via
         R.keepout(x - 1.5, y - 1.5, x + 1.5, y + 1.5, [0] if side == "F" else [2], via=True)
+    # (E9, agent 23f, 2026-12-18) the keep-outs above hold centre lines and via centres, and gen/board.marks' rule area
+    # (KiCad's: radius 1.5 mm) holds copper.  rp18's plan had three 0.45 mm vias 1.65 mm from a local fiducial's centre
+    # (GND x2 from Router.fanout, VBUS_S from power_stitch), their lands 0.07 mm inside its circle, and +5V widened by
+    # Router.fatten to 1.5 mm with its centre line 0.07 mm off the square's corner, 0.05 mm inside.  So: no via centre
+    # within the circle plus FID_VIA_MARGIN, and the circle's cells (R.g.fid, by layer) for fatten's test at the new width.
+    # And no centre line within the circle plus FID_TRACK_MARGIN on its layers: the square above let a 0.2 mm +3V3_ETH
+    # line run 1.56 mm from the dot (its edge 0.04 mm inside), once the vias' disc had moved the routes round it.
+    R.g.fid = {}
+    for x, y, lays in [(x, y, (0, 2)) for x, y in PL.FIDUCIALS] + \
+            [(x, y, (0,) if s_ == "F" else (2,)) for x, y, s_ in getattr(PL, "LOCAL_FIDUCIALS", ())]:
+        for k in R.g._disc(x, y, 1.5 + FID_VIA_MARGIN):
+            R.g.novia[k] = 1
+        for L_ in lays:
+            R.g.fid.setdefault(L_, set()).update(R.g._disc(x, y, 1.5 + RR.PITCH * 0.6))
+            for k in R.g._disc(x, y, 1.5 + FID_TRACK_MARGIN):
+                R.g.keep[L_][k] = 1
     for x, y in getattr(_O, "LACING", ()):           # (Layout agent 11) the lacing holes, and the layer numbers' strip
         k_ = _O.LACING_KEEP
         R.keepout(x - k_, y - k_, x + k_, y + k_, list(range(RR.NL)), via=True)
@@ -8099,6 +8160,7 @@ def build(board, fps, netinfo, P, B, planned_only=False, rework=None):
             len(pads.sense), len(_sn), " ".join("%s:%d" % kv for kv in sorted(_sn.items()))), flush=True)
     out = plan_and_route(R, pads, planned_only=planned_only, rework=rework)
     bridge_width_step(R)                          # (Layout agent 10: 8 layers, In2 50 ohm over the bridges 0.28 mm)
+    drop_orphan_pours(R)
     ground_fills(R)
     rf_voids(R, pads)
     board.BuildConnectivity()
