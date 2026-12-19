@@ -4082,3 +4082,26 @@ single-ended return vias).
       item for item (14,073; board a0b7a6d7). The gate gives 8 items with 0 parity.
     - **The route:** p2b and p5 move planned copper widely (about 400-450 items each), so seed 4's E8 route is not
       this code's. Run a fresh campaign. DET_B_ADC loses one planned join, which the router routes.
+- **Step 5 again on 30143d8 (the pod's E11, agent 23, 2026-12-18): seed 4 picked, 106 nets / 162 links.**
+  E8's settings, seeds 4-6. Records are in the pod's build/rc3/a24s/e11 (E11_REPORT.md; boards in
+  e11/camp/build/campaign/e11). The plan has 418 nets / 760 links.
+  - **The seeds:**
+    - s4 (3241e40d): 106 / 162. Signal nets are 96 (111 links); rails and GND are 10 (51).
+    - s5 (35351a2b): 107 / 166.
+    - s6 (f5b41e3e): 112 / 169.
+    - For comparison, E8's s4 was 109 / 165.
+  - **route_drc_gate is 0 on every seed** (E8 had 6). KiCad's other violations are connection_width necks and
+    dangling items only. in2 failures are 71 (E8 104); pair_skew FAIL rows are 8 (E8 6).
+  - **Every seed shares the same results on the rest:**
+    - the lane gate fails: 4 nets in pieces, REF_MON vias 5/6;
+    - rules fail 5 of 11 (ep_vias, gnd_pad_via, via_size, fast_via_gnd, fast_se_via);
+    - DC 11 PASS, thermal PASS, all six walled-set legs whole;
+    - "POURS DROPPED +3V3_RF In4.Cu 3".
+  - **Nets worse than the plan on s4:** +3V3 4->7, +3V3_RF 5->7, GND 17->24; R501-Pad1, U412-AIN3, SM_VT and
+    WDT_SET0 each 0->1. Every seed loses U712.6/C737.1 and U812.6/C837.1 on +3V3_RF.
+  - **U1405.14's cause** is U104's unused IN1_P escape (routes.py CLU_ESC). Its pull-down R121 is on B, so the F
+    run along y 163.0 takes pin 14's only via spot into RF-A. Its via closes pin 16's pocket, so DCLK_VINM is laid
+    as a ring round the chip, which walls in pins 5/7 and C1437.1.
+    - A gen/ draft (two planned B lines, u14b) joined the pads but added gate items and opened DCLK_VINM and
+      DCLK_DECL. It was rejected.
+    - **Ruled:** a placement fix. R121 goes B -> F beside U104 pin 3, as pl_tap15 did for R122 (IN1_N).
