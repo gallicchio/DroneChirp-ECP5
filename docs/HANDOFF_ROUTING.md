@@ -4123,3 +4123,19 @@ single-ended return vias).
       meets the new plan's.
   - **Use:** cheap (about 7 minutes) and harmless when it can't gain. Turn it on for rework steps of groups that
     aren't pin-bound.
+- **Release blocker: U1405 (ADL5904) +3V3_RF pins 5/7 and C1437.1 (the pod's E12, agent 23, 2026-12-18).**
+  - **What walls them in:** G1_VT's planned B links (revb_plan p30_vt) split C1437.1 from the pin 5/7 bar.
+    DCLK_DECL's routed B track rings the chip's north side from pin 4 to R1431/C1436, and closes both pockets.
+  - **No via spot:** there is none inside either pocket, nor in RF-A-3's In4 region, so p4 drops RF-A-3 on every
+    build.
+  - **No crossing:** a planned inner crossing for DCLK_DECL has a via spot at each end, (74.35-74.75,
+    160.55-160.8) and (80.85-81.2, 159.35-159.7). But no layer joins them: RX2 (In2), REF_MON and OUT0 (In5) all
+    run north-south under the chip, R1408 closes F, and B south of the chip closes in DCLK_VINM.
+  - **Next:** a placement change round U1405 (rotate or shift it, or move C1437), keeping REF_MON's lane as laid.
+    The pins must not be left open on a release board.
+- **Placement fixes in the next batch (the pod's E12):**
+  - R121 B -> F by U104 pin 3, with IN1_P on F (CLU_ESC). This joins U1405.14 and straightens DCLK_VINM.
+  - R1428 turned 180 degrees and an RF-far notch, which join U1404.14 and U303.14.
+  - ep_ties on each chip's own side (DRONECHIRP_EP_TIES_SIDE=0 for the old F ties under B chips).
+  - The pod's E13 placement for the walled sets.
+  - Judged by a 3-seed campaign.
