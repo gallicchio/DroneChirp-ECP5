@@ -22,7 +22,7 @@ Read in this order:
 | Pin plan | 153 signals (build/fpga_pins.json), LPF 120 ports. REF_MON is LVDS like P2C_CLK. The delay word left the FPGA (section 4) |
 | Placement | gen/placement.py, with gen/place_digital.py (the digital region) and gen/heaters_ecp5.py (the heaters) hooked in. The RF block is final; its four walled-in clock pins were fixed by plan. A digital-region helper re-laid the series-resistor rows: single, staggered, 2.6 mm apart, nothing under them. Pads with no fan-out room went from 60 to 4. **build/placement.json of 19:32:42 (md5 af9cad845b936fd74d712c503d1a7dde, = build/dig_t10.json)** is the one to route: 1,322 parts, 0 overlaps, 0 parked, 50 BGA caps on via pairs, U107 in |
 | Thermal | **Final and accepted** (section 5). Don't move the heaters, the BCP56s, the four TMP117 loop sensors or U1403 without rerunning it |
-| Routing | One diagnostic campaign on an older placement: best seed leaves 178 nets in pieces (section 3) |
+| Routing | (2026-12-19) rp18 plus the E12+E13 placement batch: the best seed (s6) leaves 103 nets / 154 links in pieces, with route_drc_gate 0 (the end of this file). The first diagnostic campaign, on an older placement, left 178 nets (section 3) |
 | DRC | Not started (the board is unrouted) |
 | As-laid rows | Not started (needs the routed board) |
 | Release | Not started. The footprint check already passes on a draft BOM |
