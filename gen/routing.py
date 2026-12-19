@@ -822,6 +822,8 @@ class Router:
                         # (Layout agent 11's long-nets helper) a join over DRONECHIRP_LONG_MAP mm is searched with
                         # gen/coarse.py's map as its estimate; DRONECHIRP_MAP_RESCUE: so is one out of its budget
                         vk = self.via_kind.get(net, "via")
+                        # (pod agent 24, 2026-12-18, E10) gen/walled.py's negotiated nets: the others' copper a cost
+                        soft = self.soft.args(net, cls, vk) if getattr(self, "soft", None) is not None else None
                         mapped = None
                         if CM.LONG_MM > 0 and corridor is None and hug is None and \
                                 CM.apart(starts, goals, self.g.nx) >= CM.LONG_MM:
@@ -842,7 +844,8 @@ class Router:
                                     path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via,
                                                         max_pop=min(max_pop, R.REGION), bbox=bbox, via_cost=via_cost,
                                                         layer_cost=layer_cost, own=self.nid(net), via_cls=vk,
-                                                        via_extra=self.__dict__.get("via_extra", {}).get(net))
+                                                        via_extra=self.__dict__.get("via_extra", {}).get(net),
+                                                        soft=soft)
                                     if path is None and not self.g.last_why.startswith("walled"):
                                         self.g.last_why = "walled in (the map: no way for a %s line)" % cls
                                         self.g.last_region = []
@@ -851,7 +854,7 @@ class Router:
                                                 bbox=None if hm is not None else bbox, via_cost=via_cost,
                                                 layer_cost=layer_cost, own=self.nid(net),
                                                 via_cls=vk, hug=hug, corridor=corridor, hmap=hm,
-                                                via_extra=self.__dict__.get("via_extra", {}).get(net))
+                                                via_extra=self.__dict__.get("via_extra", {}).get(net), soft=soft)
                             if CM.VERBOSE and hm is not None:
                                 print("   MAP %s: fine search %s, %d steps" % (net.split("/")[-1], "found" if path else
                                       self.g.last_why, self.g.last_pops), flush=True)
@@ -920,10 +923,12 @@ class Router:
                                   max(p[0] for p in pts) + margin, max(p[1] for p in pts) + margin)
                 guard = self.own_via_guard(net)
                 try:
+                    vk = self.via_kind.get(net, "via")
                     path = self.g.route(starts, goals, cls, layers=layers, allow_via=allow_via, max_pop=max_pop,
                                         bbox=bbox, via_cost=R.VIA_COST, layer_cost=layer_cost, own=self.nid(net),
-                                        via_cls=self.via_kind.get(net, "via"),
-                                        via_extra=self.__dict__.get("via_extra", {}).get(net))
+                                        via_cls=vk, via_extra=self.__dict__.get("via_extra", {}).get(net),
+                                        soft=self.soft.args(net, cls, vk) if getattr(self, "soft", None) is not None
+                                        else None)
                 finally:
                     self.restore_novia(guard)
         finally:
@@ -944,6 +949,7 @@ class Router:
                     self.via(net, it[1], it[2], size=SMALL_VIA if self.via_kind.get(net) == "svia" else VIA)
             for it in self.items[n0:]:
                 it.routed = True
+            self._soft_path(net, path, width, n0)
             return
         segs, vias = R.simplify(path, self.g.nx, self.g.x0, self.g.y0)
         n0 = len(self.items)
@@ -953,6 +959,14 @@ class Router:
             self.via(net, x, y, size=SMALL_VIA if self.via_kind.get(net) == "svia" else VIA)
         for it in self.items[n0:]:
             it.routed = True
+        self._soft_path(net, path, width, n0)
+
+    def _soft_path(self, net, path, width, n0):
+        """(pod agent 24, 2026-12-18, E10; the pod's Router.lay hook) a negotiated net's path as laid, for
+        gen/walled.Soft.conflicts: (class, via class, cells, its first item, the item after its last)."""
+        if getattr(self, "soft", None) is not None and net in self.soft.nets:
+            self.soft.paths[net].append((self.cls_for(net, width), self.via_kind.get(net, "via"), list(path), n0,
+                                         len(self.items)))
 
     def _merge_close_vias(self, net, path, width):
         """(layout agent 8, 2026-11-27) Two layer changes of one path closer than the hole-to-hole rule (0.25 mm between

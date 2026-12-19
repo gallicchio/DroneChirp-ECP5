@@ -289,5 +289,6 @@ def run(R, pads, src, rip_names, log=print):
     if os.environ.get("DRONECHIRP_REWORK_SNAPSHOT"):   # the board as imported, before anything is routed
         R.board.Save(os.environ["DRONECHIRP_REWORK_SNAPSHOT"])
     R.rework_ripped = sorted(rip | extra)
+    R.rework_named = sorted(rip)       # (pod agent 24, 2026-12-18, E10) the nets the step names: routes.walled_step's set
     R.rework_met = sorted(met)
     return rip | extra

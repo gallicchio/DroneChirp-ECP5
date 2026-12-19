@@ -7906,6 +7906,11 @@ def autoroute(R, pads):
         repair(R, spec, order_r, rounds=2, most=12, depth=2)
     R.failed = [f for f in R.failed if R.unrouted(f[0])]
     print("router: %d in pieces after the repair" % in_pieces(), flush=True)
+    if REWORK_WALLED and getattr(R, "rework_named", None):
+        # (pod agent 24, 2026-12-18, E10) the pod's walled-set stage on the nets a rework step names (gen/walled.py)
+        walled_step(R, spec, order, kinds)
+        R.failed = [f for f in R.failed if R.unrouted(f[0])]
+        print("router: %d in pieces after the walled sets" % in_pieces(), flush=True)
     nv = nt = 0
     for net in list(R.by_net):
         if net.startswith("<"):
@@ -7955,6 +7960,51 @@ def autoroute(R, pads):
 
 
 NEGOTIATE = os.environ.get("DRONECHIRP_NEGOTIATE", "1") == "1"   # (la7_p0: 126 -> 102, 128 -> 107 in one round; the old repair 126 -> 126)
+
+# (pod agent 24, 2026-12-18, E10) DRONECHIRP_REWORK_WALLED=1: in a rework (gen/rework.py), after the repair, the signal
+# nets the step names (its --rip list, a pair's partner too: R.rework_named) are routed together by negotiation, the pod's
+# walled-set stage (gen/walled.py; the pod's gen/negotiate.py and its routes.negotiate_step, Pod layout agent 18): each
+# sees the others' router copper as a cost, not a wall, and the set is kept only if fewer of them end in pieces (else
+# every one gets its copper back exactly).  E8 on rp18 seed 4: the small walled sets swapped in every step (U412-AIN3 /
+# CML_SNS_A, PHY_RX_CTL / ETH_RXD2, SM_VT / R523-Pad1).  Off by default: nothing below runs and no copper changes.
+# Only the named nets, at most DRONECHIRP_WALLED_MOST (24), in the router's order; the rails, GND, the pours' nets, the
+# RF nets, the pairs routed as pairs, the coupled legs and FAST_F's nets stay out (as the pod's negotiate_step).
+REWORK_WALLED = os.environ.get("DRONECHIRP_REWORK_WALLED", "0") == "1"
+WALLED_MOST = int(os.environ.get("DRONECHIRP_WALLED_MOST", "24"))
+
+
+def walled_step(R, spec, order, kinds):
+    import walled as WS
+    named = set(R.rework_named)
+    pour_nets = {it.net for it in R.items if it.what == "zone"}
+    full = {nm.split("/")[-1]: nm for nm in R.nets}
+    pair_nets = set()
+    for n_, (w_, kw_) in spec.items():
+        if kw_.get("hug_of") or kw_.get("coupled"):
+            pair_nets.add(n_)
+            for h_ in (kw_.get("hug_of"), kw_.get("coupled")):
+                if h_:
+                    pair_nets.add(full.get(str(h_).split("/")[-1], h_))
+    fast_f = {full[x] for x in FAST_F if x in full} if FAST_F_ON else set()
+    # (E10 v2) a named net laid before autoroute (local_first's chip-local nets, the fan-outs' joins) has no spec: its
+    # kind's first-pass spec, as gen/negotiate.py's locals give it.  w1 (rp18 s4): U412-AIN3, PHY_RX_CTL and SM_VT, one
+    # leg of each set that swapped, were left out for want of one, and the stage negotiated the other legs alone
+    spec = dict(spec)
+    for n_ in named:
+        if n_ not in spec and kinds.get(n_) in ("sig", "bb"):
+            spec[n_] = (((SIG_W,), dict(layer_cost=BOT, max_pop=400000)) if kinds[n_] == "sig" else
+                        ((BB_W, SIG_W), dict(layer_cost=TOP, max_pop=400000)))
+    ok_ = lambda q: q in spec and q != "GND" and kinds.get(q) in ("sig", "bb") and q not in pour_nets \
+        and q not in pair_nets and q not in fast_f
+    rank = {n: i for i, n in enumerate(order)}
+    nets = sorted((n for n in named if ok_(n)), key=lambda n: (rank.get(n, len(rank)), n))[:WALLED_MOST]
+    out = sorted(n.split("/")[-1] for n in named if n not in nets)
+    print("router: walled sets: %d of the %d named nets negotiated together (%d in pieces): %s%s" % (
+        len(nets), len(named), sum(1 for n in nets if R.unrouted(n)), " ".join(n.split("/")[-1] for n in nets),
+        ("; left out (no spec, not a signal net, a pair's, a pour's or FAST_F's): " + " ".join(out)) if out else ""),
+        flush=True)
+    WS.negotiate(R, nets, lambda n: route_power(R, n, spec[n][0], **spec[n][1]),
+                 log=lambda m, flush=True: print("router: " + m.strip(), flush=flush))
 
 
 def _park(R, spec, order, kinds, d, n0):

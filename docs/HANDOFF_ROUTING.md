@@ -4105,3 +4105,21 @@ single-ended return vias).
     - A gen/ draft (two planned B lines, u14b) joined the pads but added gate items and opened DCLK_VINM and
       DCLK_DECL. It was rejected.
     - **Ruled:** a placement fix. R121 goes B -> F beside U104 pin 3, as pl_tap15 did for R122 (IN1_N).
+- **The walled-set stage, installed 2026-12-18 (the pod's E10, agent 24; DRONECHIRP_REWORK_WALLED, default 0).**
+  - **What it is:** the pod's negotiate stage (gen/walled.py, its knobs renamed DRONECHIRP_WALLED_*), run after the
+    repair in a rework step, on that step's named nets only. It adds Grid.route's soft= (router.py), the soft costs
+    and lay hook in routing.py, R.rework_named in rework.py, and walled_step in routes.py. A named net laid before
+    autoroute gets its kind's first-pass spec (v2).
+  - **Identity, with the flag off:**
+    - a rework rerun on db69cb1 equals the pristine control item for item;
+    - a --planned build on 30143d8 equals the coordinator's a0b7a6d7 item for item (14,073).
+  - **The trial, from E8's s4 (db69cb1), on the 8 nets of the three swapped sets:**
+    - w1 (v1) and w2 (v2) both gave 108 / 161. The swap came back (CML_SNS_A, ETH_RXD2, R523-Pad1), with +3V3_ETH
+      and HEAT3_SET also worse. Both were rejected; the stage undid itself exactly.
+    - **Why it can't close them:** the swapped legs share their pin escapes, at U412.4/C442.1, R1108.1 (PHY_RXD0's
+      pad, a +3V3_ETH planned via) and U1403.8 on B (SM_CKB, SM_QB, GND pads, +2V5_SMP). THERM_N is walled in by
+      copper outside the set. These need placement or plan changes, not negotiation.
+    - +3V3_ETH and HEAT3_SET get worse in every rework from s4. The import leaves out their old copper where it
+      meets the new plan's.
+  - **Use:** cheap (about 7 minutes) and harmless when it can't gain. Turn it on for rework steps of groups that
+    aren't pin-bound.

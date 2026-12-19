@@ -198,12 +198,16 @@ class Grid:
     # ---- the search -------------------------------------------------------
     def route(self, starts, goals, cls, layers=None, allow_via=True, max_pop=600000, bbox=None,
               via_cost=VIA_COST, layer_cost=None, own=0, via_cls="via", hug=None, corridor=None, hmap=None,
-              via_extra=None):
+              via_extra=None, soft=None):
         """starts, goals: sets of (L, k).  Returns [(L, k), ...] or None.  own: the net's pour number (Grid.zone).
         layer_cost: {L: multiplier} on a layer's step costs (default 1).  hug: a set of states (L * n + k) where a step
         costs HUG of its usual (a pair's second leg along its first, routes.pair_hug).  via_extra: [[cost]] by (from
         layer, to layer), added to via_cost for that layer change (ECP5 layout agent 12's gates helper: a fast
-        single-ended net's change of reference plane, routes.SE_VIA_EXTRA).  A search that
+        single-ended net's change of reference plane, routes.SE_VIA_EXTRA).  soft: (occ, hist, pf, vocc, vban) from
+        gen/walled.py, or None (pod agent 24, 2026-12-18, E10: the pod's walled-set stage): the negotiated nets' copper,
+        lifted out of the grid, costs a step (1 + hist[L][k]) * (1 + pf * occ[L][k]) times its usual, and a via
+        (1 + hist) * (1 + pf * (its cell's via-class occupancy on every layer searched + vban)) times its usual
+        (PathFinder, McMurchie and Ebeling 1995).  A search that
         fails leaves the cells it explored in last_region (for the rip-up) and why in
         last_why."""
         nx, n = self.nx, self.n
@@ -296,6 +300,8 @@ class Grid:
             lc = layer_cost.get(L, LC_DEFAULT[L]) if layer_cost else LC_DEFAULT[L]
             cost[L] = (ph * lc, pv * lc, (ph + pv) * lc / 2.0)
         pops, found = 0, -1
+        if soft is not None:
+            socc, shist, spf, svocc, svban = soft
         seen = self.last_region = []          # where a search that walls in went (rip-up)
         self.last_why = "?"
         while pq:
@@ -335,6 +341,10 @@ class Grid:
                     cc = ph if di else pv
                 if hug is not None and s2 in hug:
                     cc *= HUG
+                if soft is not None:
+                    o_, h_ = socc[L][kk], shist[L][kk]
+                    if o_ or h_:
+                        cc *= (1.0 + h_) * (1.0 + spf * o_)
                 if d >= 0 and d != nd:
                     cc += TURN_COST
                 ng = gc + cc
@@ -359,6 +369,12 @@ class Grid:
                     if (grid[LL][k] or keep[LL][k] or (zone[LL][k] and zone[LL][k] != own)) and s2 not in goal:
                         continue
                     ng = gc + via_cost if via_extra is None else gc + via_cost + via_extra[L][LL]
+                    if soft is not None:
+                        o_ = svban[k] + sum(svocc[L2][k] for L2 in use)
+                        h_ = shist[LL][k]
+                        if o_ or h_:
+                            ng = gc + (via_cost if via_extra is None else via_cost + via_extra[L][LL]) * \
+                                (1.0 + h_) * (1.0 + spf * o_)
                     if stamp[s2] != gen or ng < best[s2]:
                         best[s2], stamp[s2], par[s2] = ng, gen, st
                         lastv[s2] = k
