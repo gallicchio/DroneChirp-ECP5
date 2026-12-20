@@ -10067,3 +10067,7 @@ thing to watch, under a stopping rule.
     SWCLK or S_RX_SEL.
   - fr5j (0 stacked vias, plan_drc 0) is the main line, with seeds 509/510 running.
   - The rule is applied to each round's finished boards.
+
+## 2026-12-19 23:21 - Owner prompt (logged from DroneChirp-TXR)
+"When the running processes come back, stop and wait until Tuesday at 2pm. This is to save tokens until my plan resets."
+Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
