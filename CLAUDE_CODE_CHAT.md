@@ -10071,3 +10071,8 @@ thing to watch, under a stopping rule.
 ## 2026-12-19 23:21 - Owner prompt (logged from DroneChirp-TXR)
 "When the running processes come back, stop and wait until Tuesday at 2pm. This is to save tokens until my plan resets."
 Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
+
+## 2026-12-20 19:59 - Owner prompt (logged from DroneChirp-TXR)
+"This computer needs to go off for a power outage for a few days. Shut down any agent or process running, commit anything worth committing, and push to github. I'll pick up with a new claude instance in a few days, so make sure that instance will have context and know where to pick things back up again."
+- The resume point for both boards is ~/pcbs/DroneChirp-TXR/docs/HANDOFF.md section 0. A CLAUDE.md here points there.
+- The ECP5 install bundle (E21) is not installed yet.
