@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "../DroneChirp-ECP5.kicad_sch")
-		(date "2026-12-01T20:53:58")
+		(date "2026-12-18T10:01:41")
 		(tool "Eeschema 10.0.7")
 		(textvar
 			(name "DATE") "2026-11-25")
@@ -16,7 +16,7 @@
 				(title "DroneChirp-ECP5")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "DroneChirp-ECP5.kicad_sch")
 				(comment
 					(number "1")
@@ -64,7 +64,7 @@
 				(title "DroneChirp-ECP5: fpga: ecp5-5g, sdram, flash, configuration")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "fpga.kicad_sch")
 				(comment
 					(number "1")
@@ -112,7 +112,7 @@
 				(title "DroneChirp-ECP5: power: drone input, 5 v, 3.3 v, the fpga's rails, monitors")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "power.kicad_sch")
 				(comment
 					(number "1")
@@ -160,7 +160,7 @@
 				(title "DroneChirp-ECP5: signal: clock, retiming, output chains")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "signal.kicad_sch")
 				(comment
 					(number "1")
@@ -208,7 +208,7 @@
 				(title "DroneChirp-ECP5: gnss: front ends, samplers, rx muxes")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "gnss.kicad_sch")
 				(comment
 					(number "1")
@@ -256,7 +256,7 @@
 				(title "DroneChirp-ECP5: bands: the four-band filter banks and their switches")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "bands.kicad_sch")
 				(comment
 					(number "1")
@@ -304,7 +304,7 @@
 				(title "DroneChirp-ECP5: control: the pmcu, the pod's regulators, pps")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "control.kicad_sch")
 				(comment
 					(number "1")
@@ -352,7 +352,7 @@
 				(title "DroneChirp-ECP5: heaters and sensors")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "heat.kicad_sch")
 				(comment
 					(number "1")
@@ -400,7 +400,7 @@
 				(title "DroneChirp-ECP5: ethernet: rtl8211fi and rj45")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "eth.kicad_sch")
 				(comment
 					(number "1")
@@ -448,7 +448,7 @@
 				(title "DroneChirp-ECP5: usb: ft2232h, usb-c")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "usb.kicad_sch")
 				(comment
 					(number "1")
@@ -496,7 +496,7 @@
 				(title "DroneChirp-ECP5: telemetry: the fifth sampler, ref_mon, vtune, detectors, sensors, trig out, test points")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "telem.kicad_sch")
 				(comment
 					(number "1")
@@ -544,7 +544,7 @@
 				(title "DroneChirp-ECP5: storage and links: microsd, emmc, the zed-f9ps' i2c, the cube orange's telem")
 				(company "Jason Gallicchio and Claude")
 				(rev "A")
-				(date "2026-12-01")
+				(date "2026-12-18")
 				(source "io.kicad_sch")
 				(comment
 					(number "1")
@@ -28291,7 +28291,7 @@
 		)
 		(comp
 			(ref "J101")
-			(value "REF IN: 10-200 MHz, square, or sine +4 to +16 dBm")
+			(value "REF IN: 10-200 MHz, square, or sine +6 to +16 dBm")
 			(footprint "DroneChirp:SMA_BWSMA-KWE-Z001")
 			(fields
 				(field

@@ -3,7 +3,7 @@
 	(paper "A0")
 	(title_block
 		(title "DroneChirp-ECP5: gnss: front ends, samplers, rx muxes")
-		(date "2026-12-01")
+		(date "2026-12-18")
 		(rev "A")
 		(company "Jason Gallicchio and Claude")
 		(comment 1 "Made by gen/sch_gnss.py")

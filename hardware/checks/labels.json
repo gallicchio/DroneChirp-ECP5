@@ -1,5 +1,5 @@
 {
- "board": "hardware/DroneChirp-ECP5.kicad_pcb",
+ "board": "build/campaign/e12/s6/DroneChirp-ECP5.kicad_pcb",
  "jacks": {
   "J1003": {
    "value": "TX2_P",
@@ -7,11 +7,35 @@
    "lines": [
     {
      "text": "TX2 P TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.23,
+     "nearest_other": "J1004",
+     "nearest_other_mm": 3.17,
+     "side": "left",
+     "cover_shows": true,
+     "at": [
+      48.77,
+      10.8
+     ]
     },
     {
      "text": "CML AC R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.23,
+     "nearest_other": "J1004",
+     "nearest_other_mm": 3.17,
+     "side": "left",
+     "cover_shows": true,
+     "at": [
+      48.77,
+      10.8
+     ]
     }
    ]
   },
@@ -21,25 +45,73 @@
    "lines": [
     {
      "text": "TX2 N TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.16,
+     "nearest_other": "J1003",
+     "nearest_other_mm": 5.55,
+     "side": "right",
+     "cover_shows": true,
+     "at": [
+      65.05,
+      3.47
+     ]
     },
     {
      "text": "CML AC R/O",
-     "found": false
+     "found": true,
+     "face": "B",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.0,
+     "nearest_other": "J1003",
+     "nearest_other_mm": 3.01,
+     "side": "right",
+     "cover_shows": true,
+     "at": [
+      63.69,
+      3.57
+     ]
     }
    ]
   },
   "J101": {
-   "value": "REF IN",
+   "value": "REF IN: 10-200 MHz, square, or sine +6 to +16 dBm",
    "face": "F",
    "lines": [
     {
-     "text": "REF IN NO DC",
-     "found": false
+     "text": "REF IN 10-200MHz",
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.47,
+     "nearest_other": "J402",
+     "nearest_other_mm": 9.35,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      32.8,
+      138.19
+     ]
     },
     {
-     "text": "-4..+16dBm",
-     "found": false
+     "text": "SQR/SINE+6..16dBm",
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.47,
+     "nearest_other": "J402",
+     "nearest_other_mm": 9.35,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      32.8,
+      138.19
+     ]
     }
    ]
   },
@@ -49,11 +121,35 @@
    "lines": [
     {
      "text": "REFCLK TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.71,
+     "nearest_other": "J1405",
+     "nearest_other_mm": 12.6,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      59.18,
+      73.83
+     ]
     },
     {
      "text": "470 -20dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.71,
+     "nearest_other": "J1405",
+     "nearest_other_mm": 12.6,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      59.18,
+      73.83
+     ]
     }
    ]
   },
@@ -63,11 +159,35 @@
    "lines": [
     {
      "text": "TRIG OUT 3V3",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.63,
+     "nearest_other": "J1003",
+     "nearest_other_mm": 67.21,
+     "side": "right",
+     "cover_shows": true,
+     "at": [
+      12.13,
+      -55.65
+     ]
     },
     {
      "text": "34R NO DRIVE",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.63,
+     "nearest_other": "J1003",
+     "nearest_other_mm": 67.21,
+     "side": "right",
+     "cover_shows": true,
+     "at": [
+      12.13,
+      -55.65
+     ]
     }
    ]
   },
@@ -77,11 +197,35 @@
    "lines": [
     {
      "text": "REF TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.15,
+     "nearest_other": "J1406",
+     "nearest_other_mm": 25.92,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      26.54,
+      102.88
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.15,
+     "nearest_other": "J1406",
+     "nearest_other_mm": 25.92,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      26.54,
+      102.88
+     ]
     }
    ]
   },
@@ -91,11 +235,35 @@
    "lines": [
     {
      "text": "CLK TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.49,
+     "nearest_other": "J1404",
+     "nearest_other_mm": 7.99,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      6.74,
+      50.54
+     ]
     },
     {
      "text": "470 -20dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.49,
+     "nearest_other": "J1404",
+     "nearest_other_mm": 7.99,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      6.74,
+      50.54
+     ]
     }
    ]
   },
@@ -105,11 +273,35 @@
    "lines": [
     {
      "text": "FF A TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.22,
+     "nearest_other": "J1403",
+     "nearest_other_mm": 7.72,
+     "side": "below",
+     "cover_shows": false,
+     "at": [
+      3.96,
+      69.69
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.22,
+     "nearest_other": "J1403",
+     "nearest_other_mm": 7.72,
+     "side": "below",
+     "cover_shows": false,
+     "at": [
+      3.96,
+      69.69
+     ]
     }
    ]
   },
@@ -119,11 +311,35 @@
    "lines": [
     {
      "text": "FF B TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.23,
+     "nearest_other": "J802",
+     "nearest_other_mm": 10.98,
+     "side": "below",
+     "cover_shows": false,
+     "at": [
+      75.23,
+      69.03
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 2.08,
+     "nearest_other": "J802",
+     "nearest_other_mm": 12.83,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      78.35,
+      75.91
+     ]
     }
    ]
   },
@@ -133,11 +349,35 @@
    "lines": [
     {
      "text": "OUT A TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.23,
+     "nearest_other": "J201",
+     "nearest_other_mm": 10.15,
+     "side": "below",
+     "cover_shows": false,
+     "at": [
+      6.19,
+      133.2
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.23,
+     "nearest_other": "J201",
+     "nearest_other_mm": 10.15,
+     "side": "below",
+     "cover_shows": false,
+     "at": [
+      6.19,
+      133.2
+     ]
     }
    ]
   },
@@ -147,11 +387,35 @@
    "lines": [
     {
      "text": "OUT B TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.24,
+     "nearest_other": "J301",
+     "nearest_other_mm": 17.29,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      75.15,
+      122.44
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.24,
+     "nearest_other": "J301",
+     "nearest_other_mm": 17.29,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      75.15,
+      122.44
+     ]
     }
    ]
   },
@@ -161,11 +425,35 @@
    "lines": [
     {
      "text": "OUT A -16dBm",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.38,
+     "nearest_other": "J1406",
+     "nearest_other_mm": 19.34,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      5.4,
+      151.99
+     ]
     },
     {
      "text": "NO DC,<20dBm",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.38,
+     "nearest_other": "J1406",
+     "nearest_other_mm": 19.34,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      5.4,
+      151.99
+     ]
     }
    ]
   },
@@ -175,11 +463,35 @@
    "lines": [
     {
      "text": "OUT B -16dBm",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.34,
+     "nearest_other": "J1407",
+     "nearest_other_mm": 17.84,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      74.6,
+      152.24
+     ]
     },
     {
      "text": "NO DC,<20dBm",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.34,
+     "nearest_other": "J1407",
+     "nearest_other_mm": 17.84,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      74.6,
+      152.24
+     ]
     }
    ]
   },
@@ -189,11 +501,35 @@
    "lines": [
     {
      "text": "PPS IN CMOS",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.51,
+     "nearest_other": "J101",
+     "nearest_other_mm": 5.04,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      42.26,
+      149.88
+     ]
     },
     {
      "text": "0..+5V MAX",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.35,
+     "nearest_other": "J301",
+     "nearest_other_mm": 10.2,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      51.57,
+      150.37
+     ]
     }
    ]
   },
@@ -203,11 +539,35 @@
    "lines": [
     {
      "text": "GNSS IN 0 L1",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.35,
+     "nearest_other": "J1403",
+     "nearest_other_mm": 5.8,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      12.38,
+      40.8
+     ]
     },
     {
      "text": "<-45dBm NO BIAS",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 90.0,
+     "gap_mm": 0.35,
+     "nearest_other": "J1403",
+     "nearest_other_mm": 5.8,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      12.38,
+      40.8
+     ]
     }
    ]
   },
@@ -217,11 +577,35 @@
    "lines": [
     {
      "text": "GNSS0 TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.4,
+     "nearest_other": "J1404",
+     "nearest_other_mm": 17.82,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      30.29,
+      60.59
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 0.0,
+     "gap_mm": 0.4,
+     "nearest_other": "J1404",
+     "nearest_other_mm": 17.82,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      30.29,
+      60.59
+     ]
     }
    ]
   },
@@ -231,11 +615,35 @@
    "lines": [
     {
      "text": "GNSS IN 1 L1",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.51,
+     "nearest_other": "J802",
+     "nearest_other_mm": 9.19,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      72.13,
+      41.96
+     ]
     },
     {
      "text": "<-45dBm NO BIAS",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.51,
+     "nearest_other": "J802",
+     "nearest_other_mm": 9.19,
+     "side": "above",
+     "cover_shows": false,
+     "at": [
+      72.13,
+      41.96
+     ]
     }
    ]
   },
@@ -245,52 +653,79 @@
    "lines": [
     {
      "text": "GNSS1 TP",
-     "found": false
+     "found": true,
+     "face": "F",
+     "height": 0.8,
+     "angle": 90.0,
+     "gap_mm": 0.22,
+     "nearest_other": "J801",
+     "nearest_other_mm": 0.82,
+     "side": "right",
+     "cover_shows": false,
+     "at": [
+      78.67,
+      54.87
+     ]
     },
     {
      "text": "1k -26dB R/O",
-     "found": false
+     "found": true,
+     "face": "B",
+     "height": 1.0,
+     "angle": 0.0,
+     "gap_mm": 0.0,
+     "nearest_other": "J801",
+     "nearest_other_mm": 3.11,
+     "side": "left",
+     "cover_shows": false,
+     "at": [
+      67.43,
+      54.98
+     ]
     }
    ]
   }
  },
- "failures": [
-  "J1003: its line 1, 'TX2 P TP', is not printed on the board",
-  "J1003: its line 2, 'CML AC R/O', is not printed on the board",
-  "J1004: its line 1, 'TX2 N TP', is not printed on the board",
-  "J1004: its line 2, 'CML AC R/O', is not printed on the board",
-  "J101: its line 1, 'REF IN NO DC', is not printed on the board",
-  "J101: its line 2, '-4..+16dBm', is not printed on the board",
-  "J106: its line 1, 'REFCLK TP', is not printed on the board",
-  "J106: its line 2, '470 -20dB R/O', is not printed on the board",
-  "J1401: its line 1, 'TRIG OUT 3V3', is not printed on the board",
-  "J1401: its line 2, '34R NO DRIVE', is not printed on the board",
-  "J1402: its line 1, 'REF TP', is not printed on the board",
-  "J1402: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J1403: its line 1, 'CLK TP', is not printed on the board",
-  "J1403: its line 2, '470 -20dB R/O', is not printed on the board",
-  "J1404: its line 1, 'FF A TP', is not printed on the board",
-  "J1404: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J1405: its line 1, 'FF B TP', is not printed on the board",
-  "J1405: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J1406: its line 1, 'OUT A TP', is not printed on the board",
-  "J1406: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J1407: its line 1, 'OUT B TP', is not printed on the board",
-  "J1407: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J201: its line 1, 'OUT A -16dBm', is not printed on the board",
-  "J201: its line 2, 'NO DC,<20dBm', is not printed on the board",
-  "J301: its line 1, 'OUT B -16dBm', is not printed on the board",
-  "J301: its line 2, 'NO DC,<20dBm', is not printed on the board",
-  "J402: its line 1, 'PPS IN CMOS', is not printed on the board",
-  "J402: its line 2, '0..+5V MAX', is not printed on the board",
-  "J701: its line 1, 'GNSS IN 0 L1', is not printed on the board",
-  "J701: its line 2, '<-45dBm NO BIAS', is not printed on the board",
-  "J702: its line 1, 'GNSS0 TP', is not printed on the board",
-  "J702: its line 2, '1k -26dB R/O', is not printed on the board",
-  "J801: its line 1, 'GNSS IN 1 L1', is not printed on the board",
-  "J801: its line 2, '<-45dBm NO BIAS', is not printed on the board",
-  "J802: its line 1, 'GNSS1 TP', is not printed on the board",
-  "J802: its line 2, '1k -26dB R/O', is not printed on the board"
- ],
- "notes": []
+ "failures": [],
+ "notes": [
+  "J1004: 'CML AC R/O' is on the far face (B) from its jack",
+  "J101: 'REF IN 10-200MHz' is under the cover",
+  "J101: 'SQR/SINE+6..16dBm' is under the cover",
+  "J106: 'REFCLK TP' is under the cover",
+  "J106: '470 -20dB R/O' is under the cover",
+  "J1402: 'REF TP' is under the cover",
+  "J1402: '1k -26dB R/O' is under the cover",
+  "J1403: 'CLK TP' is under the cover",
+  "J1403: '470 -20dB R/O' is under the cover",
+  "J1404: 'FF A TP' is under the cover",
+  "J1404: '1k -26dB R/O' is under the cover",
+  "J1405: 'FF B TP' is under the cover",
+  "J1405: '1k -26dB R/O' is under the cover",
+  "J1406: 'OUT A TP' is under the cover",
+  "J1406: '1k -26dB R/O' is under the cover",
+  "J1407: 'OUT B TP' is under the cover",
+  "J1407: '1k -26dB R/O' is under the cover",
+  "J201: 'OUT A -16dBm' is under the cover",
+  "J201: 'NO DC,<20dBm' is under the cover",
+  "J301: 'OUT B -16dBm' is under the cover",
+  "J301: 'NO DC,<20dBm' is under the cover",
+  "J402: 'PPS IN CMOS' is under the cover",
+  "J402: '0..+5V MAX' is under the cover",
+  "J701: 'GNSS IN 0 L1' is under the cover",
+  "J701: '<-45dBm NO BIAS' is under the cover",
+  "J702: 'GNSS0 TP' is under the cover",
+  "J702: '1k -26dB R/O' is under the cover",
+  "J801: 'GNSS IN 1 L1' is under the cover",
+  "J801: '<-45dBm NO BIAS' is under the cover",
+  "J802: 'GNSS1 TP' is under the cover",
+  "J802: '1k -26dB R/O' is on the far face (B) from its jack",
+  "J802: '1k -26dB R/O' is under the cover",
+  "row J101 J201 J301 J402: the labels are not laid alike (J101 F/90.0/above; J201 F/0.0/left; J301 F/0.0/right; J402 F/90.0/left)",
+  "row J1003 J1004: the labels are not laid alike (J1003 F/0.0/left; J1004 F/0.0/right)",
+  "row J1403 J1404 J1406: the labels are not laid alike (J1403 F/0.0/above; J1404 F/90.0/below; J1406 F/0.0/below)",
+  "row J1403 J802: the labels are not laid alike (J1403 F/0.0/above; J802 F/90.0/right)",
+  "row J1405 J802: the labels are not laid alike (J1405 F/0.0/below; J802 F/90.0/right)",
+  "row J1407 J802: the labels are not laid alike (J1407 F/90.0/above; J802 F/90.0/right)",
+  "row J1405 J1407 J802: the labels are not laid alike (J1405 F/0.0/below; J1407 F/90.0/above; J802 F/90.0/right)"
+ ]
 }

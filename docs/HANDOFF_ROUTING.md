@@ -1,5 +1,7 @@
 # DroneChirp-ECP5: hand-off for the routing campaigns (2026-11-25, evening)
 
+**Parked by the owner on 2026-12-22: do not route. Section 19.d (the end of this file) has the state.**
+
 *For the current state read section 19.9 (the state at the pause, 2026-12-01) and section 19.c (the coordinator's notes
 for whoever resumes) first; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
 the consistency audit, 2026-12-09.)*
@@ -4186,3 +4188,25 @@ single-ended return vias).
   - E16: the timing nets.
   - The dogleg fix's routed check.
   - Then step 6 (necks), step 7 (silk) and step 8 (gateware).
+
+### 19.d Parked (the coordinator, 2026-12-22 23:52; the owner's word)
+
+**Nothing runs, and nothing is to be routed until the owner says so.** The pod comes first.
+
+- **hardware/ is one set:** the rp18 sheets and netlist (build/frozen_hw_rp18), hardware/placement.json (ce6ec995), and
+  E12 seed 6's board (479c58cb, 8 layers) with its rules; min_connection is 0.127 in the project.
+- **Checked when installed:** ERC 0; net_check 273 of 273 paths; pin audit, doc_check and parity PASS. DRC: 154
+  unconnected (103 nets), 7 connection_width, 4 track_dangling, 0 parity.
+- **gen/ is 0207c6e's code.** The board was routed by it less two features that are off by default (the walled-set stage,
+  the rework import fix) and plus a print-only tracer; the plan was checked item for item.
+- **The board is not converging, and that comes first on any resume.** la10_k2 (2026-11-27, rp12) left 34-39 nets open; every
+  rp18 seed leaves 98-112. 59 nets were whole on all three k2 seeds and are open on all nine rp18 seeds. k2 fails DC and
+  in2, so it is a reference, not a fallback.
+  - What is known: the loss is in the first pass (about 70 in pieces then, 134-140 now). 122 IC pins lost their fan-out
+    via and 39 gained one. The suspects are the rail plan, the lanes, and the 60 parts added and 61 moved on 2026-12-01.
+  - The test is ready but has no result: DroneChirp-TXR build/rc3/a24s/e22 (README.md has the rule and how to run it).
+- **Unfinished work, saved as patches in DroneChirp-TXR build/rc3/a24s, not installed here:** E14 (U1405's site D), E16
+  (plan containment), E17 (timing corridors), E19 (fast-pair spacing), E20 (paddle vias), E21 (the re-plan with all of
+  them), vt (the tracer fix). Each has a hand-off or report in its folder. E21's rule does not ask for fewer open nets.
+- **Known release blockers besides the open nets:** U1405's +3V3_RF pins 5/7 and C1437.1; Q2 lane 1's length; LOOP1's skew;
+  U712.6 / U812.6's caps (fix in a24s/dg).

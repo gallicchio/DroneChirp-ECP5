@@ -7,8 +7,8 @@
 > and room for planned copper. Netlist: build/frozen_hw_rp18. The copper is built in this order (docs/HANDOFF_ROUTING.md
 > §18.0, §19): 20 planned lanes for the fast pairs and long slow nets (gen/lanes.json), In4 as a planned split plane with
 > every rail and GND joined by plan (gen/railplan.py), then the router for local nets only, then rip-and-rework steps
-> (gen/rework.py, tools/route_rework_recipe.json). hardware/ holds the unrouted board of 2026-11-26 until the first
-> routed 8-layer board replaces it. Several tables below (the stack-up, the fiducials) still describe the 6-layer
+> (gen/rework.py, tools/route_rework_recipe.json). Since 2026-12-22 hardware/ holds the
+> best 8-layer board so far, parked with 103 nets open (docs/HANDOFF_ROUTING.md 19.d). Several tables below (the stack-up, the fiducials) still describe the 6-layer
 > board; this note supersedes them until they are rewritten.
 
 The board is one rectangle, 80 x 236 mm, with six layers. The pod's RF body (DroneChirp-TXR rev B: the 5 GHz clock, the

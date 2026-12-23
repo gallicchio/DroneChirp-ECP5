@@ -10081,3 +10081,9 @@ Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
 "Take a step back and evaluate whether both the DroneChirp-TXR and the DroneChirp-ECP5 are making progress toward being fully routed. If progress is being made,  pick up where you left off."
 - This board is not converging: 103 nets open on the best seed, against 34 on 2026-11-27 (la10_k2). 59 nets were lost.
 - The pod's E21 is on hold; its E22 looks for the cause (DroneChirp-TXR docs/HANDOFF.md 0.0). Nothing in gen/ changed.
+
+## 2026-12-22 23:52 - Owner prompts (logged from DroneChirp-TXR)
+"ECP5 might have gone backwards when I added 2 more SMAs."
+"Just get the ECP5 work into some stable configuration and stop trying to route it. I'll probably focus more on the Pod version, deciding whether or not to order in the next week. I didn't realize how finished that one is."
+- This board is parked. hardware/ now holds rp18's sheets, the frozen placement and E12 seed 6's board, checked together.
+- The state and how to resume: docs/HANDOFF_ROUTING.md section 19.d.

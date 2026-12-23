@@ -7,6 +7,13 @@
     (constraint track_width (min 0.1mm))
     (constraint clearance (min 0.1mm))
     (condition "A.intersectsArea('BGA_FANOUT')"))
+# The board setup's min_connection (0.127 mm) at the escapes' own 0.1 mm over the ball fields and the band round them
+# where the escapes end and their exit lines run (BGA_EXITS, gen/board.rule_areas: BGA_FANOUT grown 5 mm; gen/bga.W,
+# gen/routes.exit_stacks), for tracks, vias and pads; the pours keep 0.127.  (E7: without it KiCad reads 144 of
+# la12q_v6h's 162 items on the escapes; E7b: 77 of rp18's first route's 99 on the exit lines past BGA_FANOUT.)
+(rule "BGA escapes and exits"
+    (constraint connection_width (min 0.1mm))
+    (condition "A.Type != 'Zone' && A.intersectsArea('BGA_EXITS')"))
 # The inner layers' controlled geometries on JLC08161H-7628 (gen/stack.py; sim/em_lib/stacks.py's 2D solves).
 (rule "Pairs on the inner layers"
     (layer inner)
