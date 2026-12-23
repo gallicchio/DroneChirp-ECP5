@@ -10076,3 +10076,8 @@ Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
 "This computer needs to go off for a power outage for a few days. Shut down any agent or process running, commit anything worth committing, and push to github. I'll pick up with a new claude instance in a few days, so make sure that instance will have context and know where to pick things back up again."
 - The resume point for both boards is ~/pcbs/DroneChirp-TXR/docs/HANDOFF.md section 0. A CLAUDE.md here points there.
 - The ECP5 install bundle (E21) is not installed yet.
+
+## 2026-12-22 23:34 - Owner prompt (logged from DroneChirp-TXR)
+"Take a step back and evaluate whether both the DroneChirp-TXR and the DroneChirp-ECP5 are making progress toward being fully routed. If progress is being made,  pick up where you left off."
+- This board is not converging: 103 nets open on the best seed, against 34 on 2026-11-27 (la10_k2). 59 nets were lost.
+- The pod's E21 is on hold; its E22 looks for the cause (DroneChirp-TXR docs/HANDOFF.md 0.0). Nothing in gen/ changed.
