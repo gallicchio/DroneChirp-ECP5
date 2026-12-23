@@ -210,7 +210,9 @@ are done they are compared (PLAN.md).
 - 7-26 V from the drone (2S-6S), or a 3 A USB-C charger on the bench.
 
 The specification is [`PLAN.md`](PLAN.md); the conversation is [`CLAUDE_CODE_CHAT.md`](CLAUDE_CODE_CHAT.md); the
-rules are `~/OpticsPCBs/CLAUDE_PCB.md`.
+rules are [ai-pcb-design](https://github.com/gallicchio/ai-pcb-design), which replaced the
+`CLAUDE_PCB.md` cited here (its [LEGACY.md](https://github.com/gallicchio/ai-pcb-design/blob/main/LEGACY.md)
+says where each old section went).
 
 ### Status (rev A, phase 2: layout)
 
