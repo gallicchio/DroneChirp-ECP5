@@ -39,7 +39,7 @@ $KPY $PI/extract.py $B $o/pi_extract.json > $o/extract.log 2>&1
 OMP_NUM_THREADS=1 $EM $PI/dc.py --board ecp5 --pcb-json $o/pi_extract.json --landing --json $o/dc.json --plots $o/plots > $o/dc.txt 2>&1
 # (2026-12-24) every net on a coil, fuse, ferrite, power FET, shunt, regulator output or supply jack, held against its current: a list made
 # from the netlist, so a supply nobody listed fails (tools/route_power_paths.py)
-OMP_NUM_THREADS=1 $EM tools/route_power_paths.py $o/pi_extract.json $o/dc.json --netlist ${HW:-${DRONECHIRP_HW_FROZEN:-hardware}}/checks/netlist.net --json $o/power_paths.json -v > $o/power_paths.txt 2>&1
+OMP_NUM_THREADS=1 $EM tools/route_power_paths.py $o/pi_extract.json $o/dc.json --netlist ${HW:-${DRONECHIRP_HW_FROZEN:-hardware/checks}}/netlist.net --json $o/power_paths.json -v > $o/power_paths.txt 2>&1
 $KPY tools/route_bridge_copper.py $B $o/bridges.json > $o/bridges.txt 2>&1
 THERMAL_BRIDGES=$o/bridges.json THERMAL_PLACEMENT=$PL THERMAL_BRIDGE8=measured \
     python3 sim/thermal_timing.py --show placed --zone-h 4.30,4.30 --gate > $o/thermal.txt 2>&1

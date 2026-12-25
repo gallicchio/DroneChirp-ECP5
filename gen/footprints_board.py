@@ -63,7 +63,8 @@ def rjr0014a():
         r(num, -1.85, sy * 0.95, -1.50, sy * 1.95)
         r(num, -2.20, sy * 0.95, -1.50, sy * 1.35)
     for num, y in (("2", -0.525), ("3", 0.0), ("4", 0.525)):                # VCC, AGND, FB
-        r(num, -2.20, y - 0.15, -1.50, y + 0.15)
+        h = 0.15 if num == "3" else 0.125                                   # TI: AGND 0.3 tall, "6X (0.25)" the others
+        r(num, -2.20, y - h, -1.50, y + h)
     for num, x, sy in (("14", -1.125, -1), ("13", -0.625, -1), ("6", -1.125, 1), ("7", -0.625, 1)):   # CBOOT RBOOT / RT EN
         r(num, x - 0.125, sy * 1.25, x + 0.125, sy * 1.95)
     for num, sy in (("12", -1), ("8", 1)):                                  # VIN2, VIN1

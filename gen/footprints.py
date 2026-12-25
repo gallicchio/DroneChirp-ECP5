@@ -59,9 +59,8 @@ Knowles_DLI_N016MD9S_6.35x6.35mm, Knowles_DLI_N012ME9S_8.89x7.62mm
     GND 3.
 
 RF360_SMD1713-10P_1.7x1.3mm
-    B8666: RF360's land pattern (data sheet page 4), with the rows trimmed to 0.25 mm tall at the same outer edge and the
-    middle bars to 0.22 mm, because as drawn they leave 0.0625 mm between ground and the RF pads, under JLCPCB's
-    minimum (now 0.1025 mm).  ANT 1, CELL 9, GNSS 4; the seven ground pads all 2.
+    B8666: RF360's land pattern as drawn (data sheet page 4): rows 0.25 x 0.275 mm with their centres 0.4625 mm from the
+    middle, bars 0.6 and 0.5 x 0.25.  ANT 1, CELL 9, GNSS 4; the seven ground pads all 2.
 
 Murata_SAW_1109-5_1.1x0.9mm
     SAFFB1G56AC0F0A: Murata's recommended land pattern (Rev. L, page 2): five 0.20 x 0.25 mm pads on 0.4 mm columns.
@@ -441,19 +440,21 @@ def b8666():
     """RF360 SMD1713-10P (B39162B8666L210), top view: 9 8 7 6 along the top, 10 left and 5 right in the middle, 1 2 3 4
     along the bottom.  ANT 1, CELL 9, GNSS 4; ground pads 2, 3, 5, 6, 7, 8, 10 all numbered 2."""
     name = "RF360_SMD1713-10P_1.7x1.3mm"
-    L = [HEAD % dict(name=name, descr="RF360 1.7x1.3 mm 10-pad SAW (B8666); RF360's land with the rows 0.25 tall and the "
-                     "middle bars 0.22 (0.1025 mm to the RF pads); ANT 1, CELL 9, GNSS 4, every ground 2",
+    L = [HEAD % dict(name=name, descr="RF360 1.7x1.3 mm 10-pad SAW (B8666); RF360's land pattern as drawn (data sheet of "
+                     "September 2016, page 4); ANT 1, CELL 9, GNSS 4, every ground 2",
                      tags="SAW extractor RF360 B8666", attr="smd", refy=-1.5, valy=1.5)]
     F = '"F.Cu" "F.Paste" "F.Mask"'
-    ys = 0.4625 - 0.125                           # rows 0.25 tall, outer edge 0.4625 as RF360 draws it
+    # RF360's 0.4625 mm goes from the middle of the part to the CENTRE of each row.  Until 2026-12-24 it was read as the rows' outer
+    # edge, so they stood 0.125 mm too far in (the pod's agent and the coordinator, each on the drawing)
+    ys = 0.4625
     xs = (-0.675, -0.225, 0.225, 0.675)
     bottom = ("1", "2", "2", "4")                 # data sheet 1 ANT, 2 GND, 3 GND, 4 GNSS
     top = ("9", "2", "2", "2")                    # data sheet 9 CELL, 8, 7, 6 GND
     for x, nb, nt in zip(xs, bottom, top):
-        L.append(_smd_l(nb, x, ys, 0.25, 0.25, F))
-        L.append(_smd_l(nt, x, -ys, 0.25, 0.25, F))
-    L.append(_smd_l("2", -0.5, 0, 0.6, 0.22, F))   # pad 10
-    L.append(_smd_l("2", 0.55, 0, 0.5, 0.22, F))   # pad 5
+        L.append(_smd_l(nb, x, ys, 0.25, 0.275, F))
+        L.append(_smd_l(nt, x, -ys, 0.25, 0.275, F))
+    L.append(_smd_l("2", -0.5, 0, 0.6, 0.25, F))   # pad 10
+    L.append(_smd_l("2", 0.55, 0, 0.5, 0.25, F))   # pad 5
     L += _fab_box(0.85, 0.65, 0.2, bottom=True)    # RF360's dot marks pad 1 (ANT), bottom left
     L.append(_pin1_dot(-1.05, 0.65, 0.1))
     for sy in (-1, 1):

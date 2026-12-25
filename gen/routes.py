@@ -2389,9 +2389,8 @@ def revb_copper(R, pads):
                 continue
             R.track(net, L, p, q, w)
             ns += 1
-    # each B8666's GNSS port (pad 4) to its 49.9 ohm termination, straight out along the pad's row: the pad sits 0.1025 mm
-    # from the part's ground bar, so the grid router (0.16 mm) can never leave it (every route since rev B failed these
-    # four nets in 0 steps).  The part's own pads at the rules' 0.10 mm (gen/project.py "B8666 necks"), the rest at 0.15.
+    # each B8666's GNSS port (pad 4) to its 49.9 ohm termination, straight out along the pad's row: the grid router failed
+    # these nets while the pad sat 0.1025 mm from the part's ground bar (0.2 mm since the land was corrected on 2026-12-24).
     for (ref, num), net in sorted(pads.net.items()):
         if num != "4" or pads.fp.get(ref, "") != "RF360_SMD1713-10P_1.7x1.3mm":
             continue
@@ -2404,7 +2403,7 @@ def revb_copper(R, pads):
         own = [c for c in cop if c[4].startswith(ref + ".")]
         rest = [c for c in cop if not c[4].startswith(ref + ".")]
         why = []
-        if _clear_of(rest, net, p, q, 0.125 + 0.1499, why) and _clear_of(own, net, p, q, 0.125 + 0.0999, why):
+        if _clear_of(rest, net, p, q, 0.125 + 0.1499, why) and _clear_of(own, net, p, q, 0.125 + 0.1499, why):
             R.track(net, 0, p, q, 0.25)
             ns += 1
         else:

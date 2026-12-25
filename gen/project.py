@@ -203,25 +203,8 @@ DRU = '''(version 1)
     (constraint hole_clearance (min 1.35mm))
     (condition "A.Pad_Type == 'Through-hole' && A.NetClass == 'RF' && B.Type == 'Zone' && @SMAS@")
     (layer "B.Cu"))
-# Rev B: the RF360 B8666's own land pattern (1.7 x 1.3 mm, 10 pads) leaves 0.0625 mm between its ground and signal
-# pads; gen/footprints trims it to 0.1025 mm, JLCPCB's minimum being 0.1 mm.  Between that part's own pads only.
-(rule "B8666 pad to pad"
-    (constraint clearance (min 0.10mm))
-    (condition "A.Type == 'Pad' && B.Type == 'Pad' && @B8666_A@ && @B8666_B@"))
-# (2026-11-24: its condition had been "A.Parent == B.Parent && A.Parent.Value == 'B8666'", which KiCad cannot read: it
-# dropped this whole file, so the CPWG gap, the pair-to-pour gap and the SMA antipads above were never applied either,
-# and every pour was filled 0.2 mm from the 50 ohm lines instead of 0.25.)  The planned line's 0.6 mm neck into ANT (1)
-# and CELL (9) is the pad's own 0.25 mm width along the pad's axis, away from the part: it comes no nearer the ground
-# bar beside it than the pad does, 0.1025 mm.  Tracks to a B8666's pads only.
-(rule "B8666 necks"
-    (constraint clearance (min 0.10mm))
-    (condition "A.Type == 'Track' && B.Type == 'Pad' && @B8666_B@"))
+# (No rule for the RF360 B8666 since 2026-12-24: its land as RF360 draws it has 0.2 mm between its pads.)
 ''' % (rf_lines.RF_GAP, rf_lines.RF_GAP, PAIR_POUR)
-# the B8666s by reference (row C's notch SAWs: gen/levels.row_items numbers them FL<channel>3<index>; since 2026-11-24
-# chains C-6 and C-7, three a row, FL?301-FL?303, the LFCG-1800+ FL?304; row D's integrated parts are FL?401 (the
-# LFCV-1450+, since 2026-11-25) and FL?402 (its LFCG-1800+), with no rule of their own: PL-307's and PL-429's gaps are
-# over the board's 0.1 mm): KiCad's rules name a footprint only by memberOfFootprint()
-B8666_REFS = ["FL?301", "FL?302", "FL?303"]
 # (Layout agent 10, 2026-11-27, P31) the inner signal layers' own geometries on 8 layers (sim/em_lib/stacks.py's 2D
 # solves, as built): the In2/In5 50 ohm stripline 0.17 mm (0.28 mm over a slot bridge, where In3-In6 are cut: gen/routes
 # lays it) and the 100 ohm pairs 0.12 / 0.15 mm (the F/B pairs keep the class's 0.20 / 0.15).  Preferred values only
@@ -241,8 +224,7 @@ INNER8 = """# The inner layers' controlled geometries on JLC08161H-7628 (gen/sta
 # direct ports' lines joined the RF class for their CPWG gap, and their pins have their own 1.6 mm voids (rf_launch)
 import rf_launch as _RFL
 DRU = DRU.replace("@SMAS@", "(" + " || ".join("A.memberOfFootprint('%s')" % r for r in _RFL.LAUNCH_SMAS) + ")")
-DRU = DRU.replace("@INNER@", INNER8).replace("@B8666_A@", "(" + " || ".join("A.memberOfFootprint('%s')" % r for r in B8666_REFS) + ")").replace(
-    "@B8666_B@", "(" + " || ".join("B.memberOfFootprint('%s')" % r for r in B8666_REFS) + ")")
+DRU = DRU.replace("@INNER@", INNER8)
 
 
 def write(hw):
