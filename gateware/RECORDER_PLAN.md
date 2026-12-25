@@ -175,6 +175,11 @@ GATEWARE.md 1.4 and 3.2 require.
   - It must show the sustained rate, the ring's peak fill, and no overflow, at both rates, with the stall pattern.
 - **Power:** the card's lines are Hi-Z or low before SD_PWR_EN goes low, and again before it goes high (section 9).
 - **Software:** the firmware writes sectors directly, not through FatFs, as in section 4.
+- **To add with the PHY: a test on the synthesised JSON,** in `run_tests.sh` or `build.py`. It fails on a constant bit in any
+  `inout` port, and on a constant port that is not on a short list (today `sdcard_pwr_en` and `emmc_clk`, held low on purpose).
+  yosys 0.70 ties an input-only bit of an `inout` port to 0 and drives it, while the RTL simulation passes; on another board
+  a microSD card seemed dead for five weeks. Give such a bit its own `BB` with T = 1. The netlist of 2026-12-24 has no
+  `inout` port (LiteX puts a `BB` on each of the 44 bidirectional pads).
 
 ## 4. The files
 
