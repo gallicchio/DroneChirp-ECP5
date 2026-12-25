@@ -1148,14 +1148,21 @@ static void outputs(uint32_t now)
                     ((ctl & CTL_ALERT_USB) ? ST_USB_LIMIT : 0) | ((ctl & CTL_ALERT_SENS) ? ST_SENS_ALARM : 0);
     v.alert_latch &= mask;
 
-    /* LEDs */
-    if (pll_locked())
+    /* LEDs.  Each pin is written once a round: a second write over the first is a flicker at the loop's rate (the pod's
+     * emulator, 2026-12-24).  identify: both flash together at 4 Hz for IDENTIFY_MS, whatever else they would show */
+    if (identifying && (int32_t)(now - identify_until) >= 0)
+        identifying = 0;
+    if (identifying)
+        blink(PIN_LED_LOCK, now, 125);
+    else if (pll_locked())
         led(PIN_LED_LOCK, 1);
     else if (pll_state() == PLL_OFF)
         led(PIN_LED_LOCK, 0);
     else
         blink(PIN_LED_LOCK, now, 125);
-    if (v.overtemp || v.therm || (faults & (FAULT_SENSORS | FAULT_HEATERS | FAULT_NOT_ARMED)) || stuck_mask)
+    if (identifying)
+        blink(PIN_LED_HEAT, now, 125);
+    else if (v.overtemp || v.therm || (faults & (FAULT_SENSORS | FAULT_HEATERS | FAULT_NOT_ARMED)) || stuck_mask)
         blink(PIN_LED_HEAT, now, 125);
     else if (!(ctl & CTL_HEATERS_ON))
         led(PIN_LED_HEAT, 0);
@@ -1202,15 +1209,6 @@ static void outputs(uint32_t now)
 #ifdef WDT_EN_PIN
     hw_pin_write(PIN_WDT_EN, (ctl & CTL_WDT_EN) ? 1 : 0);   /* the FPGA's watchdog, as CONTROL[13] says */
 #endif
-    /* identify: both LEDs flash together at 4 Hz for IDENTIFY_MS, over whatever they showed */
-    if (identifying && (int32_t)(now - identify_until) >= 0)
-        identifying = 0;
-    if (identifying) {
-        blink(PIN_LED_LOCK, now, 125);
-#ifndef NO_LED_HEAT
-        blink(PIN_LED_HEAT, now, 125);
-#endif
-    }
     /* the heaters' state beyond STATUS: armed, the stored start, at a limit, ready, the calibration's set point */
     int16_t sp = (int16_t)regs_get16(REG_SETPOINT), at = cal16(CAL_AT_SETPOINT);
     int tagged = setpoint_ok(at);

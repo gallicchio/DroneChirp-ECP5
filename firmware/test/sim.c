@@ -720,6 +720,10 @@ int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8
         tmp_write(k, tmp_ptr[k], (uint16_t)((w[1] << 8) | w[2]));
     if (rn == 2) {
         uint16_t v = tmp_read(k, tmp_ptr[k]);
+        if (tmp_ptr[k] < 4) {
+            v ^= tmp117m[k].flip_once[tmp_ptr[k]];
+            tmp117m[k].flip_once[tmp_ptr[k]] = 0;
+        }
         r[0] = (uint8_t)(v >> 8);
         r[1] = (uint8_t)v;
     }

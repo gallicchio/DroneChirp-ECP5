@@ -56,6 +56,7 @@ static uint8_t op_config, refused, op_pending, op_addr, op_wn, op_rn;
 static uint8_t wbuf[3], rbuf[2];
 static uint32_t t_cycle;
 static uint32_t cycles;
+static uint8_t look_bad;                                /* the register looked at last read wrong: it is read again */
 static uint8_t look_k, look_ri, look_still, op_look;    /* the register looked at next; cycles without a conversion */
 enum { LOOK_NONE, LOOK_READ, LOOK_WRITE };
 #define DATA_READY 0x2000u
@@ -89,7 +90,7 @@ void tmp117_init(void)
     op_pending = refused = 0;
     t_cycle = 0;
     cycles = 0;
-    look_k = look_ri = look_still = 0;
+    look_k = look_ri = look_still = look_bad = 0;
     op_look = LOOK_NONE;
     ee_phase = EE_GCALL;
     ee_pass = 0;
@@ -365,7 +366,7 @@ static void finish(int k, int result, uint32_t now)
 /* ---- does it still measure, and with the right limits? ------------------------------------------------------- */
 static void look_next(void)
 {
-    look_still = 0;
+    look_still = look_bad = 0;
     if (++look_ri >= 3) {
         look_ri = 0;
         look_k = (uint8_t)((look_k + 1) % TMP117_N);
@@ -395,6 +396,9 @@ static int look_done(int result, uint32_t now)      /* 1 = a write was started *
     }
     uint16_t v = rd16(), want = tmp117_ee_want(ri);
     if ((v & ee_mask[ri]) != (want & ee_mask[ri])) {
+        if (!look_bad++)
+            return 0;                       /* once: a bit lost on the bus (no checksum); the same register again next cycle */
+        look_bad = 0;
         s[k].failed = 1;
         s[k].goods = 0;
         w3(ee_reg[ri], want);               /* EEPROM locked: the register only */
@@ -402,6 +406,7 @@ static int look_done(int result, uint32_t now)      /* 1 = a write was started *
         op_look = LOOK_WRITE;
         return 1;
     }
+    look_bad = 0;
     if (ri == 0 && (v & DATA_READY))
         s[k].still = 0;
     else if (ri == 0) {

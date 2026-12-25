@@ -99,6 +99,8 @@ typedef struct {
     int frozen;                     /* failure injection: answers, converts no more until Configuration is written */
     uint64_t next_conv;             /* end of the conversion under way (250 ms x env.tmp117_slow each) */
     int data_ready;
+    uint16_t flip_once[4];          /* failure injection: bits wrong in the next read of register 0-3, once (a bit lost on
+                                     * the bus: the part sends no checksum) */
     int16_t result;                 /* the temperature register, written at the end of a conversion */
 } tmp117_model_t;
 extern tmp117_model_t tmp117m[4];

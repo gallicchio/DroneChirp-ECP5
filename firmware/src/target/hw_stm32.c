@@ -164,6 +164,11 @@ static void adc_start_scan(void)
     DMA1_Channel1->CMAR = (uint32_t)adc_buf;
     DMA1_Channel1->CNDTR = ADC_NCH;
     DMA1_Channel1->CCR = DMA_CCR_MINC | DMA_CCR_PSIZE_0 | DMA_CCR_MSIZE_0 | DMA_CCR_EN;
+    /* DMA in one-shot mode: the ADC stops asking after the DMA's last transfer, "even if a conversion has been started
+     * again".  Whether a new CNDTR alone wakes it is not said, so the request is switched off and on (allowed while
+     * ADSTART is 0, and the scan is over here) */
+    ADC1->CFGR1 &= ~ADC_CFGR1_DMAEN;
+    ADC1->CFGR1 |= ADC_CFGR1_DMAEN;
     ADC1->CR |= ADC_CR_ADSTART;
 }
 
@@ -305,6 +310,8 @@ int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8
     if (I2C2->ISR & I2C_ISR_BUSY)
         i2c2_reset();
     I2C2->ICR = I2C_ICR_NACKCF | I2C_ICR_STOPCF | I2C_ICR_BERRCF | I2C_ICR_ARLOCF;
+    I2C2->ISR = I2C_ISR_TXE;                       /* flush TXDR: after a NACK on a data byte the next one is still in it, and
+                                                    * would go out as this transaction's first byte, the register's number */
     m2.w = w; m2.r = r; m2.addr = addr7; m2.wn = wn; m2.rn = rn; m2.wi = m2.ri = 0; m2.state = I2CM_BUSY;
     if (wn)
         I2C2->CR2 = ((uint32_t)addr7 << 1) | ((uint32_t)wn << I2C_CR2_NBYTES_Pos) | (rn ? 0 : I2C_CR2_AUTOEND) |
