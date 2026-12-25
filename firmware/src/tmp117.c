@@ -19,6 +19,15 @@
  * -40..125 C counts as a failure; TMP117_FAIL_COUNT in a row mark the sensor failed (and its configuration is
  * written again, to the registers only, before the next read); TMP117_RECOVER_COUNT good reads in a row clear it.
  * 8000h, the register's reset value, is "no conversion yet" for the first second after configuration.
+ *
+ * Before the readings of each cycle one register of one sensor is looked at: Configuration, THigh, TLow of 0x48, then
+ * of 0x49 ... (all twelve in 3 s).  A sensor that answers can have stopped measuring (then its last temperature holds
+ * the heater on for ever, and its ALERT, which needs conversions too, never comes), and one that restarted from an
+ * EEPROM that did not take has 192 C for a limit.  A register that differs is written again and the sensor counts as
+ * failed until TMP117_RECOVER_COUNT good reads; so does one whose Data_Ready flag (01h bit 13) is clear in
+ * TMP117_STILL_COUNT cycles running, and it is trusted again only when the flag has been seen.  A conversion takes
+ * 250 ms, as a cycle does, and a read of the temperature clears the flag too: a conversion that ends between the look
+ * and the reading, cycle after cycle, would never be seen, so after a clear flag that sensor's reading is left out.
  * The bus is shared with the telemetry chips (monitor.c) through sensbus.c: an operation waits while they hold it. */
 #include "tmp117.h"
 #include "board.h"
@@ -35,7 +44,7 @@
 #define C100_TO_RAW(c) ((uint16_t)(int16_t)((int32_t)(c) * 128 / 100))
 
 typedef struct {
-    uint8_t configured, failed, fails, goods, have;
+    uint8_t configured, failed, fails, goods, have, still;
     int16_t c100;
     uint32_t t_config;
 } sensor_t;
@@ -47,6 +56,9 @@ static uint8_t op_config, refused, op_pending, op_addr, op_wn, op_rn;
 static uint8_t wbuf[3], rbuf[2];
 static uint32_t t_cycle;
 static uint32_t cycles;
+static uint8_t look_k, look_ri, look_still, op_look;    /* the register looked at next; cycles without a conversion */
+enum { LOOK_NONE, LOOK_READ, LOOK_WRITE };
+#define DATA_READY 0x2000u
 
 /* the boot-time EEPROM check */
 enum { EE_GCALL, EE_GCALL_WAIT, EE_READ, EE_UNLOCK, EE_WRITE, EE_PROG_WAIT, EE_POLL, EE_DONE };
@@ -77,6 +89,8 @@ void tmp117_init(void)
     op_pending = refused = 0;
     t_cycle = 0;
     cycles = 0;
+    look_k = look_ri = look_still = 0;
+    op_look = LOOK_NONE;
     ee_phase = EE_GCALL;
     ee_pass = 0;
     ee_busy_op = 0;
@@ -309,7 +323,7 @@ static void good(int k, int16_t c100)
     s[k].fails = 0;
     s[k].c100 = c100;
     s[k].have = 1;
-    if (s[k].failed && ++s[k].goods >= TMP117_RECOVER_COUNT)
+    if (s[k].failed && !s[k].still && ++s[k].goods >= TMP117_RECOVER_COUNT)
         s[k].failed = 0;
 }
 
@@ -348,16 +362,86 @@ static void finish(int k, int result, uint32_t now)
         good(k, (int16_t)(c + offset_c100[k]));
 }
 
+/* ---- does it still measure, and with the right limits? ------------------------------------------------------- */
+static void look_next(void)
+{
+    look_still = 0;
+    if (++look_ri >= 3) {
+        look_ri = 0;
+        look_k = (uint8_t)((look_k + 1) % TMP117_N);
+    }
+}
+
+static int look_start(uint32_t now)     /* 1 = a read was started */
+{
+    if (!s[look_k].configured || !s[look_k].have) {
+        look_ri = 2;                        /* not running yet, or failed (its configuration is written then) */
+        look_next();
+        return 0;
+    }
+    wbuf[0] = ee_reg[look_ri];
+    op_start((uint8_t)(TMP117_ADDR0 + look_k), 1, 2, now);
+    op_look = LOOK_READ;
+    return 1;
+}
+
+static int look_done(int result, uint32_t now)      /* 1 = a write was started */
+{
+    int was = op_look, k = look_k, ri = look_ri;
+    op_look = LOOK_NONE;
+    if (was == LOOK_WRITE || result != I2CM_DONE) {
+        look_next();                        /* a NAK: the temperature's own read says so */
+        return 0;
+    }
+    uint16_t v = rd16(), want = tmp117_ee_want(ri);
+    if ((v & ee_mask[ri]) != (want & ee_mask[ri])) {
+        s[k].failed = 1;
+        s[k].goods = 0;
+        w3(ee_reg[ri], want);               /* EEPROM locked: the register only */
+        op_start((uint8_t)(TMP117_ADDR0 + k), 3, 0, now);
+        op_look = LOOK_WRITE;
+        return 1;
+    }
+    if (ri == 0 && (v & DATA_READY))
+        s[k].still = 0;
+    else if (ri == 0) {
+        if (++look_still < TMP117_STILL_COUNT)
+            return 0;                       /* the same sensor again in the next cycle */
+        s[k].failed = s[k].still = 1;
+        s[k].goods = 0;
+        s[k].configured = 0;
+    }
+    look_next();
+    return 0;
+}
+
+static int read_from(int k, uint32_t now)   /* 1 = the next reading was started, 0 = the cycle is over */
+{
+    if (look_still && k == look_k)
+        k++;                                /* its flag is waited for (above) */
+    if (k >= TMP117_N)
+        return 0;
+    start_read(k, now);
+    return 1;
+}
+
 int tmp117_poll(uint32_t now)
 {
     if (ee_phase != EE_DONE) {
         ee_step(now);
         return 0;
     }
+    if (op_look) {
+        int r = op_poll(now);
+        if (r != I2CM_BUSY && !look_done(r, now))
+            read_from(0, now);
+        return 0;
+    }
     if (cur < 0) {
         if (cycles == 0 || now - t_cycle >= TMP117_PERIOD_MS) {
             t_cycle = now;
-            start_read(0, now);
+            if (!look_start(now))
+                start_read(0, now);
         }
         return 0;
     }
@@ -365,10 +449,8 @@ int tmp117_poll(uint32_t now)
     if (r == I2CM_BUSY)
         return 0;
     finish(cur, r, now);
-    if (cur + 1 < TMP117_N) {
-        start_read(cur + 1, now);
+    if (read_from(cur + 1, now))
         return 0;
-    }
     cur = -1;
     cycles++;
     return 1;

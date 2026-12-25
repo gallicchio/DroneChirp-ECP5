@@ -464,3 +464,7 @@ firmware follows. Nothing here has run on hardware.
 - **Fixed:** hw_init() set PA0/PA1 back to analog after the output loop, so HEAT_ARM would never have driven on the chip. test/test_pin_modes.py now checks the target file for that, for every netlist.
 - **SWD:** tools/swd_regs.py and its test decode HEAT_STATE's stuck groups.
 - **Shared with the pod:** adc16.c/h, test/sim_adc16.c/h and test/test_adc16.c (parity manifest). The per-lane tests key on ADC16_PER_LANE.
+- **2026-12-24, found on the pod and mended here too:**
+  - The pins' speed was never set. OSPEEDR stays 0 after a reset (2 MHz at most, edges of up to 75-100 ns, DS12232 table 53), and SPI2's clock ran at 8 MHz, half a period 62.5 ns: at the worst the synthesizer and the attenuators are never programmed. Now speed 1 on SCK, MOSI, the heaters' PWM and every output that is not a static line, and SPI2 at 4 MHz. test/test_pin_modes.py: 28 failures before, 0 after.
+  - A TMP117 that answers but no longer converts held its heater on for ever; its limit registers were read only at start-up. Now one register is looked at in each cycle (all twelve in 3 s) and the Data_Ready flag is watched (src/tmp117.c, test/test_tmp117.c).
+  - A reset of the pMCU alone in the middle of a sensor read left SDA held low until the power went. src/i2c_clear.h frees the bus at each reset of I2C2 (test/test_monitor.c, a model of a stuck part: 4608 cases).

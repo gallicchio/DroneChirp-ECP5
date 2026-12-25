@@ -6,6 +6,7 @@
 #include <string.h>
 #include "stm32g0xx.h"
 #include "board.h"
+#include "i2c_clear.h"
 #include "i2c_slave_hw.h"
 
 /* the handler's bit definitions must be ST's */
@@ -222,6 +223,10 @@ static void pwm_init(void)
     TIM1->BDTR = TIM_BDTR_MOE;                     /* advanced timer: outputs need the main output enable */
     TIM1->EGR = TIM_EGR_UG;
     TIM1->CR1 = TIM_CR1_ARPE | TIM_CR1_CEN;
+    pin_speed(GPIOA, 8, 1);                        /* into 74LVC1G08s: 10 ns/V at most (speed 0: up to 38) */
+    pin_speed(GPIOA, 9, 1);
+    pin_speed(GPIOA, 10, 1);
+    pin_speed(GPIOA, 11, 1);
     pin_af(GPIOA, 8, 2);
     pin_af(GPIOA, 9, 2);
     pin_af(GPIOA, 10, 2);
@@ -269,20 +274,30 @@ uint32_t hw_pps_count(void) { return pps_count; }
 /* ---- I2C2 master (TMP117s) -------------------------------------------------------------------------------------- */
 static struct { const uint8_t *w; uint8_t *r; uint8_t addr, wn, rn, wi, ri, state; } m2;
 
+/* the bus by hand, for i2c_clear.h: PB13 SCL, PB14 SDA, open drain, pulled up to +3V3 on the board */
+static void bus_scl(int level) { pin_set(GPIOB, 13, level); }
+static void bus_sda(int level) { pin_set(GPIOB, 14, level); }
+static int bus_sda_in(void) { return (GPIOB->IDR >> 14) & 1; }
+static void bus_half_bit(void) { hw_delay_us(5); }
+static const i2c_lines_t bus_lines = { bus_scl, bus_sda, bus_sda_in, bus_half_bit };
+
 static void i2c2_reset(void)
 {
     I2C2->CR1 &= ~I2C_CR1_PE;
     (void)I2C2->CR1; (void)I2C2->CR1; (void)I2C2->CR1;
+    pin_set(GPIOB, 13, 1); pin_set(GPIOB, 14, 1);
+    pin_od(GPIOB, 13); pin_od(GPIOB, 14);
+    pin_mode(GPIOB, 13, MODE_OUT); pin_mode(GPIOB, 14, MODE_OUT);
+    i2c_clear(&bus_lines);                          /* a part that was cut off in the middle of a read lets go of SDA */
+    pin_af(GPIOB, 13, 6); pin_af(GPIOB, 14, 6);
     I2C2->CR1 |= I2C_CR1_PE;
 }
 
 static void i2c2_init(void)
 {
     RCC->APBENR1 |= RCC_APBENR1_I2C2EN;
-    pin_od(GPIOB, 13); pin_od(GPIOB, 14);
-    pin_af(GPIOB, 13, 6); pin_af(GPIOB, 14, 6);
     I2C2->TIMINGR = I2C_TIMING_100K;
-    I2C2->CR1 = I2C_CR1_PE;
+    i2c2_reset();
 }
 
 int hw_i2c2_start(uint8_t addr7, const uint8_t *w, uint8_t wn, uint8_t *r, uint8_t rn)
@@ -506,8 +521,9 @@ void hw_init(void)
         if (i == PIN_PLL_CSB)
             continue;                              /* stays analog (released) until hw_spi_enable(1) */
         pin_mode(p->port, p->pin, MODE_OUT);
-        if (i == PIN_LED_LOCK || i == PIN_LED_HEAT || i == PIN_REF_FILTA || band)
-            pin_speed(p->port, p->pin, 0);         /* static lines; PC13-15 (3 mA RTC-domain pins): 2 MHz maximum */
+        /* speed 0 (2 MHz, edges up to 100 ns) for the static lines and PC13-15 (3 mA RTC-domain pins, 2 MHz maximum);
+         * speed 1 (15-30 ns, DS12232 table 53) for the rest: the latches go to inputs that want fast edges */
+        pin_speed(p->port, p->pin, (i == PIN_LED_LOCK || i == PIN_LED_HEAT || i == PIN_REF_FILTA || band) ? 0 : 1);
     }
     hw_refbuf_sel(REFBUF_HIZ);
     pin_mode(GPIOD, 3, MODE_IN);                   /* MUXout: pull-down so an unpowered PLL reads unlocked */
@@ -525,15 +541,19 @@ void hw_init(void)
 #endif
     pin_mode(GPIOA, 6, MODE_AN);
 
-    SPI2->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI;    /* mode 0, MSB first, PCLK / 2 = 8 MHz */
+    /* mode 0, MSB first, PCLK / 4 = 4 MHz: at OSPEEDR's reset value the clock's edges may take longer than half a period
+     * of 8 MHz (found on the pod, 2026-12-24); speed 1 gives 15-30 ns */
+    pin_speed(GPIOD, 1, 1);
+    pin_speed(GPIOB, 15, 1);
+    SPI2->CR1 = SPI_CR1_MSTR | SPI_CR1_SSM | SPI_CR1_SSI | (1u << SPI_CR1_BR_Pos);
     SPI2->CR2 = (7u << SPI_CR2_DS_Pos) | SPI_CR2_FRXTH;      /* 8-bit frames */
     hw_spi_enable(0);
 
     pwm_init();
     adc_init();
-    i2c2_init();
     pps_init();
     SysTick_Config(16000u);                        /* 1 ms */
     NVIC_SetPriority(SysTick_IRQn, 3);
+    i2c2_init();                                   /* after SysTick: i2c_clear's waits are hw_delay_us */
     watchdog_start();
 }

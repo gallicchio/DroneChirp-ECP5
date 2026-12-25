@@ -1,4 +1,4 @@
-/* pe43711.c - serial programming of the PE43711.  Timing (Table 7): FCLK <= 10 MHz (SPI2 runs at 8 MHz),
+/* pe43711.c - serial programming of the PE43711.  Timing (Table 7): FCLK <= 10 MHz (SPI2 runs at 4 MHz),
  * LE setup after the last clock >= 10 ns, LE pulse >= 30 ns: the GPIO writes are each longer than that. */
 #include "pe43711.h"
 #include "board.h"

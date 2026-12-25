@@ -195,7 +195,7 @@ static void t_cal(void)
     /* a temperature offset of +0.5 C on sensor 2, a different detector intercept on channel B */
     pod_wreg16(REG_CAL + CAL_TEMP_OFFSET(2), 50);
     pod_wreg16(REG_CAL + CAL_DET_INTERCEPT(1), (uint16_t)(int16_t)-3400);
-    sim_run_ms(300);
+    sim_run_ms(550);                                    /* two cycles: one reading may be left out (tmp117.c, Data_Ready) */
     CHECK_NEAR((int16_t)pod_reg16(REG_TEMP + 4), 2550, 1);
     CHECK_NEAR((int16_t)pod_reg16(REG_DET_B), -1680, 3);            /* 628 / 36.5 - 34.0 */
     pod_wreg16(REG_CONTROL, CONTROL_RUN | CTL_CAL_SAVE);

@@ -100,8 +100,89 @@ static void t_absent_and_stuck(void)
     CHECK_EQ(pod_reg16(REG_TMP117_EEPROM), 0x3242);
     CHECK_EQ(tmp117m[3].eun, 0);                    /* still locked afterwards */
     sim_run_ms(1500);
-    CHECK(tmp117_valid(0) && tmp117_valid(2) && tmp117_valid(3));
+    CHECK(tmp117_valid(0) && tmp117_valid(2));
     CHECK(tmp117_failed(1));
+    sim_run_ms(6000);                               /* 3 has the factory's limits: trusted when its registers are right */
+    CHECK_EQ(tmp117m[3].thigh, WANT_THIGH);
+    CHECK(tmp117_valid(3));
+}
+
+/* A sensor that answers and has stopped measuring: caught within 5 s, its configuration written again, trusted again
+ * once the flag was seen and after TMP117_RECOVER_COUNT good reads; one that stays stopped stays failed.  Conversions up to 1.8 times as long as
+ * printed never raise a false alarm, at 40 phases each. */
+static void t_stopped(void)
+{
+    for (int k = 0; k < 4; k++) {
+        sim_reset();
+        app_init();
+        sim_run_ms(3000);
+        CHECK(tmp117_valid(k));
+        tmp117m[k].frozen = 1;
+        int seen = -1;
+        for (int ms = 0; ms < 5000 && seen < 0; ms += 10) {
+            sim_run_ms(10);
+            if (tmp117_failed(k))
+                seen = ms;
+        }
+        CHECK(seen >= 0);
+        for (int j = 0; j < 4; j++)
+            CHECK(j == k || tmp117_valid(j));
+        sim_run_ms(6500);                           /* round the 12 looks, 3 s; its flag, 0.75 s; 8 good reads, 2 s */
+        CHECK(tmp117_valid(k));                     /* the write woke it */
+        CHECK_EQ(tmp117m[k].frozen, 0);
+        tmp117m[k].frozen = 2;
+        sim_run_ms(5000);
+        CHECK(tmp117_failed(k));
+        int bad = 0;                                /* it answers with a good number all the while */
+        for (int i = 0; i < 300; i++) {
+            sim_run_ms(100);
+            bad += !tmp117_failed(k);
+        }
+        CHECK_EQ(bad, 0);
+    }
+    for (int i = 0; i < 40; i++) {
+        sim_reset();
+        env.tmp117_slow = 0.9 + 0.9 * i / 39;
+        app_init();
+        int alarms = 0;
+        for (int n = 0; n < 3000; n++) {
+            sim_run_ms(10);
+            for (int k = 0; k < 4; k++)
+                alarms += tmp117_failed(k);
+        }
+        CHECK_EQ(alarms, 0);
+    }
+}
+
+/* A sensor whose cells did not take and that restarts by itself comes back with a limit of 192 C, in alert mode: the
+ * three registers are right again within 4 s, and the sensor counts as failed meanwhile. */
+static void t_restarted_wrong(void)
+{
+    fresh_board();
+    tmp117m[2].ee_stuck = 1;
+    app_init();
+    sim_run_ms(6000);
+    CHECK(tmp117_valid(2));
+    CHECK_EQ(tmp117m[2].thigh, WANT_THIGH);         /* the registers were put right, though the cells were not */
+    CHECK_EQ(tmp117m[2].tlow, WANT_TLOW);
+    CHECK_EQ(tmp117m[2].cfg & 0x0FFC, WANT_CFG);
+    sim_tmp117_eeprom(2, TMP117_FACTORY_CONFIG, TMP117_FACTORY_THIGH, TMP117_FACTORY_TLOW);     /* loads them */
+    int failed = 0;
+    for (int ms = 0; ms < 4000; ms += 10) {
+        sim_run_ms(10);
+        failed |= tmp117_failed(2);
+    }
+    CHECK(failed);
+    CHECK_EQ(tmp117m[2].thigh, WANT_THIGH);
+    CHECK_EQ(tmp117m[2].tlow, WANT_TLOW);
+    CHECK_EQ(tmp117m[2].cfg & 0x0FFC, WANT_CFG);
+    CHECK_EQ(tmp117m[2].eun, 0);
+    env.temp_c[2] = 90;
+    sim_run_ms(50);
+    CHECK_EQ(hw_therm_n(), 0);                      /* and the cut-off is back */
+    env.temp_c[2] = 40;
+    sim_run_ms(6000);
+    CHECK(tmp117_valid(2));
 }
 
 static void t_therm_n(void)
@@ -187,6 +268,6 @@ static void t_cutoff_without_the_pmcu(void)
 }
 
 TESTS(tmp117_tests) = {
-    T(t_constants), T(t_fresh_sensors_programmed), T(t_partial_and_slow), T(t_absent_and_stuck), T(t_therm_n),
+    T(t_constants), T(t_fresh_sensors_programmed), T(t_partial_and_slow), T(t_absent_and_stuck), T(t_stopped), T(t_restarted_wrong), T(t_therm_n),
     T(t_cutoff_without_the_pmcu), { 0, 0 },
 };

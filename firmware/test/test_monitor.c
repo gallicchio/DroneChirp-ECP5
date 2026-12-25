@@ -5,11 +5,13 @@
  * INA226 at 0x44) channel by channel with each one's limits, a missing or wrong chip, an INA that lost its
  * configuration, the rail gating on U410, and the bus sharing. */
 #include <stdio.h>
+#include <string.h>
 #include "t.h"
 #include "sim.h"
 #include "app.h"
 #include "config.h"
 #include "regs.h"
+#include "i2c_clear.h"
 #include "monitor.h"
 #include "sensbus.h"
 #include "tmp117.h"
@@ -577,7 +579,70 @@ static void t_new_chips_missing(void)
     CHECK_EQ(pod_reg16(REG_FAULTS2), 0);
 }
 
+/* i2c_clear.h (2026-12-24): a part cut off in the middle of a transfer, by a reset of the pMCU alone.  It is at bit `bit`
+ * of a byte it sends (9 = the master's acknowledge), or it holds the acknowledge of a byte it was sent.  It moves SDA when
+ * SCL falls, takes the acknowledge when SCL rises, and only a START, a STOP or a missing acknowledge ends its transfer. */
+static struct {
+    int scl, sda, bit, sending, idle, clocks, dead;
+    uint8_t byte;
+} stuck;
+
+static int stuck_holds(void)
+{
+    if (stuck.dead)
+        return 1;
+    if (stuck.idle)
+        return 0;
+    return stuck.sending ? stuck.bit < 9 && !((stuck.byte >> (8 - stuck.bit)) & 1) : stuck.bit == 9;
+}
+static int stuck_line(void) { return stuck.sda && !stuck_holds(); }
+static void stuck_scl(int v)
+{
+    if (stuck.scl && !v) {                              /* falling: the next bit */
+        if (++stuck.bit > 9)
+            stuck.bit = 1;
+        stuck.clocks++;
+    } else if (!stuck.scl && v && stuck.sending && stuck.bit == 9 && stuck_line()) {
+        stuck.idle = 1;                                 /* no acknowledge: it stops sending */
+    }
+    stuck.scl = v;
+}
+static void stuck_sda(int v)
+{
+    int was = stuck_line();
+    stuck.sda = v;
+    if (stuck.scl && was != stuck_line() && !stuck.dead)
+        stuck.idle = 1;                                 /* START or STOP: every part listens for an address again */
+}
+static void stuck_wait(void) { }
+static const i2c_lines_t stuck_io = { stuck_scl, stuck_sda, stuck_line, stuck_wait };
+
+static void t_bus_cleared(void)
+{
+    for (int byte = 0; byte < 256; byte++)
+        for (int bit = 1; bit <= 9; bit++)
+            for (int sending = 0; sending < 2; sending++) {
+                memset(&stuck, 0, sizeof stuck);
+                stuck.scl = stuck.sda = 1;
+                stuck.byte = (uint8_t)byte;
+                stuck.bit = bit;
+                stuck.sending = sending;
+                int held = !stuck_line();
+                CHECK_EQ(i2c_clear(&stuck_io), 1);
+                CHECK_EQ(stuck_line(), 1);              /* the bus is free */
+                CHECK(stuck.clocks <= 9);
+                CHECK(held ? stuck.idle : !stuck.clocks);       /* idle again; a free bus is not touched */
+                CHECK(stuck.scl && stuck.sda);
+            }
+    memset(&stuck, 0, sizeof stuck);
+    stuck.scl = stuck.sda = 1;
+    stuck.dead = 1;                                     /* a short: said, and it ends */
+    CHECK_EQ(i2c_clear(&stuck_io), 0);
+    CHECK(stuck.clocks <= 9 && stuck.scl && stuck.sda);
+}
+
 TESTS(monitor_tests) = {
+    T(t_bus_cleared),
     T(t_devices_and_readings), T(t_limits), T(t_missing_and_wrong), T(t_ina_reconfigured), T(t_bus_shared),
     T(t_new_channels), T(t_new_limits), T(t_new_chips_missing), { 0, 0 },
 };

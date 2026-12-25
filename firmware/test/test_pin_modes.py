@@ -62,6 +62,17 @@ for name, defs in VARIANTS.items():
         if rb:
             check(p != (rb.group(1), int(rb.group(2))) or mm.group(3) == "AN",
                   f"{name}: REFBUF P{p[0]}{p[1]} made an input")
+    # (2026-12-24) the speed of the pins whose edges matter.  OSPEEDR is 0 after a reset: 2 MHz at most, edges of up to
+    # 75-100 ns (DS12232 table 53), against an SPI clock whose half period is 62-125 ns, and against 10 ns/V at the
+    # inputs of the 74LVC1G08s behind the heaters' PWM and FF_EN.  They need speed 1: 15-30 ns.  The lines that stay at 0
+    # do so by the loop's own `if`.
+    fast = {m.group(1) + m.group(2) for m in re.finditer(r"pin_speed\s*\(\s*GPIO([A-F])\s*,\s*(\d+)\s*,\s*1\s*\)", pre)}
+    for pin, what in (("D1", "SPI2 SCK"), ("B15", "SPI2 MOSI"), ("A8", "TIM1 CH1"), ("A9", "TIM1 CH2"), ("A10", "TIM1 CH3"),
+                      ("A11", "TIM1 CH4")):
+        check(pin in fast, f"{name}: P{pin} ({what}) is left at OSPEEDR's reset value, 2 MHz")
+    loop = body[:loop_end]
+    check(re.search(r"pin_speed\s*\(\s*p->port\s*,\s*p->pin\s*,[^;]*\?\s*0\s*:\s*1\s*\)", loop) is not None,
+          f"{name}: the output loop does not give every pin a speed")
     print(f"pin_modes: {name}: {len(outs)} outputs" + (f", REFBUF P{rb.group(1)}{rb.group(2)}" if rb else ""))
 
 print("pin_modes: %d failure(s)" % fails)

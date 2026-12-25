@@ -299,7 +299,7 @@ void hw_spi_write(const uint8_t *buf, unsigned n)
                 att_sr[ch] = (uint8_t)((att_sr[ch] >> 1) | (b << 7));
         }
     }
-    sim_us += n;                                            /* ~1 us a byte at 8 MHz */
+    sim_us += 2 * n;                                        /* 2 us a byte at 4 MHz */
 }
 
 static uint16_t code_of(double pin_mv)
@@ -321,6 +321,8 @@ tmp117_model_t tmp117m[4];
 
 static double tmp_temp(int k) { return sim_temp_hook ? sim_temp_hook(k, sim_temp_ctx) : env.temp_c[k]; }
 
+static uint32_t tmp_cycle_us(const tmp117_model_t *t);
+
 static void tmp_reset(int k)
 {
     tmp117_model_t *t = &tmp117m[k];
@@ -330,6 +332,8 @@ static void tmp_reset(int k)
     t->eun = 0;
     t->high_alert = 0;
     t->por_until = sim_us + 1500;
+    t->data_ready = 0;
+    t->next_conv = sim_us + tmp_cycle_us(t);
     t->resets++;
 }
 
@@ -348,11 +352,26 @@ void sim_tmp117_power_cycle(void)
         tmp_reset(k);
 }
 
+/* the conversion cycle, table 7-7 at 8 averages, times env.tmp117_slow (0 = as printed) */
+static uint32_t tmp_cycle_us(const tmp117_model_t *t)
+{
+    static const uint32_t ms[8] = { 125, 125, 250, 500, 1000, 4000, 8000, 16000 };
+    double f = env.tmp117_slow > 0 ? env.tmp117_slow : 1.0;
+    return (uint32_t)(1000.0 * f * ms[(t->cfg >> 7) & 7]);
+}
+
 static void tmp_convert(void)
 {
     for (int k = 0; k < 4; k++) {
         tmp117_model_t *t = &tmp117m[k];
+        if (t->frozen || ((t->cfg >> 10) & 3) == 1)
+            continue;                                       /* no conversion: the register, the flags and ALERT stay */
         double c = tmp_temp(k);
+        if (sim_us >= t->next_conv) {
+            t->data_ready = 1;
+            t->next_conv = sim_us + tmp_cycle_us(t);
+        }
+        t->result = (int16_t)lround(c / 0.0078125);         /* (kept up between conversions: up to 0.25 s early) */
         int16_t raw = (int16_t)lround(c / 0.0078125);
         if (raw > (int16_t)t->thigh)
             t->high_alert = 1;
@@ -405,6 +424,9 @@ static void tmp_write(int k, uint8_t ptr, uint16_t v)
             return;
         }
         t->cfg = v & 0x0FFC;
+        if (t->frozen != 2)                                 /* 2 = for good */
+            t->frozen = 0;
+        t->next_conv = sim_us + tmp_cycle_us(t);
     } else if (ptr == 2) {
         t->thigh = v;
     } else {
@@ -423,8 +445,14 @@ static uint16_t tmp_read(int k, uint8_t ptr)
     tmp117_model_t *t = &tmp117m[k];
     int busy = sim_us < t->busy_until || sim_us < t->por_until;
     switch (ptr) {
-    case 0x00: return (uint16_t)(int16_t)lround(tmp_temp(k) / 0.0078125);
-    case 0x01: return (uint16_t)(t->cfg | (t->high_alert ? 0x8000u : 0) | (busy ? 0x1000u : 0));
+    case 0x00:
+        t->data_ready = 0;
+        return t->frozen ? (uint16_t)t->result : (uint16_t)(int16_t)lround(tmp_temp(k) / 0.0078125);
+    case 0x01: {
+        uint16_t v = (uint16_t)(t->cfg | (t->high_alert ? 0x8000u : 0) | (busy ? 0x1000u : 0) | (t->data_ready ? 0x2000u : 0));
+        t->data_ready = 0;                                  /* cleared by a read of either register (table 7-6) */
+        return v;
+    }
     case 0x02: return t->thigh;
     case 0x03: return t->tlow;
     case 0x04: return (uint16_t)((t->eun ? 0x8000u : 0) | (busy ? 0x4000u : 0));

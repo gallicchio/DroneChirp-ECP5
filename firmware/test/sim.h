@@ -50,6 +50,7 @@ typedef struct {
     int tx_en;
     double temp_c[4];
     int tmp117_nak[4];              /* 1: the sensor does not answer */
+    double tmp117_slow;             /* the sensors' conversion cycle over the printed one (0 = 1.0) */
     uint32_t tmp117_prog_us;        /* EEPROM programming time per location (data sheet: 7 ms typical) */
     int heater_open[4];             /* 1: no current flows whatever the command */
     double heater_stuck[4];         /* > 0: the set line stuck at this share of full scale ahead of the THERM_N gate (a
@@ -95,6 +96,10 @@ typedef struct {
     uint64_t busy_until, por_until;
     uint32_t ee_writes, writes_while_busy, writes_during_por, resets;
     int ee_stuck;                   /* failure injection: programming does not change the cells */
+    int frozen;                     /* failure injection: answers, converts no more until Configuration is written */
+    uint64_t next_conv;             /* end of the conversion under way (250 ms x env.tmp117_slow each) */
+    int data_ready;
+    int16_t result;                 /* the temperature register, written at the end of a conversion */
 } tmp117_model_t;
 extern tmp117_model_t tmp117m[4];
 #define TMP117_FACTORY_CONFIG 0x0220

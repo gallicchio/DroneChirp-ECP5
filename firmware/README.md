@@ -264,8 +264,8 @@ From power-up, with no host (`src/app.c`):
 - **Reset by the FPGA** (PMCU_NRST): nothing depends on a long reset. The pins fall to their pulls at once (muted,
   PLL_CE low, IN_SEL open), RESET_CAUSE reads 2 (pin), and the boot starts again. REFCLK and P2C_CLK stop until the
   PLL is back, about 0.3 s after the release.
-- **Watchdog.** IWDG at 500 ms. The longest main-loop pass is the PLL's SPI burst (120 words at 8 MHz, about
-  0.4 ms).
+- **Watchdog.** IWDG at 500 ms. The longest main-loop pass is the PLL's SPI burst (120 words at 4 MHz, about
+  0.8 ms).
 
 ### The I2C slave never waits
 

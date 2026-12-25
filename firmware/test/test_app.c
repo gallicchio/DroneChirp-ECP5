@@ -128,7 +128,7 @@ static void t_overtemp(void)
     sim_run_ms(1000);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 1);
     env.temp_c[3] = 86.0;                           /* loop 4's sensor (U508) */
-    sim_run_ms(300);
+    sim_run_ms(550);                                /* two cycles: one reading may be left out (tmp117.c, Data_Ready) */
     CHECK(pod_reg16(REG_STATUS) & ST_OVERTEMP);
     CHECK_EQ(sim_pwm(0) | sim_pwm(1) | sim_pwm(2) | sim_pwm(3), 0);
     CHECK_EQ(sim_pin(PIN_FF_EN_A), 0);

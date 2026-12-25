@@ -416,6 +416,7 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
 #define TMP117_CONFIG 0x0130
 #define TMP117_PERIOD_MS 250
 #define TMP117_FAIL_COUNT 3             /* consecutive failed or implausible reads = sensor failed */
+#define TMP117_STILL_COUNT 3            /* cycles running without a new conversion = it has stopped measuring */
 #define TMP117_RECOVER_COUNT 8          /* consecutive good reads before a failed sensor is trusted again */
 #define TEMP_PLAUSIBLE_MIN_C100 (-4000)
 #define TEMP_PLAUSIBLE_MAX_C100 12500
