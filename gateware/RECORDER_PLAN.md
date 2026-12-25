@@ -140,7 +140,9 @@ GATEWARE.md 1.4 and 3.2 require.
   - **The hinged microSD** (DM3CS-SF): the field medium, one card a flight. 4-bit SD at 50 MHz high speed.
   - **A soldered eMMC** (128 GB or more): the B1I mode, and a day without swapping (5.7 h at the default rate). (Until
     2026-12-24 also "insurance against whatever killed rev A's microSD". That card was never dead: ECP5-2ADC-2DAC's
-    bring-up gateware drove DAT0-DAT2 to 0. Mended, two cards read with every CRC right at 25 and 50 MHz, 4 lines.)
+    bring-up gateware drove DAT0-DAT2 to 0. Mended, two cards read with every CRC right at 25 and 50 MHz, 4 lines.
+    Speed is still an open argument for the eMMC: sustained writing and the longest stall of a real card are not
+    measured yet.)
     - The board routes 8 bits; 4 are used at first, so LiteSDCard's PHY is unchanged. 52 MHz.
 - **The PHY in its own 100 MHz domain.**
   - LiteSDCard clocks the card from sys / 2: 31.25 MHz at our 62.5 MHz sys, about 14-15 MB/s.
@@ -148,6 +150,12 @@ GATEWARE.md 1.4 and 3.2 require.
     for the card and the same domain for the eMMC's 52 MHz.
   - The core and its DMAs stay in sys, with an async FIFO between them.
   - The bus is SDR. Its timing is set by an output delay or an inverted clock; check it against the card's 2 ns hold.
+  - **Keep a sampling adjustment for the card's data.** On ECP5-2ADC-2DAC at 50 MHz only two sampling points exist, 0 and
+    10 ns after CLK rises at the pin. Both read clean on two cards, about nine blocks each, at room temperature; the edges
+    of the window are unknown (2026-12-24).
+  - **LiteSDCard is unproven on our hardware:** nobody has tried it on that board. Its `gateware/bringup/rtl/sd_host.v`
+    has read real cards, but writes one block at a time, and so far only to simulated cards. It serves as a cross-check,
+    not as the recorder's core.
 - **Initialisation (firmware):**
   - **microSD:** CMD0, CMD8, ACMD41, CMD2, CMD3, CMD7, ACMD6 (4-bit), then CMD6 to high speed, then 50 MHz.
   - **eMMC:** CMD0, then CMD1 (OCR, sector mode), CMD2, CMD3 (the host sets the RCA), CMD7, then CMD6 SWITCH, then 52
