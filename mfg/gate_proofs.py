@@ -778,7 +778,7 @@ def fault_stock_check(copy, ov, ctx):
         bom, cons = S.lines_of(M.OUT)
         mine = {r["Designators"] for r in cons.values()}
         empty = [c for c, refs, v in bom if ",".join(refs) in mine and re.fullmatch("C[0-9]+", c)
-                 and not (jlc_api.by_code(c)[0] or {}).get("stockCount")]
+                 and not jlc_api.free_stock(jlc_api.by_code(c)[0])]
         line = next([c, refs] for c, refs, v in bom if ",".join(refs) not in mine and re.fullmatch("C[0-9]+", c))
         emit(dict(empty=empty, line=line, name="%s_rev%s_bom.csv" % (BI.NAME, BI.REV)))
     """)

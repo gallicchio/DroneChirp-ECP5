@@ -168,11 +168,21 @@ def fresh(codes, hours=1.0):
 # or "Ultraviolet LEDs" can be swept page by page and filtered locally.
 
 SLIM_KEYS = ("componentCode", "componentModelEn", "componentBrandEn",
-             "componentSpecificationEn", "describe", "attributes", "stockCount",
+             "componentSpecificationEn", "describe", "attributes", "stockCount", "canPresaleNumber",
              "componentLibraryType", "preferredComponentFlag", "componentPrices",
              "dataManualUrl", "dataManualFileAccessId", "firstSortName",
              "secondSortName", "lcscGoodsUrl", "lossNumber", "minPurchaseNum",
              "initialPrice", "componentTypeEn")
+
+
+def free_stock(it):
+    """How many of a part an order can still take: the smaller of stockCount and canPresaleNumber, never below 0.
+    canPresaleNumber is what is left once others' orders are counted, and it goes negative: on 2026-12-24 a part with
+    1309 on the shelf had -372 (three lines of one board were like that, and a check that read stockCount passed them).
+    An old cached answer without the field counts as its stockCount."""
+    stock = int((it or {}).get("stockCount") or 0)
+    left = (it or {}).get("canPresaleNumber")
+    return max(0, stock if left is None else min(stock, int(left)))
 
 
 def _slim(it):

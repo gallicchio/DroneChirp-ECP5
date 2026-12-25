@@ -807,7 +807,8 @@ def r_bom(N, G, cfg):
         typ = "Preferred" if it.get("preferredComponentFlag") else ("Basic" if t == "base" else "Extended")
         kinds[typ] += 1
         need = len(refs) * cfg["boards_built"]
-        stock = int(it.get("stockCount") or 0)
+        left = it.get("canPresaleNumber")        # what others' orders leave of the shelf's count (tools/jlc_api.free_stock)
+        stock = max(0, min(int(it.get("stockCount") or 0), int(left) if left is not None else 10 ** 9))
         thin = stock < max(THIN_STOCK * need, THIN_FLOOR)
         if typ == "Extended" or thin:
             rows.append({"what": code, "refs": len(refs), "type": typ, "value": N.comps[refs[0]]["value"], "first": refs[0], "mpn": it.get("componentModelEn"),

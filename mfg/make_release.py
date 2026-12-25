@@ -193,9 +193,10 @@ def datum_shift(r, fits):
     CPL's position; where that is not ours, the part lands off its pads by the difference (every USB-C so far).
     footprint_check's fit says where their origin sits in our footprint's stored frame (dx, dy, y down); turned with
     the part it is the move on the board, on either side (the bottom's stored pads are already mirrored, and JLCPCB's
-    mirrored view carries their origin to the same point).  Only past DATUM_OK and when the fit is good."""
+    mirrored view carries their origin to the same point).  Only past DATUM_OK, and when the
+    move leaves the worst land nearer its copper than no move does (footprint_check.check, fit["move"])."""
     fit = fits.get((r["model"], r["side"] == "bottom"))
-    if not fit or math.hypot(fit["dx"], fit["dy"]) <= FC.DATUM_OK or fit.get("all_worst", fit["worst"]) > FC.LAND_OK:
+    if not fit or not fit["move"]:
         return 0.0, 0.0
     a = math.radians(r["rot"])
     sx = fit["dx"] * math.cos(a) + fit["dy"] * math.sin(a)
@@ -601,6 +602,10 @@ def main():
     if holes:
         raise SystemExit("FAILED: a part wants a hole the board does not have:\n  " + "\n  ".join(holes))
     fc_hard = [l.strip() for l in fc_text if re.match(r"       (PADS|LAND|NET|REF) ", l)]
+    off = [l for l in fc_hard if l.startswith("LAND")]
+    if off:                                                # (2026-12-24: such a line was a remark, and a release went out with it)
+        raise SystemExit("FAILED: a part's pads miss its land, and no line in footprint_check.LAND_BY_DESIGN says why:\n  "
+                         + "\n  ".join(off))
     pos = os.path.join(OUT, "kicad_pos.csv")
     kienv.run_cli(["pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--use-drill-file-origin",
                    "-o", pos, BI.PCB])

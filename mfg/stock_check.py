@@ -8,6 +8,7 @@ again for every code whose answer is older than an hour (tools/jlc_api.fresh), a
   SHORT   less in stock than the boards need with JLCPCB's attrition, or less than its smallest purchase;
   THIN    enough today, and less than THIN times the need: it can be gone by the day of the order;
   ENOUGH  the rest.
+"In stock" is the free count, jlc_api.free_stock: the smaller of the shelf's and what others' orders leave of it.
 A consigned line is bought elsewhere, so its stock here only says whether it still has to be.  A short line that is not
 consigned stops the release (exit 1), unless gen/parts.STOCK_PLAN says what is done about it: {code: what}.
 A stock of yesterday is no stock (~/pcbs/ai-pcb-design/guide/parts/sourcing-and-choosing.md, 2026-12-24)."""
@@ -50,7 +51,7 @@ def survey(rel, boards, hours=1.0):
         need = len(refs) * boards
         loss = int((part or {}).get("lossNumber") or 0)
         least = int((part or {}).get("minPurchaseNum") or 1)
-        stock = int((part or {}).get("stockCount") or 0)
+        stock = jlc_api.free_stock(part)              # not stockCount: others' orders have a part of that
         buy = max(need + loss, least)
         state = "SHORT" if stock < buy else "THIN" if stock < THIN * need else "ENOUGH"
         out.append(dict(code=code, mpn=mpn or (part or {}).get("componentModelEn") or value, refs=refs, value=value, need=need,
@@ -66,7 +67,7 @@ def table(rows, boards, when, asked):
          "JLCPCB's parts search, asked %s for all %d lines (`python3 mfg/stock_check.py`; %d answers were new).  \"Needed\" "
          "is with JLCPCB's attrition or its smallest purchase.  Thin: under %d times what the boards use." % (
              when, len(rows), asked, THIN), "",
-         "| state | code | part | references | needed | in stock | what is done |", "|---|---|---|---|---:|---:|---|"]
+         "| state | code | part | references | needed | free | what is done |", "|---|---|---|---|---:|---:|---|"]
     for r in sorted(rows, key=lambda r: (order[r["state"]], not r["consigned"], r["stock"] / max(1.0, r["need"]))):
         if r["state"] == "ENOUGH" and not r["consigned"]:
             continue

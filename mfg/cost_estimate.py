@@ -150,7 +150,7 @@ def estimate(boards, assembled, refresh=False):
         lib = jlc_api.library_type(part)
         if lib == "Extended":
             extended += 1
-        stock = int(part.get("stockCount") or 0)
+        stock = jlc_api.free_stock(part)
         if stock < buy:
             short.append("%s %s (%s): %d in stock, %d needed" % (code, part.get("componentModelEn"), ",".join(ln["refs"][:4]), stock, buy))
         detail.append((cost, code, part.get("componentModelEn") or "", ln["value"], len(ln["refs"]), buy, unit, lib, stock))

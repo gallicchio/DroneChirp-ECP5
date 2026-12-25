@@ -89,6 +89,32 @@ PCB = BI.PCB
 PADS_BY_DESIGN = {"C699536": "TMP117 on TMP117_WSON-6_2x2mm_P0.65mm_NoEP: their drawing's exposed pad is left off by "
                              "design (TI: not connected, may be left unsoldered; gen/footprints.py)"}
 
+# A pad centre more than LAND_OK (0.15 mm) from JLCPCB's drawing fails the release unless ONE LINE here says why, by
+# (code, footprint), with the largest miss it answers for.  Until 2026-12-24 such a miss was printed as "worth a look"
+# and passed: six RF360 filters went into a release with their rows 0.125 mm off the terminals (0.222 mm in this file's
+# own output), because the maker's 0.4625 mm to the row's CENTRE had been read as the distance to its outer edge.
+# A line is written only after the maker's drawing has been looked at as a picture; it says where the terminal is.
+_SOT23 = "their land %s mm out, KiCad's 0.48-1.80, the lead's foot about 0.9-1.4: on both"
+_SC70 = "their land %s mm out, KiCad's 0.33-1.35, the lead's foot about 0.7-1.05: on both"
+_LFCG = "Mini-Circuits' PL-429 has ground lands 0.98 mm long (0.40-1.38 out), JLCPCB's drawing 0.70 (0.35-1.05); terminal 0.33-0.63"
+LAND_BY_DESIGN = {
+    ("C29788849", "MiniCircuits_GE0805C_PL-429"): (0.19, _LFCG),
+    ("C2683448", "MiniCircuits_GE0805C_PL-429"): (0.19, _LFCG),
+    ("C4989717", "MiniCircuits_GE0805C_PL-429"): (0.19, _LFCG),
+    ("C3174373", "MMCX_Samtec_MMCX-J-P-H-ST-SM1_Vertical"): (0.29, "our corner lands are polygons and this is their anchor, "
+        "not their middle: Samtec's land is 0.68-1.98 mm out, JLCPCB's 0.85-1.95, the leg 0.93-1.73"),
+    ("C133065", "JST_GH_SM06B-GHS-TB_1x06-1MP_P1.25mm_Horizontal"): (0.16, "the six leads fit to 0.001 mm; the two tabs' "
+        "lands are 2.7 mm long here and 2.8 in their drawing, 0.15 mm apart along the tab"),
+    ("C458219", "SOT-223-3_TabPin2"): (0.19, "their tab's land is 0.36 mm nearer the leads than KiCad's: with the body "
+        "centred, leads and tab share it, 0.18 mm each along 2 mm lands"),
+    ("C38204", "SOT-23-5"): (0.20, _SOT23 % "0.75-1.85"),
+    ("C55266", "SOT-23-6"): (0.22, _SOT23 % "0.80-1.90"),
+    ("C7832", "SOT-353_SC-70-5"): (0.32, _SC70 % "0.65-1.55"),
+    ("C2869734", "SOT-363_SC-70-6"): (0.27, _SC70 % "0.68-1.53"),
+    ("C603398", "QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm"): (0.20, "their land is 1.23-2.08 mm out, KiCad's 1.04-1.88, "
+        "the terminal 1.1-1.5: on both"),
+}
+
 # Consigned parts that JLCPCB lists under no code of their own: the land pattern of a code for the same die in the
 # same package stands in, for the fit, the rotation prediction and the datum.  JLCPCB's library entry for the
 # consigned reel is theirs to choose, so these stay on the preview's list (mfg/make_release.py).
@@ -570,6 +596,22 @@ def check(code, insts, board_drills, refresh=False, verbose=False):
         x, y = placed([(p["x"], p["y"])], deg, mirror)[0]
         allw = max(allw, min(math.hypot(x + dx - q["x"], y + dy - q["y"]) for q in kpads))
     fit["all_worst"] = allw
+    # Is the CPL moved to their origin?  When that leaves every land at least as near its copper as leaving it does.
+    # Until 2026-12-24 the test was all_worst <= LAND_OK alone, which left the JST GH 0.176 mm off for a tab's 0.1502.
+    skip = {p["number"] for p in lp["pads"]} - {q["number"] for q in kpads} if code in PADS_BY_DESIGN else set()
+
+    def off(sx, sy):
+        """(worst centre miss, its pad) of their lands on ours, with their origin (sx, sy) from ours."""
+        w = (0.0, "")
+        for p in lp["pads"]:
+            if p["layer"] not in (1, 2, 11) or p["number"] in skip:
+                continue
+            x, y = placed([(p["x"], p["y"])], deg, mirror)[0]
+            w = max(w, (min(math.hypot(x + sx - q["x"], y + sy - q["y"]) for q in kpads), p["number"]))
+        return w
+    moved, still = off(dx, dy), off(0.0, 0.0)
+    fit["move"] = bool(math.hypot(dx, dy) > DATUM_OK and allw <= LAND_WARN and moved[0] < still[0] - 0.02)
+    fit["placed"], fit["placed_at"] = moved if fit["move"] else still
     FITS[(code, mirror)] = dict(fit)
 
     # ---- HOLE: the part wants a hole and the board has no drill -----------
@@ -613,12 +655,16 @@ def check(code, insts, board_drills, refresh=False, verbose=False):
                                 % (n_j, n_k)))
 
     # ---- LAND: every pad of the part sitting on the copper meant for it ---
-    if lp["pads"] and fit["worst"] > LAND_OK:
-        out.append(("LAND" if fit["worst"] > LAND_WARN else "land",
-                    "worst pad-centre miss %.3f mm (pad %s) at %d deg, "
-                    "%d pad(s) matched %s"
-                    % (fit["worst"], fit["at"] or "?", deg, fit["n"],
-                       fit["how"])))
+    miss, at = max((fit["placed"], fit["placed_at"]), (fit["worst"], fit["at"]))
+    if lp["pads"] and miss > LAND_OK:
+        why = LAND_BY_DESIGN.get((code, insts[0]["short"]))
+        text = "worst pad-centre miss %.3f mm (pad %s) at %d deg, %d pad(s) matched %s" % (
+            miss, at or "?", deg, fit["n"], fit["how"])
+        if why and miss <= why[0]:
+            out.append(("land", "%s: %s" % (text, why[1])))
+        else:
+            out.append(("LAND", "%s: over %.2f mm and %s" % (text, LAND_OK, "no line in LAND_BY_DESIGN explains it" if not why
+                                                             else "more than the %.2f mm its line answers for" % why[0])))
     if renamed:
         out.append(("names", "the land pattern fits to %.3f mm but the two "
                              "libraries number the pins differently -- by name "
@@ -627,7 +673,7 @@ def check(code, insts, board_drills, refresh=False, verbose=False):
                              "look at"
                              % (fit["worst"], renamed["worst"], renamed["at"])))
     # ---- datum: the two libraries measure from different zeroes ----------
-    if math.hypot(dx, dy) > DATUM_OK and allw <= LAND_OK:
+    if fit["move"]:
         out.append(("datum", "their origin sits at (%+.3f, %+.3f) mm in our "
                              "footprint; the JLCPCB CPL is moved there"
                              % (dx, dy)))
@@ -722,7 +768,7 @@ def report(bom, refresh=False, verbose=False):
     if soft:
         L.append("worth a look: " + ", ".join("%s x%d" % kv
                                               for kv in sorted(soft.items())))
-        L.append("  land  a pad centre out by less than half a millimetre")
+        L.append("  land  a pad centre more than %.2f mm from JLCPCB's drawing, explained (LAND_BY_DESIGN)" % LAND_OK)
         L.append("  datum the two libraries measure from different zeroes, and")
         L.append("        JLCPCB places THEIR zero where the CPL says: the JLCPCB")
         L.append("        CPL is moved by it (make_fab.py), the native one not")
