@@ -112,7 +112,7 @@ def hottest(C, itot):
             else: continue
             dt[k] = dc.brooks_dt(amp[k], w[k], T[k]) if amp[k] > 0 else 0.
         rise = dt.copy(); span = np.zeros(len(I))
-        for T0 in (2., 5., 10., 20., 40., 80.):      # a hot place in copper that is at most T0 above the board: T0, and what its own length adds
+        for T0 in (2., 3.5, 5., 7., 10., 12., 14., 16., 18., 20., 28., 40., 56., 80.):      # a hot place in copper that is at most T0 above the board: T0, and what its own length adds
             H = np.nonzero(dt > T0)[0]
             if not len(H): break
             _, comp = connected_components(coo_matrix((np.ones(len(H)), (m.a[H], m.b[H])), shape=(m.n, m.n)), directed=False)

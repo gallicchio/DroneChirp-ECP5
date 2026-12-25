@@ -41,3 +41,9 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 | The switches' common nodes | U206.13, U306.13 and U1402.13 with a 10 Mohm probe at power-up | nothing holds them at 0 V; about 2.4 V is expected, leaving slowly |
 | The FPGA's junction | its own temperature sensor in still air at room temperature | two estimates put it at 79 and 88 C at 25 C in the room (`THERMAL.md`, last section); the commercial grade ends at 85 C: use a fan |
 | The heater loops' gain | a step of the set point on each string | the gains come from a thermal model |
+
+## 4. For the next revision
+
+- **L1302, the 3.3 V converter's coil, saturates before the converter limits its current.** The SWPA4030S2R2NT saturates at 4.9 A or less; the LM61460 limits at 8.9 to
+  11.5 A, and its data sheet asks for a coil that does not saturate below that. At the budget's 1.9 A (3.0 A at every maximum) the coil is fine. In a short on +3V3 the
+  current runs away until the limit acts: set the bench supply's current limit low at first power. The cure is a 2.2 uH coil of 11 A or more; it needs a larger place.

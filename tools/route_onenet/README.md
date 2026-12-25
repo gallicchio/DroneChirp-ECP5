@@ -21,9 +21,18 @@ Work in a folder outside git that holds `t/`; start `judge.sh` there, and the ro
 | ground vias | `stitch.py NAME CH OUT` | vias in exposed pads, beside fast vias, beside ground pads |
 | lay the changes | `apply1.py IN.kicad_pcb OUT.ch.json OUT.kicad_pcb` | the next board; judge it again |
 | a new netlist | `netin.py IN.kicad_pcb NETLIST PLACES.json CH.json OUT.kicad_pcb` | parts added or moved, nets, values and fields brought up to it |
+| wide supplies | `power_paths_2026-12-24.py NAME OUT` | pours (`t/OUT.zones.json`), rows of vias at their ends, and the signals laid again round them (`t/OUT.ch.json`) |
+| lay pours | `apply_pours.py IN.kicad_pcb OUT.ch.json OUT.zones.json OUT.kicad_pcb` | lines, vias and pours in one step; then judge |
+| ground after a fill | `tie_filled.py NAME OUT` | a via for each ground pad the new pours cut off, read from the filled board |
 | places | `add_parts.py`, `move_parts.py` | a place near a pin for a small part, its joints and its ground via |
 
-`final_pass.py`, `add_parts.py`, `move_parts.py` and `switch.py` name this board's nets and places of that evening. They are a record and an example, not a general tool.
+`final_pass.py`, `add_parts.py`, `move_parts.py`, `switch.py`, `power_paths_2026-12-24.py` and `b8666_land.py` name this board's nets and places of that evening. They are a record and an example, not a general tool.
 
 **Always judge the filled board.** The router's own picture of the pours is the last fill's: a new line can cut a pour, and a ground via can land in a slot.
 Both happened here, and only KiCad's check after the refill showed them.
+
+**An open net closed by a thin line is not closed.** This router joined 3 A supplies with 0.13 mm lines, and KiCad called the board whole. Run `tools/route_power_paths.py`
+(in `tools/route_gates.sh`) before you call a copy finished.
+
+**A new via can change its net.** KiCad gives a via that touches no line or pad of its own net the net of the old pour round it when it next loads the file.
+So `apply_pours.py` empties every pour and lays lines, vias and pours before it saves once.
