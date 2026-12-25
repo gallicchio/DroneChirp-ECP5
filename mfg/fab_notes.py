@@ -30,8 +30,8 @@ Nothing about a board is typed here.  Three sources:
   the released .kicad_pro's net classes (cross-checked against it), sim/pair_skew.py (which nets are pairs).
 - The board's own CHOICES, from one optional dict gen/board_info.ORDER (ORDER_DEFAULTS below for a board with none).
 
-JLCPCB's form is as it was on 2026-10-09 (ECP5-2ADC-2DAC's mfg/make_fab.py JLC_PCB_FORM / JLC_PCBA_FORM, read against
-screenshots of that day).  The form changes: when Jason sends a screenshot, update FORM, JLC_DEFAULTS and FORM_DATE.
+JLCPCB's form is as it was on 2026-12-24 (~/pcbs/ai-pcb-design's tools/order_form/, read from Jason's screenshots of that
+day; tools/check_order_notes.py holds the notes to it line by line).  The form changes: when Jason sends a screenshot, update FORM, JLC_DEFAULTS and FORM_DATE.
 The board is read as text only (never opened with pcbnew or kicad-cli), so this can run on any copy.
 """
 import collections, csv, datetime, fnmatch, hashlib, importlib.util, json, math, os, re, sys, textwrap, zipfile
@@ -42,9 +42,9 @@ for p in (os.path.join(ROOT, "tools"), os.path.join(ROOT, "gen")):
 import board_info as BI
 from sexp import parse, kids, kid, val
 
-FORM_DATE = "2026-10-09"
-FORM_ORDER_DATE = "2026-12-01"           # the field order below was last checked against Jason's screenshot of the
-                                         # 8-layer (High Precision) form of this day
+FORM_DATE = "2026-12-24"
+FORM_ORDER_DATE = "2026-12-24"           # the field order below follows Jason's screenshots of this day, as
+                                         # tools/check_order_notes.py holds them (and checks the written notes)
 WIDTH = 160                              # the notes' lines; a longer reason continues under its own column
 
 # The board's own choices and their defaults (gen/board_info.ORDER overrides any of them).  None: decided from the board.
@@ -98,6 +98,7 @@ FORM = [
     ("High-spec Options", "Impedance Control", "<impedance>", "<impedance_why>"),
     ("High-spec Options", "Impedance Test Report", "No", "a test coupon's report; the order binds the widths already"),
     ("High-spec Options", "Via Covering", "<covering>", "<covering_why>"),
+    ("High-spec Options", "Via Plating Method (only if the form shows it)", "Not Specified", "left as the form opens"),
     ("High-spec Options", "Min via hole size/diameter", "<minvia>", "<minvia_why>"),
     ("High-spec Options", "  then its notice", "<kelvin>", "<kelvin_why>"),
     ("High-spec Options", "Board Outline Tolerance", "+-0.2mm (Regular)", ""),
@@ -113,6 +114,7 @@ FORM = [
     ("High-spec Options", "UL Marking", "No", ""),
     ("High-spec Options", "Backdrill", "No", ""),
     ("High-spec Options", "Humidity Indicator Card", "No", ""),
+    ("High-spec Options", "PCB Remark", "<pcb_remark>", "<pcb_remark_why>"),
     ("PCB Assembly", "PCB Assembly", "On", ""),
     ("PCB Assembly", "PCBA Type", "<pcba_type>", "<pcba_why>"),
     ("PCB Assembly", "Assembly Side", "<sides>", "<sides_why>"),
@@ -126,8 +128,8 @@ FORM = [
     ("Advanced Options", "Photo Confirmation", "No", ""),
     ("Advanced Options", "Board Cleaning", "No", ""),
     ("Advanced Options", "Conformal Coating", "No", ""),
-    ("Advanced Options", "Special stencil", "No", ""),
     ("Advanced Options", "Packaging", "Antistatic bubble film", ""),
+    ("Advanced Options", "Special stencil", "No", ""),
     ("Advanced Options", "Depanel boards & edge rail before delivery", "<depanel>", "about $2 on ECP5-2ADC-2DAC's "
      "order: the boards come without JLCPCB's rails"),
     ("Advanced Options", "Solder Paste", "High temp.", "lead-free"),
@@ -149,13 +151,13 @@ JLC_DEFAULTS = {
     "Min via hole size/diameter": "0.3mm/(0.4/0.45mm)", "Board Outline Tolerance": "+-0.2mm (Regular)",
     "Confirm Production file": "No", "Mark on PCB": "Remove Mark", "Electrical Test": "Flying Probe Fully Test",
     "Gold Fingers": "No", "Castellated Holes": "No", "Press-Fit Hole": "No", "Edge Plating": "No", "Blind Slots": "No",
-    "UL Marking": "No", "Backdrill": "No", "Humidity Indicator Card": "No",
+    "UL Marking": "No", "Backdrill": "No", "Humidity Indicator Card": "No", "Via Plating Method": "Not Specified", "PCB Remark": "none",
     "PCB Assembly": "Off", "PCBA Type": "Economic", "Assembly Side": "Top Side", "PCBA Qty": "<pcbs>",
     "Edge Rails/Fiducials": "Added by JLCPCB", "Confirm Parts Placement": "No", "Stencil Storage": "No",
     "Fixture Storage": "No", "Parts Selection": "By Customer (Self-Service)", "Bake Components": "No",
     "Photo Confirmation": "No", "Board Cleaning": "No", "Conformal Coating": "No", "Special stencil": "No",
     "Packaging": "Antistatic bubble film", "Depanel boards & edge rail before delivery": "No", "Solder Paste": "High temp.",
-    "Flying Probe Test": "No", "Nitrogen reflow soldering": "No", "Function test": "No", "Assembly remark": "No",
+    "Flying Probe Test": "No", "Nitrogen reflow soldering": "No", "Function test": "No", "Assembly remark": "none",
     "Stencil": "Off",
 }
 # The form's "Min via hole size/diameter" options: (hole, (pad diameters)) in mm, largest first
@@ -222,8 +224,8 @@ def _ref_ranges(refs):
 
 
 def b8666_remark(B, parts, dru_path):
-    """(Pod layout agent 17, 2026-12-09, for the coordinator) the Assembly remark's sentence on the RF360 B8666 SAW
-    extractors, when the board's own rules (.kicad_dru beside it) carry the "B8666 pad to pad" exception: the part's
+    """(Pod layout agent 17, 2026-12-09, for the coordinator) (the references, a sentence on them) for the PCB Remark and
+    the production file's check: the RF360 B8666 SAW extractors, when the board's own rules (.kicad_dru beside it) carry the "B8666 pad to pad" exception: the part's
     land leaves 0.10 mm between its own pads (the data sheet's 0.0625), so JLCPCB's review may flag them.  The copper
     gap and the mask dam are measured on the board's first B8666 (footprint-local pad positions, each pad's own
     solder_mask_margin, else the board's pad_to_mask_clearance).  "" when the rule or the part is absent."""
@@ -257,10 +259,72 @@ def b8666_remark(B, parts, dru_path):
     cu = min(gap(a, b, 0) for a in rf for b in gnd)
     dam = min(gap(a, b, 1) for a in rf for b in gnd)
     smd = any(p[5] < 0 for p in pads)
-    return ("%s (RF360 B8666): the %s mm gaps between its own pads follow the part's land pattern (the datasheet's are "
-            "0.0625 mm); %s leave %s mm mask dams.  Please don't change these pads." % (
-                _ref_ranges(refs), g(round(cu, 4)), "the solder-mask-defined openings" if smd else "the openings",
-                g(round(dam, 4))))
+    return _ref_ranges(refs), (
+        "%s (RF360 B8666; %s mm between its own pads as the part's land pattern has it, the datasheet's own is 0.0625 mm; %s "
+        "leave %s mm mask dams)" % (_ref_ranges(refs), g(round(cu, 4)),
+                                    "the solder-mask-defined openings" if smd else "the openings", g(round(dam, 4))))
+
+
+REMARK_MAX = 200                         # characters: the PCB Remark box stops there (Jason's screenshot, 2026-12-24)
+
+
+def no_drawing(R):
+    """The placed parts that JLCPCB can show no drawing of: no land drawing
+    under the code, or a consigned part under no code (its library entry is made when the reel arrives).  The form's
+    preview cannot show these, so the Assembly remark says where their pin 1 is."""
+    import footprint_check as FC
+    out = []
+    for row in R["bom_rows"]:
+        code = row["LCSC"].strip()
+        if re.fullmatch(r"C\d+", code) and FC.land_pattern(code)[0]:
+            continue
+        out += [r.strip() for r in row["Designator"].split(",") if r.strip()]
+    return out
+
+
+def silk_marks(B):
+    """{ref: True when the footprint draws a filled shape or a circle on its own silkscreen}: a pin 1 mark."""
+    out = {}
+    for m in _FP.finditer(B["text"]):
+        body = m.group(2)
+        ref = re.search(r'\(property "Reference" "([^"]*)"', body)
+        if ref:
+            out[ref.group(1)] = bool(re.search(r'\n\t\t\(fp_(?:circle|poly)\b(?:(?!\n\t\t\)).)*?\(layer "[FB]\.SilkS"\)', body, re.S))
+    return out
+
+
+def remarks(B, R, parts, P, edges, covering, b8666):
+    """(PCB Remark, Assembly remark), each one line of at most REMARK_MAX characters, or "".  Everything in them is
+    counted or looked up here: a part that has left the BOM, a mark that is not on the silkscreen or a line that has
+    grown too long stops the release."""
+    small = [v["drill"] for v in B["vias"]] + [p["drill"] for f in B["fps"] for p in f["pads"]
+                                               if p["kind"] == "thru_hole" and 0 < p["drill"] <= 0.3 + 1e-6]
+    sizes = sorted({round(d, 3) for d in small})
+    pcb, asm = [], []
+    if covering.startswith("Epoxy") and small:
+        pcb.append("Fill and cap ALL %d plated holes of %s mm, in pads too." % (len(small), " and ".join(g(d) for d in sizes)))
+    if P:
+        pcb.append("Rails on %s edges only: see PANEL_REQUEST.txt in the zip." % " and ".join(P["rails"]))
+    if b8666:
+        pcb.append("Keep pads and mask of %s as drawn." % b8666[0])
+    marks = silk_marks(B)
+    pins = {f["ref"]: len({p["num"] for p in f["pads"] if p["num"]}) for f in B["fps"]}
+    blind = [r for r in no_drawing(R) if pins.get(r, 0) >= 3 and not r.startswith("J")]     # (a connector's pegs key it)
+    bare = [r for r in blind if not marks.get(r)]
+    if bare:
+        raise SystemExit("FAILED: fab_notes: no pin 1 mark on the silkscreen of %s, which JLCPCB has no drawing of" % " ".join(bare))
+    if blind:
+        asm.append("Pin 1 is at the silkscreen mark (no drawing at JLCPCB): %s." % " ".join(
+            sorted(blind, key=lambda r: (re.sub(r"\d+", "", r), int(re.sub(r"\D", "", r))))))
+    past = sorted({k for e in edges for k, v in e[2].items() if v >= 1.0}) if edges else []
+    if past:
+        asm.append("Connectors overhang the %s edges: rails and tabs as in PANEL_REQUEST.txt." % ", ".join(past))
+    out = []
+    for name, t in (("PCB Remark", " ".join(pcb)), ("Assembly remark", " ".join(asm))):
+        if len(t) > REMARK_MAX:
+            raise SystemExit("FAILED: fab_notes: the %s is %d characters, and JLCPCB's box takes %d: %s" % (name, len(t), REMARK_MAX, t))
+        out.append(t)
+    return tuple(out)
 
 
 def read_board(path):
@@ -1179,7 +1243,7 @@ def write(release=None, board=None, label=None, out=print):
     B = read_board(os.path.abspath(board or BI.PCB))
     R = read_release(rel)
     parts = netlist()
-    b8666 = b8666_remark(B, parts, os.path.splitext(B["path"])[0] + ".kicad_dru")   # (the Assembly remark's sentence)
+    b8666 = b8666_remark(B, parts, os.path.splitext(B["path"])[0] + ".kicad_dru")   # (for the PCB Remark)
     label = label or R["label"] or "DRAFT"
     owner = []
     n_cu = len(B["copper"])
@@ -1197,6 +1261,12 @@ def write(release=None, board=None, label=None, out=print):
     kinds = collections.Counter((v["size"], v["drill"]) for v in B["vias"])
     th = [p["drill"] for f in B["fps"] for p in f["pads"] if p["kind"] == "thru_hole" and p["drill"] > 0]
     small = min(kinds, key=lambda k: (k[1], k[0])) if kinds else None      # (pad, drill) of the smallest via
+    import cost_estimate as CE
+    n_holes, area_cm2 = len(B["vias"]) + sum(1 for f in B["fps"] for p in f["pads"] if p["drill"] > 0), CE.board_area()
+    if n_holes / (area_cm2 * 1e-4) > CE.HOLES_FREE:
+        owner.append("%s holes in %.0f cm2 are about %s a square metre, and JLCPCB charges extra above %s: read the charge "
+                     "off its quotation" % ("{:,}".format(n_holes), area_cm2, "{:,}".format(int(round(n_holes / (area_cm2 * 1e-4), -3))),
+                                            "{:,}".format(CE.HOLES_FREE)))
     hole = min(([small[1]] if small else []) + th) if (small or th) else None
     if small:
         opt = next(((h, d) for h, d in VIA_OPTIONS if h <= hole + 1e-6 and d[0] <= small[0] + 1e-6), VIA_OPTIONS[-1])
@@ -1225,7 +1295,7 @@ def write(release=None, board=None, label=None, out=print):
                   "connector or slot that grips the board's edge before answering" % o["thickness"]
     else:
         rem_why = "it says 'The actual thickness of this stackup is %smm (tolerance +-10%%), not %s ... Do you still want " \
-                  "to select this stackup?' (seen for JLC06161H-7628 on %s).  " % (g(total), o["thickness"], FORM_DATE)
+                  "to select this stackup?' (seen for JLC06161H-7628 on %s).  " % (g(total), o["thickness"], "2026-10-09")
         if clamps:
             reminder = "OWNER: check first"
             rem_why += "NOT YET: %s straddle%s the board's edge.  Read the connector's data sheet for the board thickness its " \
@@ -1287,14 +1357,11 @@ def write(release=None, board=None, label=None, out=print):
     # the form's values
     n_th = sum(1 for f in B["fps"] if f["ref"] in R["cpl_refs"] and any(p["kind"] == "thru_hole" for p in f["pads"]))
     prepreg = next((l[2] for l in S["layers"] if l[1] == "d"), None) if S else None
-    # (agent 17) the Assembly remark: the panel request's sentence and the B8666's, whichever the board has
-    remark_text = "  ".join(t for t in (
-        ("Panel: process rails on the %s edges only (%s), not on the other two.  Parts overhang the outline by up to %s "
-         "mm; routed gap board-to-rail %s.  Tabs only in the windows of PANEL_REQUEST.txt (in the Gerber zip).  Depanel "
-         "before delivery." % (" and ".join(P["rails"]), "the panel is about %s x %s mm" % (
-             g(round(P["size"][0], 1)), g(round(P["size"][1], 1))), g(round(max(max(e[2].values()) for e in edges), 1)),
-             ", ".join("at least %s mm on the %s edge" % (g(v), k) for k, v in P["gap"].items())))
-        if P else "", b8666) if t)
+    # (2026-12-24) the form's two remark boxes take one line of REMARK_MAX characters each and cut off the rest, so each
+    # asks for the most in the fewest words; PANEL_REQUEST.txt (in the zip) and the items for a person carry the rest
+    pcb_remark, asm_remark = remarks(B, R, parts, P, edges, covering, b8666)
+    if b8666:
+        owner.append("the production file keeps the pads and the mask openings of %s" % b8666[1])
     subs = {
         "<zip>": R["zip"], "<bom>": R["bom"], "<cpl>": R["cpl"],
         "<layers>": "%d%s" % (n_cu, " (High Precision PCB)" if n_cu >= 6 else ""), "<hp>": "",
@@ -1360,8 +1427,12 @@ def write(release=None, board=None, label=None, out=print):
             len(R["bom_rows"]), "" if not R["no_code"] else "; %d without a JLCPCB code yet (%s): RELEASE_NOTES.md says what "
             "each waits on" % (len(R["no_code"]), "; ".join(R["no_code"]))),
         "<depanel>": o["depanel"],
-        "<remark>": ("Yes: the text on the right" if remark_text else "No"),
-        "<remark_why>": ("type: \"%s\"  " % remark_text if remark_text else "") +
+        "<pcb_remark>": '"%s"' % pcb_remark if pcb_remark else "none",
+        "<pcb_remark_why>": "%d characters of the box's %d; paste the text between the quotes, on one line" % (
+            len(pcb_remark), REMARK_MAX) if pcb_remark else "",
+        "<remark>": '"%s"' % asm_remark if asm_remark else "none",
+        "<remark_why>": ("%d characters of the box's %d; paste the text between the quotes, on one line.  " % (
+            len(asm_remark), REMARK_MAX) if asm_remark else "") +
                         "The BOM and the CPL already leave out the %d part%s of excluded_from_assembly.csv" % (
                             len(ex_rows), "" if len(ex_rows) == 1 else "s"),
     }
@@ -1408,6 +1479,10 @@ def write(release=None, board=None, label=None, out=print):
             form_lines.append(head.rstrip())
             continue
         pad = max(len(head), 82)
+        if key in ("PCB Remark", "Assembly remark") and v.startswith('"'):     # one line, however long; the reason below it
+            form_lines.append(head.rstrip())
+            form_lines += [" " * 82 + t for t in _wrap(tail, WIDTH - 82)]
+            continue
         wrapped = _wrap(tail, max(40, WIDTH - pad))
         form_lines.append((head.ljust(pad) + wrapped[0]).rstrip())
         form_lines += [" " * pad + t for t in wrapped[1:]]
@@ -1503,7 +1578,7 @@ def write(release=None, board=None, label=None, out=print):
                   for t, w in accepted), [])
     N += ["", "FOR A PERSON TO DECIDE OR CHECK BEFORE ORDERING (RELEASE_NOTES.md lists these with the rest)"]
     N += sum((_wrap("- " + t + ";", WIDTH - 2, initial_indent="  ", subsequent_indent="    ") for t in owner), []) or ["  (nothing)"]
-    N = [t for l in N for t in ([l] if len(l) <= WIDTH else _wrap(l.strip(), WIDTH, initial_indent=" " * (len(l) - len(l.lstrip())),
+    N = [t for l in N for t in ([l] if len(l) <= WIDTH or re.match(r"  >> (PCB Remark|Assembly remark) ", l) else _wrap(l.strip(), WIDTH, initial_indent=" " * (len(l) - len(l.lstrip())),
                                                                   subsequent_indent=" " * (len(l) - len(l.lstrip()) + 2)))]
     open(os.path.join(rel, "FABRICATION_NOTES.txt"), "w").write("\n".join(N) + "\n")
     out("fab notes: %d form fields off JLCPCB's defaults, via covering %s, min via option %s, %d impedance rows, %d parts "

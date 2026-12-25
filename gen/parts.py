@@ -436,3 +436,26 @@ for _v, (_code, _mpn, _fp, _match, _note) in _PB.RES.items():
 for _v, (_code, _mpn, _fp, _match, _note) in _PB.CAPS.items():
     assert "C " + _v not in PARTS, _v
     PARTS["C " + _v] = P("C", _fp, STOCK + "Capacitor_SMD", _code, _mpn, _v.split()[0], _match, _note)
+
+# (2026-12-24) What the ORDER takes in place of the netlist's part: {the netlist's MPN: (JLCPCB code, MPN ordered, why)}.
+# The schematic, the netlist and the board stay rp18's; mfg/make_release.py, mfg/cost_estimate.py and mfg/fab_notes.py write
+# these on the BOM instead.  Same pads, same function.  The next netlist revision takes them into PARTS.  Stock of 17:52.
+BOM_SWAP = {
+    "NB7V52MMNTXG": ("C603398", "NB7V52MMNHTBG", "the same chip in the same QFN-16 on a reel of 100 instead of 3000: on JLCPCB's "
+                     "shelf (17; this board takes 5, the pod's order may take them first), so not consigned"),
+    "PE42540G-Z": ("C17553633", "PE42540G-Z", "the same part: on JLCPCB's shelf again (27; this board takes 5), so not consigned"),
+    "GRM1555C1H821GA01D": ("C913510", "GRM1555C1H821FA01D", "the same Murata 820 pF C0G 50 V 0402 at 1 % instead of 2 % (2,154)"),
+    "GJM1555C1H4R6WB01D": ("C1855288", "CQ0402BRNPO9BN4R6", "4.6 pF NP0 50 V 0402, YAGEO's high-Q CQ series, +-0.1 pF instead of "
+                           "+-0.05 (the pod's choice for the same place in the same filter)"),
+    "RT0402BRD0775RL": ("C705653", "RT0402BRE0775RL", "the same YAGEO thin film 75 ohm 0.1 % 0402 at 50 ppm/C instead of 25"),
+    "LQW15AN2N4B80D": ("C412266", "LQW15AN2N4G80D", "the same Murata winding, 2.4 nH +-2 % instead of +-0.1 nH (4,991)"),
+}
+# The same by reference, where one value changes and its neighbours of the same part do not: {ref: (JLCPCB code, MPN, value, why)}
+_CFG = ("C25104", "0402WGF3300TCE", "330", "a configuration pin of the ECP5 that is to read low wants less than 500 ohm to ground "
+        "(Lattice TN-02039, 4.6.1); rp18 has 1 k, which passed every check of logic levels")
+BOM_SWAP_REF = {"R1002": _CFG, "R1003": _CFG}
+# What is done about a line of the BOM that JLCPCB is short of and that is not consigned (mfg/stock_check.py; a short line
+# with no entry stops the release): {JLCPCB code: what}
+STOCK_PLAN = {}
+# Every configuration strap, the net it is tied to and the most its resistor may be, in ohm (Lattice TN-02039, 4.6.1)
+STRAPS = {"CFG0": ("GND", 500), "CFG1": ("+3V3", 4700), "CFG2": ("GND", 500)}

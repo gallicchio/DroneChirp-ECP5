@@ -12,7 +12,7 @@ board; through-hole $0.0157 a joint; Standard PCBA setup $51.50, stencil $16.54 
 board is assembled on both sides (every part build/placement.json puts on B.Cu): a second side's setup is an estimate
 ($25).  The bare boards are a model with a range until the cart gives the number.  Writes build/COST_ESTIMATE.md.
 """
-import argparse, collections, datetime, os, sys
+import argparse, collections, datetime, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 for p in (os.path.join(ROOT, "tools"), os.path.join(ROOT, "gen")):
@@ -20,6 +20,10 @@ for p in (os.path.join(ROOT, "tools"), os.path.join(ROOT, "gen")):
 import jlc_api
 import board_info as BI
 from sexp import parse, kids, kid, val
+
+import parts as _PARTS
+SWAP_REF = getattr(_PARTS, "BOM_SWAP_REF", {})     # {reference: (JLCPCB code, MPN, value, why)}
+SWAP = getattr(_PARTS, "BOM_SWAP", {})     # {the netlist's MPN: (JLCPCB code, MPN ordered, why)}
 
 FEES = dict(parts_markup=1.0066, feeder_per_extended=2.70, smt_per_pad=0.0017, smt_per_board=1.50, tht_per_joint=0.0157,
             setup=51.50, second_side_setup=25.0, stencil_both=16.54, packaging=0.51, confirm_production=1.05, duty=0.35)
@@ -43,7 +47,8 @@ def bom():
             if len(f) > 2:
                 fields[val(kid(f, "name"))] = val(f, 2)
         props = {val(kid(p, "name")): 1 for p in kids(c, "property") if kid(p, "name")}
-        out.append((ref, val(kid(c, "value")), fp.split(":")[-1], fields.get("LCSC"), "dnp" in props))
+        code = SWAP_REF[ref][0] if ref in SWAP_REF else SWAP[fields["MPN"]][0] if fields.get("MPN") in SWAP else fields.get("LCSC")     # as the release orders it
+        out.append((ref, val(kid(c, "value")), fp.split(":")[-1], code, "dnp" in props))
     return out
 
 
@@ -85,6 +90,8 @@ def estimate(boards, assembled, refresh=False):
     a = A()
     a.boards, a.assembled, a.refresh = boards, assembled, refresh
     rows = bom()
+    # a price or a stock older than an hour is asked again (2026-12-24: tools/jlc_api.fresh)
+    jlc_api.fresh([r[3] for r in rows if r[3] and not r[4]], 1.0)
     fp_pads = pads_of()
     lines = collections.OrderedDict()
     smd_pads = tht = 0
@@ -95,7 +102,7 @@ def estimate(boards, assembled, refresh=False):
     # rev B: consigned parts (gen/parts.py `consign`: bought at Digi-Key, consigned to JLCPCB's warehouse, 2 % at least
     # $10) and parts fitted by hand (the GNSS cans), by MPN from the netlist
     from parts import PARTS
-    cons = {p["mpn"]: p["consign"] for p in PARTS.values() if p.get("consign") and p.get("mpn")}
+    cons = {p["mpn"]: p["consign"] for p in PARTS.values() if p.get("consign") and p.get("mpn") and p["mpn"] not in SWAP}
     hand = {p["mpn"]: p for p in PARTS.values() if not p.get("lcsc") and not p.get("consign") and p.get("mpn") and p.get("fp")}
     mpn_of = {}
     doc = parse(open(BI.NETLIST, encoding="utf-8").read())[0]
@@ -148,8 +155,7 @@ def estimate(boards, assembled, refresh=False):
         detail.append((cost, code, part.get("componentModelEn") or "", ln["value"], len(ln["refs"]), buy, unit, lib, stock))
     detail.sort(reverse=True)
     import outline as O
-    pts = O.OUTLINE
-    area = abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))) / 2 / 100.0   # cm2
+    area = board_area()
     vip = PCB_MODEL.get("via_in_pad", (0.0, 0.0)) if getattr(BI, "VIA_IN_PAD", False) else (0.0, 0.0)
     # (2026-12-01) the low end scales with the boards past the form's first five, at per_m2_low (it was the same for any
     # count, so a 20-board column read the 5-board low)
@@ -218,6 +224,23 @@ def columns_table(cols):
     return L
 
 
+def board_area():
+    """cm2 inside the outline (gen/outline.OUTLINE)."""
+    import outline as O
+    pts = O.OUTLINE
+    return abs(sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))) / 2 / 100.0
+
+
+HOLES_FREE = 150000        # drilled holes a square metre in the base price (JLCPCB's help page, 2026-12)
+
+
+def holes_per_m2(area_cm2):
+    """(holes, holes a square metre) of the board: every via and every drilled pad, plated or not."""
+    text = open(BI.PCB, encoding="utf-8").read()
+    n = len(re.findall(r"\n\t\(via\b", text)) + len(re.findall(r"\n\t\t\(pad \"[^\"]*\" (?:np_)?thru_hole\b", text))
+    return n, n / (area_cm2 * 1e-4)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--boards", type=int, default=5)
@@ -254,6 +277,11 @@ def write(boards=5, assembled=2, refresh=False, out=None, say=print):
          "## The parts that cost the most", "", "| code | part | value | refs | bought | unit | type | stock |", "|---|---|---|---:|---:|---:|---|---:|"]
     for cost, code, mpn, value, nref, buy, unit, lib, stock in detail[:15]:
         L.append("| %s | %s | %s | %d | %d | $%.3f | %s | %d |" % (code, mpn, value, nref, buy, unit, lib, stock))
+    n_holes, per_m2 = holes_per_m2(area)
+    L += ["", "**Holes:** %s drilled in %.0f cm2, %s a square metre%s." % (
+        "{:,}".format(n_holes), area, "{:,}".format(round(per_m2, -3)).replace(".0", ""),
+        ": JLCPCB charges extra above %s, an amount that only its quotation shows and that the bare boards' line above does "
+        "not hold" % "{:,}".format(HOLES_FREE) if per_m2 > HOLES_FREE else ", under the %s that JLCPCB includes" % "{:,}".format(HOLES_FREE))]
     if cons_lines:
         L += ["", "## Consigned parts (Digi-Key, to JLCPCB's warehouse)", "", "| MPN | a board | bought | unit | line | Digi-Key | seen |",
               "|---|---:|---:|---:|---:|---|---|"]

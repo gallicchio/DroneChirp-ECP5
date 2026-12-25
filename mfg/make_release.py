@@ -34,7 +34,7 @@ Since 2026-12-01 (the audit against CLAUDE_PCB.md sections 8 and 10):
   ">>"), IMPEDANCE_TABLE.txt (also put into the Gerber zip) and excluded_from_assembly.csv; the release notes' "Order
   settings" point at them.
 """
-import collections, csv, json, math, os, re, shutil, subprocess, sys, zipfile
+import collections, csv, json, math, os, re, shutil, subprocess, sys, tempfile, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 for p in (os.path.join(ROOT, "tools"), os.path.join(ROOT, "gen"), HERE):
@@ -70,7 +70,32 @@ def netlist_parts():
                         # --production: the parts whose field Production is DNP (the MMCX test jacks, gen/sch_util.py
                         # PRODUCTION_DNP) are left off the BOM and the placement list, as the netlist's own DNP parts are
                         dnp="dnp" in props or ("--production" in sys.argv and fields.get("Production") == "DNP"))
+        swap(out[ref], ref)
     return out
+
+
+def bom_swap():
+    """gen/parts.BOM_SWAP, optional: {the netlist's MPN: (JLCPCB code, MPN ordered, why)}: what the order takes instead."""
+    import parts
+    return getattr(parts, "BOM_SWAP", {})
+
+
+def swap_ref():
+    """gen/parts.BOM_SWAP_REF, optional: {reference: (JLCPCB code, MPN, value, why)}: one part ordered at another value."""
+    import parts
+    return getattr(parts, "BOM_SWAP_REF", {})
+
+
+def swap(p, ref):
+    """The part as ordered: BOM_SWAP's (or, for one reference, BOM_SWAP_REF's) code and MPN in place of the netlist's."""
+    r = swap_ref().get(ref)
+    if r:
+        p["lcsc"], p["mpn"], p["value"], p["swapped"] = r[0], r[1], r[2], ref
+        return p
+    s = bom_swap().get(p["mpn"])
+    if s:
+        p["lcsc"], p["mpn"], p["swapped"] = s[0], s[1], p["mpn"]
+    return p
 
 
 def blockers(limits=False):
@@ -119,6 +144,8 @@ def consignments():
     from parts import PARTS
     cons, hand = {}, {}
     for k, p in PARTS.items():
+        if p.get("mpn") in bom_swap():
+            continue                             # ordered from JLCPCB's shelf under another code
         if p.get("consign") and p.get("mpn"):
             cons[p["mpn"]] = dict(p["consign"], key=k)
         elif not p.get("lcsc") and p.get("mpn") and p.get("fp") and not p.get("lcsc_pending"):
@@ -343,7 +370,7 @@ def write_bom(lines, path):
 # then only the harness, the parity check, pair_skew and the footprint and preview checks were; DRC was read from
 # whatever drc.json lay in hardware/checks/, and added a line to the notes.)  Each passes on exit status 0 and its last
 # line goes into the release notes.  "board": before anything is written into mfg/release/.  "gerbers": on the Gerbers
-# just plotted, before they are zipped (<gerbers> is their folder).  Not here: tools/sch_check.py, which rewrites the
+# just plotted, before they are zipped (<gerbers> is their folder).  "notes": on the order notes just written.  Not here: tools/sch_check.py, which rewrites the
 # netlist (run it with tools/sch_gates.sh before a release); tools/parity_check.py and sim/pair_skew.py --gate have
 # their own functions above and below.
 GATES = [
@@ -358,6 +385,12 @@ GATES = [
     ("detour_check", "board", ["tools/detour_check.py"], "no RF net routed far round its shortest tree"),
     ("launch_check", "gerbers", ["tools/launch_check.py", "<gerbers>"],
      "every RF launch and relieved pad as designed in the plotted copper; about 2.5 minutes"),
+    ("paste_check", "gerbers", ["tools/paste_check.py", "<gerbers>"],
+     "solder paste is plotted once on every opening of a fitted part and on nothing else"),
+    ("order_notes", "notes", ["tools/check_order_notes.py", "<release>/FABRICATION_NOTES.txt"],
+     "FABRICATION_NOTES.txt follows JLCPCB's order form line by line, and each remark fits its box"),
+    ("stock_check", "notes", ["mfg/stock_check.py", "--release", "<release>", "--out", "<release>/PARTS_STOCK.md"],
+     "every BOM line is on JLCPCB's shelf now, asked within the hour, or is consigned, or has a plan"),
 ]
 GATE_NAMES = [x[0] for x in GATES] + ["bom_cpl", "gate_proofs"]   # bom_cpl: the BOM's designators are the placement
 # list's (main); gate_proofs: every gate the release runs has a planted-fault proof on record (proof_check)
@@ -379,7 +412,10 @@ def gate_command(name, gerbers=None, board=None, scratch=None):
     """The gate's command, as the release runs it.  board and scratch are for trying the gates on a COPY of the board
     (a test, never the release): the gates that open the board then take that file and write beside it or into
     scratch, not into hardware/checks/."""
-    cmd = [a.replace("<gerbers>", gerbers or os.path.join(OUT, "gerbers")) for a in next(g[2] for g in GATES if g[0] == name)]
+    cmd = [a.replace("<gerbers>", gerbers or os.path.join(OUT, "gerbers")).replace("<release>", OUT)
+           for a in next(g[2] for g in GATES if g[0] == name)]
+    if name == "paste_check" and "--production" in sys.argv:
+        cmd.append("--production")
     if board:
         cmd += {"pcb_check": ["--board", board], "detour_check": [board],
                 "label_check": ["--board", board, "--json", os.path.join(scratch or os.path.dirname(board), "labels.json")]
@@ -473,6 +509,55 @@ def skew_gate():
     return [l for l in r.stdout.splitlines() if "pairs and sums measured" in l][-1]
 
 
+def plot(gdir, pcb=None):
+    """The Gerbers and the drill files, as the release sends them.  The two paste layers come from a copy of the board
+    without the openings of the parts nobody fits (2026-12-24: KiCad 10 plots a do-not-fit part's paste; tools/
+    paste_check.py reads the result)."""
+    import paste_check
+    pcb = pcb or BI.PCB
+    kienv.run_cli(["pcb", "export", "gerbers", "--layers", LAYERS, "--use-drill-file-origin", "-o", gdir + "/", pcb])
+    kienv.run_cli(["pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--drill-origin", "plot",
+                   "--excellon-units", "mm", "-o", gdir + "/", pcb])
+    text, gone = paste_check.without_paste(open(pcb, encoding="utf-8").read(), paste_check.fitted("--production" in sys.argv))
+    if gone:
+        tmp = tempfile.mkdtemp(prefix="paste_")
+        try:
+            bare = os.path.join(tmp, os.path.basename(pcb))
+            open(bare, "w", encoding="utf-8").write(text)
+            os.makedirs(os.path.join(tmp, "out"))
+            kienv.run_cli(["pcb", "export", "gerbers", "--layers", "F.Paste,B.Paste", "--use-drill-file-origin", "-o",
+                           os.path.join(tmp, "out") + "/", bare])
+            for f in sorted(os.listdir(os.path.join(tmp, "out"))):
+                if "_Paste." in f:
+                    shutil.copyfile(os.path.join(tmp, "out", f), os.path.join(gdir, f))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    print("plotted: the paste of %d openings on %d parts not fitted left off (%s)" % (sum(gone.values()), len(gone), " ".join(gone)))
+
+
+def write_parts(outdir):
+    """The BOM as uploaded, the consigned list and the by-hand list into outdir (mfg/gate_proofs.py writes them the same
+    way into its copy).  -> (parts, lines, consigned, by_hand, the BOM's path)"""
+    parts = netlist_parts()
+    # the BOM, one line per LCSC code (bom_lines); JLCPCB's columns: Comment, Designator, Footprint, LCSC
+    cons, _hand = consignments()
+    lines, consigned, by_hand = bom_lines(parts)
+    with open(os.path.join(outdir, "%s_rev%s_consigned.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["MPN", "Designators", "Qty per board", "Digi-Key", "JLCPCB code (stock 0)", "Unit price seen", "Seen"])
+        for mpn, refs in consigned.items():
+            c = cons[mpn]
+            w.writerow([mpn, ",".join(refs), len(refs), c.get("digikey"), c.get("lcsc") or "", c.get("dk_unit"), c.get("seen")])
+    with open(os.path.join(outdir, "%s_rev%s_by_hand.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["MPN", "Designators", "Qty per board", "Note"])
+        for mpn, refs in by_hand.items():
+            w.writerow([mpn, ",".join(refs), len(refs), "fitted by hand after assembly, no solder (docs/research/REVB_PARTS.md)"])
+    bom = os.path.join(outdir, "%s_rev%s_bom.csv" % (BI.NAME, BI.REV))
+    write_bom(lines, bom)
+    return parts, lines, consigned, by_hand, bom
+
+
 def main():
     parity_gate()
     proofs = proof_check()                     # every gate below has been shown to fail on a planted fault
@@ -482,31 +567,13 @@ def main():
     gdir = os.path.join(OUT, "gerbers")
     os.makedirs(gdir)
     skew = skew_gate()
-    kienv.run_cli(["pcb", "export", "gerbers", "--layers", LAYERS, "--use-drill-file-origin", "-o", gdir + "/", BI.PCB])
-    kienv.run_cli(["pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--drill-origin", "plot",
-                   "--excellon-units", "mm", "-o", gdir + "/", BI.PCB])
+    plot(gdir)
     gate_log += release_gates("gerbers", gerbers=gdir)   # before the zip: a release that fails here has nothing to upload
     zpath = os.path.join(OUT, "%s_rev%s_gerbers.zip" % (BI.NAME, BI.REV))
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(os.listdir(gdir)):
             z.write(os.path.join(gdir, f), f)
-    parts = netlist_parts()
-    # the BOM, one line per LCSC code (bom_lines); JLCPCB's columns: Comment, Designator, Footprint, LCSC
-    cons, _hand = consignments()
-    lines, consigned, by_hand = bom_lines(parts)
-    with open(os.path.join(OUT, "%s_rev%s_consigned.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["MPN", "Designators", "Qty per board", "Digi-Key", "JLCPCB code (stock 0)", "Unit price seen", "Seen"])
-        for mpn, refs in consigned.items():
-            c = cons[mpn]
-            w.writerow([mpn, ",".join(refs), len(refs), c.get("digikey"), c.get("lcsc") or "", c.get("dk_unit"), c.get("seen")])
-    with open(os.path.join(OUT, "%s_rev%s_by_hand.csv" % (BI.NAME, BI.REV)), "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["MPN", "Designators", "Qty per board", "Note"])
-        for mpn, refs in by_hand.items():
-            w.writerow([mpn, ",".join(refs), len(refs), "fitted by hand after assembly, no solder (docs/research/REVB_PARTS.md)"])
-    bom = os.path.join(OUT, "%s_rev%s_bom.csv" % (BI.NAME, BI.REV))
-    write_bom(lines, bom)
+    parts, lines, consigned, by_hand, bom = write_parts(OUT)
     # CPLs from KiCad's placement file (its angle is the file's stored one, on both sides), corrected for JLCPCB
     conv, conv_fp = jlc_rotation.verify_bottom_convention(BI.PCB)      # stops the release if the rule does not hold
     nbad, fc_text = FC.report(bom, refresh="--refresh" in sys.argv)
@@ -561,6 +628,7 @@ def main():
     # the order form, the impedance table (into the zip) and the parts left off, from the board and the files just
     # written (mfg/fab_notes.py); what it leaves to a person joins the open items below
     fab = fab_notes.write(OUT, label=label)
+    gate_log += release_gates("notes")
     # (2026-12-01, the coordinator) what the order costs at 1, 2, 5 and 20 boards: COST_ESTIMATE.md, from the same parts
     # prices as build/COST_ESTIMATE.md (tools/jlc_api.py's cache, refreshed when older than a day)
     import cost_estimate
@@ -579,8 +647,9 @@ def main():
              "- **in JLCPCB's placement preview, confirm the parts with no land drawing of theirs** (no model to "
              "compute against; PLACEMENT_CHECKS.txt): " + ", ".join("%s (%s)" % (k, ", ".join(v)) for k, v in nowhere.items())
              + ";",
-             "- **the consigned parts are \"In Warehouse\" at JLCPCB** before the order (%s_rev%s_consigned.csv: Digi-Key part "
-             "numbers and quantities a board; JLCPCB charges 2 %%, at least $10, and takes 2-5 weeks);" % (BI.NAME, BI.REV),
+             ] + (["- **the consigned parts are \"In Warehouse\" at JLCPCB** before the order (%s_rev%s_consigned.csv: Digi-Key part "
+             "numbers and quantities a board; JLCPCB charges 2 %%, at least $10, and takes 2-5 weeks): %s;" % (
+                 BI.NAME, BI.REV, ", ".join(consigned))] if consigned else []) + [
              "- the parts fitted by hand after assembly (%s_rev%s_by_hand.csv: the GNSS shield cans, clipped on) are bought;"
              % (BI.NAME, BI.REV),
              "",
@@ -610,6 +679,13 @@ def main():
              "process rails on the %s edges only, with routed gaps of %s, because parts overhang the outline; the Assembly "
              "remark field carries it (FABRICATION_NOTES.txt)." % (" and ".join(fab["panel"]["rails"]), ", ".join(
                  "%s mm on the %s edge" % (fab_notes.g(v), k) for k, v in fab["panel"]["gap"].items()))] if fab.get("panel") else []) + [
+             "", "Stock: PARTS_STOCK.md (mfg/stock_check.py asks JLCPCB again for every code when the release is made)."] + ([
+             "", "**Ordered in place of the netlist's part** (gen/parts.BOM_SWAP; the same pads, so no copper and no drawing "
+             "changes):", ""] + ["- %s: %s %s for %s: %s;" % (", ".join(r for r in sorted(parts) if parts[r].get("swapped") == old
+                                                                        and not parts[r]["dnp"]), code, new, old, why)
+                                 for old, (code, new, why) in bom_swap().items()] + [
+                                 "- %s: %s %s, %s: %s;" % (r, code, mpn, v, why)
+                                 for r, (code, mpn, v, why) in swap_ref().items()] if bom_swap() or swap_ref() else []) + [
              "", "Cost: COST_ESTIMATE.md (tools/jlc_api.py's prices; the bare boards a model with a range), by the number "
              "of assembled boards wanted:", ""] + cost_cols + ([
              "", "## Known limits of this release (not order blockers; mfg/release_blockers.md)", ""] + blockers(limits=True)

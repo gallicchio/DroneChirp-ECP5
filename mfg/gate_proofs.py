@@ -38,6 +38,9 @@ Each fault is chosen from the board's own data, so the tool runs unchanged on bo
                 segment ends; the net must FAIL;
   launch_check  a pad flash (an existing aperture) is added to the plotted In1 Gerber at the centre pin of the first
                 SMA in gen/rf_launch.LAUNCH_SMAS ("the ring is back");
+  paste_check   (2026-12-24) paste is flashed on the first front pad of the first part that is not fitted;
+  order_notes   (2026-12-24) the PCB Remark of the notes in mfg/release/ is made 201 characters long;
+  stock_check   (2026-12-24) a BOM line gets the code of a part of which JLCPCB has none;
   pair_skew     (make_release's skew_gate, sim/pair_skew.py --gate, proved beside GATES under this name) the longest
                 segment of the P leg's first net of the first pair in PAIRS_BY_BOARD is bent ZIG_MM out at its middle;
                 the pair's row must FAIL.
@@ -259,9 +262,7 @@ def plot_gerbers(copy):
         g = os.path.join(M.OUT, "gerbers")
         shutil.rmtree(g, ignore_errors=True)
         os.makedirs(g)
-        kienv.run_cli(["pcb", "export", "gerbers", "--layers", M.LAYERS, "--use-drill-file-origin", "-o", g + "/", BI.PCB])
-        kienv.run_cli(["pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th", "--drill-origin", "plot",
-                       "--excellon-units", "mm", "-o", g + "/", BI.PCB])
+        M.plot(g)
         emit(dict(gerbers=g, files=sorted(os.listdir(g))))
     """)
 
@@ -676,6 +677,77 @@ def fault_launch_check(copy, ov, ctx, gdir):
                 change="before M02*: " + add.strip().replace("\n", " "))
 
 
+def fault_paste_check(copy, ov, ctx, gdir):
+    """The paste of a part nobody fits, as KiCad plots it: two flashes put back at its first pad's place."""
+    got = in_copy(copy, """
+        import paste_check as P, fab_notes, board_info as BI, re
+        B = fab_notes.read_board(BI.PCB)
+        m = re.search(r"\\(aux_axis_origin ([-\\d.]+) ([-\\d.]+)\\)", B["text"])
+        ox, oy = (float(m.group(1)), float(m.group(2))) if m else (0.0, 0.0)
+        fit = P.fitted()
+        emit([[r, n, x - ox, oy - y] for r, n, x, y in P.openings(B, "F") if r not in fit and n])
+    """)
+    if not got:
+        raise RuntimeError("no part on the front that is not fitted and has paste in the board file")
+    ref, num, x, y = got[0]
+    names = [f for f in sorted(os.listdir(gdir)) if "F_Paste" in f]
+    path = os.path.join(gdir, names[0])
+    text = open(path, encoding="utf-8").read()
+    sc = 10 ** int(re.search(r"%FSLAX(\d)(\d)Y", text).group(2))
+    ap = re.findall(r"%ADD(\d+)", text)[0]
+    end = text.rindex("M02*")
+    add = "D%s*\nX%dY%dD03*\n" % (ap, round(x * sc), round(y * sc))
+
+    def named(out):
+        return [l for l in out.splitlines() if l.strip().startswith("%s pad %s " % (ref, num)) and "not fitted" in l], \
+               [l for l in out.splitlines() if l.startswith("paste_check:")]
+    return dict(file=os.path.relpath(path, copy), new=text[:end] + add + text[end:], named=named,
+                fault="paste flashed on pad %s of %s, a part that is not fitted" % (num, ref),
+                change="before M02*: " + add.strip().replace("\n", " "))
+
+
+def fault_order_notes(copy, ov, ctx):
+    """A PCB Remark one character too long for its box (Jason's screenshot of 2026-12-24)."""
+    path = os.path.join(copy, "mfg", "release", "FABRICATION_NOTES.txt")
+    text = open(path, encoding="utf-8").read()
+    m = re.search(r'\n  (?:>>|  ) PCB Remark [. ]+(.*)', text)
+    if not m:
+        raise RuntimeError("no PCB Remark line in FABRICATION_NOTES.txt")
+    new = text[:m.start(1)] + '"%s"' % ("x" * 201) + text[m.end(1):]
+
+    def named(out):
+        return [l for l in out.splitlines() if "PCB Remark" in l], [l for l in out.splitlines() if "FABRICATION_NOTES" in l]
+    return dict(file=os.path.relpath(path, copy), new=new, named=named, fault="a PCB Remark of 201 characters",
+                change="PCB Remark: %s... replaced by 201 letters" % m.group(1)[:40])
+
+
+def fault_stock_check(copy, ov, ctx):
+    """A line of the BOM under a code JLCPCB has none of (a consigned part's, whose stock is 0)."""
+    got = in_copy(copy, """
+        import make_release as M, stock_check as S, jlc_api, board_info as BI, os, re
+        bom, cons = S.lines_of(M.OUT)
+        mine = {r["Designators"] for r in cons.values()}
+        empty = [c for c, refs, v in bom if ",".join(refs) in mine and re.fullmatch("C[0-9]+", c)
+                 and not (jlc_api.by_code(c)[0] or {}).get("stockCount")]
+        line = next([c, refs] for c, refs, v in bom if ",".join(refs) not in mine and re.fullmatch("C[0-9]+", c))
+        emit(dict(empty=empty, line=line, name="%s_rev%s_bom.csv" % (BI.NAME, BI.REV)))
+    """)
+    if not got["empty"]:
+        raise RuntimeError("no consigned part with a JLCPCB code and no stock to plant")
+    path = os.path.join(copy, "mfg", "release", got["name"])
+    text = open(path, encoding="utf-8", newline="").read()
+    old, new = got["line"][0], got["empty"][0]
+    if text.count("," + old) != 1:
+        raise RuntimeError("%s is not once in the BOM" % old)
+
+    def named(out):
+        return [l for l in out.splitlines() if l.strip().startswith("SHORT " + new)], \
+               [l for l in out.splitlines() if l.startswith("stock_check:")]
+    return dict(file=os.path.relpath(path, copy), new=text.replace("," + old, "," + new), named=named,
+                fault="the BOM line of %s asks for %s, of which JLCPCB has none" % (",".join(got["line"][1][:4]), new),
+                change="%s -> %s" % (old, new))
+
+
 def fault_pair_skew(copy, ov, ctx):
     pairs = in_copy(copy, """
         import pair_skew as PS, board_info as BI
@@ -718,7 +790,8 @@ def fault_pair_skew(copy, ov, ctx):
 
 FAULTS = {"pcb_check": fault_pcb_check, "label_check": fault_label_check, "net_check": fault_net_check,
           "pin_audit": fault_pin_audit, "doc_check": fault_doc_check, "detour_check": fault_detour_check,
-          "launch_check": fault_launch_check, "pair_skew": fault_pair_skew}
+          "launch_check": fault_launch_check, "pair_skew": fault_pair_skew, "paste_check": fault_paste_check,
+          "order_notes": fault_order_notes, "stock_check": fault_stock_check}
 
 
 # ---- one gate's proof ---------------------------------------------------------------------------------------------
@@ -740,8 +813,8 @@ def prove(copy, backup, name, cmd, ctx, gdir):
     try:
         if name == "pin_audit":
             plan = fault_pin_audit(copy, ov, ctx, cmd)
-        elif name == "launch_check":
-            plan = fault_launch_check(copy, ov, ctx, gdir)
+        elif name in ("launch_check", "paste_check"):
+            plan = FAULTS[name](copy, ov, ctx, gdir)
         else:
             plan = FAULTS[name](copy, ov, ctx)
     except Exception as e:
@@ -803,8 +876,7 @@ def main(argv):
             import make_release as M, board_info as BI
             if not hasattr(M, "GATES"):
                 raise SystemExit("mfg/make_release.py has no GATES list: nothing to prove")
-            cmd = getattr(M, "gate_command", None) or (lambda n: [a.replace("<gerbers>", os.path.join(M.OUT, "gerbers"))
-                                                                  for a in next(g[2] for g in M.GATES if g[0] == n)])
+            cmd = M.gate_command
             out = [[g[0], g[1], cmd(g[0])] for g in M.GATES]
             # make_release's skew_gate (its own function, not in GATES), as it runs it, its JSON into the copy's build/
             if hasattr(M, "skew_gate") and os.path.exists(os.path.join("sim", "pair_skew.py")):
@@ -828,6 +900,14 @@ def main(argv):
         if any(st == "gerbers" for n, st, _ in gates if n in want):
             say("plotting the Gerbers in the copy")
             gdir = plot_gerbers(copy)["gerbers"]
+        if any(st == "notes" for n, st, _ in gates if n in want):
+            say("writing the parts lists and the order notes in the copy")      # today's parts, not the last release's
+            in_copy(copy, """
+                import make_release as M, fab_notes
+                M.write_parts(M.OUT)
+                fab_notes.write()
+                emit("ok")
+            """)
         for n, st, cmd in gates:
             if n not in want:
                 continue

@@ -140,6 +140,23 @@ def by_code(code, refresh=False):
     return None, ts
 
 
+def fresh(codes, hours=1.0):
+    """Ask again, four at a time, for every code whose answer is older than `hours`; returns how many were asked.  A
+    stock of yesterday is no stock: of one jack 337 were there at 16:57 and 1 was left at 22:57, and the release of
+    the next afternoon still said that there were enough.  (BenchRF's tools/jlc_api.py, 2026-12-24.)"""
+    from concurrent.futures import ThreadPoolExecutor
+    key = lambda c: "s:5:%s" % c                                        # noqa: E731
+    old = [c for c in sorted(set(codes))
+           if (time.time() - (_cache.get(key(c)) or {}).get("fetched_epoch", 0)) / 3600.0 > hours]
+    with ThreadPoolExecutor(4) as pool:
+        for c, got in zip(old, pool.map(lambda c: _post(c, 5), old)):
+            now = datetime.datetime.now().astimezone()
+            _cache[key(c)] = {"list": got, "fetched": now.isoformat(timespec="seconds"), "fetched_epoch": time.time()}
+    if old:
+        _save(_cache)
+    return len(old)
+
+
 # ---------------------------------------------------------------------------
 # Filtered, paged search (added for the halloween1 parts survey).
 #
