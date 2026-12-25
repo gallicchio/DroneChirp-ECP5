@@ -28,8 +28,8 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 1. A bench supply at 12 V with its limit at 1.5 A, on J1301. No heater, no antenna, no Ethernet.
 2. The rails in the order of `POWER_BUDGET.md`: +5V, +3V3, +1V2, the 2.5 V rails, the SerDes' rails. Each within 3 %.
 3. The microcontroller (over SWD, then its console) reads every rail's current; compare with the budget's "typical" column.
-4. Only then the FPGA's image over JTAG. Do not open the FT2232H's first port as a serial port: its DTR# line reloads the FPGA (a reviewer's finding,
-   2026-12-24, to be moved to another pin on the next netlist).
+4. Only then the FPGA's image over JTAG. On a board from the netlist before 2026-12-24, do not open the FT2232H's first port as a serial port:
+   its DTR# line (ADBUS4) reloads the FPGA. The routed copy has the line on ADBUS7, which is an input in serial mode.
 5. The heaters last, one string at a time, with the thermal camera on.
 
 ## 3. Things only the board can say

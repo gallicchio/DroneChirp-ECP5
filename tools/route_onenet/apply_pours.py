@@ -15,7 +15,8 @@ for i,(n,l,p) in enumerate(Z):
     z=pcbnew.ZONE(b); z.SetLayer(b.GetLayerID(l)); z.SetNet(N[n]); s=z.Outline(); s.NewOutline()
     for x,y in p: s.Append(mm(x,y))
     z.SetLocalClearance(F(.15)); z.SetMinThickness(F(.2)); z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL); z.SetAssignedPriority(top+1+i); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS); z.SetZoneName('POWER:%s:%s'%(n.split('/')[-1],l))
-    for o in old:
-        if o.GetNetname()==n and o.GetLayer()==z.GetLayer() and z.Outline().Collide(o.Outline().COutline(0).CPoint(0)): print('old pour off',n,l); b.Delete(o); old.remove(o); break
+    for o in list(old):
+        c=o.Outline().COutline(0)
+        if o.GetNetname()==n and o.GetLayer()==z.GetLayer() and any(z.Outline().Collide(c.CPoint(k)) for k in range(c.PointCount())): print('old pour off',n,l); old.remove(o); b.Delete(o)
     b.Add(z)
 b.Save(sys.argv[4]); print('pours',len(Z))

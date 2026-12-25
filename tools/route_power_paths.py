@@ -30,6 +30,14 @@ SH = 0.010
 # amperes: docs/POWER_BUDGET.md's maxima; the input at 6.0 V is its 4.38 A, 2.58 A of them for the 5 V converter (2.73 A out, 88 %)
 IN5 = 2.73 * 5 / 6 / .88
 INH = 4.38 - IN5
+
+
+def USB(name, main, heat):
+    return dict(rail=name, nets=["VBUS", "VBUS_S"], source=("J1201", ["A4", "A9", "B4", "B9"]),
+                lumped=[(("R1312", "1"), ("R1312", "2"), SH, "R1312")],
+                sinks=[("U1304", ["2"], main, "U1304"), ("U1311", ["2"], heat, "U1311")])
+
+
 CASES = [
     dict(rail="input", h=.1, v=6.0, nets=["VIN_RAW", "VIN_F", "VIN_CD", "+VIN", "+VIN_BUCK"], source=("J1301", ["2"]),
          lumped=[(("F1301", "1"), ("F1301", "2"), .0067, "F1301"), (("Q1301", "3"), ("Q1301", "6"), .005, "Q1301"),
@@ -43,9 +51,16 @@ CASES = [
     dict(rail="H5_SW", nets=["H5_SW"], source=("U1313", ["1", "2", "3", "4", "5"]), sinks=[("L1304", ["2"], 2.0, "L1304")]),
     dict(rail="heaters' converter's output", nets=["+5V_HEAT_BUCK"], source=("L1304", ["1"]), sinks=[("U1311", ["7"], 2.0, "U1311")]),
     dict(rail="PHY_REG_OUT", nets=["PHY_REG_OUT"], source=("U1101", ["30"]), sinks=[("L1101", ["2"], .4, "L1101")]),
-    dict(rail="VBUS", nets=["VBUS", "VBUS_S"], source=("J1201", ["A4", "A9", "B4", "B9"]),
-         lumped=[(("R1312", "1"), ("R1312", "2"), SH, "R1312")],
-         sinks=[("U1304", ["2"], 2.73, "U1304"), ("U1311", ["2"], .27, "U1311")]),
+    # USB alone: the board and the heaters share it, and no one split is the worst for both branches (2026-12-24, the coordinator's finding: only the first was held)
+    USB("VBUS, the board at its maximum", 2.73, .27),
+    USB("VBUS, a typical board", 1.50, 1.20),      # firmware/CHANGES-ecp5.md 3.6: the heaters get what the board leaves of 2.7 A (5378 mW in the test)
+    USB("VBUS, the heaters at their maximum", 1.00, 2.00),   # four strings at 0.50 A and the source's 3.0 A; the firmware allows it when the board takes 0.7 A
+    # 3.3 V at its maximum, 2.97 A: dc.py's case (1.84 A) leaves out the core's converter, the SDRAM, the storage and the microcontroller
+    dict(rail="+3V3 at its maximum", h=.1, v=3.3, nets=["ISNS_3V3", "+3V3"], source=("L1302", ["2"]), lumped=[(("R1321", "2"), ("R1321", "1"), .01, "R1321")],
+         sinks=[("U1001", None, .100, "FPGA pins"), ("U1307", ["1", "2", "3"], .314, "U1307"), ("U1308", ["1", "2", "3"], .150, "U1308"), ("U406", ["1", "2", "3"], .414, "U406"),
+                ("U1419", ["1", "2", "3"], .548, "U1419"), ("FB1101", ["1"], .194, "PHY"), ("FB1201", ["1"], .120, "FT2232H"), ("U1306", ["4"], .428, "core converter"),
+                ("U1002", ["1", "3", "9", "14", "27", "43", "49"], .100, "SDRAM"), ("U1505", ["E6", "F5", "J10", "K9"], .300, "eMMC"), ("U1501", ["1"], .200, "microSD"),
+                ("U407", ["6"], .100, "microcontroller")]),
     # dc.py holds these two as well, but judges a pour by its single worst cell
     dict(rail="U1304 to its shunt", nets=["ISNS_5V"], source=("U1304", ["1", "8"]), sinks=[("R1318", ["2"], 2.91, "R1318")]),
     dict(rail="U1311 to its shunt", nets=["ISNS_HEAT"], source=("U1311", ["1", "8"]), sinks=[("R1344", ["2"], 2.0, "R1344")]),
