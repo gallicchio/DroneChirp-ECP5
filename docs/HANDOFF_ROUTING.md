@@ -1,6 +1,8 @@
 # DroneChirp-ECP5: hand-off for the routing campaigns (2026-11-25, evening)
 
-**Parked by the owner on 2026-12-22: do not route. Section 19.d (the end of this file) has the state.**
+**The owner lifted the parking for one evening: "Yes, route the ECP5 version again until 11:30pm tonight" (2026-12-24, about
+17:30), and "Yes, try bigger changes. It seemed like we were stuck before." It was parked on 2026-12-22 (section 19.d).
+Section 19.e has what that evening tried and found. `hardware/` is unchanged unless 19.e says otherwise.**
 
 *For the current state read section 19.9 (the state at the pause, 2026-12-01) and section 19.c (the coordinator's notes
 for whoever resumes) first; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
@@ -4210,3 +4212,11 @@ single-ended return vias).
   them), vt (the tracer fix). Each has a hand-off or report in its folder. E21's rule does not ask for fewer open nets.
 - **Known release blockers besides the open nets:** U1405's +3V3_RF pins 5/7 and C1437.1; Q2 lane 1's length; LOOP1's skew;
   U712.6 / U812.6's caps (fix in a24s/dg).
+
+### 19.e The evening of 2026-12-24 (routing lifted until 23:30; bigger changes)
+
+Work is in `build/n24/` (not in git). `build/n24/k/RUNS.md` is the table of runs, with the pass rule written before them.
+
+**The two SMA jacks are not the cause.** The owner remembered two jacks added late. They are the GNSS A/B jacks of the pod
+(its RC3 netlist revisions 10 and 11). This board never got them: `hardware/checks/netlist.net` has 27 connectors at its
+first commit (2026-11-26, 1,346 parts) and the same 27 now (rp18, 1,411 parts).

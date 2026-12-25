@@ -10087,3 +10087,10 @@ Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
 "Just get the ECP5 work into some stable configuration and stop trying to route it. I'll probably focus more on the Pod version, deciding whether or not to order in the next week. I didn't realize how finished that one is."
 - This board is parked. hardware/ now holds rp18's sheets, the frozen placement and E12 seed 6's board, checked together.
 - The state and how to resume: docs/HANDOFF_ROUTING.md section 19.d.
+
+## 2026-12-24 17:30 - Owner prompts (logged from big-plans)
+"Then launch a sub agent to apply all of the new findings to the Costas-FMC board and the two DroneChirp boards. Keep working on those in full force until 11:30pm."
+"Yes, route the ECP5 version again until 11:30pm tonight"
+"Yes, try bigger changes. It seemed like we were stuck before."
+- The parking of 2026-12-22 is lifted for this evening. State and results: docs/HANDOFF_ROUTING.md section 19.e.
+- Bigger changes are tried on copies in build/n24/. Installing one in hardware/ is the owner's decision.
