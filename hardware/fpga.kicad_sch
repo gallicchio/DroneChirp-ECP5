@@ -3,7 +3,7 @@
 	(paper "A0")
 	(title_block
 		(title "DroneChirp-ECP5: fpga: ecp5-5g, sdram, flash, configuration")
-		(date "2026-12-18")
+		(date "2026-12-25")
 		(rev "A")
 		(company "Jason Gallicchio and Claude")
 		(comment 1 "Made by gen/sch_fpga.py")
@@ -20489,7 +20489,7 @@
 	(text_box "One box per I/O bank, as on ECP5-2ADC-2DAC.  Every ball is named by its ball number and its pad; a PCLK is a\nprimary clock input.  The pin plan is gen/fpga.py's (build/fpga_pins.json), from Lattice's pinout CSV and\nchecked against Project Trellis's database; the LPF and docs/INTERFACES.md are written from the same file.\nEvery bank's VCCIO is +3V3.  The footprint also takes the LFE5UM5G-25F-8BG381C, which has no DCU1 (the MMCX\nport) and leaves six I/O balls unconnected that this plan does not use." (exclude_from_sim no) (at 20.3200 25.4000 0) (size 100.3300 11.4300)
 		(margins 0.9525 0.9525 0.9525 0.9525) (stroke (width 0) (type default))
 		(fill (type color) (color 255 255 194 1)) (effects (font (size 1.00 1.00)) (justify left top)) (uuid "3b8d970d-c2d8-26c0-c793-e50efaef57a0"))
-	(text_box "CFG[2:0] = 010: master SPI.  CCLK (ball U3) through 33 ohm\nto the flash, 1 k up at the FPGA (TN-02038 Table 6.2).\nPROGRAMN low reloads from flash: the PROG button, or the\nFT2232H's ADBUS4.  The DONE LED lights once the FPGA is\nconfigured.  P2C_CLK: 2 x 49.9 ohm across the pair, its\ncentre at 1.1 V (the pod's termination, which sat at the\nSYZYGY connector), for the AC-coupled LVDS into ball G2/F1." (exclude_from_sim no) (at 469.9000 433.0700 0) (size 54.6100 15.2400)
+	(text_box "CFG[2:0] = 010: master SPI.  CCLK (ball U3) through 33 ohm\nto the flash, 1 k up at the FPGA (TN-02038 Table 6.2).\nPROGRAMN low reloads from flash: the PROG button, or the\nFT2232H's ADBUS7.  The DONE LED lights once the FPGA is\nconfigured.  P2C_CLK: 2 x 49.9 ohm across the pair, its\ncentre at 1.1 V (the pod's termination, which sat at the\nSYZYGY connector), for the AC-coupled LVDS into ball G2/F1." (exclude_from_sim no) (at 469.9000 433.0700 0) (size 54.6100 15.2400)
 		(margins 0.9525 0.9525 0.9525 0.9525) (stroke (width 0) (type default))
 		(fill (type color) (color 255 255 194 1)) (effects (font (size 1.00 1.00)) (justify left top)) (uuid "7b998636-879d-f25d-4e87-45157ccb9c8a"))
 	(text_box "TX2 (W13/W14): a third output at up to 5 Gb/s, each leg AC-\ncoupled to an MMCX (docs/TELEMETRY.md item 9).  RX2\n(Y14/Y15): the fifth sampler's stream (item 10), AC-coupled\non the telemetry sheet.  The MMCXs stand clear of fine-pitch\nparts (ECP5-2ADC-2DAC REVB 27).  DCU1 channel 1 is unused:\nits RX to ground, its TX open, VCCHTX on +1V2_HTX, VCCHRX\nopen (TN-02038 3.8).  DCU1's REFCLK comes from the\nLMK1D1204's OUT3 (signal sheet)." (exclude_from_sim no) (at 330.2000 393.7000 0) (size 57.1500 16.5100)

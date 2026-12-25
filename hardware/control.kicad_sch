@@ -3,7 +3,7 @@
 	(paper "A1")
 	(title_block
 		(title "DroneChirp-ECP5: control: the pmcu, the pod's regulators, pps")
-		(date "2026-12-18")
+		(date "2026-12-25")
 		(rev "A")
 		(company "Jason Gallicchio and Claude")
 		(comment 1 "Made by gen/sch_control.py")

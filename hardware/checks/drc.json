@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-22T23:51:06",
+    "date": "2026-12-25T09:44:41",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -44,3561 +44,18 @@
     "kicad_version": "10.0.7",
     "schematic_parity": [],
     "source": "DroneChirp-ECP5.kicad_pcb",
-    "unconnected_items": [
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Via [GND] on F.Cu - B.Cu",
-                    "pos": {
-                        "x": 46.821666,
-                        "y": 161.486249
-                    },
-                    "uuid": "2ecd585f-2fee-4c3d-a80c-b8f5ea805934"
-                },
-                {
-                    "description": "Pad 5 [GND] of U712 on B.Cu",
-                    "pos": {
-                        "x": 46.98,
-                        "y": 160.336249
-                    },
-                    "uuid": "dff3d3ac-162d-4277-99af-833bb6cefc89"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 7 [GND] of U1420 on F.Cu",
-                    "pos": {
-                        "x": 62.85,
-                        "y": 118.5
-                    },
-                    "uuid": "270ec19e-5ebe-4e09-ad1a-cdd47b0fdbe5"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1404 on B.Cu",
-                    "pos": {
-                        "x": 63.33,
-                        "y": 119.75
-                    },
-                    "uuid": "0b175fa9-a226-48f9-996c-6789d4fe18a8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                },
-                {
-                    "description": "Pad 7 [GND] of U1420 on F.Cu",
-                    "pos": {
-                        "x": 62.85,
-                        "y": 118.5
-                    },
-                    "uuid": "270ec19e-5ebe-4e09-ad1a-cdd47b0fdbe5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of R1403 on F.Cu",
-                    "pos": {
-                        "x": 63.11,
-                        "y": 123.25
-                    },
-                    "uuid": "92a4df51-c249-465c-88d4-a6cc3c3fb9b7"
-                },
-                {
-                    "description": "Pad 2 [GND] of R409 on F.Cu",
-                    "pos": {
-                        "x": 64.11,
-                        "y": 122.0
-                    },
-                    "uuid": "ac740121-516c-4867-8d77-d7c77c32a633"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of R409 on F.Cu",
-                    "pos": {
-                        "x": 64.11,
-                        "y": 122.0
-                    },
-                    "uuid": "ac740121-516c-4867-8d77-d7c77c32a633"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1404 on B.Cu",
-                    "pos": {
-                        "x": 63.33,
-                        "y": 119.75
-                    },
-                    "uuid": "0b175fa9-a226-48f9-996c-6789d4fe18a8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                },
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of C1403 on B.Cu",
-                    "pos": {
-                        "x": 69.75,
-                        "y": 118.5
-                    },
-                    "uuid": "178ab3e5-5feb-4015-81f2-cc3a6ebeb10d"
-                },
-                {
-                    "description": "Pad 6 [GND] of U1419 on F.Cu",
-                    "pos": {
-                        "x": 68.76,
-                        "y": 120.0
-                    },
-                    "uuid": "07389d23-4fb2-4df5-88af-290b82efe017"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [GND] on F.Cu, length 0.1000 mm",
-                    "pos": {
-                        "x": 70.0,
-                        "y": 190.6
-                    },
-                    "uuid": "be2467d4-28e9-4e86-a47c-429a53e37321"
-                },
-                {
-                    "description": "Pad 2 [GND] of R503 on B.Cu",
-                    "pos": {
-                        "x": 70.65,
-                        "y": 190.724228
-                    },
-                    "uuid": "1dba3a68-1954-4a58-9b4e-53ba02a4c426"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of R1401 on F.Cu",
-                    "pos": {
-                        "x": 73.89,
-                        "y": 122.5
-                    },
-                    "uuid": "669ea929-6c07-4f9f-acb9-981db39889aa"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1402 on F.Cu",
-                    "pos": {
-                        "x": 73.205,
-                        "y": 121.0
-                    },
-                    "uuid": "397ee53d-0f0c-4891-ab82-b50ab7a3d88f"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Pad 2 [GND] of R1430 on B.Cu",
-                    "pos": {
-                        "x": 74.832,
-                        "y": 165.81
-                    },
-                    "uuid": "371bb15f-7a68-4d4f-b8d4-12cac76ca1fb"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of R412 on F.Cu",
-                    "pos": {
-                        "x": 74.36,
-                        "y": 118.75
-                    },
-                    "uuid": "c498b789-f464-49c9-86bf-6ac9fb9d65b8"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1402 on F.Cu",
-                    "pos": {
-                        "x": 73.205,
-                        "y": 121.0
-                    },
-                    "uuid": "397ee53d-0f0c-4891-ab82-b50ab7a3d88f"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1213 on B.Cu",
-                    "pos": {
-                        "x": 73.75,
-                        "y": 33.385
-                    },
-                    "uuid": "c82dc863-c950-469b-8f45-a7c418c1a65f"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                },
-                {
-                    "description": "Pad 2 [GND] of R412 on F.Cu",
-                    "pos": {
-                        "x": 74.36,
-                        "y": 118.75
-                    },
-                    "uuid": "c498b789-f464-49c9-86bf-6ac9fb9d65b8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1011 on B.Cu",
-                    "pos": {
-                        "x": 76.49,
-                        "y": 49.6
-                    },
-                    "uuid": "e8e36861-e904-4f78-ac0d-af0d80ea85a0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of C1067 on B.Cu",
-                    "pos": {
-                        "x": 80.5,
-                        "y": 90.725
-                    },
-                    "uuid": "c9977131-593a-458f-8f99-da9f1f359bc3"
-                },
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                },
-                {
-                    "description": "Pad 2 [GND] of R410 on F.Cu",
-                    "pos": {
-                        "x": 78.89,
-                        "y": 118.75
-                    },
-                    "uuid": "6bc4670a-001a-49b9-b98a-3f0e9dbfb8c1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Pad 2 [GND] of C1061 on B.Cu",
-                    "pos": {
-                        "x": 81.22,
-                        "y": 94.1
-                    },
-                    "uuid": "4323b1c7-3d58-43d8-b3c3-5696699d79ec"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [GND] of C1427 on B.Cu",
-                    "pos": {
-                        "x": 85.8,
-                        "y": 88.12
-                    },
-                    "uuid": "0900b51c-2274-4a23-9ba4-735b9b57c88d"
-                },
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [GND] of U812 on B.Cu",
-                    "pos": {
-                        "x": 99.829999,
-                        "y": 160.336249
-                    },
-                    "uuid": "b2e27026-6e7b-486c-8912-cb77065a1b72"
-                },
-                {
-                    "description": "Via [GND] on F.Cu - B.Cu",
-                    "pos": {
-                        "x": 99.671665,
-                        "y": 161.486249
-                    },
-                    "uuid": "4331bfe1-6cf5-4852-aa15-5b77618c37bd"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                },
-                {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+2V5_SMP] of R716 on F.Cu",
-                    "pos": {
-                        "x": 67.24625,
-                        "y": 155.54
-                    },
-                    "uuid": "b15bd5b6-b3a8-4f3a-b6bc-49afc3d8e7b6"
-                },
-                {
-                    "description": "Pad 1 [+2V5_SMP] of C1474 on B.Cu",
-                    "pos": {
-                        "x": 66.18,
-                        "y": 154.745
-                    },
-                    "uuid": "8194c9d0-34d0-4645-ad3b-f0c68ce57460"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+2V5_SMP] of R816 on F.Cu",
-                    "pos": {
-                        "x": 79.64625,
-                        "y": 157.14
-                    },
-                    "uuid": "2fa9ccf2-3419-4fb6-a16f-83f6d2007e8d"
-                },
-                {
-                    "description": "Pad 1 [+2V5_SMP] of C1475 on B.Cu",
-                    "pos": {
-                        "x": 78.824,
-                        "y": 156.304
-                    },
-                    "uuid": "2a458329-6061-4106-ae91-7f8f78a28d4d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [+3V3] on B.Cu, length 0.4000 mm",
-                    "pos": {
-                        "x": 49.9,
-                        "y": 216.7
-                    },
-                    "uuid": "33e5790d-0347-45b4-956d-0c679bc75a60"
-                },
-                {
-                    "description": "Pad 10 [+3V3] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 51.1175,
-                        "y": 217.85
-                    },
-                    "uuid": "5586ff0c-5ace-42c7-8d72-78a0c74e659d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [+3V3] on In4.Cu, length 0.9000 mm",
-                    "pos": {
-                        "x": 62.0,
-                        "y": 91.9
-                    },
-                    "uuid": "08462017-6114-4ab5-a490-9bb8fd7db2c4"
-                },
-                {
-                    "description": "Track [+3V3] on In4.Cu, length 1.5000 mm",
-                    "pos": {
-                        "x": 64.5,
-                        "y": 94.9
-                    },
-                    "uuid": "32924de2-e24f-405e-8506-56f4c523bd22"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3] of C1404 on B.Cu",
-                    "pos": {
-                        "x": 62.37,
-                        "y": 119.75
-                    },
-                    "uuid": "3ffb6889-909a-49e9-b671-a6252727344d"
-                },
-                {
-                    "description": "Pad 6 [+3V3] of U1420 on F.Cu",
-                    "pos": {
-                        "x": 62.85,
-                        "y": 119.0
-                    },
-                    "uuid": "72e7e9a7-d7f2-4119-8dee-19bbe1984ec4"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [+3V3] on F.Cu, length 0.3162 mm",
-                    "pos": {
-                        "x": 69.8,
-                        "y": 232.7
-                    },
-                    "uuid": "3cf8bb95-23b0-4bc2-a99f-6b0aaa4eb890"
-                },
-                {
-                    "description": "Track [+3V3] on F.Cu, length 0.4925 mm",
-                    "pos": {
-                        "x": 69.75,
-                        "y": 230.207499
-                    },
-                    "uuid": "0b30a5d5-c81a-4ea8-b337-9e0ad305673d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3] of C833 on B.Cu",
-                    "pos": {
-                        "x": 84.27,
-                        "y": 154.25
-                    },
-                    "uuid": "ad6ceeb7-9461-46a5-9993-749550b9ca3f"
-                },
-                {
-                    "description": "Pad 6 [+3V3] of U811 on F.Cu",
-                    "pos": {
-                        "x": 84.25,
-                        "y": 154.25
-                    },
-                    "uuid": "7f7593d9-e11d-4bf7-9797-b0d9aa2abc3d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3] of R1330 on F.Cu",
-                    "pos": {
-                        "x": 85.16,
-                        "y": 87.470834
-                    },
-                    "uuid": "efaedc61-c2fe-4997-9bce-beb47280c8f1"
-                },
-                {
-                    "description": "Pad 1 [+3V3] of R1423 on B.Cu",
-                    "pos": {
-                        "x": 84.8,
-                        "y": 89.11
-                    },
-                    "uuid": "d7d102ea-22db-411d-97a7-8c4ffcea56e4"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [+3V3] on F.Cu, length 0.4375 mm",
-                    "pos": {
-                        "x": 88.8875,
-                        "y": 216.0
-                    },
-                    "uuid": "89c74d6e-c4ab-4d9f-8cad-fec46888f2e1"
-                },
-                {
-                    "description": "Pad 1 [+3V3] of C511 on F.Cu",
-                    "pos": {
-                        "x": 87.52,
-                        "y": 214.0
-                    },
-                    "uuid": "9bed1331-78d6-4cec-81e4-b0dd0db9583c"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/ATTB_LE] on F.Cu, length 0.6625 mm",
-                    "pos": {
-                        "x": 97.0,
-                        "y": 227.1375
-                    },
-                    "uuid": "0b39371b-afec-499b-9391-30b6bef76b2f"
-                },
-                {
-                    "description": "Pad 42 [/ATTB_LE] of U407 on F.Cu",
-                    "pos": {
-                        "x": 70.25,
-                        "y": 205.0625
-                    },
-                    "uuid": "bddfb081-5163-4e93-9ad1-33eebf87e7d0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/SNS_SCL] of U511 on F.Cu",
-                    "pos": {
-                        "x": 34.6875,
-                        "y": 198.675
-                    },
-                    "uuid": "a4e18d6f-0eaf-48ba-ae70-de5b4781b5e9"
-                },
-                {
-                    "description": "Track [/SNS_SCL] on B.Cu, length 3.5355 mm",
-                    "pos": {
-                        "x": 40.2,
-                        "y": 204.4
-                    },
-                    "uuid": "63671024-81fc-4fe9-b224-861cdb392019"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/SNS_SCL] on In2.Cu, length 2.8000 mm",
-                    "pos": {
-                        "x": 50.4,
-                        "y": 213.9
-                    },
-                    "uuid": "195c5817-6b50-4a22-a0b5-afe5fa29ed40"
-                },
-                {
-                    "description": "Pad 13 [/SNS_SCL] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 50.41,
-                        "y": 219.5575
-                    },
-                    "uuid": "a67f97cf-5d5b-4de6-a048-3a0fe0bd9488"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/SNS_SCL] on B.Cu, length 0.5000 mm",
-                    "pos": {
-                        "x": 89.6,
-                        "y": 145.0
-                    },
-                    "uuid": "1188ed40-0825-45fe-aff7-b74d30bfb550"
-                },
-                {
-                    "description": "Track [/SNS_SCL] on F.Cu, length 0.2236 mm",
-                    "pos": {
-                        "x": 102.1,
-                        "y": 129.4
-                    },
-                    "uuid": "09e46221-2811-4336-aef3-af9437152c1a"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/SNS_SDA] on In5.Cu, length 1.8385 mm",
-                    "pos": {
-                        "x": 52.8,
-                        "y": 212.1
-                    },
-                    "uuid": "5d583f03-9d82-4d78-9efd-557b43f70de1"
-                },
-                {
-                    "description": "Pad 14 [/SNS_SDA] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 49.91,
-                        "y": 219.5575
-                    },
-                    "uuid": "b7fdacf5-a815-4b3f-9a5b-130f19b6be60"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/SNS_SDA] on F.Cu, length 0.4375 mm",
-                    "pos": {
-                        "x": 104.8875,
-                        "y": 129.35
-                    },
-                    "uuid": "8d428902-cc60-4cb1-84d9-36311aa55c64"
-                },
-                {
-                    "description": "Pad 13 [/SNS_SDA] of U413 on B.Cu",
-                    "pos": {
-                        "x": 89.3125,
-                        "y": 146.5
-                    },
-                    "uuid": "5345973f-0eb5-45a0-9a2c-c06c581f06a0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3_RF] of C737 on B.Cu",
-                    "pos": {
-                        "x": 48.53,
-                        "y": 158.82625
-                    },
-                    "uuid": "bab4b25e-ab86-4849-b0e5-83746e372c0c"
-                },
-                {
-                    "description": "Pad 6 [+3V3_RF] of U712 on B.Cu",
-                    "pos": {
-                        "x": 47.48,
-                        "y": 160.336249
-                    },
-                    "uuid": "e5b7797c-302e-480d-9f68-3e532b6a5b57"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3_RF] of C1437 on B.Cu",
-                    "pos": {
-                        "x": 76.25,
-                        "y": 155.689999
-                    },
-                    "uuid": "4a47350d-a9bf-4d4c-be6d-a0386281a869"
-                },
-                {
-                    "description": "Track [+3V3_RF] on B.Cu, length 0.9000 mm",
-                    "pos": {
-                        "x": 76.3,
-                        "y": 158.6
-                    },
-                    "uuid": "59d9f8ef-1fb0-420c-afcf-d2c16cf27211"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [+3V3_RF] on B.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 77.25,
-                        "y": 162.1875
-                    },
-                    "uuid": "90a6c189-9a66-4df8-9363-5e38da7be1c8"
-                },
-                {
-                    "description": "Track [+3V3_RF] on B.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 77.25,
-                        "y": 159.3125
-                    },
-                    "uuid": "141ca6ed-61bb-432f-8e68-7b65c648af65"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3_RF] of C837 on B.Cu",
-                    "pos": {
-                        "x": 101.034999,
-                        "y": 158.82625
-                    },
-                    "uuid": "8efcfed2-2746-4b3f-b1a3-dae090a49015"
-                },
-                {
-                    "description": "Pad 6 [+3V3_RF] of U812 on B.Cu",
-                    "pos": {
-                        "x": 100.329999,
-                        "y": 160.336249
-                    },
-                    "uuid": "3812b4c2-b682-4309-ba73-fd9c1d8ef817"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 3 [+1V0_PHY] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 93.0,
-                        "y": 44.3625
-                    },
-                    "uuid": "3af658bb-3181-4f2d-bdca-fa05d1e0b511"
-                },
-                {
-                    "description": "Track [+1V0_PHY] on B.Cu, length 2.4000 mm",
-                    "pos": {
-                        "x": 93.5,
-                        "y": 44.3
-                    },
-                    "uuid": "23ec7de8-c160-42ac-84a4-09b577a32b5b"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3_DLY] of TP1415 on F.Cu",
-                    "pos": {
-                        "x": 61.7,
-                        "y": 220.4
-                    },
-                    "uuid": "4cbc494d-2b1e-4cf7-8d79-b2fb808389b8"
-                },
-                {
-                    "description": "Pad 21 [+3V3_DLY] of U107 on B.Cu",
-                    "pos": {
-                        "x": 60.75,
-                        "y": 220.4375
-                    },
-                    "uuid": "c284337d-b922-434c-913d-66b4e86083be"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 22 [+3V3_DLY] of U105 on B.Cu",
-                    "pos": {
-                        "x": 67.5625,
-                        "y": 219.75
-                    },
-                    "uuid": "d1a83395-113f-485f-aebe-bd33b36216d2"
-                },
-                {
-                    "description": "Pad 19 [+3V3_DLY] of U105 on B.Cu",
-                    "pos": {
-                        "x": 67.5625,
-                        "y": 221.25
-                    },
-                    "uuid": "5a2ee5fc-ddd9-4335-960d-a9c7b4c91c2a"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 18 [+3V3_DLY] of U105 on B.Cu",
-                    "pos": {
-                        "x": 67.5625,
-                        "y": 221.75
-                    },
-                    "uuid": "c82dc899-3055-4a77-bb89-839ca7171b02"
-                },
-                {
-                    "description": "Track [+3V3_DLY] on B.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 69.75,
-                        "y": 222.9375
-                    },
-                    "uuid": "cedaaaaa-daf7-4504-925e-d450b10e7d81"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+3V3_DLY] of R179 on F.Cu",
-                    "pos": {
-                        "x": 70.425,
-                        "y": 114.825
-                    },
-                    "uuid": "f529e20f-de69-49c5-832c-57e169cfd13b"
-                },
-                {
-                    "description": "Pad 1 [+3V3_DLY] of U1310 on F.Cu",
-                    "pos": {
-                        "x": 94.7375,
-                        "y": 103.425
-                    },
-                    "uuid": "99d6f0fe-cbb4-4037-9432-2ca5917a684c"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/V25_FBPG] of U1308 on F.Cu",
-                    "pos": {
-                        "x": 91.84,
-                        "y": 93.6
-                    },
-                    "uuid": "95e3204e-236d-4bd6-9ad3-50e8b154254c"
-                },
-                {
-                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/V25_FBPG] on F.Cu, length 0.5657 mm",
-                    "pos": {
-                        "x": 90.2,
-                        "y": 97.0
-                    },
-                    "uuid": "462a4e56-858d-449f-9ce8-6f9b5e7abe82"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/MDI0_N] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 93.4,
-                        "y": 44.3625
-                    },
-                    "uuid": "5b7d1282-3d67-4d31-81e2-567a4672168d"
-                },
-                {
-                    "description": "PTH pad 3 [/Ethernet: RTL8211FI and RJ45/MDI0_N] of J1101",
-                    "pos": {
-                        "x": 96.975,
-                        "y": 38.09
-                    },
-                    "uuid": "13055496-f5f6-4ac7-8a25-98085ee7e862"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 4 [/Ethernet: RTL8211FI and RJ45/MDI1_P] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 92.6,
-                        "y": 44.3625
-                    },
-                    "uuid": "1367435d-af6c-48ad-95fc-e0b2762e9e00"
-                },
-                {
-                    "description": "PTH pad 4 [/Ethernet: RTL8211FI and RJ45/MDI1_P] of J1101",
-                    "pos": {
-                        "x": 95.705,
-                        "y": 35.55
-                    },
-                    "uuid": "34dc181d-9119-4c26-9ae0-1bf67c542e1d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 7 [/Ethernet: RTL8211FI and RJ45/MDI2_N] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 91.4,
-                        "y": 44.3625
-                    },
-                    "uuid": "cf4d8f56-74ff-4e91-b57b-9d8eaadb0b82"
-                },
-                {
-                    "description": "PTH pad 6 [/Ethernet: RTL8211FI and RJ45/MDI2_N] of J1101",
-                    "pos": {
-                        "x": 93.165,
-                        "y": 35.55
-                    },
-                    "uuid": "3ea5f19a-3c09-444f-8d75-623ba79f99fc"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad F19 [/ETH_MDIO] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 77.8,
-                        "y": 78.9
-                    },
-                    "uuid": "495e09f3-f89b-45a3-abc8-16578608e5bf"
-                },
-                {
-                    "description": "Pad 2 [/ETH_MDIO] of R1119 on F.Cu",
-                    "pos": {
-                        "x": 84.92,
-                        "y": 76.4
-                    },
-                    "uuid": "bc52689e-8ae8-422e-9a89-360098cec840"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/ETH_MDIO] of R1119 on F.Cu",
-                    "pos": {
-                        "x": 84.92,
-                        "y": 76.4
-                    },
-                    "uuid": "bc52689e-8ae8-422e-9a89-360098cec840"
-                },
-                {
-                    "description": "Pad 14 [/ETH_MDIO] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 46.2
-                    },
-                    "uuid": "e1820a13-10b4-48d8-96d5-0ca7ec3f1ce1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Ethernet: RTL8211FI and RJ45/PHY_RXD1] of R1110 on F.Cu",
-                    "pos": {
-                        "x": 91.1,
-                        "y": 52.29
-                    },
-                    "uuid": "31cf3489-dbbc-4d5f-a31e-955da0913d77"
-                },
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_RXD1] of R1114 on F.Cu",
-                    "pos": {
-                        "x": 91.4,
-                        "y": 60.82
-                    },
-                    "uuid": "5a3a948b-be00-4b90-8dad-cb9f80f53023"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 24 [/Ethernet: RTL8211FI and RJ45/PHY_RXD1] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 91.4,
-                        "y": 49.2375
-                    },
-                    "uuid": "bbd5c700-6340-4836-94d0-04aa97120018"
-                },
-                {
-                    "description": "Pad 1 [/Ethernet: RTL8211FI and RJ45/PHY_RXD1] of R1110 on F.Cu",
-                    "pos": {
-                        "x": 91.1,
-                        "y": 52.29
-                    },
-                    "uuid": "31cf3489-dbbc-4d5f-a31e-955da0913d77"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad T20 [/RX_SEL] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 78.6,
-                        "y": 86.9
-                    },
-                    "uuid": "f7fcc0a8-23c8-46dd-a903-b48e8a53120c"
-                },
-                {
-                    "description": "Track [/RX_SEL] on B.Cu, length 0.8700 mm",
-                    "pos": {
-                        "x": 80.719999,
-                        "y": 100.25
-                    },
-                    "uuid": "a551ca66-f27a-4c18-8875-129b08409798"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/GNSS: front ends, samplers, RX muxes/G0_MQ] of C730 on F.Cu",
-                    "pos": {
-                        "x": 69.22625,
-                        "y": 153.85
-                    },
-                    "uuid": "3d3ef34f-18dd-4b44-924a-1c08da165e61"
-                },
-                {
-                    "description": "Pad 14 [/GNSS: front ends, samplers, RX muxes/G0_MQ] of U711 on F.Cu",
-                    "pos": {
-                        "x": 69.85,
-                        "y": 152.75
-                    },
-                    "uuid": "1ee0393f-d0ac-4f18-90d4-59055cc52083"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/GNSS: front ends, samplers, RX muxes/G0_MQB] of C731 on F.Cu",
-                    "pos": {
-                        "x": 69.22625,
-                        "y": 154.9
-                    },
-                    "uuid": "f0d3c45a-9993-4423-aa39-faec5e5272ef"
-                },
-                {
-                    "description": "Pad 15 [/GNSS: front ends, samplers, RX muxes/G0_MQB] of U711 on F.Cu",
-                    "pos": {
-                        "x": 70.35,
-                        "y": 152.75
-                    },
-                    "uuid": "bbe4b3fb-11ce-49e3-bdcc-63bc8c4727f5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [Net-(U501B--)] of C509 on F.Cu",
-                    "pos": {
-                        "x": 71.345,
-                        "y": 198.784228
-                    },
-                    "uuid": "4da3452c-d31a-4d64-aca2-b9b4650b9911"
-                },
-                {
-                    "description": "Pad 1 [Net-(U501B--)] of R528 on F.Cu",
-                    "pos": {
-                        "x": 71.95,
-                        "y": 217.77
-                    },
-                    "uuid": "6fd2760d-a20e-4c42-81cd-04d718526148"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [Net-(C509-Pad2)] of R526 on B.Cu",
-                    "pos": {
-                        "x": 49.75,
-                        "y": 233.81
-                    },
-                    "uuid": "1f5bbbd3-c913-447d-ae21-ed96e8d1665f"
-                },
-                {
-                    "description": "Pad 2 [Net-(C509-Pad2)] of C509 on F.Cu",
-                    "pos": {
-                        "x": 72.305,
-                        "y": 198.784228
-                    },
-                    "uuid": "a75cd77c-74aa-4b05-bf5d-3bcd3cedc5d6"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [Net-(C503-Pad2)] of R504 on F.Cu",
-                    "pos": {
-                        "x": 78.5,
-                        "y": 184.51
-                    },
-                    "uuid": "2f78b862-862c-4a7b-967f-b2bae1d58251"
-                },
-                {
-                    "description": "Pad 2 [Net-(C503-Pad2)] of C503 on F.Cu",
-                    "pos": {
-                        "x": 72.305,
-                        "y": 189.484228
-                    },
-                    "uuid": "3ca09269-f522-45ba-b9d3-26f15347e412"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [Net-(U501D--)] of R542 on F.Cu",
-                    "pos": {
-                        "x": 64.15,
-                        "y": 220.86
-                    },
-                    "uuid": "fbe647ea-246c-4687-86f8-82d6e8fc7e44"
-                },
-                {
-                    "description": "Pad 13 [Net-(U501D--)] of U501 on F.Cu",
-                    "pos": {
-                        "x": 68.7,
-                        "y": 191.271728
-                    },
-                    "uuid": "869076dd-511d-4e65-957f-18335ca9a7fc"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/PMCU_BOOT0] of R444 on F.Cu",
-                    "pos": {
-                        "x": 75.822,
-                        "y": 205.75
-                    },
-                    "uuid": "c445b749-01a5-4730-aa2b-1dbca489e25a"
-                },
-                {
-                    "description": "Pad P20 [/PMCU_BOOT0] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 78.6,
-                        "y": 85.3
-                    },
-                    "uuid": "de34e9fa-a205-4329-b09c-16ef43012847"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/BAND_A_V1] on B.Cu, length 1.0200 mm",
-                    "pos": {
-                        "x": 36.5,
-                        "y": 196.5625
-                    },
-                    "uuid": "8b12c20f-4ee6-4e65-ae2d-896abe070d30"
-                },
-                {
-                    "description": "Pad 1 [/BAND_A_V1] of U208 on B.Cu",
-                    "pos": {
-                        "x": 38.1625,
-                        "y": 197.7225
-                    },
-                    "uuid": "3051b71a-947a-48f1-b75f-23586dcade39"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 30 [/BAND_A_V2] of U207 on F.Cu",
-                    "pos": {
-                        "x": 43.0,
-                        "y": 202.0725
-                    },
-                    "uuid": "c071ca44-8d85-42ac-a526-15a9b635f45c"
-                },
-                {
-                    "description": "Pad 3 [/BAND_A_V2] of U407 on F.Cu",
-                    "pos": {
-                        "x": 66.5625,
-                        "y": 206.75
-                    },
-                    "uuid": "2e27fadb-0152-4769-8534-4bec25a84c8a"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 9 [+5V_HEAT_BUCK] of U1313 on F.Cu",
-                    "pos": {
-                        "x": 103.07,
-                        "y": 62.1625
-                    },
-                    "uuid": "1f475d79-6d5a-46db-9ed0-f3d827a0bb0a"
-                },
-                {
-                    "description": "Track [+5V_HEAT_BUCK] on B.Cu, length 1.1314 mm",
-                    "pos": {
-                        "x": 107.6,
-                        "y": 61.6
-                    },
-                    "uuid": "8502e639-2349-40e5-98ac-4074362b3d1a"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+5V_HEAT_BUCK] of R1339 on B.Cu",
-                    "pos": {
-                        "x": 104.5,
-                        "y": 81.71
-                    },
-                    "uuid": "b231cc62-648a-4aa7-977d-64008175fd1f"
-                },
-                {
-                    "description": "Pad 7 [+5V_HEAT_BUCK] of U1311 on F.Cu",
-                    "pos": {
-                        "x": 106.325,
-                        "y": 80.65
-                    },
-                    "uuid": "1ba863bd-6581-4846-8768-e6b298fab024"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of C1322 on F.Cu",
-                    "pos": {
-                        "x": 62.45,
-                        "y": 61.65
-                    },
-                    "uuid": "88b1722c-7f38-4134-9041-54c80cd9821f"
-                },
-                {
-                    "description": "Pad 2 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of U1304 on F.Cu",
-                    "pos": {
-                        "x": 62.225,
-                        "y": 59.15
-                    },
-                    "uuid": "6cb1fd89-4d47-450f-a041-e9f67ef2425b"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of R1312 on B.Cu",
-                    "pos": {
-                        "x": 70.7125,
-                        "y": 27.4
-                    },
-                    "uuid": "0ef13e02-5409-44fe-a819-53885d68cc8c"
-                },
-                {
-                    "description": "Pad 2 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of U1304 on F.Cu",
-                    "pos": {
-                        "x": 62.225,
-                        "y": 59.15
-                    },
-                    "uuid": "6cb1fd89-4d47-450f-a041-e9f67ef2425b"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] on B.Cu, length 0.6000 mm",
-                    "pos": {
-                        "x": 103.9,
-                        "y": 81.2
-                    },
-                    "uuid": "5b163915-b19f-43eb-9feb-67919251bee5"
-                },
-                {
-                    "description": "Pad 11 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of U1309 on F.Cu",
-                    "pos": {
-                        "x": 102.2625,
-                        "y": 90.175
-                    },
-                    "uuid": "af1fe48c-05aa-4d37-a166-37aebfbbb972"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of U1311 on F.Cu",
-                    "pos": {
-                        "x": 107.675,
-                        "y": 80.65
-                    },
-                    "uuid": "53b4a18d-af93-423f-b2d8-9744d7951a32"
-                },
-                {
-                    "description": "Pad 1 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] of C1365 on B.Cu",
-                    "pos": {
-                        "x": 107.195,
-                        "y": 79.4
-                    },
-                    "uuid": "9f5ab406-2bd5-4333-9c37-b3d0124ffad5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [+5V_BUCK] of R1311 on F.Cu",
-                    "pos": {
-                        "x": 57.8,
-                        "y": 61.2625
-                    },
-                    "uuid": "5cf80315-6368-400e-8b1b-df14583f78ee"
-                },
-                {
-                    "description": "Track [+5V_BUCK] on B.Cu, length 2.8000 mm",
-                    "pos": {
-                        "x": 59.0,
-                        "y": 58.4
-                    },
-                    "uuid": "82af456a-6e53-4194-b4ec-ed6daee4c564"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/PWR_ST] on In5.Cu, length 0.1000 mm",
-                    "pos": {
-                        "x": 81.5,
-                        "y": 82.5
-                    },
-                    "uuid": "19efdd44-a957-4ee6-a830-6ae35334b64d"
-                },
-                {
-                    "description": "Pad 2 [/PWR_ST] of R1336 on F.Cu",
-                    "pos": {
-                        "x": 82.42,
-                        "y": 89.65
-                    },
-                    "uuid": "cf29fd93-45f3-463a-a722-22b310f59593"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/MUX_SS] of C1321 on B.Cu",
-                    "pos": {
-                        "x": 62.6,
-                        "y": 56.999999
-                    },
-                    "uuid": "63285930-8728-4206-8f9a-bd8b4d1023b8"
-                },
-                {
-                    "description": "Pad 11 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/MUX_SS] of U1304 on F.Cu",
-                    "pos": {
-                        "x": 62.65,
-                        "y": 57.65
-                    },
-                    "uuid": "69569dbd-1ccb-4fe9-bb92-f04996c9f63b"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/BAND_B_V1] on In5.Cu, length 1.4000 mm",
-                    "pos": {
-                        "x": 99.1,
-                        "y": 195.3
-                    },
-                    "uuid": "6a165cd3-7cb5-4174-b51c-841a30c706cd"
-                },
-                {
-                    "description": "Pad 1 [/BAND_B_V1] of U308 on B.Cu",
-                    "pos": {
-                        "x": 99.1625,
-                        "y": 197.7225
-                    },
-                    "uuid": "2cc5cb47-4c7a-4ed3-a7a4-e03c171f8320"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/BAND_B_V1] of U308 on B.Cu",
-                    "pos": {
-                        "x": 99.1625,
-                        "y": 197.7225
-                    },
-                    "uuid": "2cc5cb47-4c7a-4ed3-a7a4-e03c171f8320"
-                },
-                {
-                    "description": "Pad 22 [/BAND_B_V1] of U407 on F.Cu",
-                    "pos": {
-                        "x": 71.75,
-                        "y": 211.9375
-                    },
-                    "uuid": "e7ef635c-702a-4d40-9727-eeb735a26529"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 7 [+5V] of U1305 on F.Cu",
-                    "pos": {
-                        "x": 89.55,
-                        "y": 65.724999
-                    },
-                    "uuid": "9a1e4123-3192-43d3-aa37-86e12cfd33cd"
-                },
-                {
-                    "description": "Pad 1 [+5V] of C1325 on B.Cu",
-                    "pos": {
-                        "x": 89.2,
-                        "y": 65.549999
-                    },
-                    "uuid": "9776852f-f284-44a3-a95e-3b36d127558e"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/ISNS_DLY] of C160 on B.Cu",
-                    "pos": {
-                        "x": 68.2,
-                        "y": 113.0
-                    },
-                    "uuid": "a926ab55-4e03-434a-9e4e-2259d2656fd5"
-                },
-                {
-                    "description": "Pad 9 [/ISNS_DLY] of U106 on F.Cu",
-                    "pos": {
-                        "x": 68.475,
-                        "y": 113.0
-                    },
-                    "uuid": "a50a90b3-d9ed-4a26-8149-63bd2f1f89d7"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/ISNS_DLY] of R179 on F.Cu",
-                    "pos": {
-                        "x": 70.425,
-                        "y": 113.0
-                    },
-                    "uuid": "f63e1d45-6e2c-42cd-b71f-5c1b22d9bae9"
-                },
-                {
-                    "description": "Pad 2 [/ISNS_DLY] of U1310 on F.Cu",
-                    "pos": {
-                        "x": 94.7375,
-                        "y": 104.075
-                    },
-                    "uuid": "def2be4a-5976-484f-96a5-0c3ac42db378"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/PPS_F9P_B] of R1552 on F.Cu",
-                    "pos": {
-                        "x": 53.6075,
-                        "y": 104.65
-                    },
-                    "uuid": "5deefaea-a6fd-4ea9-a1c8-e3e0a98b08a4"
-                },
-                {
-                    "description": "Pad H4 [/PPS_F9P_B] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 65.8,
-                        "y": 80.5
-                    },
-                    "uuid": "16c07d34-4f2b-45a2-8624-ef9a825f8cf2"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/FF_EN_A] of R421 on F.Cu",
-                    "pos": {
-                        "x": 50.529999,
-                        "y": 167.662416
-                    },
-                    "uuid": "cd4ddcf1-6b44-4945-a1ea-c10d73086aff"
-                },
-                {
-                    "description": "Pad 8 [/FF_EN_A] of U407 on F.Cu",
-                    "pos": {
-                        "x": 66.5625,
-                        "y": 209.25
-                    },
-                    "uuid": "40281146-1c08-4a58-9359-33c902a90d10"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad P19 [/PMCU_NRST] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 77.8,
-                        "y": 85.3
-                    },
-                    "uuid": "d3f8886d-2447-4c4d-a817-bb7c0c6f709c"
-                },
-                {
-                    "description": "Pad 1 [/PMCU_NRST] of C460 on F.Cu",
-                    "pos": {
-                        "x": 65.168,
-                        "y": 209.0
-                    },
-                    "uuid": "0f66261d-896e-481f-82fe-b9b2333d3750"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad W14 [/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_N] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 73.8,
-                        "y": 89.3
-                    },
-                    "uuid": "587600d3-b52a-4b45-b4ed-7537735b75b8"
-                },
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_N] of C1003 on F.Cu",
-                    "pos": {
-                        "x": 89.0,
-                        "y": 99.65
-                    },
-                    "uuid": "f1039aa5-eb6a-4aea-bca8-a3891fc43bf9"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/VBUS] on B.Cu, length 0.5523 mm",
-                    "pos": {
-                        "x": 76.05,
-                        "y": 27.45
-                    },
-                    "uuid": "b6d666e8-459e-44af-8e24-64fe1c1507dc"
-                },
-                {
-                    "description": "Pad A4 [/VBUS] of J1201 on F.Cu",
-                    "pos": {
-                        "x": 76.4,
-                        "y": 24.354999
-                    },
-                    "uuid": "acaf5101-9a17-40d8-a4de-3ac0de176867"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Signal: clock, retiming, output chains/SQ_N] on F.Cu, length 0.6000 mm",
-                    "pos": {
-                        "x": 71.175,
-                        "y": 181.05
-                    },
-                    "uuid": "0efa2ba9-a95a-4028-ba60-d630f1291f76"
-                },
-                {
-                    "description": "Pad 2 [/Signal: clock, retiming, output chains/SQ_N] of R181 on B.Cu",
-                    "pos": {
-                        "x": 71.975,
-                        "y": 186.19
-                    },
-                    "uuid": "ef15453b-b4f5-413f-88b1-f904255c2cce"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VCCA_PG] of R1330 on F.Cu",
-                    "pos": {
-                        "x": 86.18,
-                        "y": 87.470834
-                    },
-                    "uuid": "daadc54f-b6e9-487c-8246-1437b822a33d"
-                },
-                {
-                    "description": "Pad 4 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VCCA_PG] of U1307 on F.Cu",
-                    "pos": {
-                        "x": 84.325,
-                        "y": 93.1
-                    },
-                    "uuid": "63f4ec5a-a7cf-418c-8a39-c68e3e7cbf72"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 3 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VCCA_PG] of U1308 on F.Cu",
-                    "pos": {
-                        "x": 91.84,
-                        "y": 92.6
-                    },
-                    "uuid": "fc446b39-7498-4bc1-a618-fb39baab0b9a"
-                },
-                {
-                    "description": "Pad 4 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VCCA_PG] of U1307 on F.Cu",
-                    "pos": {
-                        "x": 84.325,
-                        "y": 93.1
-                    },
-                    "uuid": "63f4ec5a-a7cf-418c-8a39-c68e3e7cbf72"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VA_NR] on F.Cu, length 0.1414 mm",
-                    "pos": {
-                        "x": 87.9,
-                        "y": 93.1
-                    },
-                    "uuid": "64cf135f-c202-4a57-9c04-c1395bec54b9"
-                },
-                {
-                    "description": "Pad 1 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VA_NR] of R1327 on F.Cu",
-                    "pos": {
-                        "x": 88.67,
-                        "y": 89.6
-                    },
-                    "uuid": "67d7b735-8e34-4ecc-8ecb-479ebd2e94f2"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad W13 [/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_P] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 73.0,
-                        "y": 89.3
-                    },
-                    "uuid": "5b7360e9-1e00-4876-97bb-fc97f9269ec3"
-                },
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/TX2_P] of C1002 on F.Cu",
-                    "pos": {
-                        "x": 83.6,
-                        "y": 99.65
-                    },
-                    "uuid": "3bca6f92-b6e0-4945-a5c7-9056f1afea8e"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/DET_B] on F.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 102.7075,
-                        "y": 212.355
-                    },
-                    "uuid": "55a15f55-524a-4d92-ba5a-d4959a0c7fd5"
-                },
-                {
-                    "description": "Pad 1 [/DET_B] of R450 on B.Cu",
-                    "pos": {
-                        "x": 88.74,
-                        "y": 142.812
-                    },
-                    "uuid": "1a37ec83-8a7b-41c5-b70a-7aafadcd8997"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/PLL_CE] of R417 on F.Cu",
-                    "pos": {
-                        "x": 67.75,
-                        "y": 177.55
-                    },
-                    "uuid": "8a15e555-3ab0-4434-831a-293d64217ae5"
-                },
-                {
-                    "description": "Pad 43 [/PLL_CE] of U407 on F.Cu",
-                    "pos": {
-                        "x": 69.75,
-                        "y": 205.0625
-                    },
-                    "uuid": "a374e925-5134-4e3f-ab7c-f41df44ee514"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [Net-(C504-Pad1)] on B.Cu, length 0.7200 mm",
-                    "pos": {
-                        "x": 66.81,
-                        "y": 197.544228
-                    },
-                    "uuid": "69584163-6e2a-443a-9cc0-9168a935e32a"
-                },
-                {
-                    "description": "Pad 2 [Net-(C504-Pad1)] of R512 on F.Cu",
-                    "pos": {
-                        "x": 77.644576,
-                        "y": 192.145243
-                    },
-                    "uuid": "879181cf-4233-447f-9145-459d7ef3b2cc"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 39 [/SPI_SCK] of U407 on F.Cu",
-                    "pos": {
-                        "x": 71.75,
-                        "y": 205.0625
-                    },
-                    "uuid": "56d43b3d-b237-4d5c-92f1-a98666f91cb9"
-                },
-                {
-                    "description": "Track [/SPI_SCK] on In2.Cu, length 2.1000 mm",
-                    "pos": {
-                        "x": 65.9,
-                        "y": 204.1
-                    },
-                    "uuid": "1287aaac-0528-4b17-9c4a-a5ba8a828b62"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 4 [Net-(R512-Pad1)] of U503 on F.Cu",
-                    "pos": {
-                        "x": 64.8375,
-                        "y": 196.784228
-                    },
-                    "uuid": "71331772-9fcc-4754-9ff4-f48a6b3f6d97"
-                },
-                {
-                    "description": "Pad 1 [Net-(R512-Pad1)] of R512 on F.Cu",
-                    "pos": {
-                        "x": 76.624576,
-                        "y": 192.145243
-                    },
-                    "uuid": "1675f6bb-d847-4309-8040-c54f01ae27f1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 7 [Net-(U405-NR/SS)] of U405 on F.Cu",
-                    "pos": {
-                        "x": 83.76,
-                        "y": 114.5
-                    },
-                    "uuid": "231fc756-f63f-4cc2-a745-e19728d55ecb"
-                },
-                {
-                    "description": "Track [Net-(U405-NR/SS)] on In2.Cu, length 0.9000 mm",
-                    "pos": {
-                        "x": 86.1,
-                        "y": 117.1
-                    },
-                    "uuid": "04f94746-71f2-4b55-8e82-8165935b2a58"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED2] of R1024 on F.Cu",
-                    "pos": {
-                        "x": 66.15,
-                        "y": 23.019999
-                    },
-                    "uuid": "d57e4fba-4605-426e-8ed3-ab341400ef78"
-                },
-                {
-                    "description": "Pad B8 [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED2] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 69.0,
-                        "y": 75.7
-                    },
-                    "uuid": "bb68c44c-24cc-4377-ba92-5ff5911e34bb"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/DET_A] of R440 on B.Cu",
-                    "pos": {
-                        "x": 41.312,
-                        "y": 158.74
-                    },
-                    "uuid": "b85243f1-9a62-4ad8-b469-46f3823e8529"
-                },
-                {
-                    "description": "Pad 10 [/DET_A] of U203 on F.Cu",
-                    "pos": {
-                        "x": 53.5975,
-                        "y": 218.355
-                    },
-                    "uuid": "6500812e-e43f-4308-b2c5-4d3e14abad30"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 10 [/DET_A] of U203 on F.Cu",
-                    "pos": {
-                        "x": 53.5975,
-                        "y": 218.355
-                    },
-                    "uuid": "6500812e-e43f-4308-b2c5-4d3e14abad30"
-                },
-                {
-                    "description": "Pad 1 [/DET_A] of R423 on F.Cu",
-                    "pos": {
-                        "x": 69.58,
-                        "y": 216.5
-                    },
-                    "uuid": "1a25ea77-a218-401e-876b-aca37995ac43"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 17 [/SPI_MOSI] of U102 on F.Cu",
-                    "pos": {
-                        "x": 72.9375,
-                        "y": 171.25
-                    },
-                    "uuid": "c0c39352-dde7-46e0-b4b0-d66b06fcc351"
-                },
-                {
-                    "description": "Track [/SPI_MOSI] on F.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 73.4375,
-                        "y": 210.25
-                    },
-                    "uuid": "52e9d7d1-70e1-470d-86a9-7da31abcb10d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Control: the pMCU, the pod's regulators, PPS/LED_HEAT] of D403 on F.Cu",
-                    "pos": {
-                        "x": 48.2125,
-                        "y": 116.3
-                    },
-                    "uuid": "a7b80946-edd9-46fe-981a-70ef5f825150"
-                },
-                {
-                    "description": "Pad 2 [/Control: the pMCU, the pod's regulators, PPS/LED_HEAT] of U407 on F.Cu",
-                    "pos": {
-                        "x": 66.5625,
-                        "y": 206.25
-                    },
-                    "uuid": "fd2fdd04-18c7-4cf9-af0c-2fe3f1954345"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Ethernet: RTL8211FI and RJ45/PHY_RXD2] of R1111 on F.Cu",
-                    "pos": {
-                        "x": 90.1,
-                        "y": 52.29
-                    },
-                    "uuid": "373a1625-bf71-47c7-b806-4d677a88e0d2"
-                },
-                {
-                    "description": "Pad 23 [/Ethernet: RTL8211FI and RJ45/PHY_RXD2] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 91.0,
-                        "y": 49.2375
-                    },
-                    "uuid": "7728f4e8-31ed-4849-849b-4bcc4563d1ad"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad T8 [+1V2_HRX] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 69.0,
-                        "y": 86.9
-                    },
-                    "uuid": "d12d802d-a699-4e61-b789-dec46faf9bff"
-                },
-                {
-                    "description": "Pad 1 [+1V2_HRX] of C1082 on B.Cu",
-                    "pos": {
-                        "x": 66.324999,
-                        "y": 90.95
-                    },
-                    "uuid": "e76f443a-44f3-4f01-8236-6342e95770ec"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [+1V2_HRX] of FB1302 on F.Cu",
-                    "pos": {
-                        "x": 83.8,
-                        "y": 95.8125
-                    },
-                    "uuid": "ca7380cf-89a2-4d45-bdb3-e23809f3a657"
-                },
-                {
-                    "description": "Track [+1V2_HRX] on In5.Cu, length 0.4000 mm",
-                    "pos": {
-                        "x": 72.2,
-                        "y": 86.9
-                    },
-                    "uuid": "8e827f86-2b0a-4cb8-b707-675729ad3fd5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED0] of R1022 on F.Cu",
-                    "pos": {
-                        "x": 62.65,
-                        "y": 23.019999
-                    },
-                    "uuid": "4d4829fe-25ba-4a9d-b758-f59559110d83"
-                },
-                {
-                    "description": "Pad E7 [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED0] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 68.2,
-                        "y": 78.1
-                    },
-                    "uuid": "0326b8e5-4ffa-46dd-909d-7bcbdf5bff79"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/HEAT_OFF] of U1311 on F.Cu",
-                    "pos": {
-                        "x": 106.75,
-                        "y": 79.85
-                    },
-                    "uuid": "0a151943-6e7e-4bdd-ae08-85b610141473"
-                },
-                {
-                    "description": "Pad 6 [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/HEAT_OFF] of U1314 on B.Cu",
-                    "pos": {
-                        "x": 106.85,
-                        "y": 77.9375
-                    },
-                    "uuid": "84365546-cdca-4098-aebc-d54403c9e336"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/F9PA_EN] on B.Cu, length 0.5657 mm",
-                    "pos": {
-                        "x": 57.9,
-                        "y": 99.2
-                    },
-                    "uuid": "a494095b-1565-4e21-b653-5f7c88b78a80"
-                },
-                {
-                    "description": "Pad 1 [/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/F9PA_EN] of U1506 on F.Cu",
-                    "pos": {
-                        "x": 40.6875,
-                        "y": 100.425
-                    },
-                    "uuid": "511b1686-a929-42dd-ae39-4f2acbe9858f"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [/F9PA_READY] of U1506 on F.Cu",
-                    "pos": {
-                        "x": 44.9125,
-                        "y": 102.375
-                    },
-                    "uuid": "32c9fd5b-813d-467d-80b8-afdba43cd8c6"
-                },
-                {
-                    "description": "Pad 2 [/F9PA_READY] of R1538 on B.Cu",
-                    "pos": {
-                        "x": 56.5,
-                        "y": 98.69
-                    },
-                    "uuid": "7baa04d4-a201-487a-9b44-7a3d829aade1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 9 [/FF_EN_B] of U407 on F.Cu",
-                    "pos": {
-                        "x": 66.5625,
-                        "y": 209.75
-                    },
-                    "uuid": "5966bf55-5d7c-4b6d-a6b0-1bc03294e7d6"
-                },
-                {
-                    "description": "Pad 1 [/FF_EN_B] of R422 on F.Cu",
-                    "pos": {
-                        "x": 102.53,
-                        "y": 167.662416
-                    },
-                    "uuid": "60dd5c02-ab6d-4b42-82c8-ba3e518a281d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 11 [/WDT_EN] of U407 on F.Cu",
-                    "pos": {
-                        "x": 66.5625,
-                        "y": 210.75
-                    },
-                    "uuid": "c8836199-dce5-4655-bc14-9b9d8c7fbc9b"
-                },
-                {
-                    "description": "Track [/WDT_EN] on B.Cu, length 0.7625 mm",
-                    "pos": {
-                        "x": 54.113,
-                        "y": 89.0875
-                    },
-                    "uuid": "4610b8e2-13ca-49a5-ab44-e56e0bd71d25"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/TX_EN] of R401 on B.Cu",
-                    "pos": {
-                        "x": 82.3,
-                        "y": 94.01
-                    },
-                    "uuid": "85da32ef-4939-46a6-b047-2663defd77d4"
-                },
-                {
-                    "description": "Pad U20 [/TX_EN] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 78.6,
-                        "y": 87.7
-                    },
-                    "uuid": "9f1452b3-c899-4645-9c4e-5ff744bfcda3"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 35 [/Control: the pMCU, the pod's regulators, PPS/SWDIO] of U407 on F.Cu",
-                    "pos": {
-                        "x": 73.4375,
-                        "y": 206.25
-                    },
-                    "uuid": "a71d4053-9b9f-4faa-ac80-d38809bb47de"
-                },
-                {
-                    "description": "Pad 2 [/Control: the pMCU, the pod's regulators, PPS/SWDIO] of J403 on F.Cu",
-                    "pos": {
-                        "x": 77.23,
-                        "y": 215.865
-                    },
-                    "uuid": "4c461687-4bdd-4e59-9264-19e26647af52"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 38 [/PLL_CSB] of U407 on F.Cu",
-                    "pos": {
-                        "x": 72.25,
-                        "y": 205.0625
-                    },
-                    "uuid": "1bbd2ca5-84bd-4a17-9aa9-cbdd91a1d39c"
-                },
-                {
-                    "description": "Track [/PLL_CSB] on F.Cu, length 0.6875 mm",
-                    "pos": {
-                        "x": 70.75,
-                        "y": 169.0625
-                    },
-                    "uuid": "f7594c0b-fcac-4a79-a341-040f7b55c2fe"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 40 [/ATTA_LE] of U407 on F.Cu",
-                    "pos": {
-                        "x": 71.25,
-                        "y": 205.0625
-                    },
-                    "uuid": "7ca377b6-e233-4703-81be-bb1c9c470242"
-                },
-                {
-                    "description": "Track [/ATTA_LE] on F.Cu, length 0.6625 mm",
-                    "pos": {
-                        "x": 45.0,
-                        "y": 227.1375
-                    },
-                    "uuid": "8d8c310d-ec13-4c24-b67b-180a2756a344"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 41 [/PLL_MUXOUT] of U407 on F.Cu",
-                    "pos": {
-                        "x": 70.75,
-                        "y": 205.0625
-                    },
-                    "uuid": "2825f79a-68c1-4cd3-82df-1abc58c87d6b"
-                },
-                {
-                    "description": "Pad 20 [/PLL_MUXOUT] of U102 on F.Cu",
-                    "pos": {
-                        "x": 72.9375,
-                        "y": 169.75
-                    },
-                    "uuid": "98734a4e-1cc8-4f99-9b89-36c29b123cb2"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 44 [/PLL_SYNC] of U407 on F.Cu",
-                    "pos": {
-                        "x": 69.25,
-                        "y": 205.0625
-                    },
-                    "uuid": "42bfdf3d-011f-4a14-b3ce-2836b22be8cd"
-                },
-                {
-                    "description": "Pad 5 [/PLL_SYNC] of U102 on F.Cu",
-                    "pos": {
-                        "x": 69.75,
-                        "y": 174.9375
-                    },
-                    "uuid": "b7358263-f994-4209-b5ac-9de64c90083d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/PMCU_SDA] of R403 on B.Cu",
-                    "pos": {
-                        "x": 80.93,
-                        "y": 96.07
-                    },
-                    "uuid": "c1a21bd8-3ac0-40b0-a86b-0df7c37668e5"
-                },
-                {
-                    "description": "Pad T19 [/PMCU_SDA] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 77.8,
-                        "y": 86.9
-                    },
-                    "uuid": "3fdce3f2-0dc8-4b44-8ebb-3e130918a9bc"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 47 [/PLL_SYSREFREQ] of U407 on F.Cu",
-                    "pos": {
-                        "x": 67.75,
-                        "y": 205.0625
-                    },
-                    "uuid": "8fd38993-e481-4447-98aa-d97ef8b86caa"
-                },
-                {
-                    "description": "Pad 28 [/PLL_SYSREFREQ] of U102 on F.Cu",
-                    "pos": {
-                        "x": 68.75,
-                        "y": 169.0625
-                    },
-                    "uuid": "7f65cb82-9820-409f-b124-6902f1416aa9"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 48 [/REFBUF_SEL] of U407 on F.Cu",
-                    "pos": {
-                        "x": 67.25,
-                        "y": 205.0625
-                    },
-                    "uuid": "b8b8adbf-dea1-4d89-acbf-cccf6f2ee485"
-                },
-                {
-                    "description": "Pad 2 [/REFBUF_SEL] of U104 on F.Cu",
-                    "pos": {
-                        "x": 78.5375,
-                        "y": 162.55
-                    },
-                    "uuid": "075f5e23-e060-4f6e-b107-be1d0b586730"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Ethernet: RTL8211FI and RJ45/PHY_RXD3] on In5.Cu, length 0.2828 mm",
-                    "pos": {
-                        "x": 88.8,
-                        "y": 50.1
-                    },
-                    "uuid": "90fa41ff-ab9a-4126-a07f-29c7436182e3"
-                },
-                {
-                    "description": "Pad 22 [/Ethernet: RTL8211FI and RJ45/PHY_RXD3] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 90.6,
-                        "y": 49.2375
-                    },
-                    "uuid": "ad7383a7-35a6-42dc-8c5e-71083f466600"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [Net-(U404-FB_PG)] of R408 on F.Cu",
-                    "pos": {
-                        "x": 67.63,
-                        "y": 110.5
-                    },
-                    "uuid": "c0136579-20b1-4842-a166-bbbff598df74"
-                },
-                {
-                    "description": "Pad 5 [Net-(U404-FB_PG)] of U404 on F.Cu",
-                    "pos": {
-                        "x": 73.24,
-                        "y": 115.0
-                    },
-                    "uuid": "e0c4b72c-290f-447f-9c11-f6207f811c67"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [Net-(C501-Pad1)] on F.Cu, length 2.1000 mm",
-                    "pos": {
-                        "x": 73.7,
-                        "y": 186.7
-                    },
-                    "uuid": "cd64f8c0-a7a3-4c9e-8aa2-0c8b7b17143d"
-                },
-                {
-                    "description": "Pad 2 [Net-(C501-Pad1)] of R501 on F.Cu",
-                    "pos": {
-                        "x": 77.592885,
-                        "y": 190.624228
-                    },
-                    "uuid": "5537c6ec-72ab-445e-9ed8-2f59ed11110c"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [Net-(Q501-G)] of R504 on F.Cu",
-                    "pos": {
-                        "x": 78.5,
-                        "y": 183.49
-                    },
-                    "uuid": "414c0945-99d3-404e-a1d5-f2b6faa2b6ac"
-                },
-                {
-                    "description": "Pad 1 [Net-(Q501-G)] of Q501 on B.Cu",
-                    "pos": {
-                        "x": 92.35,
-                        "y": 135.3
-                    },
-                    "uuid": "42c03f73-194e-497e-9128-3f93a3e3f6e4"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/SD_D3_J] of R1513 on F.Cu",
-                    "pos": {
-                        "x": 40.623999,
-                        "y": 81.25
-                    },
-                    "uuid": "842138f3-3c68-4ce3-8e7b-f10966abe73d"
-                },
-                {
-                    "description": "Pad 1 [/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/SD_D3_J] of D1506 on F.Cu",
-                    "pos": {
-                        "x": 40.623999,
-                        "y": 79.065
-                    },
-                    "uuid": "77b81707-c4c8-4b5f-9380-5a15f192e041"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad D18 [/ETH_RXD3] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 77.0,
-                        "y": 77.3
-                    },
-                    "uuid": "c4e8b30c-ecd4-458f-8a5b-d16bb9bb5641"
-                },
-                {
-                    "description": "Pad 2 [/ETH_RXD3] of R1112 on F.Cu",
-                    "pos": {
-                        "x": 89.1,
-                        "y": 53.31
-                    },
-                    "uuid": "ae5893f0-51a8-423f-ab3f-f9828d083f1c"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 9 [/SQ2_N] of U101 on F.Cu",
-                    "pos": {
-                        "x": 71.825,
-                        "y": 181.05
-                    },
-                    "uuid": "f06a98a6-85d5-4b1a-b967-6058bd2e4787"
-                },
-                {
-                    "description": "Track [/SQ2_N] on B.Cu, length 0.7000 mm",
-                    "pos": {
-                        "x": 72.2,
-                        "y": 183.3
-                    },
-                    "uuid": "6c195e70-15de-4072-aab2-022c6330d8c6"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 9 [/SQ2_N] of U101 on F.Cu",
-                    "pos": {
-                        "x": 71.825,
-                        "y": 181.05
-                    },
-                    "uuid": "f06a98a6-85d5-4b1a-b967-6058bd2e4787"
-                },
-                {
-                    "description": "Pad 2 [/SQ2_N] of R182 on B.Cu",
-                    "pos": {
-                        "x": 67.265,
-                        "y": 179.55
-                    },
-                    "uuid": "c84eb58f-3578-4b11-9104-1826d7a08b80"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 8 [/USB: FT2232H, USB-C/USB_DP_F] of U1202 on F.Cu",
-                    "pos": {
-                        "x": 74.25,
-                        "y": 30.125
-                    },
-                    "uuid": "c77ea340-9a3f-4e8a-a5a5-d36c6a86da40"
-                },
-                {
-                    "description": "Pad 6 [/USB: FT2232H, USB-C/USB_DP_F] of U1201 on B.Cu",
-                    "pos": {
-                        "x": 75.1375,
-                        "y": 28.4
-                    },
-                    "uuid": "e57cd4f0-47c0-45ca-8147-602caad91ba6"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/TELEM_TX] of R1561 on F.Cu",
-                    "pos": {
-                        "x": 80.3,
-                        "y": 71.08
-                    },
-                    "uuid": "08cb259d-287a-4cdb-b1c9-7cb8c9c2566c"
-                },
-                {
-                    "description": "Track [/TELEM_TX] on In5.Cu, length 0.5657 mm",
-                    "pos": {
-                        "x": 65.8,
-                        "y": 76.5
-                    },
-                    "uuid": "8d785c40-5fb2-4843-9ae0-8f8f9d1f4f0d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 4 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ1] of U1002 on F.Cu",
-                    "pos": {
-                        "x": 68.25,
-                        "y": 48.0
-                    },
-                    "uuid": "67d3be0a-d7d3-4371-9a5d-3796f25fb88a"
-                },
-                {
-                    "description": "Pad E11 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ1] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 71.4,
-                        "y": 78.1
-                    },
-                    "uuid": "7a430c34-48b5-407c-93f4-6408fc7a13b4"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ2] of U1002 on F.Cu",
-                    "pos": {
-                        "x": 68.25,
-                        "y": 48.8
-                    },
-                    "uuid": "20b47cfa-4176-40dd-b224-c3d1c31e9a56"
-                },
-                {
-                    "description": "Pad D12 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ2] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 72.2,
-                        "y": 77.3
-                    },
-                    "uuid": "de6f546a-dd3a-44ce-a55a-a1d5ba4d7fb8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_TXD3] of R1106 on B.Cu",
-                    "pos": {
-                        "x": 88.6,
-                        "y": 72.09
-                    },
-                    "uuid": "83d2afb2-f4c4-44d0-9b46-634607fa78b3"
-                },
-                {
-                    "description": "Pad 15 [/Ethernet: RTL8211FI and RJ45/PHY_TXD3] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 46.6
-                    },
-                    "uuid": "a45660f3-b07c-4cbb-87aa-db01716357ad"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_TXD2] of R1105 on B.Cu",
-                    "pos": {
-                        "x": 87.6,
-                        "y": 72.09
-                    },
-                    "uuid": "a629c5ab-cc2f-43b9-8888-a71be082663d"
-                },
-                {
-                    "description": "Pad 16 [/Ethernet: RTL8211FI and RJ45/PHY_TXD2] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 47.0
-                    },
-                    "uuid": "6282ccd5-f6e4-457e-ac12-5ce288b7d858"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_TXD1] of R1104 on B.Cu",
-                    "pos": {
-                        "x": 86.6,
-                        "y": 72.09
-                    },
-                    "uuid": "4bff2537-ebde-4c14-a12c-368347fb8f53"
-                },
-                {
-                    "description": "Pad 17 [/Ethernet: RTL8211FI and RJ45/PHY_TXD1] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 47.4
-                    },
-                    "uuid": "ccd8967f-840d-40b7-8f73-2e283061c5b5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_TXD0] of R1103 on B.Cu",
-                    "pos": {
-                        "x": 85.6,
-                        "y": 72.09
-                    },
-                    "uuid": "548dcdc6-a109-4086-8b76-c0cda878f584"
-                },
-                {
-                    "description": "Pad 18 [/Ethernet: RTL8211FI and RJ45/PHY_TXD0] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 47.8
-                    },
-                    "uuid": "819e9ed2-1970-410b-990e-65ef1042ade1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/Ethernet: RTL8211FI and RJ45/PHY_TX_CTL] of R1102 on B.Cu",
-                    "pos": {
-                        "x": 84.6,
-                        "y": 72.09
-                    },
-                    "uuid": "c1792ab1-e763-476d-8bb6-b3021f39a2e3"
-                },
-                {
-                    "description": "Pad 19 [/Ethernet: RTL8211FI and RJ45/PHY_TX_CTL] of U1101 on F.Cu",
-                    "pos": {
-                        "x": 89.5625,
-                        "y": 48.2
-                    },
-                    "uuid": "8a82e1f9-9801-4414-97d8-66b976a71900"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad A3 [/IMU_INT1] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 65.0,
-                        "y": 74.9
-                    },
-                    "uuid": "e28552a2-22b8-4c7a-a734-5b368bfefc2c"
-                },
-                {
-                    "description": "Pad 4 [/IMU_INT1] of U1416 on B.Cu",
-                    "pos": {
-                        "x": 72.8375,
-                        "y": 57.75
-                    },
-                    "uuid": "24fdfa2d-e005-42da-9544-a434a57f67e5"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/UART_RX] of R1213 on B.Cu",
-                    "pos": {
-                        "x": 72.5,
-                        "y": 45.89
-                    },
-                    "uuid": "bbb3e81c-8e42-4693-9f53-9365d071df8a"
-                },
-                {
-                    "description": "Pad F16 [/UART_RX] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 75.4,
-                        "y": 78.9
-                    },
-                    "uuid": "61b40ea3-b9aa-4ed2-8310-b9cf9f158442"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/FTDI_RTS_N] of R1215 on B.Cu",
-                    "pos": {
-                        "x": 74.5,
-                        "y": 45.89
-                    },
-                    "uuid": "c713fba2-50a0-4b79-b088-e282d3a4bec4"
-                },
-                {
-                    "description": "Pad G18 [/FTDI_RTS_N] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 77.0,
-                        "y": 79.7
-                    },
-                    "uuid": "afcd0ab1-8c0b-4ac9-9e81-c4a5c77250d1"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/UART_TX] of R1214 on B.Cu",
-                    "pos": {
-                        "x": 73.5,
-                        "y": 45.89
-                    },
-                    "uuid": "a1090509-f077-4489-9ad1-65cd0c37fb12"
-                },
-                {
-                    "description": "Pad G20 [/UART_TX] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 78.6,
-                        "y": 79.7
-                    },
-                    "uuid": "002664e7-f56a-4d65-920f-dc73c354360d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad M17 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SPARE3_0] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 76.2,
-                        "y": 83.7
-                    },
-                    "uuid": "a8d88c6d-3f2e-4892-8389-94da4095b274"
-                },
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/SPARE3_0] of TP1001 on B.Cu",
-                    "pos": {
-                        "x": 87.91,
-                        "y": 87.41
-                    },
-                    "uuid": "454cb942-eabe-4606-9528-c026d560e225"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/CFG2] of R1003 on B.Cu",
-                    "pos": {
-                        "x": 53.5,
-                        "y": 99.71
-                    },
-                    "uuid": "23603e32-ec8e-4dbb-8815-28207b1c6861"
-                },
-                {
-                    "description": "Pad R4 [/FPGA: ECP5-5G, SDRAM, flash, configuration/CFG2] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 65.8,
-                        "y": 86.1
-                    },
-                    "uuid": "26ef6dd2-fa20-4d1c-b4c0-bfaf589fd292"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO1] of U1003 on F.Cu",
-                    "pos": {
-                        "x": 48.4125,
-                        "y": 91.365
-                    },
-                    "uuid": "affdd353-8de1-4ca2-9259-4eaecb28597c"
-                },
-                {
-                    "description": "Pad V2 [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO1] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 64.2,
-                        "y": 88.5
-                    },
-                    "uuid": "d175993a-16b8-4b14-92c1-9a4d710ca609"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 5 [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO0] of U1003 on F.Cu",
-                    "pos": {
-                        "x": 55.5875,
-                        "y": 93.905
-                    },
-                    "uuid": "c4db8802-5a28-4d8c-9584-080dd621a576"
-                },
-                {
-                    "description": "Pad W2 [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO0] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 64.2,
-                        "y": 89.3
-                    },
-                    "uuid": "6bd5f751-c095-4058-8fe8-280450388a67"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO2] on B.Cu, length 0.6700 mm",
-                    "pos": {
-                        "x": 51.0,
-                        "y": 93.49
-                    },
-                    "uuid": "45f7d807-02e6-4958-ad6a-51fce46acaf1"
-                },
-                {
-                    "description": "Pad Y2 [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_IO2] of U1001 on F.Cu",
-                    "pos": {
-                        "x": 64.2,
-                        "y": 90.1
-                    },
-                    "uuid": "5f4c2305-027e-4717-a49d-bc671155ce11"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/DET_CLK] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 48.2025,
-                        "y": 218.85
-                    },
-                    "uuid": "56c05c14-c2d8-4805-964c-cbc8f1122919"
-                },
-                {
-                    "description": "Pad 10 [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/DET_CLK] of U1405 on B.Cu",
-                    "pos": {
-                        "x": 78.4375,
-                        "y": 160.5
-                    },
-                    "uuid": "03f688d2-9f4a-4495-8358-2773fe32fa20"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/P2C_BIAS] on B.Cu, length 0.6700 mm",
-                    "pos": {
-                        "x": 56.0,
-                        "y": 96.09
-                    },
-                    "uuid": "bcc018ec-98c4-4db0-9826-852d8ea5a6e8"
-                },
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/P2C_BIAS] of C1001 on B.Cu",
-                    "pos": {
-                        "x": 57.0,
-                        "y": 97.08
-                    },
-                    "uuid": "3c81ec16-82e6-4189-9781-9f0f893daeac"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/P2C_BIAS] of C1001 on B.Cu",
-                    "pos": {
-                        "x": 57.0,
-                        "y": 97.08
-                    },
-                    "uuid": "3c81ec16-82e6-4189-9781-9f0f893daeac"
-                },
-                {
-                    "description": "Pad 2 [/FPGA: ECP5-5G, SDRAM, flash, configuration/P2C_BIAS] of R1015 on B.Cu",
-                    "pos": {
-                        "x": 58.0,
-                        "y": 96.09
-                    },
-                    "uuid": "76417de3-c62e-43fd-8833-8c3074b8e8a0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 1 [/Signal: clock, retiming, output chains/DLY_D0] of U107 on B.Cu",
-                    "pos": {
-                        "x": 58.5625,
-                        "y": 219.75
-                    },
-                    "uuid": "ece73972-0d7c-466c-96bd-adb31fb4ef10"
-                },
-                {
-                    "description": "Pad 23 [/Signal: clock, retiming, output chains/DLY_D0] of U105 on B.Cu",
-                    "pos": {
-                        "x": 67.5625,
-                        "y": 219.25
-                    },
-                    "uuid": "4be3d0d9-a55e-4b9c-b8e7-c57c0a9bda32"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 8 [/Signal: clock, retiming, output chains/DLY_D7] of U107 on B.Cu",
-                    "pos": {
-                        "x": 59.75,
-                        "y": 216.5625
-                    },
-                    "uuid": "9e3baf4d-dc1f-45d3-a516-63c7857fb6ba"
-                },
-                {
-                    "description": "Pad 32 [/Signal: clock, retiming, output chains/DLY_D7] of U105 on B.Cu",
-                    "pos": {
-                        "x": 71.75,
-                        "y": 218.0625
-                    },
-                    "uuid": "3e86b403-4533-4bd8-a613-e265bb883fa8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 11 [/Signal: clock, retiming, output chains/DLY_D9] of U107 on B.Cu",
-                    "pos": {
-                        "x": 61.25,
-                        "y": 216.5625
-                    },
-                    "uuid": "f45121e3-0877-4af4-a5f6-f57b31eafce4"
-                },
-                {
-                    "description": "Pad 2 [/Signal: clock, retiming, output chains/DLY_D9] of U105 on B.Cu",
-                    "pos": {
-                        "x": 72.4375,
-                        "y": 219.25
-                    },
-                    "uuid": "857b17e7-f002-4b15-a33e-8f62d97535b6"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 4 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET2] of U1005 on B.Cu",
-                    "pos": {
-                        "x": 54.763,
-                        "y": 90.7625
-                    },
-                    "uuid": "a4bab204-ec39-449e-a9e9-a6048657985e"
-                },
-                {
-                    "description": "Pad 6 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET2] of U1004 on B.Cu",
-                    "pos": {
-                        "x": 56.3625,
-                        "y": 93.425
-                    },
-                    "uuid": "41de06e3-9264-4ad4-a377-2caf2520f6e3"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 6 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET2] of U1004 on B.Cu",
-                    "pos": {
-                        "x": 56.3625,
-                        "y": 93.425
-                    },
-                    "uuid": "41de06e3-9264-4ad4-a377-2caf2520f6e3"
-                },
-                {
-                    "description": "Pad 1 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET2] of U1006 on B.Cu",
-                    "pos": {
-                        "x": 60.237,
-                        "y": 89.7375
-                    },
-                    "uuid": "8d257fb0-de0b-4b58-a166-7fa8847e4ea3"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 4 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET0] of U1004 on B.Cu",
-                    "pos": {
-                        "x": 58.6375,
-                        "y": 94.075
-                    },
-                    "uuid": "21e58664-2469-40ab-8319-7e62a63ee8f6"
-                },
-                {
-                    "description": "Pad 6 [/FPGA: ECP5-5G, SDRAM, flash, configuration/WDT_SET0] of U1006 on B.Cu",
-                    "pos": {
-                        "x": 60.237,
-                        "y": 91.4125
-                    },
-                    "uuid": "deeb99d6-fda1-40bb-b531-e5ccb784d9ea"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Track [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/ADC_VTUNE] on B.Cu, length 1.0000 mm",
-                    "pos": {
-                        "x": 48.8,
-                        "y": 221.9
-                    },
-                    "uuid": "170dccef-e08a-48e7-8634-5e33a67e7498"
-                },
-                {
-                    "description": "Pad 15 [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/ADC_VTUNE] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 49.41,
-                        "y": 219.5575
-                    },
-                    "uuid": "949b8dce-8d65-4c4b-aac0-ac4a778e63a0"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 16 [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/DET_REF] of U1407 on B.Cu",
-                    "pos": {
-                        "x": 48.91,
-                        "y": 219.5575
-                    },
-                    "uuid": "f1b10550-ceec-407e-b7d6-59f6ff6ee2e8"
-                },
-                {
-                    "description": "Pad 10 [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/DET_REF] of U1404 on B.Cu",
-                    "pos": {
-                        "x": 69.6875,
-                        "y": 185.5
-                    },
-                    "uuid": "79b009bb-e1cf-413f-94f6-ce1abd30882f"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        }
-    ],
+    "unconnected_items": [],
     "violations": [
         {
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [/SPI_SCK] on F.Cu, length 0.6875 mm",
+                    "description": "Track [/HEAT4_SET] on F.Cu, length 0.2500 mm",
                     "pos": {
-                        "x": 72.9375,
-                        "y": 171.75
+                        "x": 77.1,
+                        "y": 205.8
                     },
-                    "uuid": "1f7d4ab2-cf0b-44af-837c-b98a6264d90c"
+                    "uuid": "8d7fbe03-3e66-4be8-817b-330c8a45bdc0"
                 }
             ],
             "severity": "warning",
@@ -3608,12 +65,582 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [/SPI_SCK] on F.Cu, length 1.4815 mm",
+                    "description": "Track [+3V3] on In2.Cu, length 1.5000 mm",
                     "pos": {
-                        "x": 72.9375,
-                        "y": 171.75
+                        "x": 83.6,
+                        "y": 196.3
                     },
-                    "uuid": "eeb48f93-4488-461f-8a5b-f70d8e61b636"
+                    "uuid": "dd87cd85-d436-411d-8eba-d5f1f182ac1f"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Ethernet: RTL8211FI and RJ45/MDI2_P] on F.Cu, length 1.2277 mm",
+                    "pos": {
+                        "x": 93.898344,
+                        "y": 38.358328
+                    },
+                    "uuid": "b97d2cce-4642-4936-93c7-20de7da0934b"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/ETH_RXD1] on B.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 87.55,
+                        "y": 78.4
+                    },
+                    "uuid": "288c1d07-c159-42da-b61d-4ca38e02a1bc"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/RX_SEL] on In5.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 67.85,
+                        "y": 86.8
+                    },
+                    "uuid": "353457a3-6536-4fb5-b396-c8375d8cf26d"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/GNSS: front ends, samplers, RX muxes/G0_MQB] on F.Cu, length 0.7778 mm",
+                    "pos": {
+                        "x": 67.6,
+                        "y": 155.05
+                    },
+                    "uuid": "5003c7d2-0d44-45b5-803b-fde491833edd"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(R501-Pad1)] on F.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 76.9,
+                        "y": 190.35
+                    },
+                    "uuid": "ec8028d1-bfd8-4905-82ee-e76d5e3c48b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(C509-Pad2)] on F.Cu, length 1.3435 mm",
+                    "pos": {
+                        "x": 78.15,
+                        "y": 197.0
+                    },
+                    "uuid": "9d4e1aba-b369-402d-9b62-307bcc8e53bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(C503-Pad2)] on F.Cu, length 0.0382 mm",
+                    "pos": {
+                        "x": 79.6208,
+                        "y": 174.3792
+                    },
+                    "uuid": "9893d28b-347f-4024-a746-c7e5e31621cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(U501C--)] on B.Cu, length 0.2121 mm",
+                    "pos": {
+                        "x": 75.35,
+                        "y": 188.7
+                    },
+                    "uuid": "5c76e6b8-4664-4890-94be-929056b21027"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(U501C--)] on B.Cu, length 0.1414 mm",
+                    "pos": {
+                        "x": 77.3,
+                        "y": 195.15
+                    },
+                    "uuid": "66412014-76f6-45f4-a684-beab592ca57f"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(U501D--)] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 33.65,
+                        "y": 194.4
+                    },
+                    "uuid": "fb01ebbd-3958-47f9-b013-ca8ebf493bcf"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PMCU_BOOT0] on F.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 106.8,
+                        "y": 146.75
+                    },
+                    "uuid": "923297b4-3d2a-4741-904e-778c3d86d68c"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Control: the pMCU, the pod's regulators, PPS/SWCLK] on F.Cu, length 0.0609 mm",
+                    "pos": {
+                        "x": 76.71938,
+                        "y": 207.0
+                    },
+                    "uuid": "60a94678-70e7-4af0-b86f-9ca8c90f9597"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [+3V3_FTPHY] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 78.2,
+                        "y": 27.7
+                    },
+                    "uuid": "dd62950a-5b95-488a-bbdd-6e312e7052c2"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VIN_CD] on F.Cu, length 2.2000 mm",
+                    "pos": {
+                        "x": 57.3,
+                        "y": 38.6
+                    },
+                    "uuid": "87bad620-eed0-45f9-8bee-87e59a5c88f1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] on F.Cu, length 0.0589 mm",
+                    "pos": {
+                        "x": 62.05,
+                        "y": 56.7
+                    },
+                    "uuid": "1f8c25a2-dca5-4114-8cc6-eaa4187ab0d8"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] on B.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 65.15,
+                        "y": 46.9
+                    },
+                    "uuid": "d1283ad1-b721-4cea-bac2-379f7551bfc1"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/VBUS_S] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 68.7,
+                        "y": 28.45
+                    },
+                    "uuid": "9bf13cc4-5cc3-4219-ae8c-c7533582ff9d"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [+5V] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 60.5,
+                        "y": 62.3
+                    },
+                    "uuid": "9ee834ae-21d7-4a89-b687-683db9533898"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PMCU_NRST] on F.Cu, length 0.1061 mm",
+                    "pos": {
+                        "x": 78.325,
+                        "y": 85.0
+                    },
+                    "uuid": "70fb9c43-fce3-430b-9ee6-3deaab2f4c7c"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PMCU_NRST] on B.Cu, length 1.3435 mm",
+                    "pos": {
+                        "x": 72.8,
+                        "y": 89.3
+                    },
+                    "uuid": "50dcdf87-6e36-4060-b285-c3f484adf6db"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PMCU_NRST] on In5.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 81.7,
+                        "y": 195.55
+                    },
+                    "uuid": "f5bafe77-8e45-4919-8380-0876f29691c3"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/ISNS_5V_BUCK] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 56.5,
+                        "y": 60.6
+                    },
+                    "uuid": "10450596-9d8e-41eb-be32-ee9b01804d59"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/B3_SW] on F.Cu, length 0.2828 mm",
+                    "pos": {
+                        "x": 83.4,
+                        "y": 67.2
+                    },
+                    "uuid": "78c19210-4d02-4442-a2fc-bc8f1f330bd0"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(C504-Pad1)] on F.Cu, length 0.1000 mm",
+                    "pos": {
+                        "x": 73.55,
+                        "y": 196.6
+                    },
+                    "uuid": "0eb87234-e735-42c8-94f4-902086d7d10a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(C504-Pad1)] on B.Cu, length 0.9500 mm",
+                    "pos": {
+                        "x": 74.65,
+                        "y": 196.3
+                    },
+                    "uuid": "2f7b2bfb-92a1-4af3-9243-3c71faf5034b"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [Net-(R512-Pad1)] on F.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 71.2,
+                        "y": 193.3
+                    },
+                    "uuid": "b42509f9-575b-4718-a230-3735fbb31647"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED3] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 67.25,
+                        "y": 69.0
+                    },
+                    "uuid": "9bb24720-a40a-4ea3-9091-d7d4666e609a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED1] on F.Cu, length 7.7000 mm",
+                    "pos": {
+                        "x": 67.8,
+                        "y": 77.15
+                    },
+                    "uuid": "29e3a95a-f07c-4623-81d2-3ab440cf5a5a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED1] on B.Cu, length 0.0125 mm",
+                    "pos": {
+                        "x": 68.4875,
+                        "y": 75.25
+                    },
+                    "uuid": "02542f5e-fffe-41d3-9f1a-9a2afbc1062e"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED0] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 68.85,
+                        "y": 65.55
+                    },
+                    "uuid": "765798c7-20cf-4564-ab96-5d44bb8b579b"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FF_EN_B] on In5.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 82.25,
+                        "y": 202.45
+                    },
+                    "uuid": "9005a1e4-b2d4-47c7-9c11-9bbdefffb6a5"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/WDT_EN] on B.Cu, length 0.0118 mm",
+                    "pos": {
+                        "x": 69.783333,
+                        "y": 205.416667
+                    },
+                    "uuid": "64bd909a-4d76-4707-a9a5-1de71099f4fd"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/REF_FILTA] on F.Cu, length 2.3500 mm",
+                    "pos": {
+                        "x": 69.9,
+                        "y": 185.35
+                    },
+                    "uuid": "15b2db86-f04f-4647-81fe-ede1a594cce0"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/TX_EN] on In5.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 83.6,
+                        "y": 198.6
+                    },
+                    "uuid": "5ba02c3b-9c9e-43ea-ac05-f2fe8b5f838f"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PPS_GPSDO] on In5.Cu, length 0.5657 mm",
+                    "pos": {
+                        "x": 73.25,
+                        "y": 180.35
+                    },
+                    "uuid": "7766b7f9-7123-4e93-86bf-b7c7729c6d77"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/PLL_MUXOUT] on In5.Cu, length 0.2121 mm",
+                    "pos": {
+                        "x": 75.25,
+                        "y": 183.15
+                    },
+                    "uuid": "da0f6e23-ebe6-4408-bb3e-986b407e1a3d"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Ethernet: RTL8211FI and RJ45/PHY_RXD3] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 89.375,
+                        "y": 49.175
+                    },
+                    "uuid": "17bb82e0-fe62-4b03-b52a-581a18e66745"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/ISNS_3V3] on F.Cu, length 0.9000 mm",
+                    "pos": {
+                        "x": 90.2,
+                        "y": 55.0
+                    },
+                    "uuid": "81bdc31f-f868-41e4-a9d1-8c5387d36f7e"
                 }
             ],
             "severity": "warning",
@@ -3638,6 +665,276 @@
             "description": "Track has unconnected end",
             "items": [
                 {
+                    "description": "Track [/Power: drone input, 5 V, 3.3 V, the FPGA's rails, monitors/HMUX_SS] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 108.8,
+                        "y": 78.2
+                    },
+                    "uuid": "47fee6a8-d290-4489-9f33-4dad9ae7aee8"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ2] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 89.1,
+                        "y": 89.1
+                    },
+                    "uuid": "f6bef173-4dd1-41cd-a3ce-77064547b8b3"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ6] on F.Cu, length 0.0450 mm",
+                    "pos": {
+                        "x": 67.2,
+                        "y": 53.6
+                    },
+                    "uuid": "017b7123-96e6-45a1-bf92-0f3bf49fc515"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_DQ6] on B.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 70.2,
+                        "y": 58.45
+                    },
+                    "uuid": "8d36588f-a24a-4329-8f0e-18f1a8b0c513"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_WE_N] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 67.7,
+                        "y": 69.0
+                    },
+                    "uuid": "78516c62-e4a5-44b7-9422-db8a13d111d4"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_WE_N] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 67.5,
+                        "y": 71.3
+                    },
+                    "uuid": "a6376d9f-ee51-4c56-b92f-bb05ed149985"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_RAS_N] on F.Cu, length 0.0550 mm",
+                    "pos": {
+                        "x": 67.3,
+                        "y": 59.2
+                    },
+                    "uuid": "a0565616-92ec-4f35-bfe0-a9817b036335"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_RAS_N] on In4.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 72.15,
+                        "y": 71.1
+                    },
+                    "uuid": "7ffdce8b-fdbf-47f1-9596-8bb523f42c2f"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_A1] on F.Cu, length 0.1216 mm",
+                    "pos": {
+                        "x": 73.8,
+                        "y": 74.078378
+                    },
+                    "uuid": "6d9a88bc-8a76-41c5-bd54-f82e2fe9a507"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_A1] on B.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 71.4,
+                        "y": 70.75
+                    },
+                    "uuid": "406c9b97-a175-4248-90bf-ed84d9b4601a"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_CLK] on B.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 71.0,
+                        "y": 62.45
+                    },
+                    "uuid": "39491032-9aeb-4c59-8e04-9153be1c7226"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SDRAM_CLK] on In2.Cu, length 0.0325 mm",
+                    "pos": {
+                        "x": 68.6,
+                        "y": 74.367532
+                    },
+                    "uuid": "005e4d7c-0039-46ea-ba12-261c1822ba96"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/IMU_INT1] on In5.Cu, length 0.2500 mm",
+                    "pos": {
+                        "x": 72.75,
+                        "y": 56.8
+                    },
+                    "uuid": "b1356cf7-9042-4f7f-a95d-3d2a6323082e"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/UART_RX] on In2.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 70.05,
+                        "y": 67.75
+                    },
+                    "uuid": "71553cd8-1d5c-4d46-9fd5-4014a2b647cd"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/UART_RX] on In5.Cu, length 0.0707 mm",
+                    "pos": {
+                        "x": 64.95,
+                        "y": 62.05
+                    },
+                    "uuid": "7675b9cb-1360-4b73-ab5b-fee7e2c6c9a4"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/UART_TX] on B.Cu, length 0.1000 mm",
+                    "pos": {
+                        "x": 75.75,
+                        "y": 72.6
+                    },
+                    "uuid": "72898128-5565-4137-8cae-9c5a42e8f806"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/UART_TX] on In2.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 55.45,
+                        "y": 48.8
+                    },
+                    "uuid": "d29bda00-26e3-4dad-83c5-7b871efbd76c"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/SPARE3_0] on B.Cu, length 2.5102 mm",
+                    "pos": {
+                        "x": 86.1345,
+                        "y": 89.5094
+                    },
+                    "uuid": "21b9c68c-f4cb-4e32-b9eb-577ceb78898d"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
                     "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/FLASH_SCK] on F.Cu, length 0.7000 mm",
                     "pos": {
                         "x": 60.3,
@@ -3650,7 +947,37 @@
             "type": "track_dangling"
         },
         {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.0473 mm) (B.Cu)",
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Signal: clock, retiming, output chains/DLY_SETMAX_E] on B.Cu, length 0.0559 mm",
+                    "pos": {
+                        "x": 70.2,
+                        "y": 223.6
+                    },
+                    "uuid": "529379b5-7053-4887-b4d4-b5aa3524a912"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [/Telemetry: the fifth sampler, REF_MON, Vtune, detectors, sensors, TRIG OUT, test points/DET_REF] on In2.Cu, length 0.0250 mm",
+                    "pos": {
+                        "x": 54.05,
+                        "y": 193.575
+                    },
+                    "uuid": "ca7f3a0b-5636-4b91-a34d-086bcfa35883"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0473 mm) (B.Cu)",
             "items": [
                 {
                     "description": "Pad 1 [+3V3] of C1088 on B.Cu",
@@ -3673,16 +1000,38 @@
             "type": "connection_width"
         },
         {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.0876 mm) (F.Cu)",
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0810 mm) (B.Cu)",
             "items": [
                 {
-                    "description": "Track [+2V5_CML] on F.Cu, length 1.1927 mm",
+                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
                     "pos": {
-                        "x": 54.3,
-                        "y": 158.149999
+                        "x": 30.0,
+                        "y": 17.0
                     },
-                    "uuid": "c624a616-6ec2-465a-9a5a-2129cde93f2b"
-                },
+                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0648 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0876 mm) (F.Cu)",
+            "items": [
                 {
                     "description": "Pad 1 [+2V5_CML] of C298 on F.Cu",
                     "pos": {
@@ -3690,89 +1039,264 @@
                         "y": 158.13
                     },
                     "uuid": "81783285-2e72-4d94-b684-e874d9599ae5"
-                }
-            ],
-            "severity": "warning",
-            "type": "connection_width"
-        },
-        {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.0907 mm) (In4.Cu)",
-            "items": [
-                {
-                    "description": "Zone 'GND In4' [GND] on In4.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "e851d19d-39dc-4255-a5bc-53d49db4fc84"
-                }
-            ],
-            "severity": "warning",
-            "type": "connection_width"
-        },
-        {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.1020 mm) (B.Cu)",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                }
-            ],
-            "severity": "warning",
-            "type": "connection_width"
-        },
-        {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.1014 mm) (B.Cu)",
-            "items": [
-                {
-                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
-                    "pos": {
-                        "x": 30.0,
-                        "y": 17.0
-                    },
-                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
-                }
-            ],
-            "severity": "warning",
-            "type": "connection_width"
-        },
-        {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.1018 mm) (B.Cu)",
-            "items": [
-                {
-                    "description": "Track [GND] on B.Cu, length 1.3448 mm",
-                    "pos": {
-                        "x": 69.504,
-                        "y": 162.45
-                    },
-                    "uuid": "65664160-0275-428d-abcb-02048b96a796"
                 },
+                {
+                    "description": "Track [+2V5_CML] on F.Cu, length 1.1927 mm",
+                    "pos": {
+                        "x": 54.3,
+                        "y": 158.149999
+                    },
+                    "uuid": "c624a616-6ec2-465a-9a5a-2129cde93f2b"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0281 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Via [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED1] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 64.2,
+                        "y": 22.6
+                    },
+                    "uuid": "8116f0ad-6e3f-4db8-822d-489fbca65287"
+                },
+                {
+                    "description": "Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED1] on F.Cu, length 0.2000 mm",
+                    "pos": {
+                        "x": 64.4,
+                        "y": 22.8
+                    },
+                    "uuid": "0be23272-80b2-4161-baf5-93d1b860fcb2"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1000 mm) (F.Cu)",
+            "items": [
+                {
+                    "description": "Track [/ETH_MDIO] on F.Cu, length 0.0332 mm",
+                    "pos": {
+                        "x": 84.6339,
+                        "y": 78.304
+                    },
+                    "uuid": "fdf5f7c4-f052-43d3-bc7a-90a45b0b44c0"
+                },
+                {
+                    "description": "Track [/ETH_MDIO] on F.Cu, length 0.5274 mm",
+                    "pos": {
+                        "x": 84.65,
+                        "y": 78.275
+                    },
+                    "uuid": "6a5c6160-60c8-4bb8-a4db-01e7d1f58b52"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1014 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1020 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND bottom' [GND] on B.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "d02ff3db-883d-4367-a24a-3d6a4afb40a1"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1018 mm) (B.Cu)",
+            "items": [
                 {
                     "description": "Track [GND] on B.Cu, length 0.5554 mm",
                     "pos": {
-                        "x": 69.504,
+                        "x": 70.496,
                         "y": 163.45
                     },
-                    "uuid": "d40f92b8-6412-4ead-90b8-2290743ed603"
+                    "uuid": "4706f013-38a3-4920-bfda-a388fd6347ed"
+                },
+                {
+                    "description": "Track [GND] on B.Cu, length 1.3448 mm",
+                    "pos": {
+                        "x": 70.496,
+                        "y": 162.45
+                    },
+                    "uuid": "5586f1e4-11f0-4866-9d43-f30236234df6"
                 }
             ],
             "severity": "warning",
             "type": "connection_width"
         },
         {
-            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1270 mm; actual 0.0844 mm) (F.Cu)",
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0940 mm) (In4.Cu)",
             "items": [
                 {
-                    "description": "Zone 'GND top' [GND] on F.Cu, priority 0",
+                    "description": "Zone '+3V3 In4.Cu 2' [+3V3] on In4.Cu, priority 1",
+                    "pos": {
+                        "x": 30.5,
+                        "y": 17.5
+                    },
+                    "uuid": "912841f8-79cc-481b-a735-aa2e65eafd16"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1017 mm) (In6.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane In6' [GND] on In6.Cu, priority 0",
                     "pos": {
                         "x": 30.0,
                         "y": 17.0
                     },
-                    "uuid": "ebf4b770-5d1d-480b-bf40-9ee5d60b0fe0"
+                    "uuid": "eebc0997-4913-4c38-b9a7-103df5ce523e"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (rule 'BGA escapes and exits' minimum connection width 0.1000 mm; actual 0.0587 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Track [GND] on B.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 80.1,
+                        "y": 90.45
+                    },
+                    "uuid": "45603c17-7049-4666-9d4b-bfd5587b5834"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 80.05,
+                        "y": 90.45
+                    },
+                    "uuid": "f2a4d353-e4c5-4681-92ee-bd4ecd32ddbd"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1028 mm) (In5.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND In5' [GND] on In5.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "4a4bb814-ec9f-44d0-ad1c-fe8063eb518d"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (rule 'BGA escapes and exits' minimum connection width 0.1000 mm; actual 0.0859 mm) (B.Cu)",
+            "items": [
+                {
+                    "description": "Track [GND] on B.Cu, length 0.0500 mm",
+                    "pos": {
+                        "x": 80.1,
+                        "y": 90.45
+                    },
+                    "uuid": "45603c17-7049-4666-9d4b-bfd5587b5834"
+                },
+                {
+                    "description": "Via [GND] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 80.05,
+                        "y": 90.45
+                    },
+                    "uuid": "f2a4d353-e4c5-4681-92ee-bd4ecd32ddbd"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1028 mm) (In5.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND In5' [GND] on In5.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "4a4bb814-ec9f-44d0-ad1c-fe8063eb518d"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.0940 mm) (In2.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND In2' [GND] on In2.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "11b95355-2dbd-4d57-bbb8-20d8da348c37"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1017 mm) (In1.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane' [GND] on In1.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "fce19601-2e6b-4dc7-8d8a-5e77384691f3"
+                }
+            ],
+            "severity": "warning",
+            "type": "connection_width"
+        },
+        {
+            "description": "Copper connection too narrow (board setup constraints minimum connection width 0.1200 mm; actual 0.1017 mm) (In3.Cu)",
+            "items": [
+                {
+                    "description": "Zone 'GND plane In3' [GND] on In3.Cu, priority 0",
+                    "pos": {
+                        "x": 30.0,
+                        "y": 17.0
+                    },
+                    "uuid": "5b273f33-9452-462f-9d72-8b3dc6b72f2b"
                 }
             ],
             "severity": "warning",

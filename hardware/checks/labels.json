@@ -1,5 +1,5 @@
 {
- "board": "build/campaign/e12/s6/DroneChirp-ECP5.kicad_pcb",
+ "board": "hardware/DroneChirp-ECP5.kicad_pcb",
  "jacks": {
   "J1003": {
    "value": "TX2_P",

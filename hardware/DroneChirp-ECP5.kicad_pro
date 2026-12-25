@@ -153,7 +153,7 @@
         "min_text_height": 0.8,
         "min_text_thickness": 0.15,
         "min_copper_edge_clearance": 0.3,
-        "min_connection": 0.127,
+        "min_connection": 0.12,
         "min_resolved_spokes": 1,
         "solder_mask_clearance": 0.0,
         "solder_mask_min_width": 0.0
@@ -499,7 +499,7 @@
       {
         "name": "Default",
         "track_width": 0.15,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.45,
         "via_drill": 0.25,
         "diff_pair_width": 0.15,
@@ -556,7 +556,7 @@
       {
         "name": "Power",
         "track_width": 0.5,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 0.5,
@@ -575,7 +575,7 @@
       {
         "name": "Power_5V",
         "track_width": 0.8,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 0.8,
@@ -594,7 +594,7 @@
       {
         "name": "Heater",
         "track_width": 0.6,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 0.6,
@@ -613,7 +613,7 @@
       {
         "name": "GND",
         "track_width": 0.5,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 0.5,
@@ -651,7 +651,7 @@
       {
         "name": "Power_Heat",
         "track_width": 1.0,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 1.0,
@@ -670,7 +670,7 @@
       {
         "name": "Core",
         "track_width": 0.6,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.6,
         "via_drill": 0.3,
         "diff_pair_width": 0.6,
@@ -687,9 +687,28 @@
         "tuning_profile": ""
       },
       {
+        "name": "Switch",
+        "track_width": 0.8,
+        "clearance": 0.12,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "diff_pair_width": 0.8,
+        "diff_pair_gap": 0.2,
+        "diff_pair_via_gap": 0.2,
+        "bus_width": 12,
+        "wire_width": 6,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "tuning_profile": ""
+      },
+      {
         "name": "HS",
         "track_width": 0.127,
-        "clearance": 0.15,
+        "clearance": 0.12,
         "via_diameter": 0.45,
         "via_drill": 0.25,
         "diff_pair_width": 0.127,
@@ -789,6 +808,26 @@
       {
         "netclass": "Power_Heat",
         "pattern": "*/ISNS_HEAT"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "*/B5_SW"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "*/B3_SW"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "*/C_SW"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "*/H5_SW"
+      },
+      {
+        "netclass": "Switch",
+        "pattern": "*/PHY_REG_OUT"
       },
       {
         "netclass": "Core",

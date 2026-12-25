@@ -8,20 +8,20 @@ For Jason. Written 2026-12-24 by Claude Opus 5.6; the file keeps its old name be
 **Every net is joined, KiCad's check finds no error, and every supply path keeps its limit** on the routed copy `DroneChirp-ECP5_i7.kicad_pcb` in
 `build/best_2026-12-24/` (not in git). KiCad 10, zones refilled, rules at 0.12 mm.
 
-**`hardware/` is unchanged.** It still holds the board of 2026-12-19, with 103 nets open. Putting the copy there is the owner's decision. All files
-that would replace it lie ready in `build/best_2026-12-24/set/`: schematics, netlist, placement, board, rules, library.
+**It is in `hardware/` since 2026-12-25**, at the owner's word: schematics, netlist, placement, board, rules, library. The board of 2026-12-19, with 103 nets
+open, is in git history (up to c6dc645). Below, "the routed copy" is the board now in `hardware/`, and the column `hardware/` is the board of 2026-12-19.
 
 **Two faults mended on 2026-12-25 (copy i5 became i7).** Only the RJ45 J1101, the resistor R1207 and one short track differ between the two.
 
 - **The RJ45's four LED holes are 1.2 mm now** (they were 1.1), at +-6.625 and +-4.085 mm. The maker's drawing contradicts itself: it writes 13.25 mm between the
   outer pins, draws 12.70, and shows 13.5 from below. The written number is taken: JLCPCB's own pattern and KiCad's footprint of the maker's HR911105A agree with it.
   There the 0.5 mm pin has 0.25 mm of room, at 12.70 still 0.02 mm. At the places of the view from below the inner two pins would lack 0.10 mm. Computed; no jack was measured.
-  `hardware/` still has the old holes, 0.28 mm off, and so did the footprint library in the first prepared set (kept as `set_i5/`).
+  The board of 2026-12-19 had the holes 0.28 mm off, and so did the footprint library in the first prepared set (kept as `set_i5/`).
 - **R1207, the 10 kohm pull-up of the USB chip's memory, is on the memory's output now** (net EE_DO), as FTDI's data sheet asks (table 3.4). On EE_DATA a zero from the
   memory would have reached the chip at about 0.77 V, and it takes 0.8 V at most. Computed, not measured.
 
-Checked on i7: 0 nets open, 0 errors, the shorts gate passes, 0 items in the schematic check, and the supply pours' areas are the same to 0.03 %. The other gates were not run
-again: their copper did not change. Their results below are i5's.
+Checked as installed on 2026-12-25: 0 nets open, 0 errors, the board matches the schematic (0 differences), the shorts gate passes, 0 items in the schematic check, net
+check 275 of 275 paths, pin audit passes. The gates in the table below were read on copy i5; the supply pours' areas are the same on i7 to 0.03 %.
 
 ## Why it had not routed
 
@@ -104,7 +104,7 @@ be in a current check or on a short list with its current and the reason why it 
 ## What still stands before an order
 
 **The owner's decisions**
-1. **Install the routed copy or not.** The command is in "The next command" below.
+1. **Install the routed copy: done** on 2026-12-25, at his word.
 2. **The eMMC**, the second storage for the GNSS recordings beside the microSD card. Removing it frees 526 mm of track and 83 vias, and closes no net, since none is open. It stays until
    he says.
 3. **The edge at the XT30 and the RJ45.** A plug's body or the cable's latch may meet 1.5 and 1.28 mm of board in front of the jack. Two recesses in the
@@ -144,15 +144,11 @@ heater strings (0.60 A each) are not held by the supply gate. The heaters' gains
 
 **On the bench:** the FPGA reaches 88 C inside in still air (computed). Use a fan, and the industrial grade first.
 
-## The next command
+## The next step
 
-If the owner says yes, from the repository's top folder:
+Nothing is running. Before an order: the gates in the table above that still fail, each mended or accepted; the parts that cannot be had; the field
+solver on the lines as laid; then `mfg/make_release.py` and a look at the assembly pictures.
 
-```
-cp -r build/best_2026-12-24/set/. hardware/ && DRONECHIRP_LAYERS=8 python3 tools/route_drc_gate.py hardware/DroneChirp-ECP5.kicad_pcb
-```
-
-Then the checks in the README's table, the status rows there and in `docs/BRINGUP.md`, and one commit.
 
 ## What showed that the order was the cause
 

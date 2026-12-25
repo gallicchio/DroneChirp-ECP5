@@ -269,8 +269,11 @@ def io_paths():
     # the sensors' bus (docs/INTERFACES.md 4: the pMCU's PB13/PB14, 4.7 k up): every chip of its table on both lines
     sensors = ["U410", "U411", "U1309", "U1310", "U1302", "U1312", "U1420", "U505", "U506", "U507", "U508", "U510", "U511",
                "U512", "U513", "U1407", "U1408", "U1409", "U1410", "U1411", "U1412", "U1413", "U1414", "U1416"]
-    out["sensors' I2C SCL"] = [("U407", "25")] + [(u, "=SCL") for u in sensors] + [("U1415", "=SCK"), ("=NET", "+3V3", r"^R\d+ 4.7k$")]
-    out["sensors' I2C SDA"] = [("U407", "26")] + [(u, "=SDA") for u in sensors] + [("U1415", "=SDI"), ("=NET", "+3V3", r"^R\d+ 4.7k$")]
+    # the USB memory's data output pulled up on its own side of the 2.2 k (FT2232H data sheet, table 3.4; 2026-12-25)
+    out["USB memory DO pull-up"] = [("U1203", "1"), ("=NET", "+3V3", r"^R\d+ 10k$")]
+    out["USB memory DO to EEDATA"] = [("U1203", "1"), ("U1202", "61", r"^R\d+ 2.2k$")]
+    out["sensors' I2C SCL"] = [("U407", "25")] + [(u, "=SCL") for u in sensors] + [("U1415", "=SCK"), ("=NET", "+3V3", r"^R\d+ 2.2k$")]
+    out["sensors' I2C SDA"] = [("U407", "26")] + [(u, "=SDA") for u in sensors] + [("U1415", "=SDI"), ("=NET", "+3V3", r"^R\d+ 2.2k$")]
     DNP_OK.add("TELEM 5 V sense (optional)")         # gen/sch_io.py: the Cube's 5 V, sensed only if its 10 k / 10 k are fitted
     return out
 
