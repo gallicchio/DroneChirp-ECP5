@@ -6,9 +6,10 @@ RJ45_Hanrun_HR911130A
     apart on the y = 0 line; the ten 0.89 mm signal pins in two rows staggered by 1.27 mm (even pins 10-2 at y 6.35,
     odd pins 9-1 at y 8.89, 2.54 mm pitch, pin 5 0.635 mm right of the centre line, "0.64" on the drawing); the two
     1.63 mm shield pegs 15.49 mm apart at y 3.05; the four 1.02 mm LED pins at y -4.90, 2.54 mm apart in pairs (14, 13
-    left; 12, 11 right) at +-3.81 and +-6.35 mm (measured: the drawing's 13.25 mm chain did not resolve).  Phase 2 must
-    compare it with JLCPCB's land for C54408 (mfg/footprint_check.py) before it is trusted.  The jack faces -y (the
-    LED end is the jack's mouth).
+    left; 12, 11 right), the outer two 13.25 mm apart: +-6.625 and +-4.085 mm.  (Until 2026-12-24 they stood at +-6.35 and
+    +-3.81, 0.28 mm off: the 13.25 had not been read, and the release rehearsal's footprint check found it against
+    JLCPCB's land for C54408, which has +-6.62 and +-4.08 with 1.10 mm holes.)  The jack faces -y (the LED end is the
+    jack's mouth).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,8 +27,8 @@ def hr911130a():
         L.append(_tht(str(n), x, 6.35, 1.4, 0.9, shape="rect" if n == 1 else "circle"))
     for n, x in xs_odd.items():
         L.append(_tht(str(n), x, 8.89, 1.4, 0.9, shape="rect" if n == 1 else "circle"))
-    for n, x in ((14, -6.35), (13, -3.81), (12, 3.81), (11, 6.35)):
-        L.append(_tht(str(n), x, -4.90, 1.6, 1.0))
+    for n, x in ((14, -6.625), (13, -4.085), (12, 4.085), (11, 6.625)):
+        L.append(_tht(str(n), x, -4.90, 1.7, 1.1))
     for n, x in (("SH1", -7.745), ("SH2", 7.745)):
         L.append(_tht(n, x, 3.05, 2.3, 1.63))
     for x in (-5.715, 5.715):
