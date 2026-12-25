@@ -4215,8 +4215,50 @@ single-ended return vias).
 
 ### 19.e The evening of 2026-12-24 (routing lifted until 23:30; bigger changes)
 
-Work is in `build/n24/` (not in git). `build/n24/k/RUNS.md` is the table of runs, with the pass rule written before them.
+Work is in `build/n24/` (not in git): `k/bin/` the scripts, `k/runs/NAME/` each run, `k/judge/NAME.txt` the two measures.
+
+**What was wrong.** The plan lays every supply before the fine-pitch chips have their pins out. With that copper in place, a router that shares
+nothing with ours (KiCadRoutingTools, "KCT") fails on the same nets. With the order turned round it does not. The order that works is the one
+of ECP5-white-rabbit: a via for every pin of the fine chips; the pairs, coupled; the nets under 8 mm; the branch supplies; the rest.
 
 **The two SMA jacks are not the cause.** The owner remembered two jacks added late. They are the GNSS A/B jacks of the pod
 (its RC3 netlist revisions 10 and 11). This board never got them: `hardware/checks/netlist.net` has 27 connectors at its
 first commit (2026-11-26, 1,346 parts) and the same 27 now (rp18, 1,411 parts).
+
+**The runs.** Pass rule, written first: a change is worth going on with when it ends 20 or more open nets below the run it differs from, or below
+60 altogether, with no more violations. "Failed" counts nets the router gave up on, in the same list order for all.
+
+| run | what is different | result | verdict |
+|---|---|---|---|
+| (old) hardware/ | our own router, six seeds, 2026-12-19 | **103 nets, 154 links open**, 0 violations at 0.15 mm | the board in `hardware/` |
+| k1 | the planned board, the open-source router KCT, planned copper kept, 0.15 mm | 59 of 425 nets failed in the main pass; stopped | the comparison |
+| k2 | k1 with tracks and gaps of 0.127 mm | 24 failed where k1 had 25; stopped | changes nothing |
+| r1 | k2, and the branch supplies may be moved | 17 failed where k1 had 17; stopped | changes nothing |
+| x10 | k2 with **ten layers** (one more signal layer, one more ground) | the same nets failed as in k1; stopped | changes nothing by itself |
+| E22 a | our own router without the planned supplies | 91 signal nets fail in the first pass, 128 with them; 17 of the 59 lost nets come back | helps, not enough |
+| f1 | **our finished board given to KCT**, 0.127 mm, planned copper kept | 18 nets, 44 links open, 14 places too close; after `lift.py`, `gnd_tap.py` and the corrected RJ45 (`t/f1c.kicad_pcb`): **21 nets, 38 links open, 0 violations at 0.12 mm** | **far better** |
+| f3 | f1's board, seven slow planned nets free as well | 17 nets, 43 links open | no gain over f1; stopped |
+| f4 | f1's board; two planned supply tracks moved 1 to 2 mm off the pin rows of the PHY and the pMCU, and those two chips' own nets laid again | 6 of 55 nets failed in the main pass, 8 of about 50 branches so far (19:31, running) | to be judged |
+| s2 | **the order turned round**: a via for every fine pin, near nets, all signals, all supplies last | **all 293 signal nets and all 122 near nets laid, none failed**; 7 places closer than 0.12 mm. Then the supplies: none of 78 failed in the main pass; the branches were being laid at 19:31 | **the proof that there is room** |
+| s4 | as s2, the heavy supplies (battery, 5 V, heater, core) as planned | 6 of 290 signal nets failed in the main pass | behind s2 |
+| s1 | as s4, the branch supplies before the rest (the order of ECP5-white-rabbit) | supplies: 25 of 27 whole; then 11 of 300 failed in the main pass, 23 of 119 branches so far | behind s2 |
+| s5 | as s4, the pairs first and coupled | 10 of 14 pairs laid coupled; 8 of 277 signal nets failed in the main pass | the pairs can be coupled |
+| s6 | as s1, pairs first and coupled, seven slow planned nets free | 8 of 262 failed in the main pass (19:31, running) | as s1 |
+| x12 | s6 with ten layers | 8 of 288 failed in the main pass, where s6 has 8 of 262 | **two more layers gain nothing** |
+
+Two measures: `tools/route_kicad_pieces.py` (open nets and links) and `tools/route_drc_gate.py` (shorts, gaps), both with refilled zones, on the
+board's own rules but for the smallest gap, 0.12 mm (JLCPCB's limit on eight layers is 0.09).
+
+**Two lines go on.**
+1. **The f line** (`k/runs/f1`, then `f4`): our finished board, its planned RF, fast and supply copper untouched, only the slow copper mended. What was
+   solved and measured on that copper (levels, skew, supply drop) still holds, so this is the line to install. Its last nets sit at two chips, U1101
+   (the PHY) and U407 (the pMCU). `k/bin/look.py BOARD REF` says for each pin what forbids a via in its pad. The causes were three tracks:
+   HEAT2_S4 on the back under ten pins of U407 in a row, +VIN_BUCK on In2 under the PHY's receive pins, +3V3_RF on In4 under U407's top row.
+2. **The s line** (`s1`, `s2`, `s4` to `s6`): everything but RF, fast and heavy copper laid new. More freedom, but the supplies' drop, the pair skew
+   and the thermal bridges have to be shown again.
+
+`k/bin/gnd_tap.py` ties cut-off ground pads to the planes; `k/bin/lift.py` takes the loose nets of a gap report off; `k/bin/fix_rj45.py` puts the RJ45's
+corrected LED pins into a routed board.
+
+**E22, the question why 34 became 103** (README.md in `build/n24/e22`): stopped by hand after variant a. The planned supplies cost our router 37
+signal nets in the first pass and explain 17 of the 59 lost nets. The rest was not found; the other router makes the question moot.
