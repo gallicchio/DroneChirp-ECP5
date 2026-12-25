@@ -328,6 +328,13 @@ JLC_ROTATION_BY_PART = {
                                  "0.283 mm (FOOTPRINT_CHECK.txt), the centre pin on our pad 1; they number the pads 1-5, we "
                                  "number the centre 1 and the four grounds 2.  Round, with four identical ground pads in a "
                                  "square: any quarter turn seats it the same (as C5137198, read on CostasLink rev A)"),
+    # DroneChirp-ECP5 (2026-12-24), laid pad by pad over JLCPCB's land drawings by that board's session
+    "C202111": (0, "predicted", "DM3CS-SF, J1501 (ECP5): JLCPCB's pads 1-8 stand on ours to 0.01 mm unturned; its shell "
+                                "pads are numbered 9-13, ours SH"),
+    "C318884": (0, "predicted", "TS-1187A, SW (ECP5): four pads at the same corners unturned; JLCPCB numbers them 1-4, "
+                                "ours 1 1 2 2"),
+    "C431092": (180, "predicted", "XT30PW-M, J1301 (ECP5): JLCPCB's pins 1 and 2 stand at (-2.5, -5) and (2.5, -5) with "
+                                  "the pegs above; half a turn puts them on ours"),
 }
 
 # Parts that JLCPCB's placement viewer draws a half turn from their own land drawing, turned about the BODY's centre

@@ -357,7 +357,8 @@ def land_pattern(code, refresh=False):
         # A pad.  c_padhole gives the drill; r="0" means there is not one.
         h = re.search(r"<circle[^>]*c_padhole=\"1\"[^>]*r=\"([\d.]+)\"",
                       body[m.end():m.end() + 800])
-        pads.append(dict(number=a.get("number", ""),
+        # some of their connectors number the pins P1, P2 ... where KiCad has 1, 2 (the RJ45 C54408, 2026-12-24)
+        pads.append(dict(number=re.sub(r"^P(?=\d+$)", "", a.get("number", "")),
                          layer=int(a.get("layerid") or 0),
                          plated=a.get("plated", "Y") == "Y",
                          x=x, y=y,

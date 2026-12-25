@@ -302,7 +302,7 @@ def remarks(B, R, parts, P, edges, covering, b8666):
     sizes = sorted({round(d, 3) for d in small})
     pcb, asm = [], []
     if covering.startswith("Epoxy") and small:
-        pcb.append("Fill and cap ALL %d plated holes of %s mm, in pads too." % (len(small), " and ".join(g(d) for d in sizes)))
+        pcb.append("Fill and cap ALL %d plated holes of %s mm, in pads too." % (len(small), "/".join(g(d) for d in sizes)))
     if P:
         pcb.append("Rails on %s edges only: see PANEL_REQUEST.txt in the zip." % " and ".join(P["rails"]))
     if b8666:
