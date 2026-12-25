@@ -27,7 +27,8 @@ LIB = "DroneChirp"                      # the project library's nickname (hardwa
 # the bare board, for mfg/cost_estimate.py (shared; the pod's 4-layer model where a field is missing)
 # (Layout agent 10, 2026-11-27, P31) JLC08161H-7628 by default; DRONECHIRP_LAYERS=6 the JLC06161H-7628 (gen/stack.py)
 PCB_LAYERS = 8 if os.environ.get("DRONECHIRP_LAYERS", "8") == "8" else 6
-VIA_IN_PAD = True                       # the FPGA's and eMMC's balls: filled, capped vias in pads
+VIA_IN_PAD = True                       # filled, capped vias in pads: the FPGA's and eMMC's balls, and since 2026-12-24 any chip's (the owner: "Yes and
+# yes." to 0.12 mm tracks and gaps "with more filled vias inside chip pads"; the smallest track and gap are gen/project.FINE).  Order as "Epoxy Filled & Capped"
 OUTLINE_DESC = "an 80 x 236 mm rectangle"
 # JLCPCB 6-layer, 1.6 mm, ENIG, 5 boards: about $2 a board for the first 100 cm2 at their 6-layer base, rising to about
 # $0.06 a cm2 a board on large panels (their quote page, 2026); via-in-pad filled and capped: free on 6+ layers by

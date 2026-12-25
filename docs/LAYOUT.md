@@ -44,8 +44,12 @@ JLCPCB JLC06161H-7628, 1.6 mm:
 | In4.Cu | solid ground (cut on the slots' bridges, with the inner fills: the thermal model's bridge conductance) |
 | B.Cu | parts (the heaters, the BGA's decoupling, the chips under the clock section), fills |
 
-Rules: 0.15 mm track and space everywhere but inside the FPGA's ball field (rule area BGA_FANOUT: 0.1 mm, vias 0.3/0.15
-in the pads, filled and capped); vias elsewhere 0.45/0.25; JLCPCB's limits are 0.09 mm and 0.25/0.15. Net classes by name
+Rules: the smallest track and gap are **0.12 mm since 2026-12-24** (0.15 mm before), and vias may stand in the pads of any chip,
+filled and capped. The owner was asked "may tracks and gaps go down to 0.12 mm (now 0.15), with more filled vias inside chip
+pads?" and answered "Yes and yes." It is a choice, not an accident of a router: 0.15 mm or more wherever nothing forces less.
+The 50 ohm lines, the pairs, USB, the Ethernet pairs and the drone's input keep 0.15 mm by their net classes. Inside the ball
+fields (rule area BGA_FANOUT): 0.1 mm, vias 0.3/0.15. Vias elsewhere 0.45/0.25, or 0.35/0.2 where that does not fit. JLCPCB's
+limits are 0.09 mm and 0.25/0.15. Net classes by name
 pattern: Power_VIN, Power_Heat, Core, HS (SDRAM, RGMII, microSD), USB, MDI, RF and DIFF (gen/project.py).
 
 ## The floorplan

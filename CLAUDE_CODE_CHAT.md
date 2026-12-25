@@ -10094,3 +10094,7 @@ Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
 "Yes, try bigger changes. It seemed like we were stuck before."
 - The parking of 2026-12-22 is lifted for this evening. State and results: docs/HANDOFF_ROUTING.md section 19.e.
 - Bigger changes are tried on copies in build/n24/. Installing one in hardware/ is the owner's decision.
+
+## 2026-12-24 19:45 - Owner's answer (logged from big-plans)
+Asked: "ECP5 board: may tracks and gaps go down to 0.12 mm (now 0.15), with more filled vias inside chip pads?" Answer: "Yes and yes." (the second yes is the pod's)
+- The rule is in gen/project.py (FINE), gen/board_info.py and docs/LAYOUT.md. The present hardware/ keeps its own 0.15 mm files; the next board brings the new ones.

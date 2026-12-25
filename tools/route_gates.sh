@@ -34,8 +34,9 @@ OMP_NUM_THREADS=1 $EM tools/pair_planes.py $B --name DroneChirp-ECP5 --gate --mi
 # nets whole on the routed board: tools/route_pieces.py, then tools/route_lane_gate.py --all (LANES=the table)
 python3 tools/route_pieces.py $B > $o/pieces.txt 2>&1
 python3 tools/route_lane_gate.py $o/pieces.txt ${LANES:-gen/lanes.json} --all --board $B > $o/lanes.txt 2>&1
+mkdir -p $o/plots   # the pictures of a copy never overwrite the ones in docs/
 $KPY $PI/extract.py $B $o/pi_extract.json > $o/extract.log 2>&1
-OMP_NUM_THREADS=1 $EM $PI/dc.py --board ecp5 --pcb-json $o/pi_extract.json --landing --json $o/dc.json > $o/dc.txt 2>&1
+OMP_NUM_THREADS=1 $EM $PI/dc.py --board ecp5 --pcb-json $o/pi_extract.json --landing --json $o/dc.json --plots $o/plots > $o/dc.txt 2>&1
 $KPY tools/route_bridge_copper.py $B $o/bridges.json > $o/bridges.txt 2>&1
 THERMAL_BRIDGES=$o/bridges.json THERMAL_PLACEMENT=$PL THERMAL_BRIDGE8=measured \
     python3 sim/thermal_timing.py --show placed --zone-h 4.30,4.30 --gate > $o/thermal.txt 2>&1

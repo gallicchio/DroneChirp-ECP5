@@ -20,8 +20,14 @@ import board_info as BI
 import rf_lines
 import stack as ST
 
+# The smallest track and gap outside the ball fields: 0.12 mm since 2026-12-24; it was 0.15 mm.  The owner was asked "may tracks and gaps go down to
+# 0.12 mm (now 0.15), with more filled vias inside chip pads?" and answered "Yes and yes." (2026-12-24).  JLCPCB makes 0.09 mm on 8 layers, and its
+# price of 2026-12-01 was read for 0.10-0.12 mm with filled and capped vias (mfg/price_check_8layer/), so it costs nothing more.  Keep 0.15 mm or more where nothing
+# forces less: gen/'s own steps still lay 0.15 mm; tools/onenet.py goes down to FINE for the last nets.
+FINE = 0.12
+
 LIMITS = {
-    "min_clearance": 0.1,           # the BGA's escape only (rule area BGA_FANOUT); 0.15 elsewhere by the classes
+    "min_clearance": 0.1,           # the BGA's escape only (rule area BGA_FANOUT); FINE or more elsewhere by the classes
     "min_track_width": 0.1,
     "min_via_diameter": 0.3,        # 0.3/0.15 in the ball field; 0.45/0.25 elsewhere
     "min_through_hole_diameter": 0.15,
@@ -46,26 +52,27 @@ LIMITS = {
     "solder_mask_min_width": 0.0,
 }
 
-# name, track, clearance, via dia, via drill, diff-pair width, diff-pair gap
+# name, track, clearance, via dia, via drill, diff-pair width, diff-pair gap.  The 50 ohm lines, the pairs, USB, MDI and the drone's input (25 V) keep
+# 0.15 mm from everything; the slow signals and the low-voltage supplies may come as near as FINE.
 CLASSES = [
-    ("Default", 0.15, 0.15, 0.45, 0.25, 0.15, 0.15),
+    ("Default", 0.15, FINE, 0.45, 0.25, 0.15, 0.15),
     # 50 ohm CPWG on L1 over L2: the analog chain from each balun to its SMA, the reference input, the monitors
     ("RF", rf_lines.RF_W, 0.15, 0.45, 0.25, rf_lines.RF_W, rf_lines.RF_GAP),
     # 100 ohm pairs: TX0/TX1 in, RX0/RX1 back, the 3.75 GHz clocks, the flip-flops' outputs, REFCLK, P2C_CLK
     ("DIFF", rf_lines.DIFF_W, 0.15, 0.45, 0.25, rf_lines.DIFF_W, rf_lines.DIFF_GAP),
-    ("Power", 0.5, 0.15, 0.6, 0.3, 0.5, 0.2),             # the 3.3 V and 2.5 V rails
-    ("Power_5V", 0.8, 0.15, 0.6, 0.3, 0.8, 0.2),          # +5V: up to 2.6 A (pours carry the bulk)
-    ("Heater", 0.6, 0.15, 0.6, 0.3, 0.6, 0.2),            # each heater string: 0.5 A (five 1.5 ohm; 0.6 A with the 1.2 ohm option)
-    ("GND", 0.5, 0.15, 0.6, 0.3, 0.5, 0.2),
+    ("Power", 0.5, FINE, 0.6, 0.3, 0.5, 0.2),             # the 3.3 V and 2.5 V rails
+    ("Power_5V", 0.8, FINE, 0.6, 0.3, 0.8, 0.2),          # +5V: up to 2.6 A (pours carry the bulk)
+    ("Heater", 0.6, FINE, 0.6, 0.3, 0.6, 0.2),            # each heater string: 0.5 A (five 1.5 ohm; 0.6 A with the 1.2 ohm option)
+    ("GND", 0.5, FINE, 0.6, 0.3, 0.5, 0.2),
     # DroneChirp-ECP5's digital region (ECP5-2ADC-2DAC gen/rules.py: the same stack, the same parts)
     # the drone's 6-25.2 V (2S sagging to 6S full, docs/POWER_BUDGET.md): up to 4.5 A.  Clearance 0.15 mm (coordinator,
     # 2026-11-27): IPC-2221B Table 6-1, B2 (external conductors, uncoated, to 3050 m), 16-30 V asks 0.1 mm; the 0.2 mm
     # carried over from ECP5-2ADC-2DAC was not derived, and it bound nothing until the patterns were fixed (it then
     # failed U1302's own 0.15 mm pin gaps and three router-laid 0.17-0.195 mm gaps on wb_r1)
     ("Power_VIN", 1.5, 0.15, 0.8, 0.4, 1.5, 0.2),
-    ("Power_Heat", 1.0, 0.15, 0.6, 0.3, 1.0, 0.2),        # +5V_HEAT: 2.0 A (9 W cap at 4.5 V)
-    ("Core", 0.6, 0.15, 0.6, 0.3, 0.6, 0.2),              # +1V2 (core, 1 A) and the SerDes' rails
-    ("HS", 0.127, 0.15, 0.45, 0.25, 0.127, 0.15),         # SDRAM, RGMII, the microSD at 50 MHz
+    ("Power_Heat", 1.0, FINE, 0.6, 0.3, 1.0, 0.2),        # +5V_HEAT: 2.0 A (9 W cap at 4.5 V)
+    ("Core", 0.6, FINE, 0.6, 0.3, 0.6, 0.2),              # +1V2 (core, 1 A) and the SerDes' rails
+    ("HS", 0.127, FINE, 0.45, 0.25, 0.127, 0.15),         # SDRAM, RGMII, the microSD at 50 MHz
     ("USB", 0.2, 0.15, 0.45, 0.25, 0.2, 0.15),            # 90 ohm differential (ECP5-2ADC-2DAC's)
     ("MDI", 0.2, 0.15, 0.45, 0.25, 0.2, 0.2),             # 100 ohm differential, PHY to the jack's magnetics
 ]
@@ -138,6 +145,11 @@ PAIR_POUR = 0.20
 
 DRU = '''(version 1)
 # Written by gen/project.py.  Edit that, not this.
+# The narrowest track outside the ball fields and their exits (the owner's 0.12 mm of 2026-12-24, gen/project.FINE; the board setup's own minimum is the
+# escapes' 0.1 mm).  A later rule wins in KiCad, so the ball fields' rule below stays in force there.
+(rule "Smallest track"
+    (constraint track_width (min 0.12mm))
+    (condition "A.Type == 'Track' && !A.intersectsArea('BGA_EXITS')"))
 # DroneChirp-ECP5: inside the FPGA's and the eMMC's ball fields (the rule areas BGA_FANOUT, gen/board.rule_areas, over
 # their bodies) JLCPCB accepts 3.5 mil and the escapes need 0.1 mm (gen/bga.py), with 0.3/0.15 mm vias in the pads
 # (ECP5-2ADC-2DAC's gen/rules.py, the same stack-up, built and working).
