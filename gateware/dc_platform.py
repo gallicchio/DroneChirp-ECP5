@@ -35,7 +35,7 @@ def _p(x):
 def io_list(pins, device="45F"):
     P = pins
     io = [
-        ("clk25",   0, _p(P["clk25"]), IOStandard("LVCMOS33")),
+        ("clk25",   0, _p(P["clk25"]), IOStandard("LVCMOS33"), Misc("CLAMP=ON")),
         # The fabric's copy of the DCU reference clock (LMK1D1204 OUT1): a frequency/presence check only.
         # LVDS: declared on the true pad only; the complement ball (P["refclk_fab.n"]) is implied (TN-02032).  The
         # board terminates it (2 x 49.9 ohm at 1.1 V: docs/INTERFACES.md section 2), so no DIFFRESISTOR here.
@@ -47,7 +47,7 @@ def io_list(pins, device="45F"):
         ("sdram_clock", 0, _p(P["sdram_clock"]), IOStandard("LVCMOS33"), Misc("SLEWRATE=FAST")),
         ("sdram", 0,
             Subsignal("a",     _p(P["sdram.a"])),
-            Subsignal("dq",    _p(P["sdram.dq"])),
+            Subsignal("dq",    _p(P["sdram.dq"]), Misc("CLAMP=ON")),     # banks 0, 1 and 8 have no clamp to VCCIO unless asked
             Subsignal("we_n",  _p(P["sdram.we_n"])),
             Subsignal("ras_n", _p(P["sdram.ras_n"])),
             Subsignal("cas_n", _p(P["sdram.cas_n"])),
@@ -57,7 +57,7 @@ def io_list(pins, device="45F"):
             Subsignal("dm",    _p(P["sdram.dm"])),
             IOStandard("LVCMOS33"), Misc("SLEWRATE=SLOW")),
         # W25Q128JV on the sysCONFIG pins; its clock is CCLK, driven through USRMCLK
-        ("spiflash4x", 0, Subsignal("cs_n", _p(P["spiflash4x.cs_n"])), Subsignal("dq", _p(P["spiflash4x.dq"])),
+        ("spiflash4x", 0, Subsignal("cs_n", _p(P["spiflash4x.cs_n"])), Subsignal("dq", _p(P["spiflash4x.dq"]), Misc("CLAMP=ON")),
             IOStandard("LVCMOS33")),
         # RTL8211F-CG, RGMII at 3.3 V (TX delay strapped on in the PHY, as ECP5-2ADC-2DAC)
         ("eth_clocks", 0, Subsignal("tx", _p(P["eth_clocks.tx"])), Subsignal("rx", _p(P["eth_clocks.rx"])),

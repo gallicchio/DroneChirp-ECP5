@@ -196,6 +196,9 @@ uint32_t hw_flash_offset(const char *what);   /* "bitstream" "firmware" "pmcu" "
  * SR2 alone), then BUSY polled until clear (tW 15 ms at most).  0, or -1 (no answer, a time-out) */
 int hw_flash_sr_read(unsigned n, uint8_t *v);
 int hw_flash_sr_write(unsigned n, uint8_t v);
+/* the flash's own 64-bit number (W25Q128JV data sheet, Read Unique ID, 4Bh): what makes two boards' network addresses
+ * differ (config.c).  0, or -1: no answer, two reads that differ, or all bits alike */
+int hw_flash_uid(uint8_t id[8]);
 
 /* the Etherbone core's addresses, and raw bus access */
 void hw_eb_addr(const uint8_t *mac, uint32_t ip);

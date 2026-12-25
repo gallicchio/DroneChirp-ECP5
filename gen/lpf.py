@@ -50,14 +50,16 @@ def port(sig):
     return sig.lower()
 
 
-def attrs(sig, direction):
+def attrs(sig, direction, bank):
+    """bank: the inputs of banks 0, 1 and 8 have no clamp to VCCIO unless CLAMP=ON asks for it (Lattice FPGA-DS-02012, sysI/O;
+    2026-12-24): the SDRAM's 16 data lines read through banks 0 and 1, the flash through bank 8."""
     if direction == "diff_in":
         # P2C_CLK and REF_MON (gen/fpga.DIFF_IN): LVDS inputs, the N ball the pair's complement (not a port of its own:
         # an LVCMOS output there would drive against the source).  The board terminates them (P2C_CLK 2 x 49.9 ohm
         # biased 1.1 V; REF_MON AC-coupled through R182 from REF IN's bypass node onto its bias, the LTC6957-1 DNP
         # since rp17, docs/TELEMETRY.md 1)
         return "IO_TYPE=LVDS"
-    a = "IO_TYPE=LVCMOS33"
+    a = "IO_TYPE=LVCMOS33" + (" CLAMP=ON" if direction in ("in", "inout") and bank in ("0", "1", "8") else "")
     if sig in OPEN_DRAIN:
         return a + " OPENDRAIN=ON PULLMODE=NONE DRIVE=4"
     if direction == "in":
@@ -82,12 +84,12 @@ def main():
          "BLOCK RESETPATHS;", "BLOCK ASYNCPATHS;", "SYSCONFIG MASTER_SPI_PORT=DISABLE CONFIG_IOVOLTAGE=3.3 COMPRESS_CONFIG=ON;", ""]
     for s, b in sorted(single.items()):
         L.append('LOCATE COMP "%s" SITE "%s";' % (port(s), b))
-        L.append('IOBUF PORT "%s" %s;' % (port(s), attrs(s, sigs[s]["direction"])))
+        L.append('IOBUF PORT "%s" %s;' % (port(s), attrs(s, sigs[s]["direction"], j["balls"][b]["bank"])))
     for k, balls in sorted(vec.items()):
         for i, b in enumerate(balls):
             s = "%s%d" % (k, i)
             L.append('LOCATE COMP "%s[%d]" SITE "%s";' % (k.lower().rstrip("_"), i, b))
-            L.append('IOBUF PORT "%s[%d]" %s;' % (k.lower().rstrip("_"), i, attrs(s, sigs[s]["direction"])))
+            L.append('IOBUF PORT "%s[%d]" %s;' % (k.lower().rstrip("_"), i, attrs(s, sigs[s]["direction"], j["balls"][b]["bank"])))
     L.append("")
     for s, f in CLOCKS.items():
         L.append('FREQUENCY PORT "%s" %.4f MHZ;' % (port(s), f))

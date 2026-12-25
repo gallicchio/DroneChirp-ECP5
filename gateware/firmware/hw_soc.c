@@ -584,6 +584,20 @@ int hw_flash_sr_write(unsigned n, uint8_t v)
 	}
 	return -1;
 }
+int hw_flash_uid(uint8_t id[8])
+{
+	uint8_t tx[13] = {0x4B}, a[13], b[13];                /* the command, four dummy bytes, then 64 bits */
+	int same = 0;                                         /* bytes that are all 0 or all 1: an open or stuck data line */
+	if (sm_xfer(tx, a, 13) || sm_xfer(tx, b, 13))
+		return -1;
+	for (int i = 0; i < 8; i++) {
+		if (a[5 + i] != b[5 + i])
+			return -1;
+		id[i] = a[5 + i];
+		same += id[i] == id[0] && (id[0] == 0x00 || id[0] == 0xFF);
+	}
+	return same == 8 ? -1 : 0;
+}
 
 void hw_eb_addr(const uint8_t *mac, uint32_t ip)
 {

@@ -71,6 +71,13 @@ def holds_of(log):
     return re.findall(r"Hold/min time violation[^\n]*", log)
 
 
+def unclamped(lpf):
+    """The SDRAM's and the flash's data lines without CLAMP=ON in the build's pin file: they read through banks 0, 1 and 8,
+    which have no clamp to VCCIO unless asked (Lattice FPGA-DS-02012; 2026-12-24)."""
+    rows = dict(re.findall(r'IOBUF PORT "((?:sdram|spiflash4x)_dq\[\d+\])"([^;]*);', lpf))
+    return sorted(k for k, v in rows.items() if "CLAMP=ON" not in v) if rows else ["no data line found"]
+
+
 def judge(log):
     """(passed, margin, fmax, crossings, globals, dp crossings): build.py --selftest plants a fault for each rule."""
     fm = fmax_of(log)
@@ -103,7 +110,10 @@ def selftest(path):
         "a clock too slow": base.replace("(PASS at", "(FAIL at"),
         "no global counted": keep,
         "no crossing found": re.sub(r"Max delay posedge", "Max delay edge", base)}
-    rows = [("the log itself, eight globals", judge(base)[0] is True)] + [(k, judge(t)[0] is False) for k, t in planted.items()]
+    pins = 'IOBUF PORT "sdram_dq[0]" IO_TYPE=LVCMOS33 CLAMP=ON;\n'
+    ends = [("every data line clamped", unclamped(pins) == []), ("a data line without its clamp", unclamped(pins + pins.replace(" CLAMP=ON", "").replace("[0]", "[1]")) != []),
+            ("no data line in the pin file", unclamped("") != [])]
+    rows = ends + [("the log itself, eight globals", judge(base)[0] is True)] + [(k, judge(t)[0] is False) for k, t in planted.items()]
     for k, ok in rows:
         print("%-4s %s" % ("PASS" if ok else "FAIL", k))
     print("this log as built: %d global clocks: %s" % (len(globals_of(good)), "PASS" if judge(good)[0] else "FAIL"))
@@ -125,6 +135,9 @@ def build(device, rate, seeds=SEEDS, extra=None):
                       csr_csv=os.path.join(out, "csr.csv"), bios_lto=True, bios_console=BIOS[device][1])
     builder.build(build_name="dronechirp", run=False)
     gw = os.path.join(out, "gateware")
+    bad = unclamped(open(os.path.join(gw, "dronechirp.lpf")).read())
+    if bad:
+        sys.exit("no clamp on the inputs of banks 0, 1 and 8 (dc_platform.py): " + " ".join(bad))
     script = open(os.path.join(gw, "build_dronechirp.sh")).read()
     pnr = [l for l in script.splitlines() if l.startswith("nextpnr-ecp5")][0]
     pack = [l for l in script.splitlines() if l.startswith("ecppack")][0]

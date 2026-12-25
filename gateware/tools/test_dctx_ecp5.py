@@ -88,9 +88,10 @@ class TestPod(unittest.TestCase):
 
 
 class SimDevice(object):
-    def __init__(self):
+    def __init__(self, uid=None):
         subprocess.check_call(["make", "-s", "-C", SIMDIR], stdout=subprocess.DEVNULL)
-        self.p = subprocess.Popen([os.path.join(SIMDIR, "sim_device"), "0"], stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen([os.path.join(SIMDIR, "sim_device"), "0"], stdout=subprocess.PIPE, text=True,
+                                  env=dict(os.environ, **({"SIM_FLASH_UID": uid} if uid else {})))
         line = self.p.stdout.readline()
         self.port = int(line.split()[1])
 
@@ -98,6 +99,28 @@ class SimDevice(object):
         self.p.terminate()
         self.p.wait()
         self.p.stdout.close()
+
+
+class TestAddresses(unittest.TestCase):
+    def macs(self, uid):
+        sim = SimDevice(uid)
+        try:
+            i = dctx_ecp5.Device("127.0.0.1", sim.port, timeout=1.0).info()
+            return bytes(i["mac"]), bytes(i["eb_mac"])
+        finally:
+            sim.close()
+
+    def test_two_boards_differ(self):
+        """Two boards fresh from the order, on one network: four addresses, all different, all locally administered."""
+        a, b = self.macs("D268A83F1B2C4E51"), self.macs("D268A83F1B2C4E52")
+        self.assertEqual(len({*a, *b}), 4)
+        for m in a + b:
+            self.assertEqual(m[0] & 3, 2)
+        self.assertEqual(a, self.macs("D268A83F1B2C4E51"))               # and the same after a power cycle
+
+    def test_no_number(self):
+        """A flash that gives no number: the fixed addresses, as before."""
+        self.assertEqual(self.macs(None), (bytes.fromhex("020000DCE500"), bytes.fromhex("020000DCE501")))
 
 
 class TestSimDevice(unittest.TestCase):

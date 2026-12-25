@@ -202,6 +202,14 @@ static int prot_hit(uint32_t a, uint32_t e)
 	prot_range(&lo, &hi);
 	return lo < hi && a < hi && e > lo;
 }
+int hw_flash_uid(uint8_t id[8])                             /* SIM_FLASH_UID: the number in hex; none: the chip does not answer */
+{
+	const char *e = getenv("SIM_FLASH_UID");
+	if (!e) return -1;
+	unsigned long long v = strtoull(e, NULL, 16);
+	for (int i = 0; i < 8; i++) id[i] = (uint8_t)(v >> (56 - 8 * i));
+	return 0;
+}
 int hw_flash_sr_read(unsigned n, uint8_t *v)
 {
 	if (n < 1 || n > 3) return -1;

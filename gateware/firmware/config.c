@@ -22,6 +22,13 @@ void config_defaults(struct dc_config *c)
 	c->eb_ip = IP(192, 168, 10, 150);             /* Etherbone's hardware core: static (no DHCP) */
 	memcpy(c->mac, mac, 6);
 	memcpy(c->eb_mac, eb_mac, 6);
+	uint8_t id[8];
+	if (hw_flash_uid(id) == 0) {                  /* two boards on one network: the same address on both would lose packets on
+	                                                 both (2026-12-24).  24 bits of the flash's number go in the middle */
+		uint32_t h = dc_crc32(0, id, sizeof(id));
+		for (int i = 0; i < 3; i++)
+			c->mac[1 + i] = c->eb_mac[1 + i] = (uint8_t)(h >> (8 * i));
+	}
 	c->pmcu_addr = 0x31;          /* the pod's DNA address on the Brain-1; set to the board's (no R_GA here) */
 	c->boot_eyescan = 0;          /* P23: nothing transmits at power-up (CFG_SET refuses anything else) */
 	c->boot_start_mode = 0xFF;    /* 0xFF: do not start at power-up; else a START mode */
