@@ -82,6 +82,10 @@ way were lifted and laid again round them. The routed copy, computed ("before" i
 firmware holds only the sum, and the four heater strings can take 2.0 A. At that current the branch lost 410 mV and put 2.0 A through one hole. It is wide now on three
 layers (134 mV, 0.76 A), and the gate holds three cases: the board at its maximum, a typical board, and the heaters at theirs.
 
+These drops are the copper's alone. With the heaters at 2.0 A and 3.0 A in all, the way from the USB jack to a heater string loses by addition: copper 134 + 89 mV, the
+50 mohm shunt 150 mV, U1311 112 mV typical (170 mV at the firmware's 85 mohm), its shunt 40 mV. That is 0.53 to 0.58 V. +5V_HEAT stays above 4.1 V only while the jack
+has about 4.63 to 4.68 V. Below that the heaters get less than their full current. The routing cannot cure that; a lower cap on USB would.
+
 **The gate:** `tools/route_power_paths.py` reads from the netlist every net on a coil, fuse, ferrite, power FET, shunt, regulator output or supply jack. Each must
 be in a current check or on a short list with its current and the reason why it is small. A net in neither place fails. It runs in `tools/route_gates.sh`.
 
