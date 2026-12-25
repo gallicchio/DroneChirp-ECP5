@@ -461,7 +461,7 @@ stands (netlist rp18, 103 nets open on `hardware/`). Made on 2026-12-24 by Claud
 | rule | applies | met | evidence | changed |
 |---|---|---|---|---|
 | "Absorptive" is a claim about a switch's throws. Look for what its common pin shows when nothing is selected, and which control code gives the state. | yes | open | PE42540 (U206, U207, U306, U307, U1402): what its common pin shows while it switches was not looked up |  |
-| Size a jack's blocking capacitor for the charge it passes when DC is plugged in live, not only for its corner. | yes | open | the output jacks' blocking capacitors against a DC source plugged in live: not worked out |  |
+| Size a jack's blocking capacitor for the charge it passes when DC is plugged in live, not only for its corner. | yes | open | OUT A and OUT B have no blocking capacitor: J201 and J301 sit on the 10 dB pad at 0 V and must get no DC (the silk says NO DC; docs/BRINGUP.md section 1). GNSS 1 and GNSS 2 (J701, J801) each have one: its charge from a live DC source is not worked out |  |
 | An ESD diode at a jack with a blocking capacitor goes on the chip's side of the capacitor, at 0 V DC. | yes | open | the ESD diodes (0.05 pF, D201, D301, D101) and their side of the blocking capacitor: not looked at tonight |  |
 | Ask of every RF pin what it sees at DC, and check it with a script. | yes | open | tools/pin_audit.py asks each supply pin's DC level; the RF pins' own bias was not gone through by a script |  |
 | Solve the copper as laid before ordering a radio board, even where every match was computed. | yes | met | the filter rows were solved as laid (sim/as_laid_rows.py, sim/filter_bank) |  |

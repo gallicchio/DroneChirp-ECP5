@@ -64,7 +64,7 @@ USE = {
     "TELEM_RX": "the Cube's TELEM pin 2 (its TX), buffered", "TELEM_TX": "to the Cube's TELEM pin 3 (its RX), buffered",
     "TELEM_CTS": "the Cube's TELEM pin 5 (its RTS), buffered; low = clear to send", "TELEM_RTS": "to the Cube's TELEM pin 4 (its CTS), buffered",
     "PWR_ST": "the TPS2121's ST (10 k up): which source feeds +5V (the drone's buck or USB-C)",
-    "PROGRAMN": "4.7 k up; the PROG button and the FT2232H's ADBUS4 (1 k) pull it low",
+    "PROGRAMN": "4.7 k up; the PROG button and the FT2232H's ADBUS7 (1 k) pull it low",
     "DONE": "4.7 k up; the DONE LED, the FT2232H's ADBUS5", "INITN": "4.7 k up; the FT2232H's ADBUS6",
 }
 

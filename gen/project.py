@@ -45,8 +45,8 @@ LIMITS = {
     # via's middle, two vias' overlap, a pour's pinch) is a DRC item; the BGA escapes' and their exit lines' own 0.1 mm
     # by the "BGA escapes and exits" rule below (E7b: over BGA_EXITS, gen/board.rule_areas).  The routing steps read none of it (no gen/ code reads min_connection or runs KiCad's DRC,
     # and pcbnew's zone fill hashes the same at 0.0 and 0.127 on la12q_v6h): only the checks see it.
-    # tools/route_fix_necks.py clears the items it can and lists the rest.
-    "min_connection": 0.127,
+    # tools/route_fix_necks.py clears the items it can and lists the rest.  FINE since 2026-12-24, as the smallest track.
+    "min_connection": FINE,
     "min_resolved_spokes": 1,
     "solder_mask_clearance": 0.0,
     "solder_mask_min_width": 0.0,
@@ -72,6 +72,9 @@ CLASSES = [
     ("Power_VIN", 1.5, 0.15, 0.8, 0.4, 1.5, 0.2),
     ("Power_Heat", 1.0, FINE, 0.6, 0.3, 1.0, 0.2),        # +5V_HEAT: 2.0 A (9 W cap at 4.5 V)
     ("Core", 0.6, FINE, 0.6, 0.3, 0.6, 0.2),              # +1V2 (core, 1 A) and the SerDes' rails
+    # the converters' switch nodes, up to 2.7 A (a reviewer's finding, 2026-12-24: no pattern named them, so they fell to
+    # Default and the router gave B5_SW one 0.2 mm track).  gen/board.switch_areas lays a filled area on each
+    ("Switch", 0.8, FINE, 0.6, 0.3, 0.8, 0.2),
     ("HS", 0.127, FINE, 0.45, 0.25, 0.127, 0.15),         # SDRAM, RGMII, the microSD at 50 MHz
     ("USB", 0.2, 0.15, 0.45, 0.25, 0.2, 0.15),            # 90 ohm differential (ECP5-2ADC-2DAC's)
     ("MDI", 0.2, 0.15, 0.45, 0.25, 0.2, 0.2),             # 100 ohm differential, PHY to the jack's magnetics
@@ -89,6 +92,7 @@ PATTERNS = [
     ("Power_VIN", "+VIN"), ("Power_VIN", "+VIN_BUCK"), ("Power_VIN", "*/VIN_F"), ("Power_VIN", "*/VIN_CD"),
     ("Power_VIN", "*/VIN_DVDT"), ("Power_VIN", "*/VIN_RAW"),
     ("Power_Heat", "+5V_HEAT"), ("Power_Heat", "+5V_HEAT_BUCK"), ("Power_Heat", "*/ISNS_HEAT"),
+    ("Switch", "*/B5_SW"), ("Switch", "*/B3_SW"), ("Switch", "*/C_SW"), ("Switch", "*/H5_SW"), ("Switch", "*/PHY_REG_OUT"),
     ("Core", "+1V2*"), ("Core", "*/ISNS_1V2"), ("Core", "*/ISNS_VCCA"),
     ("HS", "*/SDRAM_*"), ("HS", "*/ETH_TX*"), ("HS", "*/ETH_RX*"),
     ("HS", "*/SD_CLK"), ("HS", "*/SD_CMD"), ("HS", "*/SD_D?"), ("HS", "*/SD_CLK_J"), ("HS", "*/SD_CMD_J"),

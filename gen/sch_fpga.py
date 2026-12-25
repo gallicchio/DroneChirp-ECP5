@@ -9,7 +9,7 @@ LPF (gen/lpf.py) and docs/INTERFACES.md read it.
 Configuration (FPGA-TN-02038 Table 6.2 and 6.3; FPGA-DS-02012 3.5):
   * Master SPI from the W25Q128JV: CFG[2:0] = 010 (CFG1 4.7 k up, CFG0 and CFG2 1 k down); CCLK 33 ohm in series at
     the FPGA and 1 k up; CSSPIN 4.7 k up at the flash; IO2/IO3 (WP#, HOLD#) 10 k up, high during the x1 boot read.
-  * PROGRAMN and INITN 4.7 k up. PROGRAMN also on a push button and on the FT2232H's ADBUS4 (through 1 k on the USB
+  * PROGRAMN and INITN 4.7 k up. PROGRAMN also on a push button and on the FT2232H's ADBUS7 (through 1 k on the USB
     sheet): the host can reload the FPGA (ECP5-2ADC-2DAC REVB 6). DONE 4.7 k up, read by the FT2232H's ADBUS5, lights
     the DONE LED through a 2N7002; INITN to ADBUS6.
   * JTAG: TDI, TMS, TDO 4.7 k up, TCK 4.7 k down (Table 6.1).
@@ -221,7 +221,7 @@ def config_parts(x0, y0):
     two(g, "C 100nF", U.nref("C"), "P2C_BIAS", "GND")
     g.row()
     note(x0, g.bottom() + 1, "CFG[2:0] = 010: master SPI.  CCLK (ball U3) through 33 ohm to the flash, 1 k up at the "
-         "FPGA (TN-02038 Table 6.2).  PROGRAMN low reloads from flash: the PROG button, or the FT2232H's ADBUS4.  The "
+         "FPGA (TN-02038 Table 6.2).  PROGRAMN low reloads from flash: the PROG button, or the FT2232H's ADBUS7.  The "
          "DONE LED lights once the FPGA is configured.  P2C_CLK: 2 x 49.9 ohm across the pair, its centre at 1.1 V (the "
          "pod's termination, which sat at the SYZYGY connector), for the AC-coupled LVDS into ball G2/F1.", cols=60)
 

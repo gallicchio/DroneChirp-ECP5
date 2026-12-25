@@ -487,6 +487,24 @@ def planes(board, netinfo):
         zone(board, g, layer, full, name, priority=0)
 
 
+# The converters' switch nodes, up to 2.7 A: a filled area on the front from the chip's pins to its coil (a reviewer's finding, 2026-12-24:
+# the router had given B5_SW one 0.2 mm track).  Corners in the file's millimetres, as measured on the board; they hold for this placement.
+SWITCH_AREAS = {
+    "B5_SW": [(46.5, 50.6), (50.35, 50.6), (51.3, 52.1), (51.3, 54.35), (49.0, 54.35), (49.0, 54.2), (46.5, 54.2)],
+    "B3_SW": [(86.6, 60.3), (88.17, 60.3), (88.17, 65.2), (87.73, 65.2), (87.73, 63.0), (87.05, 62.5), (86.6, 61.9)],
+    "C_SW": [(85.4, 81.1), (86.9, 81.1), (86.9, 82.4), (86.4, 82.9), (86.4, 86.0), (85.4, 86.0)],
+    "H5_SW": [(98.7, 62.0), (101.2, 62.0), (101.2, 64.3), (100.9, 64.6), (100.9, 66.7), (99.2, 66.7), (99.2, 64.6), (98.7, 64.0)],
+}
+
+
+def switch_areas(board, netinfo):
+    full = {str(n).split("/")[-1]: v for n, v in netinfo.items()}
+    for net, poly in SWITCH_AREAS.items():
+        z = zone(board, full[net], ST.pcb_layer("F.Cu"), [(x - ORIGIN[0], y - ORIGIN[1]) for x, y in poly], "switch " + net, priority=50, clearance=0.15)
+        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
+        z.SetLocked(True)
+
+
 def refill_by_project():
     """Refill the pours in a process of its own with the project's rules loaded (the RF nets' CPWG gap is a project
     rule on their net class, which the empty board this build starts from does not have)."""
@@ -635,6 +653,7 @@ def main():
     if "--place" in args:
         seed("planes")
         planes(board, netinfo)
+        switch_areas(board, netinfo)
     else:
         import routes as RS
         seed("copper")

@@ -169,7 +169,7 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | Flash and configuration | `JTAG_TDI` | R5 | 40 | TDI | out |  |
 | Flash and configuration | `JTAG_TDO` | V4 | 40 | TDO | out |  |
 | Flash and configuration | `JTAG_TMS` | U5 | 40 | TMS | out |  |
-| Flash and configuration | `PROGRAMN` | W3 | 8 | PROGRAMN | out | 4.7 k up; the PROG button and the FT2232H's ADBUS4 (1 k) pull it low |
+| Flash and configuration | `PROGRAMN` | W3 | 8 | PROGRAMN | out | 4.7 k up; the PROG button and the FT2232H's ADBUS7 (1 k) pull it low |
 | Flash and configuration | `WDT_KICK` | V1 | 8 | PB6B/D4/MOSI2/IO4 | out | the MAX6369's WDI (10 k down): toggle it at 1 Hz or faster; 10-30 s without an edge and PROGRAMN is pulled low for 100-300 ms.  The timer is off while DONE is low |
 <!-- pinmap:end -->
 
@@ -422,7 +422,7 @@ reference of its own and a reference input. The two are wired alike. The pMCU's 
   (MASTER_SPI_PORT=DISABLE in the LPF), CCLK through USRMCLK.
 - **Ethernet** RTL8211FI-CG, RGMII at 3.3 V, PHY address 1, both RGMII delays in the PHY (straps 4.7 k up), MDIO 4.7 k up.
 - **USB** FT2232HL: channel A MPSSE JTAG (openFPGALoader -c ft2232), channel B the serial console (UART_RX from its TXD,
-  UART_TX to its RXD); ADBUS4 drives PROGRAMN through 1 k (reload), ADBUS5 reads DONE, ADBUS6 INITN. A Tag-Connect
+  UART_TX to its RXD); ADBUS7 drives PROGRAMN through 1 k (reload), ADBUS5 reads DONE, ADBUS6 INITN. A Tag-Connect
   TC2030 (J1202, copper only) offers JTAG to an external programmer: 1 +3V3, 2 TMS, 3 TDO, 4 TCK, 5 GND, 6 TDI; hold
   the FT2232H's RESET# test pad low first.
 - **LEDs** LED0-3 (high = on), DONE (lit when configured).

@@ -23,10 +23,13 @@ def P(sym, fp, fp_src, lcsc, mpn, value, match, note="", consign=None):
 
 PARTS = {
     # --- the FPGA and its neighbours --------------------------------------------------------------------------------
+    # First choice since 2026-12-24 the industrial grade, -40 to 100 C at the junction, ...8BG381I: same balls, same bitstream (a reviewer's estimate puts
+    # the commercial part at its 85 C in still air at about 30 C in the room; docs/BRINGUP.md section 3).  Consigned, so the choice is the buyer's.
     "ECP5": P("LFE5UM5G-45F-8BG381C", "Lattice_caBGA-381_17x17mm_Layout20x20_P0.8mm", STOCK + "Package_BGA", None,
               "LFE5UM5G-45F-8BG381C", "LFE5UM5G-45F-8BG381C", [],
               "ECP5-5G FPGA: 44k LUTs, 1.9 Mbit EBR, four SerDes channels to 5 Gb/s, caBGA-381 0.8 mm.  Consigned: JLCPCB has "
-              "none; Mouser had 135 (2026-11-25, PLAN.md).  The -25F-8BG381C fits the same footprint (DCU0 only)",
+              "none; Mouser had 135 (2026-11-25, PLAN.md).  Buy the industrial grade LFE5UM5G-45F-8BG381I first (-40 to 100 C, same balls; "
+              "Mouser had 5 at $101.75 on 2026-11-25), or the -85F-8BG381I.  The -25F-8BG381C fits the same footprint (DCU0 only)",
               consign=dict(mpn="LFE5UM5G-45F-8BG381C", digikey=None, mouser="842-LFE5UM5G45F8BG381", lcsc=None, dk_unit=92.50,
                            seen="Mouser 135 at $92.50 (1), $82.28 (25), its product page via Jason 2026-11-25 (DroneChirp-TXR docs/research/ECP5_TRANSCEIVERS.md)")),
     "W9825G6KH": P("W9825G6KH", "TSOP-II-54_22.2x10.16mm_P0.8mm", SO, "C97572", "W9825G6KH-6I", "W9825G6KH-6I",
@@ -151,9 +154,11 @@ PARTS.update({
                 "the drone's power in (Jason, 2026-11-25): Amass XT30PW-M, right-angle PCB male, 15 A, 1.2 mohm, through-hole "
                 "(JLCPCB's THT assembly; 89,829 in stock).  Pad 2 is + (KiCad's AMASS footprint prints + beside it), pad 1 -"),
     # (layout agent 7, 2026-11-26, the coordinator's swap: the 466's 5 A was undersized for 2S at full load)
-    "FUSE8A": P("Fuse", "Fuse_1206_3216Metric", STOCK + "Fuse", "C206954", "0437008.WR", "8A",
-                ["0437008"], "Littelfuse 437, 8 A fast-acting, 32 V AC / 35 V DC, 50 A interrupting, 1206: the input's last "
-                "resort (a LiPo can give hundreds of A); datasheets/0437008.WR_C206954.pdf"),
+    # (2026-12-24, a reviewer's finding: the 437 breaks 50 A only, and a drone's pack can give several hundred)
+    "FUSE8A": P("Fuse", "Fuse_1206_3216Metric", STOCK + "Fuse", "C3161518", "3413.0327.22", "8A T",
+                ["3413.0327"], "Schurter UST 1206, 8 A time-lag, 63 V DC, breaks 750 A at 32 V DC (tau < 0.1 ms) and 400 A at 42 V DC, 6.7 mohm, 1206: "
+                "115 in stock at JLCPCB on 2026-12-24.  The 10 A part is 3413.0328 (C3166443, 4777 in stock).  Until 2026-12-24 Littelfuse "
+                "0437008.WR (C206954), 50 A interrupting; datasheets/3413.0328.24_C3166443.pdf covers the series"),
     "SMBJ28CA": P("D_TVS", "D_SMB", STOCK + "Diode_SMD", "C115825", "SMBJ28CA", "SMBJ28CA", ["SMBJ28CA"],
                   "input TVS, BIDIRECTIONAL (LM7480 data sheet: a reverse-protected input needs one, or two back to back; a "
                   "unidirectional one would conduct a reversed battery through the fuse): 28 V standoff, 31.1 V, 45.4 V clamp"),

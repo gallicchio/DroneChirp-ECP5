@@ -153,15 +153,16 @@ def loop(n, yc, unit, where, gate=None):
 
 def bus():
     """The sensors' I2C bus: SNS_SDA and SNS_SCL enter once, at the left edge, and run as two rails over the whole row
-    of thermometers; each chip taps down from them.  The two 4.7 k pull-ups stand at the entry."""
+    of thermometers; each chip taps down from them.  The two pull-ups stand at the entry: 2.2 k since 2026-12-24
+    (28 devices on about 230 mm of board, about 250 pF: 4.7 k gave a rise of about 1 us, the 100 kHz bus's limit)."""
     r_scl, r_sda = U.take("R R")                               # (R534 SCL, R535 SDA: the order they were first drawn in)
     x0 = 30.48
     W((x0, Y_SDA), (X_1075[-1] - 17.78, Y_SDA))
     W((x0, Y_SCL), (X_1075[-1] + X_A1, Y_SCL))                 # on past the last TMP1075: its A1 strap comes up to SCL
     hier(x0, Y_SDA, "SNS_SDA", "bidirectional", 180)
     hier(x0, Y_SCL, "SNS_SCL", "bidirectional", 180)
-    up("R 4.7k", x0 + 10.16, Y_SDA, "+3V3", ref=r_sda, fsize=1.27)
-    up("R 4.7k", x0 + 22.86, Y_SCL, "+3V3", ref=r_scl, rise=G + Y_SCL - Y_SDA, fsize=1.27)     # its wire crosses SDA's rail
+    up("R 2.2k", x0 + 10.16, Y_SDA, "+3V3", ref=r_sda, fsize=1.27)
+    up("R 2.2k", x0 + 22.86, Y_SCL, "+3V3", ref=r_scl, rise=G + Y_SCL - Y_SDA, fsize=1.27)     # its wire crosses SDA's rail
 
 
 def sensors():

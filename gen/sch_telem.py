@@ -138,6 +138,7 @@ def build(S):
     two(g, "C 100nF", U.nref("C"), "+3V3", "GND")
     two(g, "R 10k", U.nref("R"), "MON_SEL", "GND")               # U107 P16 an input: channel A
     two(g, "C 10nF C0G", U.nref("C"), "MON_RFC", "SM_D")
+    two(g, "R 10k", "R1446", "MON_RFC", "GND")                   # (2026-12-24) the switch's common held at 0 V between two capacitors
     two(g, "C 10nF C0G", U.nref("C"), "SM_DB", "GND")            # D-bar at AC ground, as D sees it
     g.row()
     sm = chip(g, "NB7V52M", "U1403", {"D": "SM_D", "D_N": "SM_DB", "Q": "SM_Q", "Q_N": "SM_QB", "R_N": "SM_RB",

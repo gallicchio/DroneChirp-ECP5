@@ -363,7 +363,8 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
  * The coordinator's fix (2026-11-26) is the uprate: Littelfuse 0437008.WR (437 Series, 1206 ceramic, fast-acting, 8 A,
  * 32 V AC / 35 V DC, 50 A interrupting, 8 mohm; LCSC C206954; datasheets/0437008.WR_C206954.pdf), the same pads, so that
  * 4.50 A sits under 0.75 x its re-rated rating at the hottest modelled case, the drone parked in still 40 C air (F1301
- * at 62 C): 0.75 x 8 A x 0.889 = 5.33 A.  This cap is the second line.  FUSE_IN_PART says which part is fitted: the
+ * at 62 C): 0.75 x 8 A x 0.889 = 5.33 A.  Since 2026-12-24 the part is Schurter's 3413.0327 (8 A, time-lag), because the 437
+ * breaks 50 A only and a LiPo pack gives more: 0.75 x 8 A x 0.855 = 5.13 A at 62 C.  This cap is the second line.  FUSE_IN_PART says which part is fitted: the
  * tables below must be the fitted part's.
  * Each maker re-rates its part with the ambient ("Temperature Re-rating Curve", read off the figure; each datasheet's own
  * example agrees: the 437 at 75 C 0.85, the 466 at 70 C 0.80), on top of a rule for continuous use (the 437's 80 %, the
@@ -372,7 +373,8 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
  * derated rating at F1301's temperature, read by U1413 (TMP1075 0x5D, TEMPX2[FUSE_IN_TMPX_K], 5.7 mm away; the thermal
  * model puts it 1.7-3 C above F1301's spot, the safe side):
  *     I_lim(T) = FUSE_IN_PCT % x FUSE_IN_CONT_PCT % x FUSE_IN_RATED_MA x K(T)
- *     the 437, 8 A: 4.20 A at 25 C, 3.86 A at 50 C, 3.65 A at 70 C and above (the curve held at its 70 C point)
+ *     the 3413, 8 A: 4.20 A at 25 C, 3.80 A at 50 C, 3.44 A at 70 C and above (the curve held at its 70 C point)
+ *     the 437, 8 A: 4.20 A at 25 C, 3.86 A at 50 C, 3.65 A at 70 C and above
  *     the 466, 5 A: 2.63 A at 25 C, 2.36 A at 50 C, 2.10 A at 70 C and above
  * Each telemetry cycle, as the USB limiter above:
  *     target = heater power now + (I_lim - FUSE_IN_HYST_MA / 2 - I_in) x V_in x FUSE_IN_EFF_PCT %
@@ -389,17 +391,20 @@ enum { SRC_UNKNOWN = 0, SRC_USB = 1, SRC_DRONE = 2 };
  * 9 W warm-up at maximum load on 6.0 V is held to about 5.5 W, where the zone needs almost none.  On 3S and up, and on
  * USB alone (F1301 then carries nothing), never.  With the 466 it would hold prop wash to about 5 W at 6.0 V. */
 #ifndef FUSE_IN_PART
-#define FUSE_IN_PART 437                    /* 437: 0437008.WR, 8 A (the uprate); 466: 0466005.NRHF, 5 A */
+#define FUSE_IN_PART 3413                   /* 3413: Schurter 3413.0327, 8 A time-lag (2026-12-24); 437: 0437008.WR, 8 A; 466: 0466005.NRHF, 5 A */
 #endif
 #define FUSE_IN_T_C { -40, -20, 0, 25, 40, 50, 60, 70 }
 #if FUSE_IN_PART == 437
 #define FUSE_IN_RERATE_PERMILLE { 1252, 1161, 1080, 1000, 951, 919, 894, 870 }
 #define FUSE_IN_RATED_MA 8000
+#elif FUSE_IN_PART == 3413                  /* UST 1206's derating curve, read off the figure: 116 % at -40 C, 82 % at 70 C, 71 % at 90 C */
+#define FUSE_IN_RERATE_PERMILLE { 1160, 1125, 1075, 1000, 940, 905, 865, 820 }
+#define FUSE_IN_RATED_MA 8000
 #elif FUSE_IN_PART == 466
 #define FUSE_IN_RERATE_PERMILLE { 1150, 1120, 1075, 1000, 945, 900, 855, 800 }
 #define FUSE_IN_RATED_MA 5000
 #else
-#error "FUSE_IN_PART: 437 or 466"
+#error "FUSE_IN_PART: 3413, 437 or 466"
 #endif
 #define FUSE_IN_CONT_PCT 75                 /* the coordinator's sizing rule (the 437's maker says 80, the 466's 75) */
 #define FUSE_IN_PCT 70                      /* the margin under the derated rating */

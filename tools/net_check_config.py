@@ -329,7 +329,7 @@ def digital_paths():
         flash.append((fb(sig), ("U1003", "=" + f)))
     ft = []
     for sig, f in (("JTAG_TCK", "ADBUS0"), ("JTAG_TDI", "ADBUS1"), ("JTAG_TDO", "ADBUS2"), ("JTAG_TMS", "ADBUS3"),
-                   ("PROGRAMN", "ADBUS4"), ("DONE", "ADBUS5"), ("INITN", "ADBUS6"), ("UART_RX", "BDBUS0"),
+                   ("PROGRAMN", "ADBUS7"), ("DONE", "ADBUS5"), ("INITN", "ADBUS6"), ("UART_RX", "BDBUS0"),
                    ("UART_TX", "BDBUS1"), ("FTDI_RTS_N", "BDBUS2"), ("FTDI_DTR_N", "BDBUS4")):
         ft.append((fb(sig), ("U1202", "=" + f)))
     tc = []

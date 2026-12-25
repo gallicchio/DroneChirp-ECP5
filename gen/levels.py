@@ -151,7 +151,7 @@ def txt(what):
     ff = BUD["flipflop"]
     ch = BUD["chain"]
     if what == "BALUN_OUT":
-        return "3.75 Gb/s retimed bits, %.1f dBm (typ) into the balun; 69.5 %% of it in 300-1500 MHz | no DC" % ff["p_into_balun_dbm"]["typ"]
+        return "5 Gb/s retimed bits, %.1f dBm (typ) into the balun (of the pod's 3.75 Gb/s pattern 69.5 %% lies in 300-1500 MHz) | 0 V dc" % ff["p_into_balun_dbm"]["typ"]
     if what == "JACK":
         return "300-1500 MHz | %.1f dBm in band at 0 dB, %.1f dBm at 31.75 dB | 50 ohm, AC" % (
             ch["out_inband_dbm_dsa0"]["typ"], ch["out_inband_dbm_dsamax"]["typ"])

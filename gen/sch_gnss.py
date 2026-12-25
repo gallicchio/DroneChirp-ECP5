@@ -220,7 +220,7 @@ def lane(L, x0, y0):
         U.S.hlabel(x + 5.08, y, net, shape=shape, rot=0)
     g.row()
     note(x0, g.bottom() + 2, "Sampler (FRONTEND.md 2.4, I4-I7): an NB7V52M clocked by the transmit flip-flops' own "
-         "edges (ADCLK944 Q1 for lane 0, Q3 for lane 1), D from LNA4, D-bar at AC ground; the flip-flops' bias (49.9 "
+         "edges (the second ADCLK944, U1401: Q0 for lane 0, Q1 for lane 1), D from LNA4, D-bar at AC ground; the flip-flops' bias (49.9 "
          "over 150 ohm, 1.88 V); R-bar high; Q and Q-bar through 49.9 ohm pull-ups (the ECP5 receiver's 50 ohm AC load gives 200 mV "
          "a leg) and 100 nF.  Injection (1.5): Q and Q-bar of the transmit flip-flop through 330 ohm at its Q node, 1 nF, "
          "0.3 pF to ground (tau about 130 ps with 330 || 1.8 k and the pads) and 1.8 k into D (25 ohm: the LNA's 50 || the "

@@ -7,7 +7,7 @@ Rev A's faults (ECP5-2ADC-2DAC bringup/REVB.md) and what this sheet does about e
   * row 13: D+ and D- were swapped at the chip (`dmp, dpp = u.pin("8"), u.pin("7")`, and pin 7 is DM).  Here every
     FT2232H pin is found by its NAME (DP, DM) from KiCad's symbol, and tools/pin_audit.py walks the pair from the
     USB-C's D+ through the USBLC6-2SC6's I/O1 (1 to 6) to the chip's DP.
-  * row 6: the host can reload and watch the FPGA: ADBUS4 drives PROGRAMN through 1 k (the PROG button still wins),
+  * row 6: the host can reload and watch the FPGA: ADBUS7 drives PROGRAMN through 1 k (the PROG button still wins),
     ADBUS5 reads DONE and ADBUS6 INITN.
   * row 2 (power-cycling from the PC): not fixed here; the power sheet's ideal-diode mux keeps drone power first.
 
@@ -304,9 +304,11 @@ RIGHT = [("ADBUS0", 152.4, "R1209", "R 33", "FT_TCK", "JTAG_TCK", "output"),
          ("ADBUS1", 167.64, "R1210", "R 33", "FT_TDI", "JTAG_TDI", "output"),
          ("ADBUS2", 198.12, "R1212", "R 33", "FT_TDO", "JTAG_TDO", "input"),
          ("ADBUS3", 213.36, "R1211", "R 33", "FT_TMS", "JTAG_TMS", "output"),
-         ("ADBUS4", 228.6, "R1219", "R 1k", "FT_PROGRAMN", "PROGRAMN", "bidirectional"),
-         ("ADBUS5", 243.84, "R1217", "R 33", "FT_DONE", "DONE", "bidirectional"),
-         ("ADBUS6", 259.08, "R1218", "R 33", "FT_INITN", "INITN", "bidirectional"),
+         # ADBUS7, not ADBUS4, since 2026-12-24 (a reviewer's finding): in serial mode ADBUS4 is DTR#, an output, so a program that opened
+         # this port as a serial port pulled PROGRAMN low and unloaded the FPGA; ADBUS7 is RI#, an input
+         ("ADBUS5", 228.6, "R1217", "R 33", "FT_DONE", "DONE", "bidirectional"),
+         ("ADBUS6", 243.84, "R1218", "R 33", "FT_INITN", "INITN", "bidirectional"),
+         ("ADBUS7", 259.08, "R1219", "R 1k", "FT_PROGRAMN", "PROGRAMN", "bidirectional"),
          ("BDBUS0", 274.32, "R1213", "R 33", "FT_TXD", "UART_RX", "output"),
          ("BDBUS1", 289.56, "R1214", "R 33", "FT_RXD", "UART_TX", "input"),
          ("BDBUS2", 304.8, "R1215", "R 33", "FT_RTS_N", "FTDI_RTS_N", "output"),
@@ -330,7 +332,7 @@ def ft_right(u):
         if net not in ("JTAG_TCK", "JTAG_TDI", "JTAG_TDO", "JTAG_TMS"):
             W(r, (X_HL, y))
         U.name(XFR + 29.21, y, ftnet)
-    for pn in ["ADBUS7"] + ["ACBUS%d" % k for k in range(8)] + ["BDBUS3", "BDBUS5", "BDBUS6", "BDBUS7"] + \
+    for pn in ["ADBUS4"] + ["ACBUS%d" % k for k in range(8)] + ["BDBUS3", "BDBUS5", "BDBUS6", "BDBUS7"] + \
               ["BCBUS%d" % k for k in range(8)] + ["~{PWREN}", "~{SUSPEND}"]:
         U.S.nc(*pin_of(u, "FT2232HL", pn))
 
@@ -401,7 +403,7 @@ def build(S):
          "VCORE x3 only, 4.7 uF at VREGOUT and 100 nF a pin; VCCIO x4 on +3V3, 100 nF a pin; VPHY and VPLL on +3V3 "
          "through a 600 ohm bead, 4.7 uF and 100 nF each (DS_FT2232H: \"+3.3V input ... It is recommended that this "
          "supply is filtered using an LC filter\").", cols=60, size=1.27)
-    note(488, 140, "Channel A, MPSSE JTAG: ADBUS0-3 TCK, TDI, TDO, TMS (openFPGALoader -c ft2232); ADBUS4 drives "
+    note(488, 140, "Channel A, MPSSE JTAG: ADBUS0-3 TCK, TDI, TDO, TMS (openFPGALoader -c ft2232); ADBUS7 drives "
          "PROGRAMN through 1 k (the PROG button still wins), ADBUS5 reads DONE, ADBUS6 INITN.  Channel B, the serial "
          "console: BDBUS0 TXD to the FPGA's UART_RX, BDBUS1 RXD from UART_TX, RTS# and DTR# as FPGA inputs.  33 ohm at "
          "each line, at the FT2232H.", cols=44, size=1.27)

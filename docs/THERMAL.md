@@ -25,7 +25,8 @@ devices and their Tj gate (11.5, 15), and the heaters' supply cut on THERM_N (15
   pod (f953, 9 mm roof foam as drawn, h 3.84, 7.5 W) 4.00 ps, against 4.6 ps worst over the variants. **The ECP5 now
   meets its P3 / P4 targets too** (6.07 / 1.41 ps against 7.0 / 1.5; pl_tap1's heaters gave 9.82 / 3.05 ps): all 24
   heater elements moved to the timing-searched t2 #1 (section 10.1).
-- **F1301 -> Littelfuse 0437008.WR (C206954)**, the firmware cap retuned as the second line (7.4).
+- **F1301 -> Littelfuse 0437008.WR (C206954)**, the firmware cap retuned as the second line (7.4). Since 2026-12-24
+  Schurter 3413.0327.22, for its breaking capacity.
 - **Foam:** ECP5 as built; pod 9 mm roof foam as drawn, whose cut-outs bring flight h to 3.84, so the pod's heater cap
   is now 7.5 W (10.2). **Gains** re-derived on those models (10.3).
 - **The gate is timing (coordinator, 2026-11-26): P2f <= 4.6 ps worst over the variants** (section 8). P3 and P4 are
@@ -234,6 +235,13 @@ The heaters' total with every loop at 65 C, negative allowed (layout-insensitive
     so; doc_check: 0 stale.
 
 ### 7.4 ECP5: the uprated F1301 (thermal agent 2; sent to the coordinator for the layout agent's swap)
+
+**Replaced on 2026-12-24 by Schurter 3413.0327.22 (C3161518, 8 A, time-lag):** the 437 breaks 50 A only, and a drone's
+pack can give several hundred. The UST 1206 series breaks 750 A at 32 V DC and 400 A at 42 V DC (tau under 0.1 ms), on the
+same pads. Its derating is a little steeper (0.855 at 62 C): 0.75 x 8 A x 0.855 = 5.13 A against 4.50 A, 1.14x. The
+firmware's cap has its curve (config.h FUSE_IN_PART 3413: 4.20 A at 25 C, 3.80 A at 50 C, 3.44 A at 70 C and above).
+JLCPCB had 115 on that day; the 10 A part 3413.0328 (C3166443) had 4,777, and puts the shunt at its 1 W. The rest of this
+section is the choice of 2026-11-26.
 
 **The rule (coordinator):** maximum board load plus a 9 W warm-up at 6.0 V (4.50 A) under 0.75 x the fuse's re-rated
 rating at 62 C, with the XT30 and the harness within their ratings. On a 466-like curve (85 % at 62 C) that needs 7.1 A

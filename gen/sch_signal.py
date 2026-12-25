@@ -233,6 +233,11 @@ def channel(S, ch, y, base):
     W((xff + 45.72, yu), a)
     p5 = bal.pin("5")
     W(b, (xff + 58.42, yu), (xff + 58.42, p5[1]), p5)
+    # (2026-12-24, a reviewer's finding) the balun's winding 1-5 hangs between this 10 nF and the filter rows' first capacitors, and the band
+    # switch wants its RF ports at 0 V dc: 10 k from pin 5 holds BANK_x_IN too, through the winding (0.02 dB at 50 ohm)
+    J(xff + 58.42, yu)
+    W((xff + 58.42, yu), (xff + 68.58, yu))
+    down("R 10k", xff + 68.58, yu, ref="R%d68" % h, text="right", fsize=1.27)
     gnd(*bal.pin("2"))
     gnd(*bal.pin("4"))
     sig_at = bal.pin("1")
@@ -711,6 +716,17 @@ def delay_chip(S):
          "the power sheet's INA3221 (0x43, channel 3).", cols=90)
 
 
+def pulls(x0, y0):
+    """100 k to ground on four lines from the pMCU that had no defined state with the pMCU blank, in reset or absent (the pod's RC3 has them; here
+    since 2026-12-24, a reviewer's finding): SPI_SCK and SPI_MOSI (the PLL and both attenuators), PLL_SYNC and PLL_SYSREFREQ (the PLL)."""
+    title(x0 - 12.7, y0 - 15.24, "Pulls: the pMCU's PLL and SPI lines held low before it runs", size=1.6)
+    for k, (net, ref) in enumerate((("SPI_SCK", "R145"), ("SPI_MOSI", "R146"), ("PLL_SYNC", "R147"), ("PLL_SYSREFREQ", "R148"))):
+        x = x0 + 35.56 * k
+        W((x, y0), (x + 5.08, y0))
+        hier(U.S, x, y0, net, "input", 180)
+        down("R 100k", x + 5.08, y0, ref=ref, text="right", fsize=1.27)
+
+
 def build(S):
     U.begin(S, ref_base=100)
     title(20, 18, "Signal: the GPSDO-locked clock, the retiming flip-flops and the two output chains", size=3.0)
@@ -721,4 +737,5 @@ def build(S):
     p = pll(S, sq, Y_CLK)
     fanout(S, p, ends_a, ends_b, 220.98, Y_B - 50.8)
     refbuf(S, p)
+    pulls(660.4, 566.42)
     delay_chip(S)

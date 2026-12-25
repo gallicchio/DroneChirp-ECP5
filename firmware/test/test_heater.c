@@ -349,9 +349,9 @@ static void t_fuse_in(void)
     CHECK_EQ(lim_at(-60.0), lim_at(tc[0]));                              /* and at its first */
     CHECK_NEAR(lim_at(45.0), base * (kpm[4] + kpm[5]) / 2000.0, 0.6);    /* between 40 and 50 C */
     CHECK_EQ(heater_fuse_in_limit_ma(2500, 0), lim_at(FUSE_IN_FALLBACK_C));   /* U1413 unreadable */
-#if FUSE_IN_PART == 437
+#if FUSE_IN_PART == 437 || FUSE_IN_PART == 3413
     CHECK_EQ(lim_at(25.0), 4200);                                        /* 0.7 x 0.75 x 8 A */
-    CHECK_EQ(lim_at(70.0), 3654);                                        /* x 0.870 */
+    CHECK_EQ(lim_at(70.0), FUSE_IN_PART == 437 ? 3654 : 3444);           /* x 0.870; x 0.820 */
     /* the coordinator's sizing: maximum load and a 9 W warm-up at 6.0 V, 4.50 A, under 0.75 x 8 A x K(62 C) */
     CHECK(4500.0 < lim_at(62.0) / (FUSE_IN_PCT / 100.0));
 #endif
@@ -380,7 +380,7 @@ static void t_fuse_in(void)
         heat += sim_heater_mw(k);
     printf("    2S at 6.1 V, maximum load, prop wash, F1301 at 9.3 C: limit %.0f mA, peak %.0f mA, %.2f W of heat\n",
            lim_at(9.3), peak, heat / 1000.0);
-#if FUSE_IN_PART == 437
+#if FUSE_IN_PART == 437 || FUSE_IN_PART == 3413
     CHECK_EQ(pod_reg16(REG_SOURCE_CAP_MW), HEATER_MAX_MW_LIMIT);        /* the design case: no cut */
     CHECK(peak <= lim_at(9.3));
 #endif

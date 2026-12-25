@@ -146,9 +146,9 @@ def bank(ch, h, y0):
          "and BAND_%s_V2 itself.  The pMCU's "
          "lines are pulled %s, so channel %s powers up on row %s.  100 pF on each control line.  VDD and the control lines "
          "share +3V3.  VSS_EXT grounded: the internal negative generator (spurs -159 dBm/Hz typical).  Every RF port "
-         "sits at 0 V dc (the data sheet's note 1): each row starts on a capacitor, and the detector tap holds "
-         "BANK_%s_OUT." % (ch, ch, codes, ch, ch, "up" if BK.PULL[ch] == "+3V3" else "down", ch,
-                           "C" if BK.PULL[ch] == "+3V3" else "D", ch), cols=64, size=1.27)
+         "sits at 0 V dc (the data sheet's note 1): each row starts on a capacitor, R%d68 (10 k, at the balun) holds BANK_%s_IN and the "
+         "detector tap BANK_%s_OUT." % (ch, ch, codes, ch, ch, "up" if BK.PULL[ch] == "+3V3" else "down", ch,
+                           "C" if BK.PULL[ch] == "+3V3" else "D", h, ch, ch), cols=64, size=1.27)
 
 
 def build(S):
