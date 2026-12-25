@@ -130,7 +130,8 @@ python3 tools/dctx_ecp5.py capture read -l 0 -o lane0.bin
 | `dp_full` | 250 MHz = line rate / 20 | DCU0 channel 0's TX clock (FF_TX_PCLK) | **only the gearboxes** (two TX, two RX) and the PPS samplers' first registers |
 | `dp` | 125 MHz = line rate / 40 | CLKDIVF /2 of `dp_full` | everything else of the datapath: 40-bit words |
 
-Six global clocks, of the eight CLAUDE_PCB.md section 33 allows (a nine-global ECP5 design built and did not run).
+At most eight global clocks (a nine-global ECP5 design built and did not run; `build.py` MAX_GLOBALS). The build of
+2026-12-01 has ten, because the three recovered-clock meters took one each; they are left out since 2026-12-24.
 
 **Both lanes, TX and RX, run on one clock.** Channel 0's TX clock drives both channels' FPGA-bridge TX FIFOs and
 both channels' RX FIFO read ports. TN-02206 10.6-10.7 and register CH_1F (`sel_sd_rx_clk` = 1) make the RX bridge

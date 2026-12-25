@@ -304,7 +304,9 @@ class DroneChirpSoC(SoCCore):
         # Frequency meters (cores/clkmon.py): every clock the FPGA sees, over 1 s of sys (CLK25) and between PPS
         # edges.  Names and their order are the firmware's (hw.h CLK_*); a missing clock is left out.
         tb = dpc.dp.timebase
-        meter_set = meters if meters is not None else ("light" if device == "25F" else "all")
+        # "eight": every meter but the DCUs' three recovered clocks, each of which costs a global network: with them the
+        # chip has ten, and an ECP5 with nine was dead on the bench (build.py MAX_GLOBALS; 2026-12-24).  "all" has them.
+        meter_set = meters if meters is not None else ("light" if device == "25F" else "eight")
         meters = [("clk25", "sys", None, 25e6), ("dp", "gray", "dp", linerate / 40)]
         def local_clock(clk, period_ns):
             c = Signal()
@@ -331,7 +333,7 @@ class DroneChirpSoC(SoCCore):
             g = Signal()
             self.specials += Instance("DCCA", i_CLKI=clk, i_CE=1, o_CLKO=g)
             return g
-        if meter_set != "light":
+        if meter_set == "all":
             for ch in range(2):
                 meters.append((f"rx{ch}", "pre", (dcu_clock(dcu.rxoutclk[ch], 1e9 / (linerate / 20)), f"pre_rx{ch}"),
                                linerate / 20))

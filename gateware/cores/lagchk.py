@@ -170,7 +170,11 @@ class LagChecker(LiteXModule):
                 If(fsm.ongoing("IDLE") & self.enable, self.searches.eq(self.searches + 1)),
             )
         ]
-        self.comb += [
+        # x 40 as two shifts, registered: the comb product was a MULT18X18D between two carry chains, and dp's slowest path
+        # (7.5 of 8 ns, the build of 2026-12-01).  Lag and state change together, one word (8 ns) after the lock.
+        words = Signal(max=1024)
+        self.comb += words.eq(W + 1)
+        self.sync.dp += [
             self.state.eq(Mux(locked, 2, Mux(fsm.ongoing("SEARCH"), 1, 0))),
-            self.lag.eq((W + 1) * 40 - sh),
+            self.lag.eq((words << 5) + (words << 3) - sh),
         ]

@@ -46,7 +46,7 @@ def main():
                     return f"{f['mhz']:.1f} MHz (needs {f['target_mhz']:.2f}) {f['verdict']}"
             return ""
         row(label(c), cell)
-    row("global clocks", lambda r: f"{len(r['globals'])} of 16")
+    row("global clocks", lambda r: f"{len(r['globals'])} (at most 8: build.py MAX_GLOBALS)")
     row("dp/dp_full crossings (limit 2.0 ns)", lambda r: ", ".join(f"{d:.2f}" for d in r["dp_crossings_ns"]) + " ns")
     for k, nm in [("TRELLIS_COMB", "LUT4"), ("TRELLIS_FF", "FF"), ("TRELLIS_RAMW", "LUT RAM (RAMW)"),
                   ("DP16KD", "block RAM (DP16KD)"), ("MULT18X18D", "multipliers"), ("TRELLIS_IO", "I/O")]:

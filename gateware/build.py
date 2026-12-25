@@ -32,7 +32,10 @@ REJUDGE = False
 SEED_TIMEOUT_MIN = 0             # a nextpnr run longer than this is stopped and counts as a fail (0: no limit)
 STOPPED = set()                  # the seeds stopped at that limit
 ROUTER = "router1"               # nextpnr's router (router2 copes better with congestion)
-MAX_GLOBALS = 16                  # the ECP5's primary clock networks (TN-02032); 10 used with the meters
+# The ECP5 has 16 primary clock networks (TN-02032), but a nine-global design built clean, met timing, loaded and was
+# dead on the bench (ECP5-2ADC-2DAC board A, 2026-11-16).  This limit was 16 from 2026-11-25 to 2026-12-24, and the
+# 45F's bitstream of 2026-12-01 has 10: do not load it as a first test.  The count is the log's, never the source's.
+MAX_GLOBALS = 8
 # Per-device options: the 25F (24,288 LUT4, 56 block RAMs) cannot hold the 45F's design (29.4k LUT4, 94 RAMs):
 # no Etherbone (the firmware's UDP server still runs on the CPU's MAC); smaller pattern RAMs and capture FIFOs
 # (soc.py PATTERN_DEPTH, CAPTURE_FIFO) and the BIOS without a console (soc.py BIOS).
@@ -63,7 +66,13 @@ def globals_of(log):
     return sorted(set(re.findall(r"promoting clock net (\S+) to global network", log)))
 
 
+def holds_of(log):
+    """nextpnr prints a broken hold time as a warning and still calls the clock met (ECP5-white-rabbit, 2026-12-24)."""
+    return re.findall(r"Hold/min time violation[^\n]*", log)
+
+
 def judge(log):
+    """(passed, margin, fmax, crossings, globals, dp crossings): build.py --selftest plants a fault for each rule."""
     fm = fmax_of(log)
     xs = crossings_of(log)
     gl = globals_of(log)
@@ -75,10 +84,30 @@ def judge(log):
     dp_cross = [d for a, b, d in xs if (is_dp(a) and is_full(b)) or (is_full(a) and is_dp(b))]
     if not dp_cross:
         return False, 0, fm, xs, gl, dp_cross                    # no crossing found: never pass vacuously
-    ok = bool(fm) and all(v == "PASS" for *_, v, _ in fm) and len(gl) <= MAX_GLOBALS and \
-        all(d < CROSSING_LIMIT_NS for d in dp_cross)
+    ok = bool(fm) and all(v == "PASS" for *_, v, _ in fm) and 0 < len(gl) <= MAX_GLOBALS and \
+        all(d < CROSSING_LIMIT_NS for d in dp_cross) and not holds_of(log)
     margin = min(m / t for _, m, _, t in fm) if fm else 0
     return ok, margin, fm, xs, gl, dp_cross
+
+
+def selftest(path):
+    """Each rule of judge() against a planted fault, on a real log (--selftest LOG)."""
+    good = open(path, errors="replace").read()
+    clocks = re.findall(r"^.*promoting clock net \S+ to global network.*$", good, re.M)
+    keep = "\n".join(l for l in good.splitlines() if "promoting clock net" not in l)
+    base = keep + "\n" + "\n".join(clocks[:MAX_GLOBALS])                       # the log with eight globals at most
+    planted = {
+        "nine global clocks": base + "".join("\nInfo: promoting clock net extra%d to global network" % i
+                                             for i in range(MAX_GLOBALS + 1 - min(len(clocks), MAX_GLOBALS))),
+        "a hold time broken": base + "\nWarning: Hold/min time violation for clock 'x' (path delay -0.10 ns).",
+        "a clock too slow": base.replace("(PASS at", "(FAIL at"),
+        "no global counted": keep,
+        "no crossing found": re.sub(r"Max delay posedge", "Max delay edge", base)}
+    rows = [("the log itself, eight globals", judge(base)[0] is True)] + [(k, judge(t)[0] is False) for k, t in planted.items()]
+    for k, ok in rows:
+        print("%-4s %s" % ("PASS" if ok else "FAIL", k))
+    print("this log as built: %d global clocks: %s" % (len(globals_of(good)), "PASS" if judge(good)[0] else "FAIL"))
+    return 0 if all(ok for _, ok in rows) else 1
 
 
 def build(device, rate, seeds=SEEDS, extra=None):
@@ -220,6 +249,7 @@ def main():
     p.add_argument("--seed-list", help="comma-separated seeds to run instead of 1..SEEDS, e.g. 1,7")
     p.add_argument("--all", action="store_true")
     p.add_argument("--variants", help="comma-separated DEVICE_RATE list, e.g. 45F_3g75,25F_5g")
+    p.add_argument("--selftest", metavar="LOG", help="plant a fault for each pass rule in a nextpnr log and see it refused")
     p.add_argument("--rejudge", action="store_true", help="judge and pack the seed logs already built (no rerun)")
     p.add_argument("--parallel", type=int, default=SEEDS_PARALLEL,
                    help=f"nextpnr runs at once ({THREADS} threads each; default {SEEDS_PARALLEL})")
@@ -229,6 +259,8 @@ def main():
     p.add_argument("--threads", type=int, default=THREADS,
                    help=f"threads per nextpnr run (default {THREADS}; 1 when other jobs hold the machine's cores)")
     a = p.parse_args()
+    if a.selftest:
+        sys.exit(selftest(a.selftest))
     globals()["SEEDS_PARALLEL"] = a.parallel
     globals()["THREADS"] = a.threads
     globals()["SEED_TIMEOUT_MIN"] = a.seed_timeout
