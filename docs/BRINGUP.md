@@ -39,5 +39,5 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 | The PLL's loop | the phase noise of `CLK TP` from 1 kHz to 1 MHz, at the 125 MHz reference | the model's loop gain was 2 pi too high until 2026-12-24; the new pump setting is computed: 68 kHz, 65 degrees |
 | RFoutB's phase after each lock | PPS against the loopback over 20 power cycles | 312.5 MHz is no whole multiple of the reference; steps of 200 ps may show |
 | The switches' common nodes | U206.13, U306.13 and U1402.13 with a 10 Mohm probe at power-up | nothing holds them at 0 V; about 2.4 V is expected, leaving slowly |
-| The FPGA's junction | its own temperature sensor in still air at room temperature | an estimate puts a commercial part near 85 C at 30 C in the room |
+| The FPGA's junction | its own temperature sensor in still air at room temperature | two estimates put it at 79 and 88 C at 25 C in the room (`THERMAL.md`, last section); the commercial grade ends at 85 C: use a fan |
 | The heater loops' gain | a step of the set point on each string | the gains come from a thermal model |

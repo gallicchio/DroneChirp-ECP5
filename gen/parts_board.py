@@ -23,8 +23,8 @@ def P(sym, fp, fp_src, lcsc, mpn, value, match, note="", consign=None):
 
 PARTS = {
     # --- the FPGA and its neighbours --------------------------------------------------------------------------------
-    # First choice since 2026-12-24 the industrial grade, -40 to 100 C at the junction, ...8BG381I: same balls, same bitstream (a reviewer's estimate puts
-    # the commercial part at its 85 C in still air at about 30 C in the room; docs/BRINGUP.md section 3).  Consigned, so the choice is the buyer's.
+    # First choice since 2026-12-24 the industrial grade, -40 to 100 C at the junction, ...8BG381I: same balls, same bitstream (two estimates put
+    # the junction at 79 and 88 C in still air at 25 C in the room, against the commercial grade's 85 C; sim/fpga_still_air.py).  Consigned, so the choice is the buyer's.
     "ECP5": P("LFE5UM5G-45F-8BG381C", "Lattice_caBGA-381_17x17mm_Layout20x20_P0.8mm", STOCK + "Package_BGA", None,
               "LFE5UM5G-45F-8BG381C", "LFE5UM5G-45F-8BG381C", [],
               "ECP5-5G FPGA: 44k LUTs, 1.9 Mbit EBR, four SerDes channels to 5 Gb/s, caBGA-381 0.8 mm.  Consigned: JLCPCB has "

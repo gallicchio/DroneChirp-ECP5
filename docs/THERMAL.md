@@ -1100,3 +1100,22 @@ temperature.**
 power under normal regulation, and nothing in operation sees it. It is an assembly fault: measure each string unpowered
 at bring-up (drain to +5V_HEAT, the string alone: 7.5 ohm, within 5 %), and keep supply copper off the drain pours'
 edges in layout.
+
+## 16. The FPGA in still air (2026-12-24; computed, nothing measured)
+
+A reviewer estimated that the commercial FPGA (junction 0 to 85 C) passes its limit in still air at about 30 C in the room.
+`sim/fpga_still_air.py` is a second estimate: a plate with the digital half's typical loads, beside the zone at its 65 C.
+
+| case | board under the FPGA | junction |
+|---|---|---|
+| 25 C room, still air (11 W/m2 K a side), typical loads | 71 C | 88 C (85-92 C for 13-9 W/m2 K) |
+| the same, heaters off | 64 C | 81 C |
+| the same, loads up by 35 % | 80 C | 103 C |
+| the same, a fan on the digital half (35 W/m2 K) | 52 C | 69 C |
+| -10 C air in flight | 28 C | 45 C |
+
+- **Buy the industrial grade,** LFE5UM5G-45F-8BG381I (-40 to 100 C, same balls). The commercial part is over its limit on the
+  bench at 25 C, and a winter start below 0 C is outside its grade too.
+- **On the bench, blow on the digital half as well.** At the budget's maximum loads even the industrial part passes 100 C in
+  still air. The first image reads the FPGA's own temperature sensor.
+- The estimate leaves out the case-to-air path and takes one h for the whole half; +-10 K.
