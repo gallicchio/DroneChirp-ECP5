@@ -79,3 +79,4 @@ __pycache__/
 /build/frozen_hw_rp18/lib/DroneChirp.3dshapes/QTH-020-01-F-D-DP-A.stp
 /build/frozen_hw_rp18/lib/DroneChirp.3dshapes/*BWSMA*
 /build/frozen_hw_rp18/lib/DroneChirp.3dshapes/*BWMMCX*
+/tools/route_onenet/maze

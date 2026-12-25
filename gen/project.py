@@ -23,7 +23,7 @@ import stack as ST
 # The smallest track and gap outside the ball fields: 0.12 mm since 2026-12-24; it was 0.15 mm.  The owner was asked "may tracks and gaps go down to
 # 0.12 mm (now 0.15), with more filled vias inside chip pads?" and answered "Yes and yes." (2026-12-24).  JLCPCB makes 0.09 mm on 8 layers, and its
 # price of 2026-12-01 was read for 0.10-0.12 mm with filled and capped vias (mfg/price_check_8layer/), so it costs nothing more.  Keep 0.15 mm or more where nothing
-# forces less: gen/'s own steps still lay 0.15 mm; tools/onenet.py goes down to FINE for the last nets.
+# forces less: gen/'s own steps still lay 0.15 mm; tools/route_onenet/one.py goes down to FINE for the last nets.
 FINE = 0.12
 
 LIMITS = {
