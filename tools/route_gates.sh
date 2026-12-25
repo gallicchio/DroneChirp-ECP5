@@ -5,7 +5,7 @@
 # Runs: pcb_check (DRC); launch_check --in2, --return-vias, --gnss-keepout; sim/pair_skew.py --gate (with the lane
 # match); tools/pair_planes.py --gate --min-mm 2.0; route_kinds.py; the lane gate (route_pieces.py + route_lane_gate.py --all:
 # no planned-lane net in pieces; --board: both legs of each pair lane with the same number of vias);
-# sim/pi extract + dc.py --landing; the board's own bridge copper (route_bridge_copper.py) into thermal_timing, both
+# sim/pi extract + dc.py --landing, route_power_paths.py; the board's own bridge copper (route_bridge_copper.py) into thermal_timing, both
 # as measured and as the placement checks read it (route_bridges_wb_r1.json, the width step).
 # (ECP5 layout agent 12's gates helper, 2026-12-01) and the copper rules of tools/rules_check.py as this board's gate
 # (tools/route_rules_gate.py: ep_vias, gnd_pad_via, via_size, netclass, layer_marks, fiducials, launch_void, edge,
@@ -37,6 +37,9 @@ python3 tools/route_lane_gate.py $o/pieces.txt ${LANES:-gen/lanes.json} --all --
 mkdir -p $o/plots   # the pictures of a copy never overwrite the ones in docs/
 $KPY $PI/extract.py $B $o/pi_extract.json > $o/extract.log 2>&1
 OMP_NUM_THREADS=1 $EM $PI/dc.py --board ecp5 --pcb-json $o/pi_extract.json --landing --json $o/dc.json --plots $o/plots > $o/dc.txt 2>&1
+# (2026-12-24) every net on a coil, fuse, ferrite, power FET, shunt, regulator output or supply jack, held against its current: a list made
+# from the netlist, so a supply nobody listed fails (tools/route_power_paths.py)
+OMP_NUM_THREADS=1 $EM tools/route_power_paths.py $o/pi_extract.json $o/dc.json --netlist ${HW:-${DRONECHIRP_HW_FROZEN:-hardware}}/checks/netlist.net --json $o/power_paths.json -v > $o/power_paths.txt 2>&1
 $KPY tools/route_bridge_copper.py $B $o/bridges.json > $o/bridges.txt 2>&1
 THERMAL_BRIDGES=$o/bridges.json THERMAL_PLACEMENT=$PL THERMAL_BRIDGE8=measured \
     python3 sim/thermal_timing.py --show placed --zone-h 4.30,4.30 --gate > $o/thermal.txt 2>&1
@@ -52,6 +55,7 @@ python3 tools/label_check.py --board $B --json $o/labels.json > $o/labels.txt 2>
   grep -h "lane match" $o/pair_skew.txt | cut -c1-200; echo "pair_planes (no plane beside a pair for 2 mm or more): $(tail -1 $o/pair_planes.txt)"
   tail -1 $o/lanes.txt; grep "IN .* PIECES" $o/lanes.txt | cut -c1-110; grep -E "^lane gate, vias|UNEQUAL" $o/lanes.txt | cut -c1-110
   echo "dc: $(grep -c -- '-> PASS' $o/dc.txt) PASS, $(grep -c -- '-> FAIL' $o/dc.txt) FAIL"; grep -- '-> FAIL' $o/dc.txt | cut -c1-100
+  grep -E '^FAIL' $o/power_paths.txt | cut -c1-170; tail -1 $o/power_paths.txt
   echo "thermal, measured bridges:"; grep -E '^P2f|^P3 |^P4 |^L[csM]? +level|^GATE' $o/thermal.txt | cut -c1-150
   echo "thermal, wb_r1 width step:"; grep -E '^P2f|^P3 |^P4 |^L[csM]? +level|^GATE' $o/thermal_wb.txt | cut -c1-150; tail -12 $o/kinds.txt
   echo "copper rules (tools/route_rules_gate.py; rows in rules/rules.txt, holes in pads in rules/order_via_in_pad.txt):"

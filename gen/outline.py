@@ -49,7 +49,13 @@ J1_PADS = {"1": J1_PIN1, "2": (17.75 + OFF, 3.92), "39": (31.75 + OFF, 10.10), "
 # included.  One rectangle, 80 mm wide.  The RJ45, the USB-C and the XT30 on the top edge; the SMAs on the bottom edge.
 DIG_Y0 = -80.0                 # the board's top edge
 DIG = (0.0, W, DIG_Y0, TONGUE[2])
-OUTLINE = [(0.0, DIG_Y0), (W, DIG_Y0), (W, L), (0.0, L)]                 # clockwise (y down)
+# (2026-12-24, a reviewer's finding) the XT30's mouth stands 1.5 mm and the RJ45's face 1.28 mm inside the top edge, so the
+# board carried on under the plug's body and under the latch of an 8P8C plug (the jack's notch is about 0.3 mm above the
+# board).  A way out that moves no part and no track: the edge steps back to each face, over the plug's width and 1 mm a side
+# for the router's corner.  Not taken yet, the owner's decision: [(12.0, 26.0, 1.5), (54.2, 73.4, 1.28)], as (x0, x1, depth)
+PLUG_RECESS = []
+OUTLINE = ([(0.0, DIG_Y0)] + [q for x0, x1, d in PLUG_RECESS for q in ((x0, DIG_Y0), (x0, DIG_Y0 + d), (x1, DIG_Y0 + d), (x1, DIG_Y0))]
+           + [(W, DIG_Y0), (W, L), (0.0, L)])                             # clockwise (y down)
 CUTAWAY = []
 # M3 at the four corners (the far end's two as the pod's, between the jacks), and two on the long edges between the
 # digital region and the cold end, so the 236 mm board is held at its middle as well
