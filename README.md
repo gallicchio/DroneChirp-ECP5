@@ -223,7 +223,7 @@ says where each old section went).
 | Placement, BGA escape ([docs/LAYOUT.md](docs/LAYOUT.md)) | **parked:** 8 layers (JLC08161H-7628); placement frozen (hardware/placement.json, 1,411 parts, netlist rp18), 20 planned lanes and the supply plan laid |
 | Thermal ([docs/THERMAL.md](docs/THERMAL.md)) | **passes on the frozen placement** (2026-12-01): every timing path and the level gate (P2f 3.47 ps worst against 4.6 ps; the specifications above), with the BUK98150-55A/CUF pass devices and the heaters' supply cut on THERM_N (U1311's OV pins, rp16). The set point is chosen per campaign from the flight air (flight air + 55 C, held between 25 and 65 C; 65 C by default); [docs/CAMPAIGN.md](docs/CAMPAIGN.md) has the rule, where and in what air to calibrate, the wait before a map, hot-day ground handling and what to log |
 | Routing, DRC, as-laid rows, release | `hardware/` has 103 nets open (2026-12-19). On 2026-12-24 another router brought a copy to 21, and showed that every signal fits: [docs/HANDOFF_WHY_NOT_ROUTED.md](docs/HANDOFF_WHY_NOT_ROUTED.md); the runs are in [docs/HANDOFF_ROUTING.md](docs/HANDOFF_ROUTING.md), section 19.e |
-| Gateware (LiteX) | 45F at 5 Gb/s meets timing (the 2026-12-01 build, seed 3); every testbench passes; [gateware/README.md](gateware/README.md) |
+| Gateware (LiteX) | 45F at 5 Gb/s meets timing (the 2026-12-24 build, 2 of 2 seeds, 7 global clocks); every testbench passes; [gateware/README.md](gateware/README.md) |
 | pMCU firmware | the pod's port passes its host checks (15,804, 0 failures, rebuilt 2026-12-09); its heater gains come from the 6-layer layout of 2026-11-26 (pl_tap4) and are re-derived on the frozen placement before release; docs/INTERFACES.md 3 lists what the board changes |
 
 ### Building

@@ -13,7 +13,7 @@ yet).
 |---|---|
 | Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13, WDT_KICK's kicker 9/9 |
 | Host tool and firmware on a PC | **51/51** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board; since 2026-12-01 (section 19) the flash map's guard and the golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, the pMCU's reflash through its ROM bootloader (a model of it) and the watchdog's kicks and arming |
-| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity, WDT_KICK and PMCU_BOOT0): **timing met** (2026-12-01 20:45, seed 3, the one seed run; dp 133.8, sys 70.3 MHz, sections 11 and 19), 33,631 LUT4 (77 %), 96 of 108 BRAM (`docs/BUILDS.md`). That build constrained REF_MON at 10 MHz and reached 460.6 MHz; `soc.py` constrains it at 125 MHz since. The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
+| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity, WDT_KICK and PMCU_BOOT0): **timing met** (2026-12-24 19:27, both seeds that were run, 5 and 7; seed 7 kept: dp 137.2, sys 68.4 MHz, REF_MON 464 MHz where 125 is needed), 76 % of the LUTs, 96 of 108 BRAM, **7 global clocks of the 8 allowed** (`docs/BUILDS.md`). The meters of the recovered clocks (rx0, rx1, mon_rx) are left out for that; the pins of the SDRAM's and flash's data and of CLK25 have their clamps on. The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
 | Firmware | builds for the SoC (29 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
 | On hardware | nothing yet: section 14 lists what to check first |
 
@@ -410,8 +410,8 @@ was already in the PPS registers (section 6).
 | `dp` | the DCU's TX clock / 2 (125 MHz at 5 Gb/s) | gray counter in `dp` | edges |
 | `p2c` | P2C_CLK (LMK1D1204 OUT1, 312.5 MHz); in `5gpll` the fabric PLL's 250 MHz | 4-bit prescaler off the global network | edges / 16 |
 | `ref_mon` | REF_MON, the GPSDO's reference: 125 MHz in flight (the drone's LBE-1421, 2026-12-01; `soc.py` constrains it at 125 MHz), 10 MHz in the lab. From netlist rp17 REF IN's bypass node (no squarer; the LTC6957-1's OUT2 before), LVDS | gray counter in its own domain | edges |
-| `rx0`, `rx1` | DCU0's recovered clocks, 250 MHz (45F) | prescaler on a global (a DCU clock output has no local route to the fabric: nextpnr fails to route it) | edges / 16 |
-| `mon_rx` | DCU1 ch0's recovered clock (the monitor sampler), 45F only | prescaler on a global | edges / 16 |
+| `rx0`, `rx1` (not built since 2026-12-24: at most eight globals) | DCU0's recovered clocks, 250 MHz (45F) | prescaler on a global (a DCU clock output has no local route to the fabric: nextpnr fails to route it) | edges / 16 |
+| `mon_rx` (not built since 2026-12-24) | DCU1 ch0's recovered clock (the monitor sampler), 45F only | prescaler on a global | edges / 16 |
 | `eth_rx` | RGMII RXC, 125 MHz | gray counter in `eth_rx` | edges |
 
 - **The 25F is at its LUT limit:** 101 % with all eight meters, 98 % with four. It builds `clk25` and `dp` only,
@@ -686,12 +686,12 @@ monitor, the pMCU reset.
 | | |
 |---|---|
 | Verified in simulation | the player's bit order, lengths, start phases, markers; the gearboxes' bit order at both CLKDIVF phases; the PPS start of both lanes in one cycle, PPS stamps, phase registers, glitch rejection; the lag checker's lock, counts, inversion and its refusal of a muted loop; the capture's SDRAM image at every decimation and its overflow; the DDC bit for bit and in frequency; the firmware's command server, packing, eye-scan logic, capture readout and config, with the real host tool |
-| Verified by the builds | the DCU's 104 parameters in the bitstream; timing at -8 in every domain; 6 global clocks; the gearbox crossings under 2 ns; the pin plan's rules |
+| Verified by the builds | the DCU's 104 parameters in the bitstream; timing at -8 in every domain; 7 global clocks (2026-12-24; at most 8); the gearbox crossings under 2 ns; the pin plan's rules |
 | **Not verified at all** | anything on hardware: the TX PLL at 312.5 MHz x16, the DCU's eye at 5 Gb/s, the RX FIFO read on the TX clock, the IDDRX1F PPS sampler's bit order, the RGMII timing with both delays in the PHY, the SDRAM at 62.5 MHz, the delay chip's LEN polarity, the TCA6416A's register pairs and repeated-start read, the
 pMCU's I2C protocol, the BIOS's flash boot, the firmware's CSR layer |
 
 **First things to check on a board, in order** (each one alone, CLAUDE_PCB.md section 33):
-1. the serial console and the BIOS banner (the global clocks are 6: section 33's failure would show here);
+1. the serial console and the BIOS banner (the global clocks are 7, at most 8: section 33's failure would show here);
 2. `dctx_ecp5.py info`: the DCU's TX ready and `dp` at 125.000000 MHz (= refclk x 16 / 40: the refclk and the PLL
    work), the P2C_CLK meter at 312.5 MHz / 16;
 3. the pMCU's ID over I2C (`pod`), then its PLL lock, then the delay chip enabled: U107 answers at 0x20 and

@@ -5,28 +5,25 @@
 | device | LFE5UM5G-45F-8BG381C |
 | line rate | 5 Gb/s = 312.5 MHz x16 |
 | pin plan | ../build/fpga_pins.json |
-| verdict | **PASS**, seed 3 (1 of 1 seeds pass) |
-| DCU recovered clock (meter, DCCA) | 869.6 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 869.6 MHz (needs 250.00) PASS |
-| DCU recovered clock (meter, DCCA) | 871.8 MHz (needs 250.00) PASS |
-| REF_MON (10 MHz) | 460.6 MHz (needs 10.00) PASS |
-| P2C_CLK meter (local, 4-bit counter) | 837.5 MHz (needs 312.50) PASS |
-| dp (datapath, 40-bit words) | 133.8 MHz (needs 125.00) PASS |
-| RGMII RXC | 191.6 MHz (needs 125.00) PASS |
-| RGMII TX (eth_ref) | 197.1 MHz (needs 125.00) PASS |
-| dp_full (DCU TX clock, gearboxes) | 344.2 MHz (needs 250.00) PASS |
-| sys (CPU, bus, SDRAM) | 70.3 MHz (needs 62.50) PASS |
-| global clocks | 10 of 16 |
-| dp/dp_full crossings (limit 2.0 ns) | 1.28, 1.05 ns |
-| LUT4 | 33631 / 43848 (77 %) |
-| FF | 19820 / 43848 (45 %) |
+| verdict | **PASS**, seed 7 (2 of 2 seeds pass) |
+| REF_MON (10 MHz) | 464.2 MHz (needs 125.00) PASS |
+| P2C_CLK meter (local, 4-bit counter) | 902.5 MHz (needs 312.50) PASS |
+| dp (datapath, 40-bit words) | 137.2 MHz (needs 125.00) PASS |
+| RGMII RXC | 223.3 MHz (needs 125.00) PASS |
+| RGMII TX (eth_ref) | 202.8 MHz (needs 125.00) PASS |
+| dp_full (DCU TX clock, gearboxes) | 280.1 MHz (needs 250.00) PASS |
+| sys (CPU, bus, SDRAM) | 68.3 MHz (needs 62.50) PASS |
+| global clocks | 7 (at most 8: build.py MAX_GLOBALS) |
+| dp/dp_full crossings (limit 2.0 ns) | 0.97, 1.01 ns |
+| LUT4 | 33304 / 43848 (76 %) |
+| FF | 19346 / 43848 (44 %) |
 | LUT RAM (RAMW) | 668 / 5481 (12 %) |
 | block RAM (DP16KD) | 96 / 108 (89 %) |
-| multipliers | 8 / 72 (11 %) |
+| multipliers | 6 / 72 (8 %) |
 | I/O | 116 / 245 (47 %) |
 | BIOS | 42028 of 49152 bytes |
-| built | 2026-12-01 20:45, 37.7 min |
-| features | dcu1 snapshots, ddc, recorder pins held, etherbone, trig_out; meters clk25 dp p2c ref_mon rx0 rx1 mon_rx eth_rx |
+| built | 2026-12-24 19:27, 19.7 min |
+| features | dcu1 snapshots, ddc, recorder pins held, etherbone, trig_out; meters clk25 dp p2c ref_mon eth_rx |
 
 **The board is 45F only** (the coordinator, 2026-11-25).
 
