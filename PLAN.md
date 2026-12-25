@@ -290,7 +290,7 @@ to the GPSDO, reliability)... you should decide how much added cost and complexi
 - **The same hardware runs 4.5-5.0 Gb/s from firmware alone.** The stub section (sim/stubs_5g.py), checked at 4.5 and
   4.6 GHz, gives the clock line -36/-43 dB and fb + f -50/-58 dB. Below about 4.5 GHz the stubs would need retuning.
 - **Phase locking to the GPSDO is the same either way:** an integer-N LMX2572 from the GPSDO's 125 MHz (the flight
-  reference since 2026-12-01: fPD 31.25 MHz, N 80 at 5 GHz; 4.6 GHz is integer only at fPD 25 MHz, R 5, N 92), or from a
+  reference since 2026-12-01: fPD 62.5 MHz, N 40 at 5 GHz (2026-12-24; 31.25 and 80 before); 4.6 GHz is integer only at fPD 25 MHz, R 5, N 92), or from a
   lab 10 MHz (fPD 10 MHz, N 250 at 5 GHz; 230 at 4.6).
 - **Decision (coordinator): keep 5.0 Gb/s.** Fall back to 4.5-4.6 Gb/s in firmware if 5 Gb/s misbehaves on the bench.
 

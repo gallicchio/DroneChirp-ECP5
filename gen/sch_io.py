@@ -9,13 +9,11 @@ computer on the drone, so the board records the GNSS baseband itself and talks t
     item 13  the Cube Orange's TELEM port: a Pixhawk-standard 6-pin JST-GH (1 5V, 2 TX, 3 RX, 4 CTS, 5 RTS, 6 GND, named
              from the autopilot's side; a 1:1 cable), 3.3 V UART with flow control, buffered both ways
 
-ECP5-2ADC-2DAC rev A's microSD never answered (its bringup/BRINGUP_LOG 7.x, CONFIGS 3: CMD and DAT0 never left their
-pull-ups, in SD and in SPI mode; the FPGA's side read back right).  The cause was not found; what it could have been is
-gone here: the socket was on the back with its slot facing inward and the card could sit in it the wrong way up
-(this one is on the top at the edge, slot outward); there was no card detect, so "no card" and "no answer" looked
-the same (SD_CD_N here); the shell floated (here on ground); CLK had no probe point (here every line has its series
-resistor, and SD_VDD a test pad); the card's supply was the bank's +3V3 with no way to reset a card (here its own
-switch, SD_PWR_EN).
+ECP5-2ADC-2DAC rev A's microSD did not answer for five weeks (its bringup/BRINGUP_LOG 7.x).  Its circuit was good: the
+bring-up gateware drove DAT0-DAT2 to 0 (yosys ties an input-only bit of an inout port to a constant), found and mended on
+2026-12-24.  What this sheet changed while the cause was unknown stays, for its own sake: the socket is on the top at the
+edge, slot outward; card detect (SD_CD_N) tells "no card" from "no answer"; the shell is on ground; every line has its
+series resistor, and SD_VDD a test pad; the card has a supply switch of its own (SD_PWR_EN) that can reset it.
 
 The drawing (docs/SCHEMATIC_STYLE.md; redrawn 2026-12-01 after the heat sheet): four blocks, each with the FPGA's
 labels at its left and the outside world (socket, chip, connector) at its right, as on the Ethernet sheet.  Pins fan

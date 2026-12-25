@@ -138,8 +138,9 @@ GATEWARE.md 1.4 and 3.2 require.
 - **The targets.** A register selects one, through a pin multiplexer in the fabric. A second core, to mirror both,
   waits until the 45F has room.
   - **The hinged microSD** (DM3CS-SF): the field medium, one card a flight. 4-bit SD at 50 MHz high speed.
-  - **A soldered eMMC** (128 GB or more): the B1I mode, a day without swapping (5.7 h at the default rate), and
-    insurance against whatever killed rev A's microSD.
+  - **A soldered eMMC** (128 GB or more): the B1I mode, and a day without swapping (5.7 h at the default rate). (Until
+    2026-12-24 also "insurance against whatever killed rev A's microSD". That card was never dead: ECP5-2ADC-2DAC's
+    bring-up gateware drove DAT0-DAT2 to 0. Mended, two cards read with every CRC right at 25 and 50 MHz, 4 lines.)
     - The board routes 8 bits; 4 are used at first, so LiteSDCard's PHY is unchanged. 52 MHz.
 - **The PHY in its own 100 MHz domain.**
   - LiteSDCard clocks the card from sys / 2: 31.25 MHz at our 62.5 MHz sys, about 14-15 MB/s.
