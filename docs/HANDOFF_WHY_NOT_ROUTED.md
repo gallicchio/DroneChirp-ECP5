@@ -14,7 +14,8 @@ that would replace it lie ready in `build/best_2026-12-24/set/`: schematics, net
 **Two faults mended on 2026-12-25 (copy i5 became i7).** Only the RJ45 J1101, the resistor R1207 and one short track differ between the two.
 
 - **The RJ45's four LED holes are 1.2 mm now** (they were 1.1), at +-6.625 and +-4.085 mm. The maker's drawing contradicts itself: it writes 13.25 mm between the
-  outer pins, draws 12.70, and shows about 13.5 from below. A 1.2 mm hole takes the 0.5 mm pin at any of the three, so no jack has to be measured first.
+  outer pins, draws 12.70, and shows 13.5 from below. The written number is taken: JLCPCB's own pattern and KiCad's footprint of the maker's HR911105A agree with it.
+  There the 0.5 mm pin has 0.25 mm of room, at 12.70 still 0.02 mm. At the places of the view from below the inner two pins would lack 0.10 mm. Computed; no jack was measured.
   `hardware/` still has the old holes, 0.28 mm off, and so did the footprint library in the first prepared set (kept as `set_i5/`).
 - **R1207, the 10 kohm pull-up of the USB chip's memory, is on the memory's output now** (net EE_DO), as FTDI's data sheet asks (table 3.4). On EE_DATA a zero from the
   memory would have reached the chip at about 0.77 V, and it takes 0.8 V at most. Computed, not measured.

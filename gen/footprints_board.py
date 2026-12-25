@@ -9,8 +9,10 @@ RJ45_Hanrun_HR911130A
     left; 12, 11 right), the outer two 13.25 mm apart: +-6.625 and +-4.085 mm.  (Until 2026-12-24 they stood at +-6.35 and
     +-3.81, 0.28 mm off: the 13.25 had not been read, and the release rehearsal's footprint check found it against
     JLCPCB's land for C54408, which has +-6.62 and +-4.08 with 1.10 mm holes.)  The drawing contradicts itself: it writes
-    13.25 mm and draws 12.70, and its bottom view of the body has about 13.5.  A 1.2 mm hole takes the 0.5 mm square pin at
-    any of the three, so no jack has to be measured first (2026-12-25; DroneSAR's digitizer has the same).
+    13.25 mm and draws 12.70, and its bottom view of the body has +-6.77 and +-4.48.  The 13.25 is taken: JLCPCB's land has
+    it, and so has KiCad's footprint of the maker's HR911105A (+-6.625, +-4.085, the same posts and shell tabs).  A 1.2 mm
+    hole gives the 0.5 mm square pin 0.25 mm of room there and still 0.02 mm at 12.70; at the bottom view's places the
+    inner pins would lack 0.10 mm (2026-12-25; computed, no jack measured).
     The jack faces -y (the LED end is the jack's mouth).
 """
 import os, sys
