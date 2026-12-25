@@ -10098,3 +10098,7 @@ Work is paused until Tuesday 2026-12-22 14:00 PST. Nothing in this repo changed.
 ## 2026-12-24 19:45 - Owner's answer (logged from big-plans)
 Asked: "ECP5 board: may tracks and gaps go down to 0.12 mm (now 0.15), with more filled vias inside chip pads?" Answer: "Yes and yes." (the second yes is the pod's)
 - The rule is in gen/project.py (FINE), gen/board_info.py and docs/LAYOUT.md. The present hardware/ keeps its own 0.15 mm files; the next board brings the new ones.
+
+## 2026-12-24 23:05 - The evening's result (no new prompt)
+- A copy is routed to the end: 0 nets open, no error in KiCad's check, every supply path within its limit (computed): `build/best_2026-12-24/DroneChirp-ECP5_i5.kicad_pcb`.
+- `hardware/` is unchanged. Installing the copy is the owner's decision. What still stands: docs/HANDOFF_WHY_NOT_ROUTED.md.

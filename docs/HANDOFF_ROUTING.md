@@ -2,7 +2,8 @@
 
 **The owner lifted the parking for one evening: "Yes, route the ECP5 version again until 11:30pm tonight" (2026-12-24, about
 17:30), and "Yes, try bigger changes. It seemed like we were stuck before." It was parked on 2026-12-22 (section 19.d).
-Section 19.e has what that evening tried and found. `hardware/` is unchanged unless 19.e says otherwise.**
+Section 19.e has what that evening tried and found: the board is routed to the end on a copy in `build/best_2026-12-24/`. `hardware/` is unchanged; it waits for
+the owner's yes.**
 
 *For the current state read section 19.9 (the state at the pause, 2026-12-01) and section 19.c (the coordinator's notes
 for whoever resumes) first; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
@@ -4262,3 +4263,26 @@ corrected LED pins into a routed board.
 
 **E22, the question why 34 became 103** (README.md in `build/n24/e22`): stopped by hand after variant a. The planned supplies cost our router 37
 signal nets in the first pass and explain 17 of the 59 lost nets. The rest was not found; the other router makes the question moot.
+
+**How the f line ended (19:45 to 23:00).** Two yeses of the owner's helped: 0.12 mm tracks and gaps where nothing else fits, and filled, capped vias in chip pads.
+
+| copy | step | open nets | what was still wrong |
+|---|---|---|---|
+| f1c | KCT on the finished board, RJ45's LED pins corrected | 21 | |
+| f6 to f9 | `tools/route_onenet/one.py`: one net at a time, loose neighbours lifted and laid again | 21 to 0 | |
+| f10 to f12 | the evening's netlist (7 resistors, 3 capacitors moved), ground vias, last faults | 0 | six supplies on lines of 0.13 to 0.3 mm, seen by no gate |
+| g3, g5 | three more +5 V vias | 0 | the same |
+| g6 | the B8666's land as RF360 draws it: 60 pads, 42 track ends, two vias | 0 | the same |
+| h1 to h20 | wide pours and via rows for the power paths, the signals round them laid again | 0 | one path after the other at its limit: `tools/route_power_paths.py` was the judge |
+| h21b | the last of them, its cut-off ground pads tied | 0 | the USB branch to the heaters' switch U1311: held at 0.27 A, it can carry 2.0 A (the coordinator's finding) |
+| **i5** | that branch wide on three layers, with three to five holes at each change of layer | **0** | see "What still stands" in [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md) |
+
+**The s line was stopped** when f reached 0. Its lesson stands: with the supplies last, every signal fits.
+
+**For whoever routes this board again.** The scripts are in `tools/route_onenet/`; its README has the order. Five things cost the most time:
+- **"0 open" says nothing about a supply's width.** The power paths' gate must run before a copy is called finished.
+- **A new via in an old pour can take that pour's net** when KiCad loads the file. Empty all pours, change, then fill.
+- **A via prunes away** if its net is lifted before a pour or a pad holds it. The vias of a shunt or a switch pin go in last.
+- **A current split holds in one mode only.** Each branch needs the case that is worst for it: the board at its maximum, the heaters at theirs.
+- **The next limit moves.** After each cure another path was the worst. Change one place, then solve the currents again.
+

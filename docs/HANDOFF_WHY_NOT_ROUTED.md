@@ -1,21 +1,144 @@
-# Why the board does not route, and the ways out
+# The board is routed: how, on which copy, and what still stands before an order
 
-For Jason. Written 2026-12-24 by Claude Opus 5.6, from the runs of that evening. The details are in
+For Jason. Written 2026-12-24 by Claude Opus 5.6; the file keeps its old name because other texts link to it. The details are in
 [HANDOFF_ROUTING.md](HANDOFF_ROUTING.md), section 19.e.
 
-## The short answer
+## Where it stands
+
+**Every net is joined, KiCad's check finds no error, and every supply path keeps its limit** on the routed copy `DroneChirp-ECP5_i5.kicad_pcb` in
+`build/best_2026-12-24/` (not in git). KiCad 10, zones refilled, rules at 0.12 mm.
+
+**`hardware/` is unchanged.** It still holds the board of 2026-12-19, with 103 nets open. Putting the copy there is the owner's decision. All files
+that would replace it lie ready in `build/best_2026-12-24/set/`: schematics, netlist, placement, board, rules, library.
+
+## Why it had not routed
 
 **The order was wrong, not the room.** The pins of the finest chips (0.4 and 0.5 mm from pin to pin) were closed before their signals were laid.
 Two things closed them:
 
-- **Every supply is drawn before the router starts**, up to 1.5 mm wide and on the same layers as the signals.
+- **Every supply was drawn before the router started**, up to 1.5 mm wide and on the same layers as the signals.
 - **Our own router is weak at fine pins.** It puts no via in a pad and keeps 0.15 mm everywhere. What it cannot get out in its first pass it
   seldom gets out later.
 
-With another router (KiCadRoutingTools, open source) and the order turned round, the same parts at the same places on the same eight layers
-come out almost whole.
+## How it was closed
 
-## What shows it
+| step | with | nets open |
+|---|---|---|
+| the board of 2026-12-19, in `hardware/` | our router, 0.15 mm | 103 (154 links) |
+| that board handed over, planned copper kept | KiCadRoutingTools (open source), 0.12 mm | 21 (38 links) |
+| the last nets one by one, loose neighbours lifted and laid again | `tools/route_onenet/`, about two hours | 0 |
+| the evening's schematic changes (7 resistors, 3 capacitors moved) | `tools/route_onenet/netin.py` | 0 |
+| **the power paths laid anew** (next section) | `tools/route_onenet/power_paths_2026-12-24.py`, `power_branch_2026-12-24.py` | 0 |
+
+## The fault that "0 open, 0 errors" hid
+
+The router that closes nets one by one had joined some supplies with lines of 0.13 to 0.3 mm. KiCad counts such a net as whole, and none of our gates looked:
+the current check held a list of eleven rails kept by hand, and these nets were not on it. Computed on that copy:
+
+| net | what it feeds | current | narrowest piece | computed rise | worst single hole |
+|---|---|---|---|---|---|
+| VBUS_S | the 5 V switches from USB | 3.0 A | 0.13 mm | 509 K: it would burn | 3.0 A |
+| ISNS_5V_BUCK | the 5 V converter's output | 2.7 A | 0.20 mm | 104 K | 2.7 A |
+| +VIN_BUCK | both converters' input | 4.4 A | 0.80 mm inside the board | 61 K | 2.6 A |
+| +5V_HEAT_BUCK | the heaters' converter's output | 2.0 A | 0.30 mm | 50 K | 2.0 A |
+| +5V_BUCK | the 5 V converter's output after its shunt | 2.7 A | 0.15 mm | 39 K | 2.7 A |
+| VIN_F | the drone's supply behind the fuse | 4.4 A | 0.50 mm | 28 K | none |
+
+VBUS (3.0 A), +5V (2.05 A) and VIN_RAW (1.8 A) also put too much through one hole. The limits are 20 K, and 1.0 A in a hole.
+
+The board in `hardware/` is no better: three of these paths are not joined there, and two of its switch nodes were computed at 81 and 108 K.
+
+**The cure:** each of these paths is now a pour of its own on one to four layers, with rows of vias at both ends. The signal lines and holes that stood in the
+way were lifted and laid again round them. The routed copy, computed ("before" is copy f12):
+
+| net | current | where the current is densest | rise | worst hole | rise before | hole before |
+|---|---|---|---|---|---|---|
+| VIN_RAW | 4.4 A | 0.94 mm on In5 | 9.1 K | 1.00 A | 3.9 K | 1.84 A |
+| VIN_F | 4.4 A | 0.48 mm on F | 13 K | none | 28 K | none |
+| VIN_CD | 4.4 A | 0.48 mm on F | 9.2 K | none | 8.1 K | none |
+| +VIN | 4.4 A | 0.47 mm on F | 8.3 K | none | 2.7 K | none |
+| +VIN_BUCK | 4.4 A | 3.68 mm on In2 | 8.0 K | 0.96 A | 61 K | 2.58 A |
+| VBUS | 3.0 A | 0.25 mm on B | 4.7 K | 0.78 A | 5.3 K | 3.00 A |
+| VBUS_S | 3.0 A | 1.02 mm on In4 | 15 K | 0.84 A | 509 K | 3.00 A |
+| B3_SW | 3.0 A | 0.76 mm on F | 3.1 K | none | 3.5 K | none |
+| ISNS_3V3 | 3.0 A | 1.50 mm on F | 2.1 K | none | 1.6 K | none |
+| +3V3 | 3.0 A | 1.67 mm on In4 | 3.6 K | 0.61 A | 15 K | 0.39 A |
+| ISNS_5V | 2.9 A | 0.73 mm on F | 3.0 K | none | 3.1 K | none |
+| +5V | 2.9 A | 0.50 mm on B | 8.9 K | 0.73 A | 8.9 K | 2.05 A |
+| B5_SW | 2.7 A | 1.81 mm on F | 2.1 K | none | 2.1 K | none |
+| ISNS_5V_BUCK | 2.7 A | 0.88 mm on In4 | 7.8 K | 0.76 A | 104 K | 2.73 A |
+| +5V_BUCK | 2.7 A | 1.22 mm on In4 | 11 K | 0.82 A | 39 K | 2.73 A |
+| H5_SW | 2.0 A | 1.57 mm on F | 2.0 K | none | 2.0 K | none |
+| +5V_HEAT_BUCK | 2.0 A | 0.71 mm on F | 2.5 K | 0.59 A | 50 K | 2.00 A |
+| ISNS_HEAT | 2.0 A | 0.77 mm on F | 2.4 K | none | 2.1 K | none |
+| +5V_HEAT | 2.0 A | 1.50 mm on F | 5.7 K | 0.50 A | 5.7 K | 0.50 A |
+| C_SW | 1.0 A | 1.24 mm on F | 1.8 K | none | 1.8 K | none |
+| +1V2 | 1.0 A | 1.30 mm on In4 | 3.9 K | 0.28 A | 3.9 K | 0.28 A |
+| ISNS_1V2 | 1.0 A | 1.00 mm on B | 0.4 K | 0.51 A | 0.4 K | 0.51 A |
+
+"Before" held +3V3 at 1.84 A, now 2.97 A; the other currents are the same.
+
+**One split of a current is not enough.** On USB alone the board and the heaters share 3.0 A. The first check gave the heaters' switch (U1311) 0.27 A. The committed
+firmware holds only the sum, and the four heater strings can take 2.0 A. At that current the branch lost 410 mV and put 2.0 A through one hole. It is wide now on three
+layers (134 mV, 0.76 A), and the gate holds three cases: the board at its maximum, a typical board, and the heaters at theirs.
+
+**The gate:** `tools/route_power_paths.py` reads from the netlist every net on a coil, fuse, ferrite, power FET, shunt, regulator output or supply jack. Each must
+be in a current check or on a short list with its current and the reason why it is small. A net in neither place fails. It runs in `tools/route_gates.sh`.
+
+## What still stands before an order
+
+**The owner's decisions**
+1. **Install the routed copy or not.** The command is in "The next command" below.
+2. **The eMMC**, the second storage for the GNSS recordings beside the microSD card. Removing it frees 526 mm of track and 83 vias, and closes no net, since none is open. It stays until
+   he says.
+3. **The edge at the XT30 and the RJ45.** A plug's body or the cable's latch may meet 1.5 and 1.28 mm of board in front of the jack. Two recesses in the
+   edge would cure it; `PLUG_RECESS` in `gen/outline.py` holds them, switched off.
+
+**What the gates still say on the routed copy** (they were written for the finished board; none is a short, a gap or an open net)
+
+| gate | routed copy | `hardware/` |
+|---|---|---|
+| KiCad's shorts and gaps | 0 | 0 |
+| supply paths | all pass | three not joined, two switch nodes too thin |
+| voltage drop (`dc.py`) | 11 of 11 pass | 11 of 11 |
+| thermal gate | passes (3.79 ps of 4.6) | passes (3.74 ps) |
+| lanes in pieces | 0 | 4 |
+| fast pairs over their skew limit, or not followed | 7 | 9 |
+| fast vias whose return path is not beside them | 51 of 161 | 53 of 140 |
+| fast single-ended vias that change plane with no ground via in 1.5 mm | 85 of 353 | 116 of 293 |
+| pair and RF vias with no ground via in 1 mm | 36 of 160 | 43 of 148 |
+| ground pads with no via in 1.5 mm | 15 of 1,453 | 98 of 1,446 |
+| exposed pads with fewer than two vias | 8 of 63 | 18 of 63 |
+| inner lines beside a hole in their plane | 272 | 138 |
+| GNSS keep-out | 1 net | 1 net |
+
+- **The inner lines beside a hole are more than before, and I would leave them.** The worst is Q2's clock: 13.9 mm in 133 pieces under 1 mm each, 0.34 mm or more from the
+  hole's edge. By hand, not solved: at most 2.6 % in impedance, about -50 dB each, at most 2.5 ps of fixed delay.
+- **`via_size` counts 67 supply holes as short of current.** It compares a whole rail's current with one hole. The solved currents are in the table above.
+
+**Not a fault, but the gate says FAIL:** the lane match of Q2's data lanes is 199.9 ps against 5 ps. That is one bit (200 ps) to within 0.1 ps. Both flip-flops see
+their data at the same phase of the bit, and the gateware turns one lane's pattern by one bit in its own memory. The copper's spread uses 28 to 36 ps of the 80 ps budget.
+
+**Nine parts cannot be had at JLCPCB** for two boards (free stock, 2026-12-24 22:43): C2220908 (4.6 pF, C2305), C237511 (820 pF, C2101), C3221977 (2.4 nH, L292),
+C326601 (22 kohm, R178), C5184243 (the USB-C jack), C705639 (75 ohm, R702), C852560 (16.9 kohm, R295), C880333 (TCA4307, U1506) at 0, and the shield clips C3308714 at 13 of 48. Four
+more lines are thin. Ask again on the day of the order.
+
+**Not run on the routed copy:** the field solver on the lines as laid, the release (`mfg/make_release.py`), and any look at the assembly pictures. The optional 1.2 ohm
+heater strings (0.60 A each) are not held by the supply gate. The heaters' gains still come from the layout of 2026-11-26.
+
+**On the bench:** the FPGA reaches 88 C inside in still air (computed). Use a fan, and the industrial grade first.
+
+## The next command
+
+If the owner says yes, from the repository's top folder:
+
+```
+cp -r build/best_2026-12-24/set/. hardware/ && DRONECHIRP_LAYERS=8 python3 tools/route_drc_gate.py hardware/DroneChirp-ECP5.kicad_pcb
+```
+
+Then the checks in the README's table, the status rows there and in `docs/BRINGUP.md`, and one commit.
+
+## What showed that the order was the cause
 
 - **The pins' ways out.** Counted: pins that have a via of their own within 2 mm. The November board (34 nets open) had more of
   them than today's plan and the board in `hardware/` (103 open).
@@ -77,22 +200,4 @@ place is used by supply tracks and capacitors.
 | x12 | s6 with ten layers | 8 of 288 failed in the main pass, where s6 has 8 of 262 | **two more layers gain nothing** |
 <!-- /TABLE -->
 
-## The ways out
-
-<!-- WAYS -->
-| way | what it brings | what it costs |
-|---|---|---|
-| **1. Finish the board in `hardware/` with the other router** (line f) | same parts, same places, same eight layers, same RF copper | smallest gap and track 0.127 mm in place of 0.15 (JLCPCB makes 0.09 on eight layers, and its quote of 2026-12-01, $277.57 for five bare boards, was for 0.10 to 0.12 mm with filled vias in pads: no extra money). No change to weight, functions or gateware |
-| **2. Lay the slow copper new in the right order** (line s) | room to spare | as 1, and the supplies' drop, pair skew and heater bridges have to be checked anew |
-| **3. Ten layers** | nothing: 8 nets fail with ten layers and 8 with eight, in the same order of work | a new impedance table; the price has to be read from JLCPCB's form (eight layers: $277.57 for five, read 2026-12-01); about 5 g more copper |
-| **4. A larger board, or a block moved away from the FPGA** | not tried: the signals fit without it | new placement, new RF, heat and mechanical work; more weight |
-| **5. Other FPGA balls** | not tried: no ball was found to be the cause | netlist, constraints file and gateware build (over an hour) |
-<!-- /WAYS -->
-
-## What I recommend
-
-<!-- RECOMMEND -->
-Way 1. One evening brought the installed board from 103 open nets (154 links) to 21 (38 links, 17 of them ground) this way, and every signal has been shown to fit. The last nets sit round two chips, and three supply tracks are what closes their pins.
-
-Three spare nets of the FPGA (SPARE3_0, SPARE3_1 and the like) may be dropped if one of them is the last to stay open: nothing uses them.
-<!-- /RECOMMEND -->
+**Two more layers gain nothing** (x12 against s6). A larger board and other FPGA balls were not tried: the signals fit without them.
