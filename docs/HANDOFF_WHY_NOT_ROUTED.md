@@ -21,7 +21,8 @@ open, is in git history (up to c6dc645). Below, "the routed copy" is the board n
   memory would have reached the chip at about 0.77 V, and it takes 0.8 V at most. Computed, not measured.
 
 Checked as installed on 2026-12-25: 0 nets open, 0 errors, the board matches the schematic (0 differences), the shorts gate passes, 0 items in the schematic check, net
-check 275 of 275 paths, pin audit passes. The gates in the table below were read on copy i5; the supply pours' areas are the same on i7 to 0.03 %.
+check 275 of 275 paths, pin audit passes. All the gates in the table below were run again on the installed board: every
+number is the same as on copy i5.
 
 ## Why it had not routed
 
