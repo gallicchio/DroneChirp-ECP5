@@ -4276,6 +4276,7 @@ signal nets in the first pass and explain 17 of the 59 lost nets. The rest was n
 | h1 to h20 | wide pours and via rows for the power paths, the signals round them laid again | 0 | one path after the other at its limit: `tools/route_power_paths.py` was the judge |
 | h21b | the last of them, its cut-off ground pads tied | 0 | the USB branch to the heaters' switch U1311: held at 0.27 A, it can carry 2.0 A (the coordinator's finding) |
 | **i5** | that branch wide on three layers, with three to five holes at each change of layer | **0** | see "What still stands" in [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md) |
+| **i7** | i5 with 1.2 mm holes for the RJ45's LED pins, and R1207 moved to EE_DO (2026-12-25) | **0** | the same as i5 |
 
 **The s line was stopped** when f reached 0. Its lesson stands: with the supplies last, every signal fits.
 

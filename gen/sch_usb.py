@@ -230,7 +230,7 @@ LCOL = {nm: XFL - 5.08 - 2.54 * k for k, (nm, y) in enumerate(reversed(LEFT))}
 
 def ft_left(u):
     """REF (12 k down), RESET# (10 k up, a test pad), the EEPROM (93LC56B: CS over its top, DI from EEDATA, DO back
-    through 2.2 k, 10 k up on EEDATA), the 12 MHz crystal with 27 pF each side, TEST to ground."""
+    through 2.2 k, 10 k up on DO), the 12 MHz crystal with 27 pF each side, TEST to ground."""
     rows = {}
     for nm, y in LEFT:
         px, py = pin_of(u, "FT2232HL", nm)
@@ -264,17 +264,22 @@ def ft_left(u):
     x0, y = rows["EECLK"]
     W((x0, y), ee.pin("4"))
     U.name(x0 - 17.78, y, "EE_CLK")
-    # EEDATA: along its own row, up to DI; DO back to it through 2.2 k; 10 k up to +3V3 on the row
+    # EEDATA: along its own row, up to DI; DO back to it through 2.2 k.  The 10 k to +3V3 stands on DO, the memory's side of
+    # the 2.2 k (FT2232H data sheet, table 3.4, EEDATA): on EEDATA itself it would hold a zero from the memory at 0.77 V or
+    # more, and the chip takes 0.8 V at most as a zero
     x0, y = rows["EEDATA"]
     dx_, dy_ = ee.pin("3")
     xd = ex + 30.48
-    W((x0, y), (xd + 10.16, y), (xd, y), (xd, dy_), (dx_, dy_))
-    J(xd + 10.16, y)
-    up("R 10k", xd + 10.16, y, "+3V3", ref="R1207", fsize=1.27)
+    W((x0, y), (xd, y), (xd, dy_), (dx_, dy_))
     ox, oy = ee.pin("1")
     yo = oy + 5.08
     l, r = rs("R 2.2k", "R1208", ex + 24.13, yo, pin1="left")
     W((ox, oy), (ox + 2.54, oy), (ox + 2.54, yo), l)
+    J(ox + 2.54, yo)
+    a, b = rs("R 10k", "R1207", ox - 7.62, yo + 10.16, pin1="left", above=False)
+    W(b, (ox + 2.54, yo + 10.16), (ox + 2.54, yo))
+    W(a, (a[0] - 5.08, a[1]))
+    flag("+3V3", a[0] - 5.08, a[1])
     W(r, (xd, yo))
     J(xd, yo)
     U.name(ox + 3.81, yo, "EE_DO", size=1.0)

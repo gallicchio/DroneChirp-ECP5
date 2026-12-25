@@ -5,11 +5,22 @@ For Jason. Written 2026-12-24 by Claude Opus 5.6; the file keeps its old name be
 
 ## Where it stands
 
-**Every net is joined, KiCad's check finds no error, and every supply path keeps its limit** on the routed copy `DroneChirp-ECP5_i5.kicad_pcb` in
+**Every net is joined, KiCad's check finds no error, and every supply path keeps its limit** on the routed copy `DroneChirp-ECP5_i7.kicad_pcb` in
 `build/best_2026-12-24/` (not in git). KiCad 10, zones refilled, rules at 0.12 mm.
 
 **`hardware/` is unchanged.** It still holds the board of 2026-12-19, with 103 nets open. Putting the copy there is the owner's decision. All files
 that would replace it lie ready in `build/best_2026-12-24/set/`: schematics, netlist, placement, board, rules, library.
+
+**Two faults mended on 2026-12-25 (copy i5 became i7).** Only the RJ45 J1101, the resistor R1207 and one short track differ between the two.
+
+- **The RJ45's four LED holes are 1.2 mm now** (they were 1.1), at +-6.625 and +-4.085 mm. The maker's drawing contradicts itself: it writes 13.25 mm between the
+  outer pins, draws 12.70, and shows about 13.5 from below. A 1.2 mm hole takes the 0.5 mm pin at any of the three, so no jack has to be measured first.
+  `hardware/` still has the old holes, 0.28 mm off, and so did the footprint library in the first prepared set (kept as `set_i5/`).
+- **R1207, the 10 kohm pull-up of the USB chip's memory, is on the memory's output now** (net EE_DO), as FTDI's data sheet asks (table 3.4). On EE_DATA a zero from the
+  memory would have reached the chip at about 0.77 V, and it takes 0.8 V at most. Computed, not measured.
+
+Checked on i7: 0 nets open, 0 errors, the shorts gate passes, 0 items in the schematic check, and the supply pours' areas are the same to 0.03 %. The other gates were not run
+again: their copper did not change. Their results below are i5's.
 
 ## Why it had not routed
 

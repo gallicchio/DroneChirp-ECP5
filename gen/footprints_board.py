@@ -8,8 +8,10 @@ RJ45_Hanrun_HR911130A
     1.63 mm shield pegs 15.49 mm apart at y 3.05; the four 1.02 mm LED pins at y -4.90, 2.54 mm apart in pairs (14, 13
     left; 12, 11 right), the outer two 13.25 mm apart: +-6.625 and +-4.085 mm.  (Until 2026-12-24 they stood at +-6.35 and
     +-3.81, 0.28 mm off: the 13.25 had not been read, and the release rehearsal's footprint check found it against
-    JLCPCB's land for C54408, which has +-6.62 and +-4.08 with 1.10 mm holes.)  The jack faces -y (the LED end is the
-    jack's mouth).
+    JLCPCB's land for C54408, which has +-6.62 and +-4.08 with 1.10 mm holes.)  The drawing contradicts itself: it writes
+    13.25 mm and draws 12.70, and its bottom view of the body has about 13.5.  A 1.2 mm hole takes the 0.5 mm square pin at
+    any of the three, so no jack has to be measured first (2026-12-25; DroneSAR's digitizer has the same).
+    The jack faces -y (the LED end is the jack's mouth).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +30,7 @@ def hr911130a():
     for n, x in xs_odd.items():
         L.append(_tht(str(n), x, 8.89, 1.4, 0.9, shape="rect" if n == 1 else "circle"))
     for n, x in ((14, -6.625), (13, -4.085), (12, 4.085), (11, 6.625)):
-        L.append(_tht(str(n), x, -4.90, 1.7, 1.1))
+        L.append(_tht(str(n), x, -4.90, 1.8, 1.2))
     for n, x in (("SH1", -7.745), ("SH2", 7.745)):
         L.append(_tht(n, x, 3.05, 2.3, 1.63))
     for x in (-5.715, 5.715):
