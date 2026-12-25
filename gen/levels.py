@@ -171,11 +171,11 @@ def loop_key(name):
 
 # (2026-12-09, DECISIONS "The audit's phase 2") this board's own loop at 5.0 GHz (Kvco 64.6 MHz/V), as the firmware
 # programs it (firmware/tools/lmx2572_regs.py PLANS; sim/pll_loop.py's "ECP5 firmware" cases); the filter itself is
-# designed at the shared point (10 MHz, N 375, 6.875 mA, 42 MHz/V) that LOOP_PART asserts
+# the pod's, whose values LOOP_PART asserts (2026-12-24: with the loop gain corrected; until then 2 pi too high)
 _E125 = [v for k, v in PLL["cases"].items() if k.startswith("ECP5 firmware: 125 MHz")][0]
 _E10 = [v for k, v in PLL["cases"].items() if k.startswith("ECP5 firmware: 10 MHz")][0]
-LOOP_NOTE = ("Loop filter (sim/pll_loop.py), at 5.0 GHz (Kvco 64.6 MHz/V): the 125 MHz flight reference (fPD 31.25 MHz, "
-             "N' 160, charge pump 1.875 mA) gives a %.0f kHz loop, %.0f deg of phase margin and %.0f fs rms of jitter "
+LOOP_NOTE = ("Loop filter (sim/pll_loop.py), at 5.0 GHz (Kvco 64.6 MHz/V): the 125 MHz flight reference (fPD 62.5 MHz, "
+             "N' 80, charge pump 3.75 mA) gives a %.0f kHz loop, %.0f deg of phase margin and %.0f fs rms of jitter "
              "(1 kHz-20 MHz); a 10 MHz lab reference %.0f kHz, %.0f deg, %.0f fs.  C3 >= 1.5 nF at Vtune, as the "
              "LMX2572's data sheet asks.  The pMCU sets the charge pump for each reference." % (
                  _E125["bw_khz"], _E125["pm_deg"], _E125["jitter_fs"], _E10["bw_khz"], _E10["pm_deg"], _E10["jitter_fs"]))

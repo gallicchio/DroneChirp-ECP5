@@ -296,21 +296,32 @@ SYNC mode for CHDIV's phase. At 5 GHz every reference gives an even N' at its ow
 
 | Reference | fPD | N' | PLL_N | CPG | Loop (`sim/pll_loop.py`) |
 |---|---|---|---|---|---|
-| 10 MHz | 10 MHz | 500 | 250 | 14 (6.25 mA) | 108 kHz, 59°, 168 fs |
-| 25 MHz | 25 MHz | 200 | 100 | 4 (2.5 mA) | 108 kHz, 59°, 155 fs |
-| 50 MHz | 50 MHz | 100 | 50 | 2 (1.25 mA) | 108 kHz, 59°, 151 fs |
-| 100 MHz | 50 MHz (R = 2) | 100 | 50 | 2 | 108 kHz, 59°, 151 fs |
-| **125 MHz, the default** (the drone's LBE-1421) | **31.25 MHz** (R = 4) | 160 | 80 | 3 (1.875 mA; 1.907 wanted) | 102 kHz, 60°, 151 fs |
+| 10 MHz | 10 MHz | 500 | 250 | 15 (6.875 mA; 21.9 wanted) | 23 kHz, 59°, 181 fs |
+| 25 MHz | 25 MHz | 200 | 100 | 15 (6.875 mA; 8.75 wanted) | 52 kHz, 66°, 144 fs |
+| 50 MHz | 50 MHz | 100 | 50 | 7 (4.375 mA) | 64 kHz, 65°, 141 fs |
+| 100 MHz | 50 MHz (R = 2) | 100 | 50 | 7 | 64 kHz, 65°, 141 fs |
+| **125 MHz, the default** (the drone's LBE-1421) | **62.5 MHz** (R = 2) | 80 | 40 | 6 (3.75 mA; 3.5 wanted) | 68 kHz, 65°, 141 fs |
 
-**125 MHz, the flight reference** (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9), at fPD 31.25 MHz rather than
-62.5 MHz. At fPD 62.5 MHz (R 2, N' 80, N 40) the designed loop gain needs 954 µA of charge pump, between Table 2's
-625 and 1250 µA steps; 1250 µA gives 130 kHz and 55.6°. fPD 31.25 MHz needs 1907 µA, and CPG 3's 1875 µA is within
-2 %. The PLL's in-band floor, -232 + 20 log N' + 10 log fPD, is then -113.0 dBc/Hz at 5 GHz: 3 dB above fPD 62.5 MHz's
--116.0, and 5 dB below the 10 MHz plan's -108.0. The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz. The jitter column
-is the model's: it scales the LBE-1421's measured 10 MHz phase noise to the carrier; the LBE-1421's own noise at
-125 MHz is not measured. This row's loop figures, as the rows above, are `sim/pll_loop.py`'s with the fitted filter (the pod's design, on
-this board) at this VCO's 64.6 MHz/V (2026-12-01); since 2026-12-09 the script also lists each plan as an "ECP5
-firmware" case (build/audit/pll_loop_proposed.json, the same numbers).
+**The loop's numbers changed on 2026-12-24.** A reviewer found that `sim/pll_loop.py` had the loop gain 2 pi too high. The
+plans until then (1.875 mA at fPD 31.25 MHz for 125 MHz) would have given 20 kHz and 190 fs, where this table said 102 kHz
+and 151 fs. No part changes. The charge pump is set for 43.75 µA for each unit of N', which gives 64 kHz and the least
+jitter with the filter on the board; at 10 and 25 MHz the pump is at its maximum and the loop is narrower. Over VCO4's
+spread of Kvco (50 to 73 MHz/V) the margin stays above 55° at every reference. `sim/test_pll_loop.py` holds the model against
+the sum written out. All of this is computed; no board has run it.
+
+**125 MHz, the flight reference** (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9), at fPD 62.5 MHz (R 2, N 40). The
+PLL's in-band floor, -232 + 20 log N' + 10 log fPD, is -116.0 dBc/Hz at 5 GHz, 8 dB below the 10 MHz plan's -108.0. The
+pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz as well. The jitter column is the model's: it scales the LBE-1421's measured
+10 MHz phase noise to the carrier; the LBE-1421's own noise at 125 MHz is not measured.
+
+**The doubler stays off.** At 10 MHz it would halve N' (42 kHz, 148 fs). With it, 312.5 MHz is not a multiple of twice
+the reference, and the data sheet's figure 170 then calls SYNC unreliable (category 4).
+
+**RFoutB's phase against the reference, not settled.** 312.5 MHz is not a whole multiple of 10, 25, 50, 100 or 125 MHz. By
+figure 170 that is category 3, where SYNC is timing-critical and needs the SYNC pin, not category 2 as the register
+script says. So the 312.5 MHz clock may come up at a different one of the VCO's 16 cycles after each lock. The eye
+setting does not see this, because it repeats every 200 ps; the delay of the bits against the reference would, in steps
+of 200 ps. Measure it on the first board: PPS against the loopback, over 20 power cycles.
 
 The SYSREF_DELAY register and its table are kept for the code's interface and do nothing here. The rest of this
 section is the pod's (3.75 GHz, SYSREF on RFoutB), kept because the register-level findings carry over.

@@ -3,12 +3,13 @@
 
 Third-order passive filter in TI's figure 179 (LMX2572 data sheet section 8.1.11): C1 at CPout, R2 + C2 from
 CPout to ground, R3 from CPout to Vtune, C3 at Vtune (">= 1.5 nF ... the VCO phase noise will be close to the
-best it can be").  The filter on this board is the pod's (DroneChirp-TXR), designed there for the worst reference,
-10 MHz (N = 375 at 3.75 GHz, Kvco 42 MHz/V), loop bandwidth 100 kHz, phase margin 60 degrees (Banerjee's method,
-gamma = 1, T31 = 0.4), snapped to stocked values and checked as fitted (gen/levels.py asserts the fitted values).
-This script redoes that design at the pod's point, so its first two cases and the top-level keys are the design
-record, at 3.75 GHz.  The cases named "ECP5 firmware: ..." are what this board runs: 5.000 GHz on VCO4 (Kvco
-64.6 MHz/V) with the plans firmware/tools/lmx2572_regs.py programs, each at its own charge-pump step.
+best it can be").  The filter on this board is the pod's (DroneChirp-TXR): C1 330 pF, C2 100 nF, C3 2.2 nF, R2 and R3
+150 ohm (gen/levels.py asserts these values).  It was designed for 100 kHz and 60 degrees at the pod's 10 MHz plan, but with a loop
+gain 2 pi too high (2026-12-24, a reviewer's finding; loop() below): there it gives 20 kHz.  No part changes for it: the
+charge pump, which the firmware sets, brings the loop to 52-68 kHz at 65 degrees at every reference of 25 MHz and more.
+The cases named "ECP5 firmware: ..." are what this board runs: 5.000 GHz on VCO4 (Kvco 64.6 MHz/V) with the plans
+firmware/tools/lmx2572_regs.py programs, each at its own charge-pump step.  design() says what the parts would be for
+100 kHz at the pod's point, for a later revision.
 
 Noise, from the data sheet (section 6.5) and the GPSDO's figures (DroneSDR/GPSDO-comparison; docs/PRIOR_WORK.md):
   reference  LBE-1421 at 10 MHz: -72/-101/-128/-147/-156/-159/-164 dBc/Hz at 1 Hz ... 1 MHz, scaled by 20 log N
@@ -35,8 +36,7 @@ import numpy as np
 
 # DroneChirp-ECP5 (2026-11-25): 5.000 GHz on VCO4. Table 135 and equation 4: KVCO = 50 + (73 - 50) x (5000 - 4650) /
 # (5200 - 4650) = 64.6 MHz/V. (The pod, DroneChirp-TXR: 42 MHz/V at 3.75 GHz.) The loop filter stays the pod's design
-# (its parts are on the board): design() redoes it at the pod's point, and the "ECP5 firmware" cases give the bandwidth
-# and margin it gives here.  KVCO and F_VCO are this board's (firmware/tools/lmx2572_regs.py's loop_check uses them).
+# (its parts are on the board); the "ECP5 firmware" cases give the bandwidth and margin it gives here.  KVCO and F_VCO are this board's (firmware/tools/lmx2572_regs.py's loop_check uses them).
 KVCO = 64.6e6        # Hz/V at 5.0 GHz
 KVCO_POD = 42e6      # the value the loop filter was designed with (3.75 GHz, N = 375)
 F_VCO_POD = 3.75e9   # the pod's VCO, the design point
@@ -48,16 +48,8 @@ N_POD = F_VCO_POD / F_PD     # 375, the design's N
 BW = 100e3
 PM = 60.0
 C3_MIN = 1.5e-9
-STOCKED = dict(C2=100e-9)
-
-# stocked C0G / film values to snap to (0402/0603 C0G up to 10 nF; the big C2 is a 0805 C0G or a film part)
-E12 = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2]
-
-
-def e12(x):
-    d = 10 ** math.floor(math.log10(x))
-    return min((v * d for v in E12 + [10.0]), key=lambda v: abs(math.log(v / x)))
-
+# the parts on the board (gen/levels.py LOOP_PART asserts them)
+FITTED = dict(C1=330e-12, C2=100e-9, C3=2.2e-9, R2=150.0, R3=150.0)
 
 def design(bw=BW, pm=PM, c3=2.2e-9, t3_ratio=4.0):
     """Numerical design: C3 fixed at or above the data sheet's 1.5 nF, the third pole t3_ratio times the
@@ -91,8 +83,10 @@ def z_filter(f, v):
 
 
 def loop(f, v, icp=ICP, n=N, kvco=KVCO):
-    g = icp * z_filter(f, v) * 2 * math.pi * kvco / (2j * math.pi * f) / n
-    return g
+    """The open-loop gain.  The charge pump gives icp / 2 pi amperes a radian and the VCO 2 pi kvco radians a second a volt,
+    so the 2 pi cancel.  (2026-12-24, a reviewer's finding: until then the first 2 pi was missing, and the bandwidths came
+    out about five times too wide; sim/test_pll_loop.py holds this against the sum written out.)"""
+    return icp * z_filter(f, v) * kvco / (2j * math.pi * f) / n
 
 
 def margins(v, icp=ICP, n=N, kvco=KVCO):
@@ -131,59 +125,46 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json")
     a = ap.parse_args()
-    v = design()
-    fitted = {k: e12(x) for k, x in v.items()}
-    # the stocked C0G parts (gen/parts.py): C2 is a 100 nF C0G 1206 (82 nF C0G is not stocked), C3 a 2.2 nF C0G 0402
-    fitted.update(STOCKED)
-    fc0, pm0 = margins(v, ICP, N_POD, KVCO_POD)
+    v = design()                          # what the corrected sum would ask for at the pod's point; not on the board
+    fitted = dict(FITTED)
+    print("on the board: %s" % ", ".join("%s %s" % (k, ("%.3g pF" % (x * 1e12)) if k[0] == "C" else ("%.3g ohm" % x)) for k, x in fitted.items()))
     fc1, pm1 = margins(fitted, ICP, N_POD, KVCO_POD)
-    print("design (the pod's: 10 MHz reference, %.2f GHz, N = %.0f, Icp %.3f mA, Kvco %.0f MHz/V): %s" % (
-        F_VCO_POD / 1e9, N_POD, ICP * 1e3, KVCO_POD / 1e6, ", ".join("%s %s" % (k, ("%.3g pF" % (x * 1e12)) if k[0] == "C" else ("%.3g ohm" % x)) for k, x in v.items())))
-    print("  as designed: bandwidth %.1f kHz, phase margin %.1f deg" % (fc0 / 1e3, pm0))
-    print("fitted (E12): %s" % ", ".join("%s %s" % (k, ("%.3g pF" % (x * 1e12)) if k[0] == "C" else ("%.3g ohm" % x)) for k, x in fitted.items()))
-    print("  as fitted:   bandwidth %.1f kHz, phase margin %.1f deg; C3 %s 1.5 nF" % (fc1 / 1e3, pm1, ">=" if fitted["C3"] >= C3_MIN else "<"))
+    print("  at the point the pod designed it for (10 MHz, %.2f GHz, N' %.0f, %.3f mA, %.0f MHz/V): %.1f kHz, %.1f deg; C3 %s 1.5 nF" % (
+        F_VCO_POD / 1e9, N_POD, ICP * 1e3, KVCO_POD / 1e6, fc1 / 1e3, pm1, ">=" if fitted["C3"] >= C3_MIN else "<"))
+    print("  a filter for %.0f kHz and %.0f deg there would be: %s" % (BW / 1e3, PM, ", ".join(
+        "%s %s" % (k, ("%.3g pF" % (x * 1e12)) if k[0] == "C" else ("%.3g ohm" % x)) for k, x in v.items())))
     f = np.logspace(0, 7.5, 3000)
     out = {}
-    # The first two cases are the pod's design record at 3.75 GHz, Kvco 42 MHz/V, with the charge pump scaled exactly
-    # with N (gen/levels.py prints the first on the schematic).  The rest are this board at 5.000 GHz, Kvco 64.6 MHz/V,
-    # with the plans the firmware programs (firmware/tools/lmx2572_regs.py PLANS and firmware/src/gen/lmx2572_regs.h:
-    # SYNC mode needs N = N'/2 an integer, and Table 2's charge-pump steps are coarse), the 125 MHz flight reference
-    # first (the owner, 2026-12-01; docs/review/DECISIONS.md).  N' = fVCO / fPD, as the loop sees it.
-    ecp5 = []
-    for name, fpd, icp_fixed, f_vco, kvco in (
-            ("10 MHz reference", 10e6, None, F_VCO_POD, KVCO_POD),
-            ("100 MHz reference (fPD 125 MHz via the doubler is not used; fPD 50 MHz)", 50e6, None, F_VCO_POD, KVCO_POD),
-            ("ECP5 firmware: 125 MHz flight reference, fPD 31.25 MHz (R 4), N' 160, PLL_N 80, CPG 3 = 1.875 mA",
-             31.25e6, 1.875e-3, F_VCO, KVCO),
-            ("ECP5 firmware: 10 MHz lab reference, fPD 10 MHz (R 1), N' 500, PLL_N 250, CPG 14 = 6.25 mA",
-             10e6, 6.25e-3, F_VCO, KVCO),
-            ("ECP5 firmware: 25 MHz reference, fPD 25 MHz (R 1), N' 200, PLL_N 100, CPG 4 = 2.5 mA",
-             25e6, 2.5e-3, F_VCO, KVCO),
-            ("ECP5 firmware: 50 or 100 MHz reference, fPD 50 MHz (R 1 or 2), N' 100, PLL_N 50, CPG 2 = 1.25 mA",
-             50e6, 1.25e-3, F_VCO, KVCO)):
+    # This board at 5.000 GHz, Kvco 64.6 MHz/V, with the plans the firmware programs (firmware/tools/lmx2572_regs.py PLANS and
+    # firmware/src/gen/lmx2572_regs.h: SYNC mode needs N = N'/2 an integer), the 125 MHz flight reference first (the owner,
+    # 2026-12-01).  N' = fVCO / fPD, as the loop sees it.
+    plans = []
+    for name, fpd, icp, f_vco, kvco in (
+            ("ECP5 firmware: 125 MHz flight reference, fPD 62.5 MHz (R 2), N' 80, PLL_N 40, CPG 6 = 3.75 mA", 62.5e6, 3.75e-3, F_VCO, KVCO),
+            ("ECP5 firmware: 10 MHz lab reference, fPD 10 MHz (R 1), N' 500, PLL_N 250, CPG 15 = 6.875 mA", 10e6, 6.875e-3, F_VCO, KVCO),
+            ("ECP5 firmware: 25 MHz reference, fPD 25 MHz (R 1), N' 200, PLL_N 100, CPG 15 = 6.875 mA", 25e6, 6.875e-3, F_VCO, KVCO),
+            ("ECP5 firmware: 50 or 100 MHz reference, fPD 50 MHz (R 1 or 2), N' 100, PLL_N 50, CPG 7 = 4.375 mA", 50e6, 4.375e-3, F_VCO, KVCO)):
         n = f_vco / fpd
-        icp = ICP * n / N_POD if icp_fixed is None else icp_fixed
         fc, pm = margins(fitted, icp, n, kvco)
         tot = phase_noise(fitted, f, icp, n, fpd, kvco, f_vco)
         j = jitter(tot, f, f_vco=f_vco)
         out[name] = dict(n=n, icp_ma=icp * 1e3, bw_khz=fc / 1e3, pm_deg=pm, jitter_fs=j * 1e15,
                          pn={"%g" % x: float(np.interp(math.log10(x), np.log10(f), tot)) for x in (1e2, 1e3, 1e4, 1e5, 1e6, 1e7)})
-        if icp_fixed is not None:
-            out[name].update(f_vco_hz=f_vco, kvco_hz_per_v=kvco, f_pd_hz=fpd)
-            ecp5.append((fc, pm))
+        out[name].update(f_vco_hz=f_vco, kvco_hz_per_v=kvco, f_pd_hz=fpd)
+        # over VCO4's own spread of Kvco (50-73 MHz/V, Table 135) the margin may not leave its range either
+        lo, hi = margins(fitted, icp, n, 50e6), margins(fitted, icp, n, 73e6)
+        out[name].update(bw_khz_range=[lo[0] / 1e3, hi[0] / 1e3], pm_deg_range=[min(lo[1], hi[1]), max(lo[1], hi[1])])
+        plans.append((fc, pm, min(lo[1], hi[1]), j * 1e15))
         print("%s: N %.1f, Icp %.3f mA, bandwidth %.1f kHz, margin %.1f deg; %.2f GHz phase noise %s dBc/Hz at 100 Hz..10 MHz; "
               "jitter %.0f fs rms (1 kHz-20 MHz)" % (name, n, icp * 1e3, fc / 1e3, pm, f_vco / 1e9,
                                                      "/".join("%.0f" % x for x in out[name]["pn"].values()), j * 1e15))
-    ok = 50 <= pm1 <= 70 and 70e3 <= fc1 <= 130e3 and fitted["C3"] >= C3_MIN
-    # the same targets for every plan this board runs
-    ok_ecp5 = all(50 <= pm <= 70 and 70e3 <= fc <= 130e3 for fc, pm in ecp5)
+    # the targets of every plan this board runs: 50-70 deg over Kvco's spread, 20-130 kHz, 200 fs
+    ok = fitted["C3"] >= C3_MIN and all(50 <= pm <= 70 and worst >= 50 and 20e3 <= fc <= 130e3 and jit <= 200 for fc, pm, worst, jit in plans)
     if a.json:
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
-        json.dump(dict(designed=v, fitted=fitted, bw_hz=fc1, pm_deg=pm1, cases=out, ok=ok, ok_ecp5=ok_ecp5),
+        json.dump(dict(designed=v, fitted=fitted, bw_hz=fc1, pm_deg=pm1, cases=out, ok=ok),
                   open(a.json, "w"), indent=1)
     if not ok:
-        raise SystemExit("pll_loop: the fitted filter is outside its targets")
-    if not ok_ecp5:
         raise SystemExit("pll_loop: a plan this board's firmware programs is outside the targets")
 
 

@@ -327,18 +327,19 @@ TABLE_140_ROWS = {0: (36, 27, 0, 0), 36: (0, 63, 0, 0), 37: (0, 62, 1, 0), 99: (
 # DroneChirp-ECP5 (2026-11-25, PLAN.md section 3.1): 5 Gb/s. RFoutA = VCO at 5.000 GHz to the ADCLK944; RFoutB = CHDIV
 # 16 = 312.5 MHz, through the MC100EP196B delay to the LMK1D1204 and the ECP5's DCU (x16). The pod's SYSREF output
 # cannot make an ECP5 refclk at 5 GHz (equation 7, Table 141), so SYSREF is off and the delay chip does the alignment.
-# SYNC: CHDIV > 2 in integer mode is Figure 170's category 2, "SYNC required, timing not critical": VCO_PHASE_SYNC_EN = 1
-# in the sequence (8.1.6: set through software) makes the CHDIV phase deterministic against OSCin.
+# SYNC: VCO_PHASE_SYNC_EN = 1 in the sequence (8.1.6: set through software).  Figure 170 puts this plan in category 3 (312.5 MHz is no
+# whole multiple of any listed reference), where only the SYNC pin, timed against OSCin, fixes CHDIV's phase; until 2026-12-24 this
+# comment said category 2.  What is open and how to measure it: README.md, "RFoutB's phase against the reference".
 F_VCO = 5_000_000_000
 CHDIV_CODE = 5                # R75 CHDIV code 5 = divide by 16 (Table 83)
 CHDIV_VALUE = 16
 SYSREF_DIV_PRE = 2            # R71 code 2 = divide by 2 (Table 79); SYSREF disabled on this board
 SYSREF_DIV_VALUE = 4          # Post-SR division (Table 141: 4, 6, 8, ...)
 SYSREF_DELAY_DEFAULT = 100    # the middle of 0..200 until the eye search sets it
-ICP_DESIGN_UA = 6875          # sim/pll_loop.py: CPG 15 at N' = 375 (fPD 10 MHz)
-KVCO_DESIGN = 42e6            # the pod's loop filter was designed at 3.75 GHz, 42 MHz/V
-KVCO_HERE = 64.6e6            # 5.0 GHz on VCO4 (Table 135, equation 4)
-N_DESIGN = 375
+# (2026-12-24, a reviewer's finding: sim/pll_loop.py's loop gain had been 2 pi too high, and the pump was set about five times too low by
+# it: 20 kHz where 102 was stated.)  With the filter on the board and Kvco 64.6 MHz/V (5.0 GHz on VCO4, Table 135, equation 4) 43.75 uA
+# for each unit of N' gives 64 kHz, 65 degrees and the least jitter (141 fs); the pump's 6.875 mA ends that at N' 157.
+ICP_PER_N_UA = 43.75
 
 # For each reference: Pre-R and Post-R so that fVCO / fPD = N' is even (SYNC mode needs N = N'/2, section 8.1.8,
 # and the plan keeps N an integer).  fPD 10 MHz (N' 375) and fPD 50 MHz (N' 75) would need N = 187.5 and 37.5, i.e.
@@ -350,20 +351,20 @@ PLANS = [
     dict(ref_hz=25_000_000, r_pre=1, r=1),
     dict(ref_hz=50_000_000, r_pre=1, r=1),
     dict(ref_hz=100_000_000, r_pre=1, r=2),
-    # 125 MHz, the drone's LBE-1421 (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9: the in-band floor 6-11 dB lower
-    # and the reference's harmonics out of L1), last so the other plans keep their indices.  At 5 GHz fPD 62.5 MHz
-    # (N 40) would need 954 uA of charge pump to keep the pod's loop gain, between Table 2's 625 and 1250 (31 % off:
-    # 130 kHz, 55.6 deg against 108 kHz, 59 deg); fPD 31.25 MHz (R 4, N' 160, N 80) needs 1907 uA, CPG 3's 1875.
-    # That costs 3 dB of the in-band floor against fPD 62.5 (10 log fPD + 20 log N') and still gains 5 dB on the
-    # 10 MHz plan.  The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz.
-    dict(ref_hz=125_000_000, r_pre=1, r=4),
+    # 125 MHz, the drone's LBE-1421 (the owner, 2026-12-01; sim/PATH_MODEL.md 11.17.9: the in-band floor lower and the
+    # reference's harmonics out of L1), last so the other plans keep their indices.  fPD 62.5 MHz (N 40, above Table 3's
+    # 24): CPG 6 = 3.75 mA, 68 kHz, 64.5 deg, 141 fs; the in-band floor 3 dB below fPD 31.25 MHz's, which stood here until
+    # the loop gain was corrected.  The pod (3.75 GHz) runs 125 MHz at fPD 62.5 MHz as well.
+    # The input doubler (OSC_2X) stays off at every reference, 10 MHz too, where it would halve N': with it M = 2 in the
+    # data sheet's figure 170, and with CHDIV 16 the divider's phase could then not be set by SYNC (category 4).
+    dict(ref_hz=125_000_000, r_pre=1, r=2),
 ]
 
 
 def choose_cpg(n_prime):
-    """Charge pump scaled with N' so Icp * Kvco / N' stays at the pll_loop.py design (6.875 mA at N' = 375); Table 2
+    """Charge pump scaled with N' so the loop's bandwidth stays at ICP_PER_N_UA's 64 kHz as far as the pump reaches; Table 2
     is not linear in the code, so pick the code whose current is nearest in ratio (codes 1-7 and 12-15 only)."""
-    target = ICP_DESIGN_UA * n_prime / N_DESIGN * KVCO_DESIGN / KVCO_HERE   # keep Icp x Kvco / N' at the design value
+    target = ICP_PER_N_UA * n_prime
     best = None
     for code, ua in CPG_UA.items():
         if code == 0 or 8 <= code <= 11:     # 8-11 duplicate 4-7

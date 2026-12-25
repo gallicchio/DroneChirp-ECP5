@@ -6,6 +6,7 @@ fixed "Program Xh" fields, the order of the writes, and the SYSREF delay mapping
 The words are parsed from the C header the firmware compiles, not taken from the generator's memory, and the
 frequencies are recomputed here from the decoded fields with the data sheet's equations (1), (2) and (7)."""
 import json
+import cmath
 import math
 import os
 import re
@@ -18,6 +19,21 @@ import lmx2572_regs as L  # noqa: E402  (the field transcription: names and bit 
 
 failures = 0
 checks = 0
+
+
+def loop_of(icp, n_prime, kvco):
+    """Crossover (Hz) and phase margin (deg) with the filter on the board, written out here apart from sim/pll_loop.py (whose gain was
+    2 pi too high until 2026-12-24): Icp / 2 pi A/rad into C1 || (R2 + C2) || (R3 + C3), Vtune at C3, 2 pi Kvco / s, 1 / N'."""
+    def g(fr):
+        w = 2j * math.pi * fr
+        z3 = 150 + 1 / (w * 2.2e-9)
+        za = 1 / (w * 330e-12 + 1 / (150 + 1 / (w * 100e-9)) + 1 / z3)
+        return icp / (2 * math.pi) * za / z3 / (w * 2.2e-9) * (2 * math.pi * kvco) / w / n_prime
+    lo, hi = 1e2, 1e7
+    for _ in range(60):
+        mid = math.sqrt(lo * hi)
+        lo, hi = (mid, hi) if abs(g(mid)) > 1 else (lo, mid)
+    return lo, 180 + math.degrees(cmath.phase(g(lo)))
 
 
 def check(cond, msg):
@@ -109,12 +125,13 @@ def main():
         # charge pump: Table 2, scaled with N' = 2N
         ua = L.CPG_UA[f(r, "CPG")]
         kvco = 50 + (73 - 50) * (5000 - 4650) / (5200 - 4650)       # MHz/V, VCO4 at 5.0 GHz (Table 135, equation 4)
-        target = 6875 * (2 * n) / 375 * 42 / kvco                    # the pod's loop gain: 6.875 mA, N' 375, 42 MHz/V
         check(f(r, "CPG") == p["cpg"], name + ": CPG matches the plan table")
-        if target <= 6875:
-            check(abs(math.log(ua / target)) < 0.15, name + ": Icp %d uA within 15 %% of %g uA" % (ua, target))
+        bw, pm = loop_of(ua * 1e-6, 2 * n, kvco * 1e6)
+        check(50 <= pm <= 70, name + ": phase margin %.1f deg" % pm)
+        if ua < 6875:
+            check(50e3 <= bw <= 80e3, name + ": Icp %d uA gives a loop of %.0f kHz" % (ua, bw / 1e3))
         else:
-            check(ua == 6875, name + ": Icp at its maximum (the loop gain falls short by %.1f x)" % (target / ua))
+            check(20e3 <= bw <= 64e3, name + ": Icp at its maximum, a loop of %.0f kHz" % (bw / 1e3))
         # outputs (Tables 52-54)
         check(f(r, "OUTA_MUX") == 1, name + ": RFoutA = VCO")
         check(f(r, "OUTB_MUX") == 0, name + ": RFoutB = channel divider")
