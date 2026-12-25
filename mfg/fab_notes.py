@@ -282,6 +282,21 @@ def no_drawing(R):
     return out
 
 
+def consigned_step(rel, R):
+    """What to do on the form's BOM page about the parts that are sent in (the release's *_consigned.csv): "" when there are none.
+    (a fresh reader, 2026-12-24: nothing in the form's walk said that four lines are the customer's own stock, and JLCPCB's own
+    code on the line shows JLCPCB's shelf, which is short)"""
+    import csv, glob
+    rows = [r for p in glob.glob(os.path.join(rel, "*_consigned.csv")) for r in csv.DictReader(open(p))]
+    if not rows:
+        return ""
+    code = lambda r: next((v for k, v in r.items() if k.startswith("JLCPCB code")), "") or r["MPN"]
+    return (".  %d of the lines are SENT IN BY US (consigned: %s).  On the BOM page, after the upload, choose our own consigned stock for "
+            "each of them, not JLCPCB's shelf: for one part JLCPCB does not mix the two (its consignment terms, read 2026-12-24).  The "
+            "parts must have arrived and been booked in before the order is placed.  Accept no \"do not place\": all %d lines must "
+            "show as placed" % (len(rows), ", ".join("%s %s, %s a board" % (code(r), r["MPN"], r["Qty per board"]) for r in rows), len(R["bom_rows"])))
+
+
 def silk_marks(B):
     """{ref: True when the footprint draws a filled shape or a circle on its own silkscreen}: a pin 1 mark."""
     out = {}
@@ -544,8 +559,14 @@ def via_covering(B, n_cu, cut, exposed, declared, own_tent):
                    else "CHARGED on %d layers (%s): read the price panel" % (n_cu, JLC_SAID["free"][0])))
         bad = [(d, s) for d, s in sizes if not (0.15 - 1e-6 <= s <= 0.55 + 1e-6 and 0.2 - 1e-6 <= d <= 0.5 + 1e-6)]
         if bad:
-            owner.append("vias outside JLCPCB's filled-and-capped range (0.15-0.55 mm diameter, 0.2-0.5 mm hole): %s"
-                         % ", ".join("%s/%s mm" % (g(d), g(s)) for d, s in bad))
+            theirs = [v for v in B["vias"] if (round(v["drill"], 3), round(v["size"], 3)) in {(round(d, 3), round(q, 3)) for d, q in bad}]
+            c2, e2, _n = vias_in_pads(dict(B, vias=theirs))
+            in_pads = sorted({"%s.%s" % (r, p) for r, p, *_ in c2}) + ["%s (exposed pad)" % r for r in e2]
+            owner.append("vias outside JLCPCB's filled-and-capped range (0.15-0.55 mm diameter, 0.2-0.5 mm hole): %d of %s.  The order asks "
+                         "for every via filled.  If JLCPCB's engineer says that these cannot be, tented is good enough for them%s" % (
+                             len(theirs), ", ".join("%s/%s mm" % (g(d), g(q)) for d, q in bad),
+                             "" if not in_pads else ", but not for the %d in component pads (%s): those must be filled, so do not "
+                             "agree to an open or a tented hole there" % (len(in_pads), " ".join(in_pads))))
         if cut:
             owner.append("%d via holes cut component pads (THE BOARD AS READ lists them): the order fills and caps every "
                          "via; look at those pads in JLCPCB's production file before confirming" % len(cut))
@@ -676,8 +697,8 @@ def panel_text(P, B):
     name = {"left": "the left edge (x = 0)", "right": "the right edge (x = %s)" % g(x1 - x0), "top": "the top edge (y = 0)",
             "bottom": "the bottom edge (y = %s)" % g(y1 - y0)}
     L = ["%s rev %s -- PANEL REQUEST for JLCPCB (Edge Rails/Fiducials: Added by JLCPCB)" % (BI.NAME, BI.REV), "",
-         "Board %s x %s mm%s.  Positions in mm from the outline's top-left corner, x across, y down; the drawing is "
-         "PANEL_REQUEST.png." % (g(x1 - x0), g(y1 - y0), (", " + BI.OUTLINE_DESC) if getattr(BI, "OUTLINE_DESC", "") else ""), ""]
+         "Board %s x %s mm%s.  Positions in mm from the outline's top-left corner, x across, y down.  A "
+         "drawing of the same is kept with the order papers." % (g(x1 - x0), g(y1 - y0), (", " + BI.OUTLINE_DESC) if getattr(BI, "OUTLINE_DESC", "") else ""), ""]
     L += ["1. Process rails (%s mm) on %s ONLY.  No rail on the other two edges.  Why: %s." % (
         g(RAIL_W), " and ".join(name[k] for k in P["rails"]), P["why"])]
     for i, k in enumerate(P["rails"]):
@@ -1355,7 +1376,8 @@ def write(release=None, board=None, label=None, out=print):
         w.writerow(["Designator", "Value", "Footprint", "LCSC", "MPN", "Side", "Why"])
         w.writerows(ex_rows)
     # the form's values
-    n_th = sum(1 for f in B["fps"] if f["ref"] in R["cpl_refs"] and any(p["kind"] == "thru_hole" for p in f["pads"]))
+    # a leg's hole is over 0.4 mm; the 0.25 mm holes in a filter's ground pad are vias drawn as pads
+    n_th = sum(1 for f in B["fps"] if f["ref"] in R["cpl_refs"] and any(p["kind"] == "thru_hole" and p["drill"] > 0.4 for p in f["pads"]))
     prepreg = next((l[2] for l in S["layers"] if l[1] == "d"), None) if S else None
     # (2026-12-24) the form's two remark boxes take one line of REMARK_MAX characters each and cut off the rest, so each
     # asks for the most in the fewest words; PANEL_REQUEST.txt (in the zip) and the items for a person carry the rest
@@ -1425,7 +1447,7 @@ def write(release=None, board=None, label=None, out=print):
         "<back>": (", BOTH sides (the back has %d parts)" % R["sides"]["bottom"]) if both else "",
         "<bom_why>": "the BOM is %d lines, one per LCSC code%s" % (
             len(R["bom_rows"]), "" if not R["no_code"] else "; %d without a JLCPCB code yet (%s): RELEASE_NOTES.md says what "
-            "each waits on" % (len(R["no_code"]), "; ".join(R["no_code"]))),
+            "each waits on" % (len(R["no_code"]), "; ".join(R["no_code"]))) + consigned_step(rel, R),
         "<depanel>": o["depanel"],
         "<pcb_remark>": '"%s"' % pcb_remark if pcb_remark else "none",
         "<pcb_remark_why>": "%d characters of the box's %d; paste the text between the quotes, on one line" % (
@@ -1492,7 +1514,7 @@ def write(release=None, board=None, label=None, out=print):
          "Nothing is ordered or uploaded.", "",
          "JLCPCB ORDER FORM -- set it top to bottom; the fields are in the form's own order (as it was on %s)." % FORM_ORDER_DATE,
          "A line marked >> is NOT JLCPCB's default: change it, and do not leave the default named on its right.",
-         "A line marked !! waits on a person: see the end of these notes.  An indented field is a dialog the form raises there.",
+         ("A line marked !! waits on a person: see the end of these notes.  " if n_owner else "") + "An indented field is a dialog the form raises there.",
          "%d fields differ from JLCPCB's defaults%s." % (n_change, "; %d wait on a person" % n_owner if n_owner else ""), ""]
     N += form_lines
     # the board as read

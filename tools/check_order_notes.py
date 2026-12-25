@@ -185,7 +185,7 @@ def main(argv):
         print("NOTE  " + x)
     for x in bad:
         print("FAIL  " + x)
-    print("%s: %s" % (argv[0], "%d faults against JLCPCB's form of %s" % (len(bad), FORM_DATE) if bad else "ok, JLCPCB's form of %s line by line" % FORM_DATE))
+    print("%s: %s" % (os.path.basename(argv[0]), "%d faults against JLCPCB's form of %s" % (len(bad), FORM_DATE) if bad else "ok, JLCPCB's form of %s line by line" % FORM_DATE))
     return 1 if bad else 0
 
 

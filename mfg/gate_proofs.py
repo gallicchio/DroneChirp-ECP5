@@ -36,6 +36,7 @@ Each fault is chosen from the board's own data, so the tool runs unchanged on bo
                 read stale;
   detour_check  a 40 mm out-and-back pair of segments is added to the RF net with the shortest tree, from one of its
                 segment ends; the net must FAIL;
+  under_metal   (2026-12-24) a track of the first net that is not ground is put under the first jack's rim;
   launch_check  a pad flash (an existing aperture) is added to the plotted In1 Gerber at the centre pin of the first
                 SMA in gen/rf_launch.LAUNCH_SMAS ("the ring is back");
   paste_check   (2026-12-24) paste is flashed on the first front pad of the first part that is not fitted;
@@ -677,6 +678,30 @@ def fault_launch_check(copy, ov, ctx, gdir):
                 change="before M02*: " + add.strip().replace("\n", " "))
 
 
+def fault_under_metal(copy, ov, ctx):
+    """A short track under the rim of a jack, 1.5 mm beside its pin: on the metal (1.15 to 1.8 mm) and between the legs' pads.
+    (Not a via: KiCad gives what touches a pad or a track of any layer that one's net when it loads the board.)"""
+    path = os.path.join(copy, ctx["pcb"])
+    text = open(path, encoding="utf-8").read()
+    for m in re.finditer(r'\n\t\(footprint "[^"]*MMCX_BWMMCX-KE[^"]*"(.*?)\n\t\)', text, re.S):
+        body = m.group(1)
+        at = re.search(r"\n\t\t\(at ([-\d.]+) ([-\d.]+)", body)
+        ref = re.search(r'\(property "Reference" "([^"]+)"', body).group(1)
+        layer = re.search(r'\n\t\t\(layer "([^"]+)"\)', body).group(1)
+        x, y = float(at.group(1)) + 1.5, float(at.group(2))
+        net = next(n for n in re.findall(r'\(net "([^"]+)"\)', text) if n != "GND")
+        new = ('\n\t(segment\n\t\t(start %g %g)\n\t\t(end %g %g)\n\t\t(width 0.15)\n\t\t(layer "%s")\n\t\t(net "%s")\n'
+               '\t\t(uuid "%s")\n\t)' % (x, y - 0.2, x, y + 0.2, layer, net, uuid.uuid4()))
+        last = net.split("/")[-1]
+
+        def named(out, ref=ref, last=last):
+            return [l for l in out.splitlines() if l.startswith(ref + " ") and " %s " % last in l and "NOT ACCEPTED" in l], \
+                   [l for l in out.splitlines() if l.startswith("under_metal:")]
+        return dict(file=ctx["pcb"], new=text[:m.start()] + new + text[m.start():], named=named,
+                    fault="a track of %s under %s's metal rim" % (last, ref), change="added " + " ".join(new.split()))
+    raise RuntimeError("no BWMMCX-KE jack on the board")
+
+
 def fault_paste_check(copy, ov, ctx, gdir):
     """The paste of a part nobody fits, as KiCad plots it: two flashes put back at its first pad's place."""
     got = in_copy(copy, """
@@ -791,7 +816,8 @@ def fault_pair_skew(copy, ov, ctx):
 FAULTS = {"pcb_check": fault_pcb_check, "label_check": fault_label_check, "net_check": fault_net_check,
           "pin_audit": fault_pin_audit, "doc_check": fault_doc_check, "detour_check": fault_detour_check,
           "launch_check": fault_launch_check, "pair_skew": fault_pair_skew, "paste_check": fault_paste_check,
-          "order_notes": fault_order_notes, "stock_check": fault_stock_check}
+          "order_notes": fault_order_notes, "stock_check": fault_stock_check,
+          "under_metal": fault_under_metal}
 
 
 # ---- one gate's proof ---------------------------------------------------------------------------------------------

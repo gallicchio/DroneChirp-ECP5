@@ -59,7 +59,8 @@ def pads_of():
     for f in glob.glob(os.path.join(BI.HW, "lib", BI.LIB + ".pretty", "*.kicad_mod")):
         t = open(f, encoding="utf-8").read()
         smd = len(re.findall(r'\(pad "[^"]+" smd', t))
-        tht = len(re.findall(r'\(pad "[^"]+" thru_hole', t))
+        # legs only: the 0.25 mm holes in a filter's ground pad are vias drawn as pads
+        tht = sum(1 for m in re.finditer(r'\(pad "[^"]+" thru_hole(.*?)\(drill (?:oval )?([\d.]+)', t, re.S) if float(m.group(2)) > 0.4)
         out[os.path.basename(f)[:-10]] = (smd, tht)
     return out
 
@@ -170,7 +171,7 @@ def estimate(boards, assembled, refresh=False):
     cons_total = 0.0
     for m, n in consigned.items():
         c = cons[m]
-        q = n * a.assembled + 1                          # one spare a line
+        q = max(n * a.assembled + 1, int(c.get("dk_from") or 0))     # one spare a line; or the count from which dk_unit holds
         unit = float(c.get("dk_unit") or 0.0)
         cons_total += q * unit
         cons_lines.append((q * unit, m, n, q, unit, c.get("digikey"), c.get("seen")))

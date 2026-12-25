@@ -11,7 +11,7 @@ below is the specification; a board that disagrees with it is the one to change.
 | TRIG_OUT | MMCX | signal, shell GND; 3.3 V CMOS through a series resistor (pod 68 ohm, ECP5 34 ohm: the label table below) | a scope or analyser |
 | REF_IN | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J101, as the pod's) | 1 the reference (10-200 MHz: square, or sine +6 to +16 dBm, into 50 ohm; a 6 dB pad to ground at the jack, the DC block behind it: no DC), shell GND | the drone's GPSDO, an LBE-1421: OUT2 at 125 MHz (below) |
 | RF_OUT_A, RF_OUT_B | SMA jack, edge (BWSMA-KWE-Z001; the ECP5 board's J201, J301, as the pod's) | 1 the channel's output, shell GND | the transmit antenna's feed |
-| GNSS_IN_0, GNSS_IN_1 | **SMA, edge-mount** (BWSMA-KWE-Z001, as REF_IN and RF_OUT). MMCX only if an SMA cannot fit, and then on both boards. Never U.FL (Jason, Prompt 45) | 1 the sampler's L1 input (DC-blocked: no antenna power from us), shell GND. **Pod RC3 (netlist revision 10):** `ANT A` (J701, lane 0) and `ANT B` (J801, lane 1) take the antenna itself, GNSS 1160-1615 MHz, and power it (about 2.9 V); an on-board splitter feeds the lane and `UBLOX A` / `UBLOX B` (J703, J803) | the GNSS antennas' splitter ports. **Pod RC3:** the antennas directly, and UBLOX A / B to the F9Ps' SMA (A to the F9P on F9P_A, J901; B to F9P_B, J902) |
+| GNSS_IN_0, GNSS_IN_1 | **SMA, edge-mount** (BWSMA-KWE-Z001, as REF_IN and RF_OUT). MMCX only if an SMA cannot fit, and then on both boards. Never U.FL (Jason, Prompt 45) | 1 the sampler's L1 input (DC-blocked: no antenna power from us), shell GND. **Pod RC3 (netlist revision 10):** `ANT A` (J701, lane 0) and `ANT B` (J801, lane 1) take the antenna itself, GNSS 1160-1615 MHz, and power it (**about 3.2 V DC comes out of these two jacks:** a DC block before any instrument); an on-board splitter feeds the lane and `UBLOX A` / `UBLOX B` (J703, J803) | the GNSS antennas' splitter ports. **Pod RC3:** the antennas directly, and UBLOX A / B to the F9Ps' SMA (A to the F9P on F9P_A, J901; B to F9P_B, J902) |
 | power | **differs, allowed:** XT30 on the ECP5 board; the Brain-1's supply for the pod | | the drone's battery or BEC |
 
 **No U.FL on any connector a cable attaches to in the field** (Jason, 2026-11-25: "U.FL cannot be something for in
@@ -152,6 +152,8 @@ about 50-200 Hz). `mech/modes.py` gives it with the cover as built (`mech/modes.
 docs/images/rc3/mech/modes_rc3.txt, 2026-12-09; RC2.1 137-182 Hz).
 - **The cold end:** J1 mated to the Brain-1, and an M3 x 12 through each cold-end lug (H1, H2) into the Brain-1's
   standoffs.
+  **No metal washer on the board there, and no head or standoff over 6.4 mm:** the ground pad ends at 6.4 mm, and a 7 mm M3 washer
+  would lie on the 5 V behind the fuse and on six signals, with only solder mask between (`tools/under_metal.py`, 2026-12-24).
 - **The far end: fix the far-end lugs to the airframe with a stiffness of at least 100 kN/m per hole,** normal to the
   board: an M2 x 10 through each far lug (H3, H4) into a standoff on the airframe.
 - **What meets it** (k = E A / L for a standoff, 3 E I / L^3 for a bracket arm; hand figures):
