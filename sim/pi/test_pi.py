@@ -4,6 +4,7 @@
     python3 sim/pi/test_pi.py
   1. a 24 x 2 mm pour on In2 with a 2 x 2 mm pad at each end: R = rho L / (W t) within 4 % (the nine-point stencil);
   2. the same with a 0.3 mm track instead: R = rho L / (w t) exactly;
+  3. two plates 0.05 mm apart that only a 0.3 mm track of 10 mm joins: with network.APART the current takes the track, at 0.1 mm cells;
 """
 import json, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,5 +63,18 @@ lo = S.rho(20) * 20e-3 / (0.3e-3 * S.CU_T["In2.Cu"] * 1e-3)
 want = S.rho(20) * 22e-3 / (0.3e-3 * S.CU_T["In2.Cu"] * 1e-3)
 print("track: %.4f ohm, closed forms %.4f (pad edge to pad edge) to %.4f (end to end)" % (r, lo, want))
 ok &= 0.99 * lo < r < 1.02 * want
+# 3. two pieces of one net closer than a cell
+import network
+B = board(tracks=[["N", "In2.Cu", 14, 11, 14, 16, 0.3], ["N", "In2.Cu", 14, 16, 20, 16, 0.3], ["N", "In2.Cu", 20, 16, 20, 11, 0.3]],
+          pads=[pad("A", 5, 10, 7, 12), pad("B", 27, 10, 29, 12)])
+for x0, x1 in ((5, 17), (17.05, 29)):
+    B.zones[("N", "In2.Cu")].append([[[x0, 10], [x1, 10], [x1, 12], [x0, 12]]])
+bridged = resistance(B, "A", "B", 0.1)
+network.APART = True
+r = resistance(B, "A", "B", 0.1)
+network.APART = False
+lo = S.rho(20) * 14e-3 / (0.3e-3 * S.CU_T["In2.Cu"] * 1e-3)          # the track between the plates' edges, without the plates
+print("two plates 0.05 mm apart: %.4f ohm bridged, %.4f kept apart (the track alone %.4f)" % (bridged, r, lo))
+ok &= bridged < 0.5 * lo and lo < r < 1.6 * lo
 print("PASS" if ok else "FAIL")
 sys.exit(0 if ok else 1)

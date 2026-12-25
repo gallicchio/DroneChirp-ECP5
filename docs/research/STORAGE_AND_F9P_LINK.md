@@ -80,11 +80,12 @@ This applies to both boards; the pod's side is in §4.
 - **The microSD in a hinged-lid socket (DM3CS-SF) is the field medium:** one card a flight, swapped in 30 seconds. At the
   default 6.25 MB/s it is within Class 10's guarantee with 1.6x margin, about 3x on real cards, and the SDRAM ring
   absorbs 1.3 s of card busy time.
-- **A soldered 128 GB eMMC is the second target, for two things** (three until 2026-12-24):
+- **A soldered 128 GB eMMC is the second target, for three things:**
   - B1I mode at 12.5 MB/s;
-  - a day without swapping (5.7 h at the default rate).
-  - (Gone: insurance against rev A's microSD failure. The card and the circuit were good; the bring-up gateware drove
-    DAT0-DAT2 to 0. Found and mended on 2026-12-24; two cards work at 25 and 50 MHz on 4 lines, every CRC right.)
+  - a day without swapping (5.7 h at the default rate);
+  - insurance against a card that fails in flight. (Until 2026-12-24 this line named ECP5-2ADC-2DAC rev A's microSD as an unexplained failure.
+    It was never dead: its circuit works, two cards read on four lines at 25 and 50 MHz with every CRC right. Its own gateware had tied DAT0 to
+    DAT2 to 0, a yosys trap with input-only bits of an `inout` port.)
 - **One LiteSDCard core** drives either target through a pin multiplexer (a register picks it). A second core, to mirror
   both, waits until the 45F has room.
 - **Every card is qualified on the bench first:** a firmware command writes at 2x the recording rate for 10 minutes and

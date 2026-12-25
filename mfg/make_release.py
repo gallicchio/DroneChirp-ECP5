@@ -388,6 +388,7 @@ GATES = [
     ("detour_check", "board", ["tools/detour_check.py"], "no RF net routed far round its shortest tree"),
     ("under_metal", "board", ["tools/under_metal.py"],
      "no copper of another net under a jack's, a can's or a screw's metal, but for what gen/board_info.UNDER_METAL explains"),
+    ("plug_check", "board", ["mech/plug_check.py"], "every connector's mated plug clear of the board's own parts"),
     ("launch_check", "gerbers", ["tools/launch_check.py", "<gerbers>"],
      "every RF launch and relieved pad as designed in the plotted copper; about 2.5 minutes"),
     ("paste_check", "gerbers", ["tools/paste_check.py", "<gerbers>"],

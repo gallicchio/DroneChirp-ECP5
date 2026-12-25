@@ -113,12 +113,18 @@ class Circuit:
         idx = idx[idx != source]
         Gr = G[idx][:, idx]
         v = np.zeros(self.n)
-        if len(idx) > 300000:
-            import pyamg
-            ml = pyamg.smoothed_aggregation_solver(Gr.tocsr())
-            v[idx] = ml.solve(I[idx], tol=1e-10, maxiter=500)
-        else:
-            v[idx] = spla.spsolve(Gr.tocsc(), I[idx])
+        # A direct solve at every size.  (pod agent, 2026-12-24: above 300,000 nodes this used pyamg and never looked at the residual; on
+        # the pod's +3V3 at 0.05 mm it came back with 0.66 A in a ferrite and 0.41 A in the shunt in series with it.)  The balance
+        # is asked every time: what leaves the source is what the loads draw.
+        A = Gr.tocsc()
+        lu = spla.splu(A, permc_spec="MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options=dict(SymmetricMode=True))
+        x = lu.solve(I[idx])
+        x += lu.solve(I[idx] - A @ x)
+        v[idx] = x
+        want = -float(I.sum())
+        out = float((G[source] @ v)[0])
+        if want > 0 and not abs(out - want) <= 1e-4 * want:
+            raise RuntimeError("the solve does not balance: %.6g A leave the source, the loads draw %.6g A" % (out, want))
         v[~keep] = np.nan
         self.v = v
         return v

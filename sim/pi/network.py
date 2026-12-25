@@ -44,6 +44,11 @@ def _seg_poly(x1, y1, x2, y2, poly, n=24):
     return _pt_poly(x1 + t * (x2 - x1), y1 + t * (y2 - y1), poly), t
 
 
+# (pod agent, 2026-12-24) True (dc.py --apart): cells of two separate pieces of one net are never neighbours, however close they stand.
+# Without it a gap under about 1.4 cells is bridged; the pod has gaps of 0.01 to 0.05 mm between a net's own pieces.
+APART = False
+
+
 class NetModel:
     def __init__(self, B, net, h=0.1, temp_c=20.0, layers=None):
         self.B, self.net, self.h, self.temp_c = B, net, h, temp_c
@@ -265,9 +270,33 @@ class NetModel:
         self.length = np.concatenate(Lk)
         self.width = np.concatenate(Wk)
         self.elayer = np.concatenate(Ly)
+        self.cut = self._cut_between_pieces() if APART and self.n_cells else 0
         adj = sp.coo_matrix((np.ones(len(self.a)), (self.a, self.b)), shape=(self.n, self.n))
         self.ncomp, self.comp = connected_components(adj, directed=False)
         self._cell_node = cell_node
+
+    def _cut_between_pieces(self):
+        """Take out the sheet edges between cells of two separate pieces of copper (the union of the net's fills, pads and via lands on
+        the layer); returns how many.  Tracks, vias and pins join the pieces where they do on the board."""
+        import shapely
+        lab = np.zeros(self.n, int)
+        for li, l in enumerate(S.LAYERS):
+            sel = np.nonzero(self.li[:self.n_cells] == li)[0]
+            if not len(sel):
+                continue
+            ps = [shapely.Polygon(rings[0], [h for h in rings[1:] if len(h) >= 3])
+                  for rings in self.B.zones.get((self.net, l), []) if len(rings[0]) >= 3]
+            ps += [shapely.Polygon(p["poly"]) for p in self.B.pads.get(self.net, []) if self.B.pad_on(p, l) and p["poly"]]
+            ps += [shapely.Point(x, y).buffer(dia / 2) for x, y, dr, dia, t, b in self.B.vias.get(self.net, [])
+                   if S.LAYERS.index(t) <= li <= S.LAYERS.index(b)]
+            u = shapely.union_all([shapely.make_valid(q) for q in ps])
+            parts = [q for q in getattr(u, "geoms", [u]) if q.geom_type == "Polygon"]
+            q, k = shapely.STRtree(parts).query_nearest(shapely.points(self.x[sel], self.y[sel]), all_matches=False)
+            lab[sel[q]] = k + 1
+        cut = (self.kind == 0) & (lab[self.a] != lab[self.b])
+        for name in ("a", "b", "gc", "kind", "length", "width", "elayer"):
+            setattr(self, name, getattr(self, name)[~cut])
+        return int(cut.sum())
 
     @staticmethod
     def _snap_ends(segs):

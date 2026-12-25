@@ -1104,7 +1104,7 @@ edges in layout.
 ## 16. The FPGA in still air (2026-12-24; computed, nothing measured)
 
 A reviewer estimated that the commercial FPGA (junction 0 to 85 C) passes its limit in still air at about 30 C in the room.
-`sim/fpga_still_air.py` is a second estimate: a plate with the digital half's typical loads, beside the zone at its 65 C.
+`sim/thermal_fpga_still_air.py` is a second estimate: a plate with the digital half's typical loads, beside the zone at its 65 C.
 
 | case | board under the FPGA | junction |
 |---|---|---|

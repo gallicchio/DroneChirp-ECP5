@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The FPGA's junction with the digital half in still air: a plate of 1 mm cells, computed, nothing measured.
 
-    python3 sim/fpga_still_air.py
+    python3 sim/thermal_fpga_still_air.py
 
 sim/thermal.py models the heated zone.  Nothing modelled the digital half beside it, and a reviewer estimated that the commercial
 FPGA passes its 85 C at about 30 C in the room (2026-12-24).  This is a second estimate.  The parts' watts are sim/thermal.py's PART_SPECS (typical), the

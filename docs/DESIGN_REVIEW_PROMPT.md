@@ -59,7 +59,7 @@ ordered.
 - It adds SDRAM, microSD, eMMC, Ethernet and USB-C.
 - Its pMCU (STM32G071) runs the heaters and housekeeping.
 - 8 layers (JLC08161H-7628), 80 x 236 mm, 1,411 parts (netlist rp17 in `hardware/`); `docs/STACK_8LAYER_PLAN.md`. The
-  same 125 MHz reference (its PLL: fPD 31.25 MHz, PLL_N 80), the LTC6957-1 DNP, and the same heater decisions.
+  same 125 MHz reference (its PLL: fPD 62.5 MHz, PLL_N 40), the LTC6957-1 DNP, and the same heater decisions.
 
 **The first target is CHORD,** then CHIME, the low-frequency arrays and DSA-2000. The requirement driving the design is
 knowing beams and bandpasses to 10^-3 to 10^-4 on 1-20 MHz scales (Jacobs 2026). So two things must hold: the signal
@@ -161,7 +161,7 @@ radiated in flight is the one measured in the lab, and its emission time is know
 - **RC3's uncoupled pair stretches outside the EM boxes stay as laid** (DECISIONS, 2026-12-09, 20:30): they are closed
   by a model on S6's list (the TX eye at or above RC2.1's 63 ps window; each 3.75 GHz clock's swing within 0.5 dB of the
   designed gap), not waived; if the model fails, placement 9f and a g9 fold follow.
-- **The phase detector's harmonic at 1562.5 MHz lies in BeiDou B1I** (fPD 62.5 MHz on the pod, 31.25 MHz on the ECP5);
+- **The phase detector's harmonic at 1562.5 MHz lies in BeiDou B1I** (fPD 62.5 MHz on both boards);
   bring-up measures it at the GNSS inputs (`docs/BRINGUP.md`).
 - **The LTC6957-1 is in Last Time Buy;** both boards fit it DNP, with bypass links, so nothing depends on it.
 - **P1/P2 timing paths are reported, not gated,** until the LMX2572's and NB7V52M's tempcos are measured.

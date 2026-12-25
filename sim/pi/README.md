@@ -27,6 +27,9 @@ dc.py's options (S3b):
   listed. A rail with no load joined is reported as not solved.
 - Series parts are subtracted only where they lie on each load's own path from the sense node. A regulator sensing
   after its shunt holds the shunt inside its loop.
+- `--apart` keeps separate pieces of one net apart, however near (2026-12-24). Without it a gap under about 1.4 cells is bridged, and the pod has gaps of
+  0.01 to 0.05 mm between a net's own pieces, where tracks and pads round off. Use it with `--h 0.05`; it needs shapely (the `em` environment has it).
+- Every solve is direct and asks its balance: what leaves the source is what the loads draw, or it stops (2026-12-24).
 - `--widen NET:W[:LAYER]` is a what-if: that net's tracks of 0.35 mm or wider are set to at least W.
 - `--tag` is named into the JSON and the plots.
 - Every IPC-2152 run over 10 C and every barrel over 1.0 A are listed ("hot" in the JSON), with runs under 3 mm flagged

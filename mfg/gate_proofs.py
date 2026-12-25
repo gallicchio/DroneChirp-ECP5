@@ -37,6 +37,7 @@ Each fault is chosen from the board's own data, so the tool runs unchanged on bo
   detour_check  a 40 mm out-and-back pair of segments is added to the RF net with the shortest tree, from one of its
                 segment ends; the net must FAIL;
   under_metal   (2026-12-24) a track of the first net that is not ground is put under the first jack's rim;
+  plug_check    (2026-12-24) a fitted 0402 capacitor is moved into the mouth of the first JST-GH header on the front;
   launch_check  a pad flash (an existing aperture) is added to the plotted In1 Gerber at the centre pin of the first
                 SMA in gen/rf_launch.LAUNCH_SMAS ("the ring is back");
   paste_check   (2026-12-24) paste is flashed on the first front pad of the first part that is not fitted;
@@ -55,7 +56,7 @@ current file's), `lines` one line per gate for the release notes.
 
 2026-12-01: written by the gate-proof helper of the pod's release (RC2.1).
 """
-import datetime, hashlib, json, os, re, shutil, subprocess, sys, textwrap, time, uuid
+import datetime, hashlib, json, math, os, re, shutil, subprocess, sys, textwrap, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -702,6 +703,30 @@ def fault_under_metal(copy, ov, ctx):
     raise RuntimeError("no BWMMCX-KE jack on the board")
 
 
+def fault_plug_check(copy, ov, ctx):
+    """A fitted 0402 capacitor of the front moved to 1 mm in front of a JST-GH header's face, under the mated plug."""
+    path = os.path.join(copy, ctx["pcb"])
+    text = open(path, encoding="utf-8").read()
+    fps = []
+    for m in re.finditer(r'\n\t\(footprint "([^"]*)"(.*?)\n\t\)', text, re.S):
+        if '(layer "F.Cu")' not in m.group(2)[:200] or re.search(r"\n\t\t\(attr [^)]*dnp", m.group(2)):
+            continue
+        at = re.search(r"\n\t\t\(at ([^)]+)\)", m.group(2))
+        fps.append((m.group(1), re.search(r'"Reference" "([^"]+)"', m.group(2)).group(1), [float(v) for v in at.group(1).split()],
+                    m.start(2) + at.start(), m.start(2) + at.end()))
+    jack = next(f for f in fps if "JST_GH_SM" in f[0])
+    cap = next(f for f in fps if f[0].endswith("C_0402_1005Metric"))
+    a = math.radians(jack[2][2] if len(jack[2]) > 2 else 0.0)
+    x, y = jack[2][0] + 3.45 * math.sin(a), jack[2][1] + 3.45 * math.cos(a)
+    new = "\n\t\t(at %g %g)" % (x, y)
+
+    def named(out, ref=jack[1]):
+        return [l for l in out.splitlines() if l.startswith(ref + " ") and " BAD " in l and cap[1] in l], \
+               [l for l in out.splitlines() if l.startswith("plug_check:")]
+    return dict(file=ctx["pcb"], new=text[:cap[3]] + new + text[cap[4]:], named=named,
+                fault="%s put under the plug of %s" % (cap[1], jack[1]), change="%s: %s" % (cap[1], " ".join(new.split())))
+
+
 def fault_paste_check(copy, ov, ctx, gdir):
     """The paste of a part nobody fits, as KiCad plots it: two flashes put back at its first pad's place."""
     got = in_copy(copy, """
@@ -817,7 +842,7 @@ FAULTS = {"pcb_check": fault_pcb_check, "label_check": fault_label_check, "net_c
           "pin_audit": fault_pin_audit, "doc_check": fault_doc_check, "detour_check": fault_detour_check,
           "launch_check": fault_launch_check, "pair_skew": fault_pair_skew, "paste_check": fault_paste_check,
           "order_notes": fault_order_notes, "stock_check": fault_stock_check,
-          "under_metal": fault_under_metal}
+          "under_metal": fault_under_metal, "plug_check": fault_plug_check}
 
 
 # ---- one gate's proof ---------------------------------------------------------------------------------------------

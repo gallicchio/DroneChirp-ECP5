@@ -367,6 +367,7 @@ def main():
     ap.add_argument("--board", default="pod", choices=["pod", "ecp5"])
     ap.add_argument("--pcb-json", default=None)
     ap.add_argument("--h", type=float, default=0.1)
+    ap.add_argument("--apart", action="store_true", help="keep separate pieces of one net apart, however near (network.APART)")
     ap.add_argument("--temp", type=float, default=70.0)
     ap.add_argument("--json", default=None)
     ap.add_argument("--plots", default=None)
@@ -390,6 +391,8 @@ def main():
         plots = a.plots or os.path.join(root, "docs", "images", "ecp5", "sim")
     os.makedirs(plots, exist_ok=True)
     B = Board(js)
+    import network
+    network.APART = a.apart
     for spec in a.widen:
         f = spec.split(":")
         net, w = B.net(f[0]), float(f[1])
