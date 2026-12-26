@@ -29,6 +29,26 @@ Work in a folder outside git that holds `t/`; start `judge.sh` there, and the ro
 
 `final_pass.py`, `add_parts.py`, `move_parts.py`, `switch.py`, `power_paths_2026-12-24.py`, `power_branch_2026-12-24.py` and `b8666_land.py` name this board's nets and places of that evening. They are a record and an example, not a general tool.
 
+## Quality after closing (2026-12-25)
+
+A board with nothing open still had loose ends, ground vias in the wrong places and pairs of unequal length. These scripts mend a filled board and keep it closed. They work on
+`t/i7.json` (or `BASE=NAME`) and hand one changes file from step to step: `t/NAME.ch.json` always says how to get from the base to the newest copy.
+They need `t/BASE.kicad_pcb.pkl` (any gate of `tools/` that reads the board writes it) and `t/metal.json` (`metal.py`).
+
+| step | command | gives |
+|---|---|---|
+| walls | `metal.py BOARD.kicad_pcb t/metal.json` (KiCad's Python) | the metal bodies of `tools/under_metal.py`, which no line may pass under |
+| pairs | `pair.py`, `skew.py` (modules) | two legs laid side by side; `sim/pair_skew.py`'s own number in seconds |
+| what is missing | `targets.py BASE CH` | fast vias, HS vias and ground pads without a ground via in reach |
+| ground vias | `stitch3.py BASE CH OUT SECS KINDS DUMP` | one for each, slow neighbours moved |
+| joined to the fill | `unj.py CH DUMP OUT` | for each fast via a ground via that meets the ground fill of every layer, on the pours of the filled board DUMP |
+| loose ends | `clean.py BASE CH OUT DUMP` | what KiCad calls dangling taken off, by KiCad's own rule; nothing that carries a net |
+| narrow joints | `narrow.py NAME NET:LAYER`, `patch_necks.py CH DUMP OUT NET:LAYER` | where copper is thinner than 0.12 mm, and a short track over each |
+| one net again | `relay.py CH DUMP OUT NET` | a slow net that a push sent the long way round |
+| onto the board | `apply2.py IN.kicad_pcb OUT.ch.json OUT.kicad_pcb` | pours emptied first, parts moved, copper changed in one step; then judge |
+
+**Read the pours of the last filled board, not of the first.** A ground via judged on an old fill was taken off as useless and put back three times here.
+
 **Always judge the filled board.** The router's own picture of the pours is the last fill's: a new line can cut a pour, and a ground via can land in a slot.
 Both happened here, and only KiCad's check after the refill showed them.
 

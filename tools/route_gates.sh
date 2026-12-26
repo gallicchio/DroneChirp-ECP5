@@ -11,6 +11,8 @@
 # (tools/route_rules_gate.py: ep_vias, gnd_pad_via, via_size, netclass, layer_marks, fiducials, launch_void, edge,
 # fast_via_gnd, fast_se_via; via_in_pad listed for the order notes) and label_check (the RF jacks' silk labels: the
 # release stops on it).  HW=FROZEN_DIR (else DRONECHIRP_HW_FROZEN, else hardware/checks/netlist.net): the rules' netlist.
+# (2026-12-25) tools/under_metal.py and tools/detour_check.py, both 0; via_size by the solved current of every via (route_power_paths.py --barrels).
+# tools/route_in2_gate.py beside launch_check --in2: the In2 lines by what the holes in their planes reflect, net by net.
 # Writes OUT_DIR (default SEED_DIR/gates): one file a gate, summary.txt, and "done" last.
 d=$(readlink -f $1); PL=${2:-$d/../placement.json}; B=$d/DroneChirp-ECP5.kicad_pcb; o=${3:-$d/gates}; mkdir -p $o
 R=$(cd "$(dirname "$0")/.." && pwd)
@@ -25,7 +27,7 @@ python3 tools/route_drc_gate.py --report $d/drc.json --json $o/copper_short.json
 python3 tools/launch_check.py --in2 $B > $o/in2.txt 2>&1
 python3 tools/launch_check.py --return-vias $B > $o/return_vias.txt 2>&1
 python3 tools/launch_check.py --gnss-keepout $B > $o/gnss.txt 2>&1
-python3 sim/pair_skew.py --name DroneChirp-ECP5 --board $B --out $o/pair_skew.json --gate > $o/pair_skew.txt 2>&1; echo "pair_skew exit $?" >> $o/pair_skew.txt
+python3 sim/pair_skew.py --name DroneChirp-ECP5 --board $B --out $o/pair_skew.json --gate --plant-lanes > $o/pair_skew.txt 2>&1; echo "pair_skew exit $?" >> $o/pair_skew.txt
 python3 tools/route_kinds.py $d --json $o/kinds.json > $o/kinds.txt 2>&1
 # (S5's tools/pair_planes.py, shared; the coordinator, 2026-12-01: every pair stretch with no plane on a neighbouring
 # layer, gated at 2 mm)
@@ -39,14 +41,20 @@ $KPY $PI/extract.py $B $o/pi_extract.json > $o/extract.log 2>&1
 OMP_NUM_THREADS=1 $EM $PI/dc.py --board ecp5 --pcb-json $o/pi_extract.json --landing --json $o/dc.json --plots $o/plots > $o/dc.txt 2>&1
 # (2026-12-24) every net on a coil, fuse, ferrite, power FET, shunt, regulator output or supply jack, held against its current: a list made
 # from the netlist, so a supply nobody listed fails (tools/route_power_paths.py)
-OMP_NUM_THREADS=1 $EM tools/route_power_paths.py $o/pi_extract.json $o/dc.json --netlist ${HW:-${DRONECHIRP_HW_FROZEN:-hardware/checks}}/netlist.net --json $o/power_paths.json -v > $o/power_paths.txt 2>&1
+OMP_NUM_THREADS=1 $EM tools/route_power_paths.py $o/pi_extract.json $o/dc.json --netlist ${HW:-${DRONECHIRP_HW_FROZEN:-hardware/checks}}/netlist.net --json $o/power_paths.json --barrels $o/barrels.json -v > $o/power_paths.txt 2>&1
 $KPY tools/route_bridge_copper.py $B $o/bridges.json > $o/bridges.txt 2>&1
 THERMAL_BRIDGES=$o/bridges.json THERMAL_PLACEMENT=$PL THERMAL_BRIDGE8=measured \
     python3 sim/thermal_timing.py --show placed --zone-h 4.30,4.30 --gate > $o/thermal.txt 2>&1
 THERMAL_BRIDGES=tools/route_bridges_wb_r1.json THERMAL_PLACEMENT=$PL THERMAL_BRIDGE8=width THERMAL_IN4_CENTRE=0.3 \
     python3 sim/thermal_timing.py --show placed --zone-h 4.30,4.30 --gate > $o/thermal_wb.txt 2>&1
 HWD=${HW:-$DRONECHIRP_HW_FROZEN}
-python3 tools/route_rules_gate.py $B $o/rules ${HWD:+--hw $HWD} > $o/rules_gate.txt 2>&1
+python3 tools/route_rules_gate.py $B $o/rules ${HWD:+--hw $HWD} --barrels $o/barrels.json > $o/rules_gate.txt 2>&1
+[ -e $o/rules/rules.json ] && python3 tools/route_rules_gate.py --plant $o/rules/rules.json $o/barrels.json >> $o/rules_gate.txt 2>&1
+# (2026-12-25) the two gates that a release rehearsal found missing here: copper under metal bodies, and an RF net laid the long way round
+python3 tools/under_metal.py $B > $o/under_metal.txt 2>&1; echo "under_metal exit $?" >> $o/under_metal.txt
+python3 tools/detour_check.py $B > $o/detour.txt 2>&1; echo "detour_check exit $?" >> $o/detour.txt
+# (2026-12-25) the holes in In1 and In3 over and under the In2 lines, by what each net reflects (tools/route_in2_gate.py); launch_check --in2 stays as the list
+OMP_NUM_THREADS=1 $EM tools/route_in2_gate.py $B --json $o/in2_reflect.json > $o/in2_reflect.txt 2>&1; OMP_NUM_THREADS=1 $EM tools/route_in2_gate.py $B --plant >> $o/in2_reflect.txt 2>&1
 python3 tools/label_check.py --board $B --json $o/labels.json > $o/labels.txt 2>&1; echo "label_check exit $?" >> $o/labels.txt
 { echo "== $d ($DRONECHIRP_LAYERS layers)"; grep -h "in pieces" $d/log.txt | tail -3
   tail -1 $o/drc.txt; grep -h "^route_drc_gate" $o/copper_short.txt; grep -h "launch_check" $o/in2.txt $o/return_vias.txt $o/gnss.txt | tail -6
@@ -58,6 +66,7 @@ python3 tools/label_check.py --board $B --json $o/labels.json > $o/labels.txt 2>
   grep -E '^FAIL' $o/power_paths.txt | cut -c1-170; tail -1 $o/power_paths.txt
   echo "thermal, measured bridges:"; grep -E '^P2f|^P3 |^P4 |^L[csM]? +level|^GATE' $o/thermal.txt | cut -c1-150
   echo "thermal, wb_r1 width step:"; grep -E '^P2f|^P3 |^P4 |^L[csM]? +level|^GATE' $o/thermal_wb.txt | cut -c1-150; tail -12 $o/kinds.txt
+  grep -h '^under_metal: ' $o/under_metal.txt; grep -h '^route_in2_gate' $o/in2_reflect.txt; echo "detour_check: $(tail -2 $o/detour.txt | head -1)"; grep -h '^plant-lanes' $o/pair_skew.txt; grep -h '^route_rules_gate --plant' $o/rules_gate.txt
   echo "copper rules (tools/route_rules_gate.py; rows in rules/rules.txt, holes in pads in rules/order_via_in_pad.txt):"
   grep -E '^[a-z_]+ +(FAIL|PASS|LIST)|^rules gate' $o/rules_gate.txt | cut -c1-170
   grep -E '^label_check: [0-9]' $o/labels.txt; grep -c 'FAIL:' $o/labels.txt | sed 's/^/label_check failures: /'; } > $o/summary.txt 2>&1

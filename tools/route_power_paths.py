@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Every net that can carry amperes, held against its current: the gate behind "0 open, 0 errors", which say nothing about width.
 
-    python3 tools/route_power_paths.py EXTRACT.json DC.json [--netlist hardware/checks/netlist.net] [--json OUT.json] [-v]
-        EXTRACT is sim/pi/extract.py's, DC sim/pi/dc.py's of the same board; needs numpy, scipy, shapely
+    python3 tools/route_power_paths.py EXTRACT.json DC.json [--netlist hardware/checks/netlist.net] [--json OUT.json] [--barrels OUT.json] [-v]
+        EXTRACT is sim/pi/extract.py's, DC sim/pi/dc.py's of the same board; needs numpy, scipy, shapely.  --barrels (2026-12-25): the
+        solved current of every supply via, the largest over the cases, for tools/route_rules_gate.py's via_size
 
 1. The list is made, not kept: each net on an inductor, fuse, ferrite, power FET, shunt, regulator output, supply jack or USB
    supply pin, read from the netlist.  Each must stand in dc.py's rails, in CASES below (solved here) or in SMALL (a stated
@@ -80,7 +81,7 @@ SMALL = [
     (r"Net-\(U[23]05-RFOUT\)$", .10, "an amplifier's bias through its coil"),
     (r"FFQB?_[AB]$|Net-\(L(28|29|38|39)\d-Pad\d\)$|BANK_[AB]_OUT$|POSTF_[AB]$", .02, "output coils of a flip-flop: 16 mA"),
     (r"G[01]_[APSNO]\d?$|Net-\([CL][23]\d\d\d-Pad\d\)$|Net-\(FL\d+-", .0, "an RF filter's coil: no direct current"),
-    (r"HEAT\d_I$|Net-\(Q50\d-D\)$", .50, "one heater string (dc.py's heater links hold it too)"),
+    (r"HEAT\d_(I|S\d)$|Net-\(Q50\d-D\)$", .50, "one heater string (dc.py's heater links hold it too)"),
     (r"Net-\(Q50\d-G\)$|Q[12]_G$|DONE$|DONE_LED_K$", .01, "a gate or a lamp"),
 ]
 
@@ -145,10 +146,15 @@ def hottest(C, itot):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("extract"); ap.add_argument("dc"); ap.add_argument("--json"); ap.add_argument("-v", action="store_true")
+    ap = argparse.ArgumentParser(); ap.add_argument("extract"); ap.add_argument("dc"); ap.add_argument("--json"); ap.add_argument("--barrels"); ap.add_argument("-v", action="store_true")
     ap.add_argument("--netlist", default=os.path.join(os.path.dirname(HERE), "hardware", "checks", "netlist.net")); a = ap.parse_args()
     B = dc.Board(a.extract); D = json.load(open(a.dc)); S = lambda n: n.split("/")[-1]
-    rows, bad = [], []
+    rows, bad, barrel = [], [], {}
+
+    def seen(res, rail):                             # each via's largest current over the cases
+        for q in res.get("via_currents", []):
+            k = (q["net"], *q["at"])
+            if q["amps"] >= barrel.get(k, dict(amps=-1.))["amps"]: barrel[k] = dict(q, case=rail)
 
     def row(net, amps, piece, rise, barrel, src, ok):
         rows.append(dict(net=net, amps=amps, piece=piece, rise_K=None if rise is None else round(rise, 1), barrel_A=barrel, held_by=src, ok=bool(ok)))
@@ -159,6 +165,7 @@ def main():
         except Exception as e:                       # noqa: BLE001  (a net that does not reach its load)
             for n in c["nets"]: row(n, None, "NOT JOINED: " + str(e)[:60], None, None, c["rail"], False)
             continue
+        seen(res, c["rail"])
         itot = sum(q[2] for q in c["sinks"]); H = hottest(C, itot)
         for n in c["nets"]:
             v = max([q["amps"] / max(1., q["drill_mm"] / .3) for q in res["via_currents"] if q["net"] == S(n)] or [0.])   # a jack's wide barrel: per 0.3 mm of drill
@@ -167,6 +174,7 @@ def main():
                 round(v, 2), "%s: %.0f mV" % (c["rail"], max(q["copper_mv"] for q in res["loads"])), (r is None or r[0] <= 20) and v <= 1.0)
     done = {q["net"] for q in rows}
     for r in D["rails"]:
+        seen(r, r["rail"])
         for n in {h["net"] for h in r.get("heat", [])} - done:
             h = max((q for q in r["heat"] if q["net"] == n and "dT_C" in q), key=lambda q: q["dT_C"], default=None)
             v = max([q["amps"] for q in r["via_currents"] if q["net"] == n] or [0.]); t = 0. if h is None else h["dT_C"]
@@ -190,6 +198,9 @@ def main():
     for q in rows:
         if a.v or not q["ok"] or (q["amps"] or 0) >= .5:
             print("%s %-14s %5s A  %-62s %6s K  barrel %-5s %s" % ("ok  " if q["ok"] else "FAIL", q["net"], q["amps"], q["piece"], q["rise_K"], q["barrel_A"], q["held_by"]))
+    if a.barrels:
+        json.dump(dict(frame="design (tools/board_frame.py: the outline's corner at (25, 25))", solved=sorted({k[0] for k in barrel} | {S(n) for c in CASES for n in c["nets"]}),
+                       stated={S(n): amps for n in B.tracks for pat, amps, _ in reversed(SMALL) if re.match(pat, S(n))}, vias=list(barrel.values())), open(a.barrels, "w"), indent=0, default=float)
     if a.json: json.dump(rows, open(a.json, "w"), indent=1, default=float)
     print("power paths: %d nets on supply parts, %d in no list; %d rows, %d fail -> %s" % (len(P), len(miss), len(rows), len(bad), "FAIL" if bad else "PASS"))
     return 1 if bad else 0

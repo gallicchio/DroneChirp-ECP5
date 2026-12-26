@@ -24,7 +24,10 @@ class Board:
         for v in o['vias']: s.add('v',v[0],s.layers,[v[1],v[2],v[1],v[2]],v[3],v[4],v[5],v[6])
         for p in o['pads']:
             s.add('p',p[0],p[2],p[5] if len(p[5])>2 else [p[3],p[4],p[3],p[4]],p[1],p[6],True,(p[3],p[4]))
-        s.full={short(n):n for n in s.cls}; s.tree=None
+        s.full={short(n):n for n in s.cls}; s.tree=None; s.mown={}
+        m='../t/metal.json'                                             # metal bodies lying on the board (tools/under_metal.py): walls for every net but their own
+        for r,l,p,own in json.load(open(m)) if os.path.exists(m) else []:
+            c=Polygon(p).centroid; s.mown['#'+r]=set(own)|{'GND'}; s.add('p','#'+r,[l],p,'#'+r,0,True,(c.x,c.y))
     def add(s,kind,net,ls,xy,w,hole,lock,u):
         if kind=='p': g=Polygon(xy) if isinstance(xy[0],list) else Point(xy[0],xy[1]).buffer(.001)
         elif kind=='v': g=Point(xy[0],xy[1]).buffer(w/2,quad_segs=16)
@@ -59,6 +62,7 @@ class Board:
     def open(s,net):
         P=s.pieces(net); return [p for p in P if any(s.it[i]['k']=='p' for i in p)]
     def cl(s,a,b):
+        if a[:1]=='#' or b[:1]=='#': return -9. if b in s.mown.get(a,()) or a in s.mown.get(b,()) else .004
         ca,cb=s.cls.get(a,'Default'),s.cls.get(b,'Default'); f=lambda c:min(FAST.get(c,0),s.fast) if ca!=cb else HARD.get(c,0); return max(s.clear,f(ca),f(cb))
     def join(s,net,w=.127,via=(.35,.2),margin=6.,viacost=1.,lc=None,soft=None,plane=0,log=True,only=None,dearz=3.,walls=()):
         """The smallest piece of the net to the rest."""
@@ -93,13 +97,16 @@ class Board:
         r=lambda v:round(v/GRID)*GRID
         x0,x1,y0,y1=r(min(ax)-margin),r(max(ax)+margin),r(min(ay)-margin),r(max(ay)+margin); NX,NY=int((x1-x0)/GRID+1.5),int((y1-y0)/GRID+1.5)
         if NX*NY>6e6: return False
-        lc=dict(dict(zip(LAY,(1.,1.,2.5,1.,1.))),**(lc or {})); L=['%.4f %.4f %g %d %d %d %g 0.01 %d'%(x0,y0,GRID,NX,NY,len(LAY),viacost,plane),' '.join('%g'%lc[l] for l in LAY)]
+        lc=dict(dict(zip(LAY,(1.,1.,2.5,1.,1.))),**(lc or {})); L=['%.4f %.4f %g %d %d %d %g %g %d'%(x0,y0,GRID,NX,NY,len(LAY),viacost,getattr(s,'bend',.01),plane),' '.join('%g'%lc[l] for l in LAY)]
         flat=lambda g:' '.join('%.4f'%v for p in g.exterior.coords[:-1] for v in p)
         def put(k,m,a,b,soft,v,n): L.append('%s %d %.4f %.4f %g %d %s'%(k,m,a,b,soft,n,v))
         mask=lambda ls:sum(1<<j for j,l in enumerate(LAY) if l in ls); D,H=via; F=lambda v:' '.join('%.4f'%q for q in v)
         for i in s.near((x0-1.5,y0-1.5,x1+1.5,y1+1.5)):
             q=s.it[i]; m=mask(q['ls']); c=s.cl(net,q['n']); own=q['n']==net
             sf=soft[q['n']]*(2.5 if s.thin(q) else 1) if soft is not None and not own and s.mov(q) else 0
+            if q['n'][:1]=='#':
+                if net not in s.mown[q['n']]: put('poly',m,w/2+.006,D/2+.006,0,flat(q['g']),2*(len(q['g'].exterior.coords)-1))
+                continue
             if q['k']=='p':
                 e=flat(q['g']); n=2*(len(q['g'].exterior.coords)-1)
                 vr=max(D/2+c,H/2+.201)+.002                                # a pad's round corners are chords here: 0.002 more
@@ -127,7 +134,7 @@ class Board:
             if n not in (net,'GND') and l in LAY and g.intersects(bx):
                 q=g.simplify(.03).intersection(bx)
                 for h in getattr(q,'geoms',[q]):
-                    if h.geom_type=='Polygon' and h.area>.02: put('dear',mask([l]),0,0,dearz,flat(h),2*(len(h.exterior.coords)-1))
+                    if h.geom_type=='Polygon' and h.area>.02: put(*(('dear',mask([l]),0,0,dearz) if dearz<99 else ('poly',mask([l]),w/2+.15,0,0)),flat(h),2*(len(h.exterior.coords)-1))
         for k,S in (('from',pa),('to',pb)):
             for m,q in S:
                 q=[p for p in q if x0<=p[0]<=x1 and y0<=p[1]<=y1]
@@ -160,7 +167,7 @@ class Board:
                 s.byname[q['n']].remove(i)
                 if i in s.new: s.new.remove(i)
     def movable(s,n):
-        return s.cls.get(n,'Default') in ('Default','HS','MDI') and n!='GND' and not n.split('/')[-1].startswith('+')
+        return n not in getattr(s,'fixed',()) and s.cls.get(n,'Default') in ('Default','HS','MDI') and n!='GND' and not n.split('/')[-1].startswith('+')
     def thin(s,q):
         """A supply's thin line (a sense line, a branch to one pin), planned or not: it may move, at a price."""
         return q['k']=='t' and q['w']<=.21 and q['n']!='GND' and (s.cls.get(q['n']) in POWER or short(q['n']).startswith('+'))
@@ -213,6 +220,13 @@ class Board:
         s.drop(ids)
         for n in nets: s.prune(n)
         return nets
+    def part(s,ref,x,y,rot,x0,y0,rot0=0.):
+        '''A part to another place: its pads move in the model, and the changes file says so ("parts").'''
+        from shapely import affinity
+        for i,q in s.it.items():
+            if q['k']=='p' and str(q['w']).split('.')[0]==ref:
+                f=lambda g:affinity.translate(affinity.rotate(g,-(rot-rot0),origin=(x0,y0)),x-x0,y-y0); q['g']=f(q['g']); q['u']=tuple(f(Point(q['u'])).coords[0]); q['xy']=[list(p) for p in q['g'].exterior.coords] if isinstance(q['xy'][0],(list,tuple)) else [*q['u'],*q['u']]
+        s.parts=dict(getattr(s,'parts',{})); s.parts[ref]=[x,y,rot,x0,y0,rot0]; s.tree=None
     def slow(s,n): return s.cls.get(n,'Default') in ('Default','HS') and n and not short(n).startswith('+')
     def adopt(s,dump,nets=None):
         """The loose copper of the slow nets as another board has it, in place of ours (a net with planned copper here keeps ours)."""
@@ -262,4 +276,4 @@ class Board:
             if len(s.open(n))>1: todo.append(n)
         return sorted({short(n) for n in todo+list(fail) if len(s.open(n))>1})
     def save(s,f,quiet=False):
-        json.dump(dict(gone=sorted(set(s.gone)),new=[(s.it[i]['k'],s.it[i]['n'],sorted(s.it[i]['ls'])[0],s.it[i]['xy'],s.it[i]['w'],s.it[i]['hole']) for i in s.new if i in s.it]),open(f,'w')); quiet or print('saved',len(s.new),'new',len(set(s.gone)),'gone')
+        json.dump(dict(parts=getattr(s,'parts',{}),gone=sorted(set(s.gone)),new=[(s.it[i]['k'],s.it[i]['n'],sorted(s.it[i]['ls'])[0],s.it[i]['xy'],s.it[i]['w'],s.it[i]['hole']) for i in s.new if i in s.it]),open(f,'w')); quiet or print('saved',len(s.new),'new',len(set(s.gone)),'gone')

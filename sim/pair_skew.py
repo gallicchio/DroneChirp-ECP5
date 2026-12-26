@@ -467,6 +467,29 @@ LANES = {"DroneChirp-TXR": dict(limit_ps=5.0, gate=True, ungated=("B RC2.1",), l
     ("lane 0", "DCU0 TX0 (U1001 W4/W5 to U201 D)", "TX clock, lane 0 (U103 Q0 to U201 CLK)"),
     ("lane 1", "DCU0 TX1 (U1001 W8/W9 to U301 D)", "TX clock, lane 1 (U103 Q2 to U301 CLK)")])}
 LANE_ROW = "lane match (data minus clock at the flip-flops, lane to lane)"
+# (2026-12-25, the coordinator)  What a flip-flop's eye needs is the PHASE at which its clock samples its data, so lanes that differ by whole bits
+# are as good as equal ones, if somebody has said so: a whole bit nobody knows of plays one lane's pattern a bit late.  A board states it in its
+# gen/board_info.py:
+#   LANE_WHOLE_BITS = {"lane 0": 1}   lane 0's data less its clock is one bit longer than the other lanes'
+#   LANE_CORNER_PS = 40.0             how far the difference may then leave the whole bits over the dielectric range (lanes a bit apart differ in
+#                                     length, so their difference moves with the dielectric; it comes off the transceiver's own allowance)
+# The stated bits are taken off before the limit is applied, never found by rounding: no statement, the wrong lane, the wrong sign or the wrong
+# number fails, and so does a lane name that the table above does not have (--plant-lanes tries each).  A board that states nothing is held to
+# limit_ps on both counts, as before.
+
+
+def lane_statement(board_name):
+    """(LANE_WHOLE_BITS, LANE_CORNER_PS) of this repository's gen/board_info.py; ({}, None) for another board or none stated."""
+    if board_name != BOARD_NAME:
+        return {}, None
+    sys.path.insert(0, os.path.join(ROOT, "gen"))
+    try:
+        import board_info as BI
+    except ImportError:
+        return {}, None
+    finally:
+        sys.path.pop(0)
+    return dict(getattr(BI, "LANE_WHOLE_BITS", None) or {}), getattr(BI, "LANE_CORNER_PS", None)
 
 
 def find_pair(kind=None, p_net=None, start=None, end=None, board_name=None):
@@ -515,11 +538,12 @@ def board_rev(path):
         return None
 
 
-def lane_rows(by, board_name=BOARD_NAME, out=print, rev=None):
+def lane_rows(by, board_name=BOARD_NAME, out=print, rev=None, stated=None):
     """The lane match (LANES) from _measure's per-pair table: [] for a board with no lanes listed, else one row:
     each lane's data, clock and data-minus-clock delays (ps), the spread over the lanes (mismatch_ps, and its range
     over the eps_eff corners, every line of the board moving together), the limit, "gated" and "pass".  rev: the
-    board's title-block revision; a revision in the board's "ungated" list is reported, not gated."""
+    board's title-block revision; a revision in the board's "ungated" list is reported, not gated.  Whole bits that the
+    board states (lane_statement; `stated` in its place for the self-test) are taken off first."""
     cfg = LANES.get(board_name)
     if not cfg:
         return []
@@ -532,25 +556,56 @@ def lane_rows(by, board_name=BOARD_NAME, out=print, rev=None):
         out("%-48s  ERROR %s%s" % (LANE_ROW, r["error"], "" if r["gated"] else "  (reported, not gated)"))
         return [r]
     nom, cor = [], {}
+    bits, corner = lane_statement(board_name) if stated is None else stated
+    names = [x[0] for x in cfg["lanes"]]
+    if any(n not in names or not isinstance(v, int) for n, v in bits.items()):
+        r["error"] = "LANE_WHOLE_BITS %r: whole numbers of bits for %s only" % (bits, ", ".join(names))
+        r["pass"] = False
+        out("%-48s  ERROR %s%s" % (LANE_ROW, r["error"], "" if r["gated"] else "  (reported, not gated)"))
+        return [r]
+    ui = {lane: 1e12 / by[d][0]["f_hz"] for lane, d, _ in cfg["lanes"]}          # ps a bit
     for lane, d, c in cfg["lanes"]:
         td, tc = by[d][3], by[c][3]
-        nom.append(td - tc)
+        nom.append(td - tc - bits.get(lane, 0) * ui[lane])
         r["lanes"].append(dict(lane=lane, data=d, clock=c, data_ps=round(td, 2), clock_ps=round(tc, 2),
                                data_minus_clock_ps=round(td - tc, 2)))
         for k in by[d][2]:
-            cor.setdefault(k, []).append(by[d][2][k] - by[c][2][k])
+            cor.setdefault(k, []).append(by[d][2][k] - by[c][2][k] - bits.get(lane, 0) * ui[lane])
     mm = max(nom) - min(nom)
     rng = [max(v) - min(v) for v in cor.values()]
     r.update(mismatch_ps=round(mm, 2), mismatch_range_ps=[round(min(rng), 1), round(max(rng), 1)],
              short_lane=cfg["lanes"][nom.index(min(nom))][0], long_lane=cfg["lanes"][nom.index(max(nom))][0],
-             **{"pass": bool(mm <= cfg["limit_ps"] and max(rng) <= cfg["limit_ps"])})
-    verdict = ("limit %.1f %s" % (r["limit_ps"], "PASS" if r["pass"] else "FAIL") if r["gated"] else
+             **{"pass": bool(mm <= cfg["limit_ps"] and max(rng) <= (corner if any(bits.values()) and corner else cfg["limit_ps"]))})
+    if any(bits.values()):
+        r.update(whole_bits=bits, corner_limit_ps=corner or cfg["limit_ps"])
+    verdict = ("limit %.1f%s %s" % (r["limit_ps"], ", over the dielectric range %.1f" % r["corner_limit_ps"] if "whole_bits" in r else "",
+                                    "PASS" if r["pass"] else "FAIL") if r["gated"] else
                "limit %.1f, gated from the next revision (%s: reported, not gated)" % (r["limit_ps"], rev))
     out("%-48s %s  mismatch %5.1f ps [%.1f, %.1f]  %s" % (
         LANE_ROW, "  ".join("%s %.1f ps (data %.1f, clock %.1f)" % (x["lane"], x["data_minus_clock_ps"], x["data_ps"],
                                                                     x["clock_ps"]) for x in r["lanes"]),
-        mm, min(rng), max(rng), verdict))
+        mm, min(rng), max(rng), verdict) + ("  after the whole bits the board states: %s" % ", ".join(
+            "%s %+d" % kv for kv in sorted(bits.items())) if "whole_bits" in r else ""))
     return [r]
+
+
+def plant_lanes(by, board_name=BOARD_NAME, out=print):
+    """The lane match's self-test on the measured board: with its own statement as the gate finds it, and with no statement, the bit on every
+    other lane, the sign turned, a bit more, half a bit and a lane that is not there.  True when only the board's own passes."""
+    bits, corner = lane_statement(board_name)
+    names = [x[0] for x in LANES.get(board_name, dict(lanes=[]))["lanes"]]
+    q = lambda *a: None
+    run = lambda b: lane_rows(by, board_name, q, stated=(b, corner))[0]["pass"]
+    if not any(bits.values()):
+        out("plant-lanes: %s states no whole bits: nothing to plant" % board_name)
+        return True
+    k = next(n for n in bits if bits[n])
+    tries = [("no statement", {})] + [("on %s" % n, {n: bits[k]}) for n in names if n != k] + [
+        ("the sign turned", {k: -bits[k]}), ("a bit more", {k: bits[k] + 1}), ("half a bit", {k: 0.5}), ("a lane that is not there", {"lane 9": bits[k]})]
+    own, let = run(bits), [w for w, b in tries if run(b)]
+    out("plant-lanes: as stated %s: %s; %d false statements: %s" % (bits, "passes" if own else "FAILS", len(tries),
+                                                                   "let through: " + ", ".join(let) if let else "each fails"))
+    return own and not let
 
 
 def _measure(path=BOARD, board_name=BOARD_NAME, out=print):
@@ -649,6 +704,7 @@ def main():
     ap.add_argument("--out", default=OUT, help="the JSON written (a .txt of the table beside it)")
     ap.add_argument("--name", default=BOARD_NAME, help="whose pair list (default: this repository's)")
     ap.add_argument("--gate", action="store_true", help="exit 1 unless every pair and sum passes")
+    ap.add_argument("--plant-lanes", action="store_true", help="also try false statements of the lanes' whole bits: each must fail")
     a = ap.parse_args()
     if not os.path.exists(a.board):
         sys.exit("pair_skew: no board at %s (name one with --board)" % a.board)
@@ -663,6 +719,8 @@ def main():
     bad = [r["pair"] for r in rows if "error" in r or not r.get("pass", True)]
     lanes = lane_rows(by, a.name, out, rev=board_rev(a.board))
     bad += [r["row"] for r in lanes if r["gated"] and not r.get("pass", True)]
+    if a.plant_lanes and not plant_lanes(by, a.name, out):
+        bad.append("plant-lanes")
     unc = uncoupled_summary(rows, a.name, out)
     out("%d pairs and sums measured; %d over the limit or not followed%s" % (
         len(rows), len(bad), (": " + "; ".join(bad)) if bad else ""))

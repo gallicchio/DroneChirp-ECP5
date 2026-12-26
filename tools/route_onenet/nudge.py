@@ -3,19 +3,30 @@ import sys; sys.path.insert(0,'.'); from one import *
 def load(n,ch):
     """t/NAME.json with a changes file on it (what apply1.py would make)."""
     b=Board('../t/%s.json'%n); d=json.load(open('../t/%s.ch.json'%ch)); g=set(d['gone']); b.drop([i for i,q in b.it.items() if q['k']!='p' and q['u'] in g])
+    for r,v in d.get('parts',{}).items(): b.part(r,*v)
     for k,n_,l,xy,w,h in d['new']:
         b.lay(n_,l,xy,w) if k=='t' else b.via(n_,xy[0],xy[1],w,h)
     b.gone=list(g); b.tree=None; return b
 def bad(b,i,g=None,xy=None):
     q=b.it[i]; g=g or q['g']; xy=xy or q['xy']; out=[]
+    if q['k']=='v':                                                   # keep-outs for vias; the holes of plated pads, its own net's too
+        p=Point(xy[:2])
+        if any(v and a.distance(p)<q['w']/2+.001 for t,v,ls,a in b.areas): return [next(j for j in b.it if b.it[j]['k']=='p')]
+        for j in b.near(p.buffer(2.2)):
+            r=b.it[j]
+            if r['k']=='p' and r['hole'] and r['n'][:1]!='#':
+                e=r['g'].exterior.distance(p) if r['g'].contains(p) else 0; h=p.distance(Point(r['u']))-r['hole']/2
+                if h-q['hole']/2<.25-1e-4 or r['n']!=q['n'] and h-q['w']/2<.2-1e-4: out.append(j)
     for j in b.near(g.buffer(.35)):
         r=b.it[j]
         if j==i: continue
         d=g.distance(r['g']); same=r['n']==q['n']
         if q['k']=='v' and r['k']=='v':
-            if math.hypot(xy[0]-r['xy'][0],xy[1]-r['xy'][1])-q['hole']/2-r['hole']/2<.25-1e-4: out.append(j); continue
+            D=math.hypot(xy[0]-r['xy'][0],xy[1]-r['xy'][1])
+            if D-q['hole']/2-r['hole']/2<.25-1e-4 or r['n']!=q['n'] and min(D-q['hole']/2-r['w']/2,D-r['hole']/2-q['w']/2)<.2-1e-4: out.append(j); continue
         if same: continue
         if r['ls']&q['ls'] and d<b.cl(q['n'],r['n'])-.0011: out.append(j); continue
+        if r['n'][:1]=='#' or q['n'][:1]=='#': continue
         if q['k']=='v' and r['k']!='v' and Point(xy[:2]).distance(r['g'])-q['hole']/2<.2-1e-4 and r['ls']: out.append(j); continue
         if r['k']=='v' and Point(r['xy'][:2]).distance(g)-r['hole']/2<.2-1e-4: out.append(j)
     return out

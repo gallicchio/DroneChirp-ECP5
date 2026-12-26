@@ -1062,6 +1062,29 @@ def main_outer(argv):
     return 1 if fails else 0
 
 
+def own_in2_gate(pcb):
+    """(2026-12-25) gen/board_info.IN2_GATE, optional: this board's own test of the holes beside its In2 50 ohm lines, a
+    script that takes the board file, exits 1 when a net fails, and with --plant proves on the same board that it finds
+    planted holes.  Both run here, side by side; it then decides in place of in2_reference_all's one-point rule, whose
+    rows are still counted and written.  Returns None (no such test) or (its last line, the failures)."""
+    script = getattr(BI, "IN2_GATE", None)
+    if not script:
+        return None
+    import subprocess
+    py = os.path.expanduser("~/.local/micromamba/envs/em/bin/python")      # (shapely)
+    py = py if os.path.exists(py) else sys.executable
+    runs = [subprocess.Popen([py, os.path.join(ROOT, script), pcb] + extra, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            for extra in ([], ["--plant"])]
+    (text, plant), codes = [r.communicate()[0] for r in runs], [r.returncode for r in runs]
+    last = [t.strip().splitlines()[-1] if t.strip() else "(it printed nothing)" for t in (text, plant)]
+    bad = [l[5:] for l in text.splitlines() if l.startswith("FAIL ")] if codes[0] else []
+    if codes[0] and not bad:
+        bad = ["%s stopped: %s" % (script, last[0])]
+    if codes[1]:
+        bad.append("%s --plant: %s" % (script, last[1]))
+    return "%s; %s" % (last[0], last[1]), ["In2: " + l for l in bad]
+
+
 def main(argv):
     import rf_launch as RS
     gdir = argv[1] if len(argv) > 1 else os.path.join(ROOT, "mfg", "release", "gerbers")
@@ -1119,8 +1142,11 @@ def main(argv):
                     fails.append("%s: a %.2f mm track leaves the pin at %.0f deg in the footprint's frame; the taper points along -x (180)" % (ref, L, ang))
     in2_acc = []                                          # (gen/board_info.ACCEPTED: accepted_entry)
     in2_rows, in2_fails = in2_reference_all(BI.PCB, accepted=in2_acc)   # the board file's In2 50 ohm lines over In3
-    fails += in2_fails
     print("  In2 50 ohm lines: %d segments, %d without In3's fill under them" % (len(in2_rows), len(in2_fails) + len(in2_acc)))
+    own = own_in2_gate(BI.PCB)
+    if own:
+        print("  judged by %s: %s" % (BI.IN2_GATE, own[0]))
+    fails += in2_fails if own is None else own[1]
     for msg, e in in2_acc:                                # listed, never hidden: each with what accepts it
         print("  ACCEPTED: %s (%s; at most %d points)" % (msg, e["ref"], e["max_points"]))
     for e in getattr(BI, "ACCEPTED", None) or ():
@@ -1140,7 +1166,8 @@ def main(argv):
         return 1
     print("launch_check: %d SMA launches and %d relieved pads as designed%s -> %s" % (
         len(RS.LAUNCH_SMAS), len(RS.RELIEF_PADS),
-        ", %d accepted item(s) listed above (gen/board_info.ACCEPTED)" % len(in2_acc) if in2_acc else "", os.path.relpath(out, ROOT)))
+        ", %d accepted item(s) listed above (gen/board_info.ACCEPTED)" % len(in2_acc) if in2_acc else
+        "; In2 by %s: %s" % (BI.IN2_GATE, own[0]) if own else "", os.path.relpath(out, ROOT)))
     return 0
 
 
