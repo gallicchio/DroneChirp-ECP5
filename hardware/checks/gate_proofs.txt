@@ -1,0 +1,174 @@
+Release gate proofs for DroneChirp-ECP5 (mfg/gate_proofs.py; updated 2026-12-25 16:30:02)
+Each gate: its control on an unbroken scratch copy must pass; one planted fault must fail it, by name.
+
+== pcb_check: PROVED
+   command:  python3 tools/pcb_check.py
+   checker:  tools/pcb_check.py md5 6086d07947179c474bd506d0a20414f7; no config
+   when:     2026-12-25 16:13:59; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 201 s: DRC: 0 items (0 violations, 0 unconnected, 0 parity); 0 copper pads with no net
+   fault:    one track segment of the signal net /FPGA: ECP5-5G, SDRAM, flash, configuration/LED2 (two pads, no zone), its longest, 56.30 mm on In2.Cu, deleted: the net is cut in two
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   line 455000: deleted (segment (start 36.65 94.8) (end 36.65 38.5) (width 0.127) (layer "In2.Cu") (net "/FPGA: ECP5-5G, SDRAM, flash, configuration/LED2") (uuid "3dfd5cb6-4399-49db-9605-9bcf316219c7"))
+   broken:   exit 1, 198 s: DRC: 3 items (2 violations, 1 unconnected, 0 parity); 0 copper pads with no net
+   names it: drc.json unconnected_items: Missing connection between items: Track [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED2] on In2.Cu, length 5.3740 mm / Pad B8 [/FPGA: ECP5-5G, SDRAM, flash, configuration/LED2] of U1001 on F.Cu
+   context:  unconnected_items                1
+   context:  DRC: 3 items (2 violations, 1 unconnected, 0 parity); 0 copper pads with no net
+   restored: md5 matches the original
+
+== label_check: PROVED
+   command:  python3 tools/label_check.py
+   checker:  tools/label_check.py md5 821861b575afdbe0e46ae51485d46a11; no config
+   when:     2026-12-25 16:21:31; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 18 s: label_check: 36 line(s) of 36 checked, 0 failure(s), 39 note(s)
+   fault:    the RF jack J201's silkscreen line 1, "OUT A -16dBm", taken off the board (its label text keeps only NO DC,<20dBm)
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   line 284059: (gr_text "OUT A -16dBm\nNO DC,<20dBm" ...) -> (gr_text "NO DC,<20dBm" ...)
+   broken:   exit 1, 14 s: label_check: 35 line(s) of 36 checked, 1 failure(s), 38 note(s)
+   names it: FAIL: J201: its line 1, 'OUT A -16dBm', is not printed on the board
+   restored: md5 matches the original; control again exit 0
+
+== net_check: PROVED
+   command:  python3 tools/net_check.py
+   checker:  tools/net_check.py md5 84432f2bb141c164ef159ab53e5b8f5e; no config
+   when:     2026-12-25 16:26:05; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 2 s: net check: 1418 parts, 1118 nets, 275 of 275 paths ok, 0 problems
+             (build/ inputs copied in for it: datasheets/txt/femdrw128g.txt)
+   fault:    U201 pin 3, the hop after U1001.W4 on the path 'ch A data (TX0)', moved from Net-(U201-D_N) onto GND in the netlist: the path is cut
+   file:     hardware/checks/netlist.net
+   change:   (node (ref "U201") (pin "3") ...) moved out of (net (name "Net-(U201-D_N)")) into (net (name "GND"))
+   broken:   exit 1, 2 s: net check: 1418 parts, 1118 nets, 274 of 275 paths ok, 2 problems
+   names it: ch A data (TX0)              BROKEN: BREAK TX0_P -> GND
+   context:  ONE-PIN NET Net-(U201-D_N): [('C202', '2')]
+   restored: md5 matches the original; control again exit 0
+
+== pin_audit: PROVED
+   command:  python3 tools/pin_audit.py tools/pin_audit_config.py
+   checker:  tools/pin_audit.py md5 322456423d2a917cda80afbbac7865bb; tools/pin_audit_config.py md5 51f8ce728195b96dd066a85ebf1f8b63
+   when:     2026-12-25 16:22:18; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 14 s: RESULT: PASS (as built: 0 power, 0 pairs, 0 cover, 0 joins, 0 diodes failures; 0 DNP variant(s) add failures)
+   fault:    U102 (LMX2572) pin 7, VccDIG (3.0-3.5 V by its data sheet), moved from +3V3_PLL onto +5V (4.1-5.5 V) in the netlist
+   file:     hardware/checks/netlist.net
+   change:   (node (ref "U102") (pin "7") ...) moved out of (net (name "+3V3_PLL")) into (net (name "+5V"))
+   broken:   exit 1, 11 s: RESULT: FAIL (as built: 1 power, 0 pairs, 0 cover, 0 joins, 0 diodes failures; 0 DNP variant(s) add failures)
+   names it: FAIL U102    LMX2572          7    VccDIG       +5V                          3.0..3.5 V on a 4.1..5.5 V rail; DroneChirp-TXR/datasheets/txt/lmx2572.txt:390 "VCC Supply voltage 3 3.3 3.5 V" (6.5 EC; the ROC table has no supply row); pin DroneChirp-TXR/datasheets/txt/lmx2572.txt:315 "VccDIG 7 Supply"
+   context:  RESULT: FAIL (as built: 1 power, 0 pairs, 0 cover, 0 joins, 0 diodes failures; 0 DNP variant(s) add failures)
+   restored: md5 matches the original; control again exit 0
+
+== doc_check: PROVED
+   command:  python3 tools/doc_check.py
+   checker:  tools/doc_check.py md5 aee6ab86ef649d29e18138c2b5007c6c; no config
+   when:     2026-12-25 16:22:57; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 1 s: doc check: 67 claims in 6 documents, 333 matches, 0 stale
+             (build/ inputs copied in for it: build/thermal_t1/window_pl_t1.json)
+   fault:    the claim 'the pin plan's size (build/fpga_pins.json)' in README.md line 219 made stale: 154 where the build says 153
+   file:     README.md
+   change:   line 219: "153 signals in build/fpga_pins.json" -> "154 signals in build/fpga_pins.json"
+   broken:   exit 1, 1 s: doc check: 67 claims in 6 documents, 333 matches, 1 stale
+   names it: README.md:219: the pin plan's size (build/fpga_pins.json): reads 154, the build says 153   [154 signals in build/fpga_pins.json]
+   context:  doc check: 67 claims in 6 documents, 333 matches, 1 stale
+   restored: md5 matches the original; control again exit 0
+
+== detour_check: PROVED
+   command:  python3 tools/detour_check.py
+   checker:  tools/detour_check.py md5 cec1d2afafc463b2017cc29c8d4059bf; no config
+   when:     2026-12-25 16:19:07; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 7 s: 0 RF net(s) detoured
+   fault:    a 40 mm out-and-back pair of segments added to the RF net /GNSS: front ends, samplers, RX muxes/G1_TP (track 2.9 mm, tree 2.9 mm) at its segment end (102.58, 152) on F.Cu
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   after line 398964, two segments added: (start 102.58 152) (end 62.58 152) and back, width 0.2, layer F.Cu, (net "/GNSS: front ends, samplers, RX muxes/G1_TP")
+   broken:   exit 1, 5 s: 1 RF net(s) detoured
+   names it: 28.4     82.9      2.9     2  /GNSS: front ends, samplers, RX muxes/G1_TP   <- RF: FAIL
+   context:  1 RF net(s) detoured
+   restored: md5 matches the original; control again exit 0
+
+== under_metal: PROVED
+   command:  python3 tools/under_metal.py
+   checker:  tools/under_metal.py md5 77c7db4d35e19d19f6bd8ca8ecaf30c3; no config
+   when:     2026-12-25 16:26:13; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 24 s: under_metal: 34 metal faces, 21 pieces of other copper under or within 0.2 mm of them: 21 jacks' own lines, 0 accepted, 0 not: ok
+   fault:    a track of Net-(U205-RFIN) under J1402's metal rim
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   added (segment (start 59.5 203.8) (end 59.5 204.2) (width 0.15) (layer "F.Cu") (net "Net-(U205-RFIN)") (uuid "775fde82-7be0-4890-8876-76ef51674625") )
+   broken:   exit 1, 10 s: under_metal: 34 metal faces, 22 pieces of other copper under or within 0.2 mm of them: 21 jacks' own lines, 0 accepted, 1 not: FAILED
+   names it: J1402 F.Cu  Net-(U205-RFIN) track        at (59.50, 203.80)  0.078 mm2 under it, 0.078 within 0.2 mm  NOT ACCEPTED
+   context:  under_metal: 34 metal faces, 22 pieces of other copper under or within 0.2 mm of them: 21 jacks' own lines, 0 accepted, 1 not: FAILED
+   restored: md5 matches the original; control again exit 0
+
+== plug_check: PROVED
+   command:  python3 mech/plug_check.py
+   checker:  mech/plug_check.py md5 29b16dd6b17ea9eef0ce3c0db4d6509b; no config
+   when:     2026-12-25 16:21:09; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 0 s: plug_check: ok
+   fault:    C839 put under the plug of J1502
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   C839: (at 30.85 91)
+   broken:   exit 1, 0 s: plug_check: FAIL: J1502
+   names it: J1502 BAD  nearest -0.16 mm: C839 (C_0402_1005Metric, top at 0.55 mm) and GHR-06V-S housing (0.39 mm up)
+   context:  plug_check: 27 connectors, 76860 pairs of boxes
+   context:  plug_check: FAIL: J1502
+   restored: md5 matches the original; control again exit 0
+
+== launch_check: PROVED
+   command:  python3 tools/launch_check.py mfg/release/gerbers
+   checker:  tools/launch_check.py md5 c4e3542cfa41b39a89080ad5a0c2c44e; no config
+   when:     2026-12-25 16:14:27; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 547 s: launch_check: 4 SMA launches and 0 relieved pads as designed; In2 by tools/route_in2_gate.py: route_in2_gate: 32 nets with In2 50 ohm copper, 0 reflect more than -25 dB to 5 GHz from the holes in their planes (or run bare): PASS; route_in2_gate --plant: 2 of 2 planted faults found -> hardware/checks
+   fault:    copper flashed at the SMA J201's centre pin (14.000, 7.000) on the plotted In1 Gerber, with its aperture D10 (0.200000): a pad ring inside the launch's antipad
+   file:     mfg/release/gerbers/DroneChirp-ECP5-In1_Cu.g1
+   change:   before M02*: %LPD*% D10* X14000000Y7000000D03*
+   broken:   exit 1, 380 s: - J201 centre pin: a pad flash on In1_Cu (('C', [0.2])): the ring is back
+   names it: - J201 centre pin: a pad flash on In1_Cu (('C', [0.2])): the ring is back
+   context:  launch_check: 1 failure(s)
+   restored: md5 matches the original
+
+== paste_check: PROVED
+   command:  python3 tools/paste_check.py mfg/release/gerbers
+   checker:  tools/paste_check.py md5 65962c02aff44ef66e1889b73505dd4d; no config
+   when:     2026-12-25 16:21:10; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 1 s: paste_check: ok: 4955 openings of fitted parts plotted once each; 16 parts not fitted (C216 C217 C316 C317 L201 L301 R1421 R1541 R1542 R1548 R1549 R175 R405 U101 U205 U305); 0 wrong
+   fault:    paste flashed on pad 1 of U205, a part that is not fitted
+   file:     mfg/release/gerbers/DroneChirp-ECP5-F_Paste.gtp
+   change:   before M02*: D10* X20000000Y20090001D03*
+   broken:   exit 1, 1 s: paste_check: FAILED: 4955 openings of fitted parts plotted once each; 16 parts not fitted (C216 C217 C316 C317 L201 L301 R1421 R1541 R1542 R1548 R1549 R175 R405 U101 U205 U305); 1 wrong
+   names it: U205 pad 1 (F): the part is not fitted, and paste is plotted on it
+   context:  paste_check: FAILED: 4955 openings of fitted parts plotted once each; 16 parts not fitted (C216 C217 C316 C317 L201 L301 R1421 R1541 R1542 R1548 R1549 R175 R405 U101 U205 U305); 1 wrong
+   restored: md5 matches the original; control again exit 0
+
+== order_notes: PROVED
+   command:  python3 tools/check_order_notes.py mfg/release/FABRICATION_NOTES.txt
+   checker:  tools/check_order_notes.py md5 c718d8596a14b2228e3e6f66bb32e1cc; no config
+   when:     2026-12-25 16:21:15; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 0 s: FABRICATION_NOTES.txt: ok, JLCPCB's form of 2026-12-24 line by line
+   fault:    a PCB Remark of 201 characters
+   file:     mfg/release/FABRICATION_NOTES.txt
+   change:   PCB Remark: "Fill and cap ALL 4924 plated holes of 0... replaced by 201 letters
+   broken:   exit 1, 0 s: FABRICATION_NOTES.txt: 1 faults against JLCPCB's form of 2026-12-24
+   names it: FAIL  PCB Remark has 201 characters, the box takes 200: it would be cut after "...xxxxxxxxxxxxxxxxxxxxxxxxx"
+   context:  FABRICATION_NOTES.txt: 1 faults against JLCPCB's form of 2026-12-24
+   restored: md5 matches the original; control again exit 0
+
+== stock_check: PROVED
+   command:  python3 mfg/stock_check.py --release mfg/release --out mfg/release/PARTS_STOCK.md
+   checker:  mfg/stock_check.py md5 ed676ffe987369a246e9c7298f78c4f2; no config
+   when:     2026-12-25 16:21:15; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 46 s: stock_check: ok: 2 boards, asked 2026-12-25 16:21: 191 lines enough, 7 thin, 6 short (6 of them consigned, 0 with a plan, 0 with none)
+   fault:    the BOM line of C1001,C1002,C1003,C1005 asks for C3283682, of which JLCPCB has none
+   file:     mfg/release/DroneChirp-ECP5_revA_bom.csv
+   change:   C1525 -> C3283682
+   broken:   exit 1, 9 s: stock_check: FAILED: 2 boards, asked 2026-12-25 16:22: 190 lines enough, 7 thin, 7 short (6 of them consigned, 0 with a plan, 1 with none)
+   names it: SHORT C3283682 B39162B8666L210 (C1001,C1002,C1003,C1005,C1006,C1007): 0 in stock, 530 needed
+   context:  stock_check: FAILED: 2 boards, asked 2026-12-25 16:22: 190 lines enough, 7 thin, 7 short (6 of them consigned, 0 with a plan, 1 with none)
+   restored: md5 matches the original; control again exit 0
+
+== pair_skew: PROVED
+   command:  python3 sim/pair_skew.py --board hardware/DroneChirp-ECP5.kicad_pcb --name DroneChirp-ECP5 --out build/PAIR_SKEW.json --gate
+   checker:  sim/pair_skew.py md5 600e6f112f6041c4f5ed0284aeeea3d2; no config
+   when:     2026-12-25 16:22:30; board hardware/DroneChirp-ECP5.kicad_pcb md5 962af09934592648ec85e8f4a74acc93
+   control:  exit 0, 30 s: wrote build/PAIR_SKEW.json
+   fault:    the P leg of 'PLL RFoutA to ADCLK944 U103 CLK' made 6.72 mm longer: its longest segment on Net-(U102-RFoutAP) (F.Cu, 1.40 mm) bent 4 mm out at its middle
+   file:     hardware/DroneChirp-ECP5.kicad_pcb
+   change:   line 421875: (segment (start 71.25 169.062) (end 71.25 167.662) ...) replaced by (start 71.25 169.062) (end 75.25 168.363) and (start 75.25 168.363) (end 71.25 167.662), width 0.2, layer F.Cu, (net "Net-(U102-RFoutAP)")
+   broken:   exit 1, 48 s: wrote build/PAIR_SKEW.json
+   names it: PLL RFoutA to ADCLK944 U103 CLK                  P   66.9 ps ({'F.Cu': 10.34}, 0 vias)  N   23.5 ps ({'F.Cu': 3.0}, 0 vias)  skew  +43.5 ps [+42.4, +44.5]  limit 4.0 FAIL; diff -2.20 dB, CM/diff 0.41  uncoupled P 10.3 mm (longest 7.8), N 3.0 mm (longest 1.7)
+   context:  35 pairs and sums measured; 1 over the limit or not followed: PLL RFoutA to ADCLK944 U103 CLK
+   restored: md5 matches the original; control again exit 0
