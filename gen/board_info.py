@@ -29,7 +29,7 @@ LIB = "DroneChirp"                      # the project library's nickname (hardwa
 PCB_LAYERS = 8 if os.environ.get("DRONECHIRP_LAYERS", "8") == "8" else 6
 VIA_IN_PAD = True                       # filled, capped vias in pads: the FPGA's and eMMC's balls, and since 2026-12-24 any chip's (the owner: "Yes and
 # yes." to 0.12 mm tracks and gaps "with more filled vias inside chip pads"; the smallest track and gap are gen/project.FINE).  Order as "Epoxy Filled & Capped"
-OUTLINE_DESC = "an 80 x 236 mm rectangle"
+OUTLINE_DESC = "an 80 x 236 mm rectangle with two shallow notches in its top edge, 14 x 1.5 mm at the XT30 and 19.2 x 1.28 mm at the RJ45"
 # JLCPCB 6-layer, 1.6 mm, ENIG, 5 boards: about $2 a board for the first 100 cm2 at their 6-layer base, rising to about
 # $0.06 a cm2 a board on large panels (their quote page, 2026); via-in-pad filled and capped: free on 6+ layers by
 # their notice, $0-40 kept as the range until the cart says
@@ -66,3 +66,17 @@ NO_NET_OK = {"U1505": (120, "the eMMC's JEDEC NC/RFU balls")}
 # (gen/board.py setup: P(0, outline.L)), so a board point's gerber y is BOARD_H - y with BOARD_H = outline.L (the pod's
 # rule).  The digital region's negative y makes no difference: gerber y runs 0 to outline.L - DIG_Y0 = 235.5
 BOARD_H = 155.5                         # = gen/outline.L (the routing agent, 2026-11-25)
+# sim/pair_skew.py's lane match on this board (2026-12-25).  What must agree from lane to lane is the PHASE at which each flip-flop's clock samples
+# its data; whole bits do not matter to the eye.  Lane 0's data less its clock is one bit (200 ps) more than lane 1's, by the lengths of the copper
+# as laid, so output A plays each bit one clock later than its flip-flop would with lane 1's lengths.  That is a fixed number: each lane has a start
+# position in steps of one bit (gateware/cores/datapath.py, laneN_start), and the loopback lag of each lane is measured after every reset, since the
+# transceiver's own FIFO moves by whole words then (gateware/README.md, "The TX FIFO's latency changes at each TX reset").  Nothing sets the start
+# position to undo it by default.  LANE_CORNER_PS: how far the difference may leave the whole bit over the range of the board's dielectric; it comes
+# off the 80 ps that the budget leaves for the transceiver's lane skew and drift (docs/HANDOFF_ROUTING.md, "The lane match is a gate").
+LANE_WHOLE_BITS = {"lane 0": 1}
+LANE_CORNER_PS = 40.0
+
+# The holes in the ground planes beside the In2 50 ohm lines (tools/launch_check.py, own_in2_gate; 2026-12-25).  The shared rule fails a line for one
+# point 0.59 mm off its centre without ground on one plane; 0.3 % of the return charge stands there.  This board's own test adds up what all the holes
+# along a net reflect: at most -25 dB to 5 GHz.  Its formula was checked against the 2D field solver (--check: an upper bound in 11 cases).
+IN2_GATE = "tools/route_in2_gate.py"

@@ -53,7 +53,7 @@ def unit_pins(unit):
 
 
 def place_unit(name, x, y):
-    return part(KEY, REF, x, y, unit=UNIT[name], value="LFE5UM5G-45F-8BG381C" if name == "0" else None,
+    return part(KEY, REF, x, y, unit=UNIT[name], value="LFE5UM5G-45F-8BG381I" if name == "0" else None,
                 hide_value=name != "0")
 
 
@@ -133,7 +133,7 @@ def build(S):
     U.begin(S, ref_base=1000)
     import json
     PIN = json.load(open(F.OUT))["assign"]
-    title(20, 18, "FPGA: Lattice ECP5-5G LFE5UM5G-45F-8BG381C, its SDRAM, flash, clock and configuration", size=3.0)
+    title(20, 18, "FPGA: Lattice ECP5-5G LFE5UM5G-45F-8BG381I, its SDRAM, flash, clock and configuration", size=3.0)
     note(20, 26, "One box per I/O bank, as on ECP5-2ADC-2DAC.  Every ball is named by its ball number and its pad; a PCLK "
          "is a primary clock input.  The pin plan is gen/fpga.py's (build/fpga_pins.json), from Lattice's pinout CSV and "
          "checked against Project Trellis's database; the LPF and docs/INTERFACES.md are written from the same file.  "

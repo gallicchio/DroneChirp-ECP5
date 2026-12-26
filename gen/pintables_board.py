@@ -391,6 +391,16 @@ PINS["TCA4307"] = dict(
           P(5, "READY", "output", "open drain: connected when high (10 k up)"),
           P(6, "SDAIN", "bidir", "the backplane side (the FPGA)"), P(7, "SDAOUT", "bidir", "the card side"),
           P(8, "VCC", "power_in", "supply", 2.3, 5.5, TCA + ':190 "VCC Supply voltage 2.3 5.5"')])
+# (2026-12-25) ordered in the TCA4307's place (gen/parts.BOM_SWAP_REF): TI draws the same DGK pins, pin by pin
+TCA9 = "datasheets/txt/tca9511a.txt"
+PINS["TCA9511A"] = dict(
+    part="TCA9511ADGKR", lcsc="C1855780", package="VSSOP-8 (DGK)",
+    source=TCA9 + " (SCPS272C): figure 5-1 and table 5-1 (lines 113-153); ROC VCC 2.3-5.5 V (line 200)",
+    pins=[P(1, "EN", "input", "active-high enable, 0.7 x VCC at least (line 267)"), P(2, "SCLOUT", "bidir", "the card side (the F9P's cable)"),
+          P(3, "SCLIN", "bidir", "the backplane side (the FPGA)"), P(4, "GND", "ground", "ground"),
+          P(5, "READY", "output", "open drain: connected when high (10 k up)"),
+          P(6, "SDAIN", "bidir", "the backplane side (the FPGA)"), P(7, "SDAOUT", "bidir", "the card side"),
+          P(8, "VCC", "power_in", "supply", 2.3, 5.5, TCA9 + ':200 "VCC Supply voltage 2.3 5.5"')])
 TPM = "datasheets/txt/tps2121.txt"
 PINS["TPS2121"] = dict(
     part="TPS2121RUXR", lcsc="C485916", package="VQFN-HR-12 (RUX) 2 x 2.5 mm",
@@ -450,7 +460,7 @@ PINS["MAX6369"] = dict(
 # the power chain's tables, by the value the netlist carries (tools/pin_audit_config.py reads this)
 POWER_TABLES = {"LM7480": "LM74800", "LM61460": "LM61460", "LM76005": "LM76005", "ADS7128": "ADS7128", "TLV9001": "TLV9001",
                 "BME688": "BME688", "LSM6DSO": "LSM6DSO", "LVC2G17": "74LVC2G17", "TPS22918": "TPS22918", "EMMC153": "eMMC 128GB",
-                "TCA4307": "TCA4307", "TPS2121": "TPS2121", "TLV62569": "TLV62569", "TCA6416A": "TCA6416A",
+                "TCA4307": "TCA4307", "TCA9511A": "TCA9511A", "TPS2121": "TPS2121", "TLV62569": "TLV62569", "TCA6416A": "TCA6416A",
                 "ADS112C04": "ADS112C04", "MAX6369": "MAX6369"}
 
 

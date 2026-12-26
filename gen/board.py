@@ -262,7 +262,7 @@ def marks(board):
 
 def stackup_block(board):
     """(ECP5 layout agent 12's gates helper, 2026-12-01; review B12, tools/rules_check.py layer_marks) the stack-up as a
-    printed block on User.Comments beside the board, on the sheet (board_info.SHEET: 20 mm free right of the outline),
+    block on User.Comments, inside the outline (a layer that is not printed),
     from gen/stack.STACKUP: what the file's (setup (stackup ...)) holds (set_stackup), where a person reading the
     drawing sees it.  Nothing on copper, mask or silk."""
     rows = ["STACK-UP", ST.NAME, "%.2f mm, %d layers" % (sum(t for _, _, t in ST.STACKUP), ST.N_CU)]
@@ -281,7 +281,7 @@ def stackup_block(board):
     t = pcbnew.PCB_TEXT(board)
     t.SetText("\n".join(rows))
     t.SetLayer(pcbnew.Cmts_User)
-    t.SetPosition(P(O.W + 2.0 if hasattr(O, "W") else 82.0, O.DIG_Y0 + 2.0 if hasattr(O, "DIG_Y0") else -78.0))
+    t.SetPosition(P(2.0, -37.0))            # on the board's own area since 2026-12-25: beside it the drawing outgrew the sheet that hugs it
     t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8)))
     t.SetTextThickness(mm(0.12))
     t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)

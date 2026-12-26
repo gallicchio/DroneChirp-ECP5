@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "../DroneChirp-ECP5.kicad_sch")
-		(date "2026-12-25T09:43:02")
+		(date "2026-12-25T16:02:30")
 		(tool "Eeschema 10.0.7")
 		(textvar
 			(name "DATE") "2026-11-25")
@@ -7137,13 +7137,13 @@
 		)
 		(comp
 			(ref "R1002")
-			(value "1k")
+			(value "330")
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C11702")
+					(name "LCSC") "C25104")
 				(field
-					(name "MPN") "0402WGF1001TCE")
+					(name "MPN") "0402WGF3300TCE")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -7160,11 +7160,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C11702")
+				(value "C25104")
 			)
 			(property
 				(name "MPN")
-				(value "0402WGF1001TCE")
+				(value "0402WGF3300TCE")
 			)
 			(property
 				(name "Sheetname")
@@ -7203,13 +7203,13 @@
 		)
 		(comp
 			(ref "R1003")
-			(value "1k")
+			(value "330")
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C11702")
+					(name "LCSC") "C25104")
 				(field
-					(name "MPN") "0402WGF1001TCE")
+					(name "MPN") "0402WGF3300TCE")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -7226,11 +7226,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C11702")
+				(value "C25104")
 			)
 			(property
 				(name "MPN")
-				(value "0402WGF1001TCE")
+				(value "0402WGF3300TCE")
 			)
 			(property
 				(name "Sheetname")
@@ -9185,11 +9185,11 @@
 		)
 		(comp
 			(ref "U1001")
-			(value "LFE5UM5G-45F-8BG381C")
+			(value "LFE5UM5G-45F-8BG381I")
 			(footprint "DroneChirp:Lattice_caBGA-381_17x17mm_Layout20x20_P0.8mm")
 			(fields
 				(field
-					(name "MPN") "LFE5UM5G-45F-8BG381C")
+					(name "MPN") "LFE5UM5G-45F-8BG381I")
 				(field
 					(name "Footprint") "DroneChirp:Lattice_caBGA-381_17x17mm_Layout20x20_P0.8mm")
 				(field
@@ -9206,7 +9206,7 @@
 			)
 			(property
 				(name "MPN")
-				(value "LFE5UM5G-45F-8BG381C")
+				(value "LFE5UM5G-45F-8BG381I")
 			)
 			(property
 				(name "Sheetname")
@@ -18495,9 +18495,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -18514,11 +18514,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -29030,9 +29030,9 @@
 			(footprint "DroneChirp:L_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C3221977")
+					(name "LCSC") "C412266")
 				(field
-					(name "MPN") "LQW15AN2N4B80D")
+					(name "MPN") "LQW15AN2N4G80D")
 				(field
 					(name "Footprint") "DroneChirp:L_0402_1005Metric")
 				(field
@@ -29049,11 +29049,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C3221977")
+				(value "C412266")
 			)
 			(property
 				(name "MPN")
-				(value "LQW15AN2N4B80D")
+				(value "LQW15AN2N4G80D")
 			)
 			(property
 				(name "Sheetname")
@@ -29294,9 +29294,9 @@
 			(footprint "DroneChirp:L_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C3221977")
+					(name "LCSC") "C412266")
 				(field
-					(name "MPN") "LQW15AN2N4B80D")
+					(name "MPN") "LQW15AN2N4G80D")
 				(field
 					(name "Footprint") "DroneChirp:L_0402_1005Metric")
 				(field
@@ -29313,11 +29313,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C3221977")
+				(value "C412266")
 			)
 			(property
 				(name "MPN")
-				(value "LQW15AN2N4B80D")
+				(value "LQW15AN2N4G80D")
 			)
 			(property
 				(name "Sheetname")
@@ -29825,9 +29825,9 @@
 			(footprint "DroneChirp:L_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C3221977")
+					(name "LCSC") "C412266")
 				(field
-					(name "MPN") "LQW15AN2N4B80D")
+					(name "MPN") "LQW15AN2N4G80D")
 				(field
 					(name "Footprint") "DroneChirp:L_0402_1005Metric")
 				(field
@@ -29844,11 +29844,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C3221977")
+				(value "C412266")
 			)
 			(property
 				(name "MPN")
-				(value "LQW15AN2N4B80D")
+				(value "LQW15AN2N4G80D")
 			)
 			(property
 				(name "Sheetname")
@@ -30089,9 +30089,9 @@
 			(footprint "DroneChirp:L_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C3221977")
+					(name "LCSC") "C412266")
 				(field
-					(name "MPN") "LQW15AN2N4B80D")
+					(name "MPN") "LQW15AN2N4G80D")
 				(field
 					(name "Footprint") "DroneChirp:L_0402_1005Metric")
 				(field
@@ -30108,11 +30108,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C3221977")
+				(value "C412266")
 			)
 			(property
 				(name "MPN")
-				(value "LQW15AN2N4B80D")
+				(value "LQW15AN2N4G80D")
 			)
 			(property
 				(name "Sheetname")
@@ -33062,9 +33062,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C326601")
+					(name "LCSC") "C478869")
 				(field
-					(name "MPN") "RT0402BRD0722KL")
+					(name "MPN") "PTFR0402B22K0P9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -33081,11 +33081,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C326601")
+				(value "C478869")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0722KL")
+				(value "PTFR0402B22K0P9")
 			)
 			(property
 				(name "Sheetname")
@@ -34778,9 +34778,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -34797,11 +34797,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -36230,9 +36230,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -36249,11 +36249,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -37741,7 +37741,9 @@
 			(footprint "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 			(fields
 				(field
-					(name "MPN") "NB7V52MMNTXG")
+					(name "LCSC") "C603398")
+				(field
+					(name "MPN") "NB7V52MMNHTBG")
 				(field
 					(name "Footprint") "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 				(field
@@ -37757,8 +37759,12 @@
 				(description "onsemi NB7V52M 10 GHz differential D flip-flop with reset, CML outputs, QFN-16")
 			)
 			(property
+				(name "LCSC")
+				(value "C603398")
+			)
+			(property
 				(name "MPN")
-				(value "NB7V52MMNTXG")
+				(value "NB7V52MMNHTBG")
 			)
 			(property
 				(name "Sheetname")
@@ -38201,7 +38207,9 @@
 			(footprint "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 			(fields
 				(field
-					(name "MPN") "NB7V52MMNTXG")
+					(name "LCSC") "C603398")
+				(field
+					(name "MPN") "NB7V52MMNHTBG")
 				(field
 					(name "Footprint") "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 				(field
@@ -38217,8 +38225,12 @@
 				(description "onsemi NB7V52M 10 GHz differential D flip-flop with reset, CML outputs, QFN-16")
 			)
 			(property
+				(name "LCSC")
+				(value "C603398")
+			)
+			(property
 				(name "MPN")
-				(value "NB7V52MMNTXG")
+				(value "NB7V52MMNHTBG")
 			)
 			(property
 				(name "Sheetname")
@@ -44900,9 +44912,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C705639")
+					(name "LCSC") "C705653")
 				(field
-					(name "MPN") "RT0402BRD0775RL")
+					(name "MPN") "RT0402BRE0775RL")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -44919,11 +44931,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C705639")
+				(value "C705653")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0775RL")
+				(value "RT0402BRE0775RL")
 			)
 			(property
 				(name "Sheetname")
@@ -45890,9 +45902,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C705639")
+					(name "LCSC") "C705653")
 				(field
-					(name "MPN") "RT0402BRD0775RL")
+					(name "MPN") "RT0402BRE0775RL")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -45909,11 +45921,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C705639")
+				(value "C705653")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0775RL")
+				(value "RT0402BRE0775RL")
 			)
 			(property
 				(name "Sheetname")
@@ -49072,7 +49084,9 @@
 			(footprint "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 			(fields
 				(field
-					(name "MPN") "NB7V52MMNTXG")
+					(name "LCSC") "C603398")
+				(field
+					(name "MPN") "NB7V52MMNHTBG")
 				(field
 					(name "Footprint") "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 				(field
@@ -49088,8 +49102,12 @@
 				(description "onsemi NB7V52M 10 GHz differential D flip-flop with reset, CML outputs, QFN-16")
 			)
 			(property
+				(name "LCSC")
+				(value "C603398")
+			)
+			(property
 				(name "MPN")
-				(value "NB7V52MMNTXG")
+				(value "NB7V52MMNHTBG")
 			)
 			(property
 				(name "Sheetname")
@@ -49679,7 +49697,9 @@
 			(footprint "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 			(fields
 				(field
-					(name "MPN") "NB7V52MMNTXG")
+					(name "LCSC") "C603398")
+				(field
+					(name "MPN") "NB7V52MMNHTBG")
 				(field
 					(name "Footprint") "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 				(field
@@ -49695,8 +49715,12 @@
 				(description "onsemi NB7V52M 10 GHz differential D flip-flop with reset, CML outputs, QFN-16")
 			)
 			(property
+				(name "LCSC")
+				(value "C603398")
+			)
+			(property
 				(name "MPN")
-				(value "NB7V52MMNTXG")
+				(value "NB7V52MMNHTBG")
 			)
 			(property
 				(name "Sheetname")
@@ -50948,9 +50972,9 @@
 			(footprint "DroneChirp:C_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C237511")
+					(name "LCSC") "C913510")
 				(field
-					(name "MPN") "GRM1555C1H821GA01D")
+					(name "MPN") "GRM1555C1H821FA01D")
 				(field
 					(name "Footprint") "DroneChirp:C_0402_1005Metric")
 				(field
@@ -50967,11 +50991,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C237511")
+				(value "C913510")
 			)
 			(property
 				(name "MPN")
-				(value "GRM1555C1H821GA01D")
+				(value "GRM1555C1H821FA01D")
 			)
 			(property
 				(name "Sheetname")
@@ -52202,9 +52226,9 @@
 			(footprint "DroneChirp:C_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C2220908")
+					(name "LCSC") "C1855288")
 				(field
-					(name "MPN") "GJM1555C1H4R6WB01D")
+					(name "MPN") "CQ0402BRNPO9BN4R6")
 				(field
 					(name "Footprint") "DroneChirp:C_0402_1005Metric")
 				(field
@@ -52221,11 +52245,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C2220908")
+				(value "C1855288")
 			)
 			(property
 				(name "MPN")
-				(value "GJM1555C1H4R6WB01D")
+				(value "CQ0402BRNPO9BN4R6")
 			)
 			(property
 				(name "Sheetname")
@@ -52862,9 +52886,9 @@
 			(footprint "DroneChirp:C_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C237511")
+					(name "LCSC") "C913510")
 				(field
-					(name "MPN") "GRM1555C1H821GA01D")
+					(name "MPN") "GRM1555C1H821FA01D")
 				(field
 					(name "Footprint") "DroneChirp:C_0402_1005Metric")
 				(field
@@ -52881,11 +52905,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C237511")
+				(value "C913510")
 			)
 			(property
 				(name "MPN")
-				(value "GRM1555C1H821GA01D")
+				(value "GRM1555C1H821FA01D")
 			)
 			(property
 				(name "Sheetname")
@@ -54116,9 +54140,9 @@
 			(footprint "DroneChirp:C_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C2220908")
+					(name "LCSC") "C1855288")
 				(field
-					(name "MPN") "GJM1555C1H4R6WB01D")
+					(name "MPN") "CQ0402BRNPO9BN4R6")
 				(field
 					(name "Footprint") "DroneChirp:C_0402_1005Metric")
 				(field
@@ -54135,11 +54159,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C2220908")
+				(value "C1855288")
 			)
 			(property
 				(name "MPN")
-				(value "GJM1555C1H4R6WB01D")
+				(value "CQ0402BRNPO9BN4R6")
 			)
 			(property
 				(name "Sheetname")
@@ -59264,6 +59288,8 @@
 			(footprint "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
 			(fields
 				(field
+					(name "LCSC") "C17553633")
+				(field
 					(name "MPN") "PE42540G-Z")
 				(field
 					(name "Footprint") "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
@@ -59278,6 +59304,10 @@
 				(lib "DroneChirp")
 				(part "PE42540")
 				(description "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5")
+			)
+			(property
+				(name "LCSC")
+				(value "C17553633")
 			)
 			(property
 				(name "MPN")
@@ -59409,6 +59439,8 @@
 			(footprint "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
 			(fields
 				(field
+					(name "LCSC") "C17553633")
+				(field
 					(name "MPN") "PE42540G-Z")
 				(field
 					(name "Footprint") "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
@@ -59423,6 +59455,10 @@
 				(lib "DroneChirp")
 				(part "PE42540")
 				(description "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5")
+			)
+			(property
+				(name "LCSC")
+				(value "C17553633")
 			)
 			(property
 				(name "MPN")
@@ -59624,6 +59660,8 @@
 			(footprint "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
 			(fields
 				(field
+					(name "LCSC") "C17553633")
+				(field
 					(name "MPN") "PE42540G-Z")
 				(field
 					(name "Footprint") "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
@@ -59638,6 +59676,10 @@
 				(lib "DroneChirp")
 				(part "PE42540")
 				(description "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5")
+			)
+			(property
+				(name "LCSC")
+				(value "C17553633")
 			)
 			(property
 				(name "MPN")
@@ -59769,6 +59811,8 @@
 			(footprint "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
 			(fields
 				(field
+					(name "LCSC") "C17553633")
+				(field
 					(name "MPN") "PE42540G-Z")
 				(field
 					(name "Footprint") "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
@@ -59783,6 +59827,10 @@
 				(lib "DroneChirp")
 				(part "PE42540")
 				(description "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5")
+			)
+			(property
+				(name "LCSC")
+				(value "C17553633")
 			)
 			(property
 				(name "MPN")
@@ -63131,9 +63179,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C326601")
+					(name "LCSC") "C478869")
 				(field
-					(name "MPN") "RT0402BRD0722KL")
+					(name "MPN") "PTFR0402B22K0P9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -63150,11 +63198,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C326601")
+				(value "C478869")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0722KL")
+				(value "PTFR0402B22K0P9")
 			)
 			(property
 				(name "Sheetname")
@@ -63329,9 +63377,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C326601")
+					(name "LCSC") "C478869")
 				(field
-					(name "MPN") "RT0402BRD0722KL")
+					(name "MPN") "PTFR0402B22K0P9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -63348,11 +63396,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C326601")
+				(value "C478869")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0722KL")
+				(value "PTFR0402B22K0P9")
 			)
 			(property
 				(name "Sheetname")
@@ -63527,9 +63575,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -63546,11 +63594,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -64649,9 +64697,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -64668,11 +64716,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -65045,9 +65093,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -65064,11 +65112,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -85196,9 +85244,9 @@
 			(footprint "DroneChirp:R_0402_1005Metric")
 			(fields
 				(field
-					(name "LCSC") "C852560")
+					(name "LCSC") "C2693057")
 				(field
-					(name "MPN") "RT0402BRD0716K9L")
+					(name "MPN") "PTFR0402B16K9N9")
 				(field
 					(name "Footprint") "DroneChirp:R_0402_1005Metric")
 				(field
@@ -85215,11 +85263,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C852560")
+				(value "C2693057")
 			)
 			(property
 				(name "MPN")
-				(value "RT0402BRD0716K9L")
+				(value "PTFR0402B16K9N9")
 			)
 			(property
 				(name "Sheetname")
@@ -89394,6 +89442,8 @@
 			(footprint "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
 			(fields
 				(field
+					(name "LCSC") "C17553633")
+				(field
 					(name "MPN") "PE42540G-Z")
 				(field
 					(name "Footprint") "DroneChirp:pSemi_LGA-32_5x5mm_P0.5mm_EP3.08x3.08mm")
@@ -89408,6 +89458,10 @@
 				(lib "DroneChirp")
 				(part "PE42540")
 				(description "pSemi PE42540 SP4T absorptive RF switch, 10 Hz-8 GHz, no negative supply, LGA-32 5x5")
+			)
+			(property
+				(name "LCSC")
+				(value "C17553633")
 			)
 			(property
 				(name "MPN")
@@ -89539,7 +89593,9 @@
 			(footprint "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 			(fields
 				(field
-					(name "MPN") "NB7V52MMNTXG")
+					(name "LCSC") "C603398")
+				(field
+					(name "MPN") "NB7V52MMNHTBG")
 				(field
 					(name "Footprint") "DroneChirp:QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm")
 				(field
@@ -89555,8 +89611,12 @@
 				(description "onsemi NB7V52M 10 GHz differential D flip-flop with reset, CML outputs, QFN-16")
 			)
 			(property
+				(name "LCSC")
+				(value "C603398")
+			)
+			(property
 				(name "MPN")
-				(value "NB7V52MMNTXG")
+				(value "NB7V52MMNHTBG")
 			)
 			(property
 				(name "Sheetname")
@@ -97419,13 +97479,13 @@
 		)
 		(comp
 			(ref "U1506")
-			(value "TCA4307")
+			(value "TCA9511A")
 			(footprint "DroneChirp:VSSOP-8_3x3mm_P0.65mm")
 			(fields
 				(field
-					(name "LCSC") "C880333")
+					(name "LCSC") "C1855780")
 				(field
-					(name "MPN") "TCA4307DGKR")
+					(name "MPN") "TCA9511ADGKR")
 				(field
 					(name "Footprint") "DroneChirp:VSSOP-8_3x3mm_P0.65mm")
 				(field
@@ -97442,11 +97502,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C880333")
+				(value "C1855780")
 			)
 			(property
 				(name "MPN")
-				(value "TCA4307DGKR")
+				(value "TCA9511ADGKR")
 			)
 			(property
 				(name "Sheetname")
@@ -97495,13 +97555,13 @@
 		)
 		(comp
 			(ref "U1507")
-			(value "TCA4307")
+			(value "TCA9511A")
 			(footprint "DroneChirp:VSSOP-8_3x3mm_P0.65mm")
 			(fields
 				(field
-					(name "LCSC") "C880333")
+					(name "LCSC") "C1855780")
 				(field
-					(name "MPN") "TCA4307DGKR")
+					(name "MPN") "TCA9511ADGKR")
 				(field
 					(name "Footprint") "DroneChirp:VSSOP-8_3x3mm_P0.65mm")
 				(field
@@ -97518,11 +97578,11 @@
 			)
 			(property
 				(name "LCSC")
-				(value "C880333")
+				(value "C1855780")
 			)
 			(property
 				(name "MPN")
-				(value "TCA4307DGKR")
+				(value "TCA9511ADGKR")
 			)
 			(property
 				(name "Sheetname")

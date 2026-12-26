@@ -209,7 +209,10 @@ PARTS = {
                      "six SHIELD_CLIPs after assembly, no solder.  Digi-Key 952-S03-15100300RCT-ND (102,690, $1.03 at 10, 2026-11-23)"),
     "SHIELD_CLIP": P("ShieldClip", "Harwin_S0911-46R", "gen", "C3308714", "S0911-46R", "S0911-46R", ["S0911-46R"],
                      "Harwin SMT shield clip for 0.15-0.20 mm walls: six per S03-15100300 can (gen/footprints.SHIELD['clips']), "
-                     "24 a board.  JLCPCB had 328"),
+                     "24 a board.  JLCPCB had 328",
+                     # (2026-12-25) JLCPCB has 13 free and two boards take 48: sent in with the other consigned parts, as the pod's
+                     consign=dict(digikey="952-4312-1-ND", mouser=None, lcsc="C3308714", dk_unit=0.402,
+                                  seen="Digi-Key 59,165 at $0.402 (25; $0.368 at 100), its product page 2026-12-24")),
     "UFL": P("UFL", "U.FL_Hirose_U.FL-R-SMT-1_Vertical", STOCK + "Connector_Coaxial", "C88374", "U.FL-R-SMT-1(80)", "U.FL",
              ["U.FL-R-SMT-1(80)"], "Hirose U.FL (IPEX MHF1) receptacle, 6 GHz: the GNSS inputs"),
     "GH2": P("GH2", "JST_GH_SM02B-GHS-TB_1x02-1MP_P1.25mm_Horizontal", STOCK + "Connector_JST", "C189893", "SM02B-GHS-TB(LF)(SN)", "GH-2",
@@ -449,11 +452,20 @@ BOM_SWAP = {
                            "+-0.05 (the pod's choice for the same place in the same filter)"),
     "RT0402BRD0775RL": ("C705653", "RT0402BRE0775RL", "the same YAGEO thin film 75 ohm 0.1 % 0402 at 50 ppm/C instead of 25"),
     "LQW15AN2N4B80D": ("C412266", "LQW15AN2N4G80D", "the same Murata winding, 2.4 nH +-2 % instead of +-0.1 nH (4,991)"),
+    # (2026-12-25) JLCPCB's shelf count says these are there, others' orders have taken them (canPresaleNumber below 0;
+    # tools/jlc_api.free_stock).  The pod's choices (its gen/parts.py, 2026-12-24), so that both boards carry the same parts.
+    "RT0402BRD0716K9L": ("C2693057", "PTFR0402B16K9N9", "RESI thin film 16.9 kohm 0.1 % 0402 at 10 ppm/C instead of 25; 60 mW, "
+                         "and these carry under 1"),
+    "RT0402BRD0722KL": ("C478869", "PTFR0402B22K0P9", "RESI thin film 22 kohm 0.1 % 0402 at 25 ppm/C; 60 mW, and these carry 0.5"),
 }
+_TCA9511A = ("C1855780", "TCA9511ADGKR", "TCA9511A", "TI's hot-swap I2C buffer without a stuck-bus recovery, in place of the "
+             "TCA4307, of which JLCPCB has sold more than it has: the same VSSOP-8, pins, 2.3-5.5 V, enable and undervoltage "
+             "levels, 1 V precharge, 60 mV offset and 400 kHz; if an F9P holds SDA low, the FPGA has to clock SCL "
+             "nine times (its I2C master for these ports is not written yet) or the F9P is power-cycled")
 # The same by reference, where one value changes and its neighbours of the same part do not: {ref: (JLCPCB code, MPN, value, why)}
 _CFG = ("C25104", "0402WGF3300TCE", "330", "a configuration pin of the ECP5 that is to read low wants less than 500 ohm to ground "
         "(Lattice TN-02039, 4.6.1); rp18 has 1 k, which passed every check of logic levels")
-BOM_SWAP_REF = {"R1002": _CFG, "R1003": _CFG}
+BOM_SWAP_REF = {"R1002": _CFG, "R1003": _CFG, "U1506": _TCA9511A, "U1507": _TCA9511A}
 # What is done about a line of the BOM that JLCPCB is short of and that is not consigned (mfg/stock_check.py; a short line
 # with no entry stops the release): {JLCPCB code: what}
 STOCK_PLAN = {}

@@ -23,15 +23,16 @@ def P(sym, fp, fp_src, lcsc, mpn, value, match, note="", consign=None):
 
 PARTS = {
     # --- the FPGA and its neighbours --------------------------------------------------------------------------------
-    # First choice since 2026-12-24 the industrial grade, -40 to 100 C at the junction, ...8BG381I: same balls, same bitstream (two estimates put
-    # the junction at 79 and 88 C in still air at 25 C in the room, against the commercial grade's 85 C; sim/thermal_fpga_still_air.py).  Consigned, so the choice is the buyer's.
+    # The industrial grade since 2026-12-25, -40 to 100 C at the junction: same balls, same bitstream as ...8BG381C (two estimates put the
+    # junction at 79 and 88 C in still air at 25 C in the room, against the commercial grade's 85 C; sim/thermal_fpga_still_air.py).
     "ECP5": P("LFE5UM5G-45F-8BG381C", "Lattice_caBGA-381_17x17mm_Layout20x20_P0.8mm", STOCK + "Package_BGA", None,
-              "LFE5UM5G-45F-8BG381C", "LFE5UM5G-45F-8BG381C", [],
-              "ECP5-5G FPGA: 44k LUTs, 1.9 Mbit EBR, four SerDes channels to 5 Gb/s, caBGA-381 0.8 mm.  Consigned: JLCPCB has "
-              "none; Mouser had 135 (2026-11-25, PLAN.md).  Buy the industrial grade LFE5UM5G-45F-8BG381I first (-40 to 100 C, same balls; "
-              "Mouser had 5 at $101.75 on 2026-11-25), or the -85F-8BG381I.  The -25F-8BG381C fits the same footprint (DCU0 only)",
-              consign=dict(mpn="LFE5UM5G-45F-8BG381C", digikey=None, mouser="842-LFE5UM5G45F8BG381", lcsc=None, dk_unit=92.50,
-                           seen="Mouser 135 at $92.50 (1), $82.28 (25), its product page via Jason 2026-11-25 (DroneChirp-TXR docs/research/ECP5_TRANSCEIVERS.md)")),
+              "LFE5UM5G-45F-8BG381I", "LFE5UM5G-45F-8BG381I", [],
+              "ECP5-5G FPGA: 44k LUTs, 1.9 Mbit EBR, four SerDes channels to 5 Gb/s, caBGA-381 0.8 mm, -40 to 100 C.  Consigned: "
+              "JLCPCB does not list this grade (its C7215983 is the commercial ...8BG381C, 0 in stock).  The commercial grade fits too, with a "
+              "fan always on.  The -25F-8BG381C fits the same footprint (DCU0 only)",
+              consign=dict(mpn="LFE5UM5G-45F-8BG381I", digikey="220-2108-ND", mouser="842-5UM5G45F8BG381I", lcsc=None, dk_unit=101.75,
+                           seen="2026-12-25, through a search, undated pages: Digi-Key 57 or 173, Mouser 82 at $85.60; Mouser 5 at $101.75 on "
+                                "2026-11-25: look again before buying")),
     "W9825G6KH": P("W9825G6KH", "TSOP-II-54_22.2x10.16mm_P0.8mm", SO, "C97572", "W9825G6KH-6I", "W9825G6KH-6I",
                    ["W9825G6KH-6I"], "32 MB SDR SDRAM, 16 bits, 166 MHz, -40 to +85 C (ECP5-2ADC-2DAC's -6 is 0-70 C); 1,356 in stock, $7.41"),
     "W25Q128": P("W25Q128JVS", "SOIC-8_5.3x5.3mm_P1.27mm", SO, "C97521", "W25Q128JVSIQ", "W25Q128JVSIQ", ["W25Q128JVSIQ"],
@@ -58,7 +59,11 @@ PARTS = {
     "XTAL12": P("Crystal_GND24", "Crystal_SMD_3225-4Pin_3.2x2.5mm", STOCK + "Crystal", "C9002", "X322512MSB4SI", "12MHz",
                 ["X322512MSB4SI"], "the FT2232H's 12 MHz crystal (ECP5-2ADC-2DAC's)"),
     "USBC": P("USB_C_Receptacle_USB2.0_16P", "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal", STOCK + "Connector_USB",
-              "C5184243", "USB4105-GF-A-120", "USB-C", ["USB4105"], "USB-C receptacle: programming, serial and the bench's 5 V"),
+              "C5184243", "USB4105-GF-A-120", "USB-C", ["USB4105"], "USB-C receptacle: programming, serial and the bench's 5 V",
+              # (2026-12-25) JLCPCB has sold more than it has.  Its -060 is there (C3025063) but its shell stakes are 0.60 mm long, a weak
+              # hold in a 1.6 mm board; five other lines are sent in anyway, so this one goes with them
+              consign=dict(digikey="USB4105-GF-A-120 (cut tape, product 14559037)", mouser=None, lcsc="C5184243", dk_unit=0.80,
+                           seen="Digi-Key thousands at about $0.80, through a search, 2026-12-25")),
     "USBLC6": P("USBLC6-2SC6", "SOT-23-6", SOT, "C7519", "USBLC6-2SC6", "USBLC6-2SC6", ["USBLC6-2SC6"],
                 "ESD array on D+/D-: I/O1 pins 1/6, I/O2 pins 3/4.  ST's own (C7519, 38,493): ECP5-2ADC-2DAC's C2827654 is "
                 "a TECH PUBLIC copy"),

@@ -77,15 +77,16 @@ def wanted(ref, mpn):
 
 
 def main(write):
-    seen, n = {}, 0
+    seen, asked, n = {}, {}, 0                              # asked: what each symbol wants, so that a footprint written before is still known by it
     for path, word, kind in [(p, "symbol", "symbol") for p in sorted(glob.glob(os.path.join(ROOT, "hardware", "*.kicad_sch")))] + [(os.path.join(ROOT, BI.PCB), "footprint", "footprint")]:
         text = open(path, encoding="utf-8").read(); out, last = [], 0
         for a, z in blocks(text, word):
             b = text[a:z]; ref = prop(b, "Reference")
-            w = wanted(ref, prop(b, "MPN")) if ref else None
+            w = (wanted(ref, prop(b, "MPN")) or (asked.get(ref) if kind == "footprint" else None)) if ref else None
             if not w:
                 continue
             seen.setdefault(ref, []).append(kind)
+            asked.setdefault(ref, w)
             new = edit(b, w)
             if new != b:
                 n += 1

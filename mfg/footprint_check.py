@@ -113,6 +113,16 @@ LAND_BY_DESIGN = {
     ("C2869734", "SOT-363_SC-70-6"): (0.27, _SC70 % "0.68-1.53"),
     ("C603398", "QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm"): (0.20, "their land is 1.23-2.08 mm out, KiCad's 1.04-1.88, "
         "the terminal 1.1-1.5: on both"),
+    # (2026-12-25, the ECP5 board's first full run)
+    ("C190271", "SOT-23-6"): (0.22, _SOT23 % "0.80-1.90"),
+    ("C131941", "SOT-23-6"): (0.22, _SOT23 % "0.80-1.90"),
+    ("C141836", "SOT-23-5"): (0.20, _SOT23 % "0.75-1.85"),
+    ("C398363", "SOT-23-5"): (0.20, _SOT23 % "0.75-1.85"),
+    ("C115825", "D_SMB"): (0.25, "their land 1.37-3.42 mm out, KiCad's 0.90-3.40; an SMB's lead ends 2.6-2.8 mm out and is 0.8-1.5 long: on both"),
+    ("C845080", "L_Vishay_IHLP-4040"): (0.17, "ours is Vishay's own land, 0.230 in between the pads and 0.480 in over them; theirs is 3.15-5.55 mm "
+        "out: both hold the terminal"),
+    ("C2864505", "Texas_RJR0014A_VQFN-HR-14_4x3.5mm"): (0.23, "TI's four L-shaped corner pads (1, 5, 9, 11) are two rectangles each here and one "
+        "large one there; the ten others fit to 0.03 mm"),
 }
 
 # Consigned parts that JLCPCB lists under no code of their own: the land pattern of a code for the same die in the
