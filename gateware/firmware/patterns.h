@@ -18,6 +18,7 @@ struct pat_result { uint32_t k, r, words, verify_errors, nbits; };
 int pat_begin(int lane, uint32_t nbits, uint32_t p0);          /* 0 or a ST_ code */
 int pat_data(int lane, uint32_t offset, const uint8_t *data, uint32_t n);
 int pat_commit(int lane, uint32_t crc32, struct pat_result *res); /* packs, writes, reads back */
+uint32_t pat_compare(int lane, int repair);                    /* RAM against the staged copy: words that differ; repair writes them */
 int pat_save(int lane, unsigned slot);
 int pat_from_flash(int lane, unsigned slot, uint32_t p0, struct pat_result *res);
 int pat_set_phase(int lane, uint32_t p0);

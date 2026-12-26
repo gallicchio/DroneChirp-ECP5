@@ -39,6 +39,7 @@ from litex.build.io import DDROutput
 from litex.soc.cores.clock import ECP5PLL
 from migen import ClockDomain
 from migen.genlib.cdc import MultiReg
+from migen.genlib.resetsync import AsyncResetSynchronizer
 from litex.soc.interconnect.csr import CSRStorage
 from litex.soc.cores.bitbang import I2CMaster
 from litex.soc.integration.soc_core import SoCCore
@@ -54,6 +55,7 @@ from cores.capture import Capture
 from cores.podio import PodIO
 from cores.clkmon import ClockMeters
 from cores.trigout import TrigOut
+from cores.memgate import MemGate
 from litex_reuse import rgmii_phy_class, ecp5_pll_phase_stepper
 
 SYS_CLK_FREQ = 62.5e6
@@ -91,20 +93,31 @@ BIOS = {                                        # ROM size and BIOS console: 42 
 
 class CRG(LiteXModule):
     def __init__(self, platform, sys_clk_freq, sdram_phase=180):
+        """self.rst: a reset of the whole SoC, asked for by software (LiteX's ctrl_reset).  It never touches the PLL: the
+        boot ROM is a block RAM read on `sys` that only a new load of the bitstream can write, so `sys` must not stutter.
+        First `shut` rises, for the memories on the DCU's clock (cores/memgate.py): the reset takes that clock down.  64
+        clocks later comes the reset, 64 clocks long, straight from a flip-flop on `sys`."""
         self.rst = Signal()
+        self.shut = Signal()
         self.cd_sys = ClockDomain()
         self.cd_sys_ps = ClockDomain()
         self.cd_eth_ref = ClockDomain()
         self.pll = pll = ECP5PLL()
         if platform.has_button:                                              # 0 = pressed: reset everything
-            self.comb += pll.reset.eq(~platform.request("user_btn") | self.rst)
-        else:                                                                # the board has none
-            self.comb += pll.reset.eq(self.rst)
+            self.comb += pll.reset.eq(~platform.request("user_btn"))         # (the board has none)
         pll.register_clkin(platform.request("clk25"), 25e6)
-        pll.create_clkout(self.cd_sys, sys_clk_freq)
+        pll.create_clkout(self.cd_sys, sys_clk_freq, with_reset=False)
         pll.create_clkout(self.cd_sys_ps, sys_clk_freq, phase=sdram_phase, with_reset=False)
         pll.create_clkout(self.cd_eth_ref, 125e6, with_reset=False)
         self.specials += DDROutput(1, 0, platform.request("sdram_clock"), ClockSignal("sys_ps"))
+        self.cd_por = ClockDomain()                                          # its reset: the PLL has no lock
+        self.comb += self.cd_por.clk.eq(self.cd_sys.clk)
+        self.specials += AsyncResetSynchronizer(self.cd_por, ~pll.locked)
+        n = Signal(7, reset_less=True)                                       # these outlive the reset they make
+        now, rst = Signal(reset_less=True), Signal(reset=1, reset_less=True)
+        self.sync += [If(n != 0, n.eq(n + 1)).Elif(self.rst, n.eq(1)), self.shut.eq(n != 0), now.eq(n[6]),
+                      rst.eq(now | self.cd_por.rst)]
+        self.comb += self.cd_sys.rst.eq(rst)
 
 
 class Board(LiteXModule):
@@ -234,6 +247,12 @@ class DroneChirpSoC(SoCCore):
             # tx_pins: the lane's TX with the board's P/N swap undone (rp8: both TX pairs, dc_platform.SERDES_INVERT)
             self.comb += [dcu.tx_data[ch].eq(dpc.dp.lanes[ch].tx_pins), dpc.dp.lanes[ch].rx_in.eq(dcu.rx_data[ch])]
 
+        # The block RAMs read on the DCU's clock: shut around every reset of it (cores/memgate.py; README section 20)
+        self.memgate = gate = MemGate("dp", copies=3)
+        self.comb += [gate.open.eq(dcu.init.mem_open), gate.kill.eq(dcu.init.mem_kill),
+                      If(self.crg.shut, dcu.init.mem_shut.eq(1)),
+                      *[dpc.dp.lanes[ch].player.mem_en.eq(gate.en[ch]) for ch in range(2)]]
+
         # RX capture into the SDRAM, one crossbar port per lane
         if with_capture:
             ports = [self.sdram.crossbar.get_port(mode="write", data_width=16) for _ in range(2)]
@@ -249,6 +268,7 @@ class DroneChirpSoC(SoCCore):
                 # the 45F: one DDC, switchable between the lanes, until the recorder's four channels replace it
                 self.ddcs = DDCs([dpc.dp.lanes[ch].rx for ch in range(2)], linerate,
                                  channels=1 if device == "45F" else 2)
+                self.comb += self.ddcs.mem_en.eq(gate.en[2])
                 for ch in range(2):
                     self.comb += [cap.lanes[ch].alt_valid.eq(self.ddcs.valid[ch]),
                                   cap.lanes[ch].alt_data.eq(self.ddcs.data[ch])]
@@ -294,6 +314,7 @@ class DroneChirpSoC(SoCCore):
                 from cores.monitor import Monitor
                 self.monitor = Monitor([mon_stream, lanes[0].rx, lanes[1].rx, lanes[0].tx, lanes[1].tx],
                                        [lanes[0].player.period, lanes[1].player.period], linerate)
+                self.comb += self.monitor.core.ddc.mem_en.eq(gate.en[2])
                 self.add_constant("WITH_MONITOR")
             else:
                 self.mon_ctl = LiteXModule()

@@ -147,8 +147,8 @@ its worst frequency up to 5 GHz. The 2D field solver confirms its formula as an 
 **The lane match: one whole bit, stated and gated.** By the copper's lengths, lane 0's data comes 199.9 ps later against its clock than lane 1's: one bit (200 ps) to
 within 0.1 ps. Both flip-flops sample their data at the same point of the bit, which is what the eye needs. Over the range of the board's dielectric the difference
 is 172 to 236 ps, so up to 36 of the budget's 80 ps are used, and 44 are left for the transceiver's own lane skew and drift. The bit itself is a fixed number. Each lane
-has a start position in steps of one bit, and the loopback lag of each lane is measured after every reset. (Until 2026-12-25 this text said that the gateware turns
-one lane's pattern. It does not do so by itself.)
+has a start position in steps of one bit. (Until 2026-12-25 this text said that the gateware turns one lane's pattern. It does not do so by itself. It also said that
+the loopback lag, measured after every reset, shows where a lane stands. It does not: the lag holds the receiver's own new place too, `BRINGUP.md` section 3a.)
 
 **Every part can be had (2026-12-25).** Six lines are bought elsewhere and sent to JLCPCB, the FPGA among them; six more were changed to parts of the same pads and values
 that JLCPCB holds. The thin lines and the quantities are in [mfg/release_shopping_list.md](../mfg/release_shopping_list.md). Stock moves daily: ask again on the day of the order.

@@ -37,11 +37,55 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 | What | How | Why |
 |---|---|---|
 | The PLL's loop | the phase noise of `CLK TP` from 1 kHz to 1 MHz, at the 125 MHz reference | the model's loop gain was 2 pi too high until 2026-12-24; the new pump setting is computed: 68 kHz, 65 degrees |
-| RFoutB's phase after each lock | PPS against the loopback over 20 power cycles | 312.5 MHz is no whole multiple of the reference; steps of 200 ps may show |
-| The two lanes' whole-bit offset | the loopback lag of each lane, after a transceiver reset; then OUT A against OUT B on a scope with the same pattern on both | by the copper's lengths OUT A plays each bit one clock (200 ps) late. Where both outputs must agree, start lane 0's pattern one bit later than lane 1's (`lane0_start`, [gateware/README.md](../gateware/README.md), "Start phase"). Nothing does it by itself |
+| RFoutB's phase after each lock | the PPS against `OUT A` on a scope over 20 power cycles, together with section 3a. Not the loopback lag alone: it also holds the receiver's own new place | 312.5 MHz is no whole multiple of the reference; steps of 200 ps may show |
+| The two lanes' whole-bit offset | section 3a. The loopback lags do not give it | if both serializers and their FIFOs start alike (not known), then by the copper's lengths OUT A plays each bit one clock (200 ps) late. Where both outputs must agree, start lane 0's pattern one bit later than lane 1's (`lane0_start`, [gateware/README.md](../gateware/README.md), "Start phase"). Nothing does it by itself |
 | The switches' common nodes | U206.13, U306.13 and U1402.13 with a 10 Mohm probe at power-up | nothing holds them at 0 V; about 2.4 V is expected, leaving slowly |
 | The FPGA's junction | its own temperature sensor in still air at room temperature | two estimates put it at 79 and 88 C at 25 C in the room (`THERMAL.md`, last section); the commercial grade ends at 85 C: use a fan |
 | The heater loops' gain | a step of the set point on each string | the gains come from a thermal model |
+
+## 3a. Where the two lanes stand after a transmitter reset
+
+**The question.** Each restart of the transmitter may put a lane on another whole word clock (4 ns) or bit (200 ps). The pod does this
+on its own transceivers. Here nobody knows. The loopback lag cannot tell: it is the transmitter's place plus the receiver's own
+place, and both are new after every restart ([gateware/README.md](../gateware/README.md) section 4, risk 3).
+
+**With a scope** (two channels of 2 GHz or more, and a third for `TRIG OUT`):
+
+1. The same pattern on both lanes, one that has a clear feature, both start positions 0, the same filter row on both. `OUT A` and `OUT B` through
+   equal cables, `trig wrap0` on `TRIG OUT`. That output is timed in the fabric, so it marks where the pattern should be.
+2. Note three times: `OUT A` after `TRIG OUT`, `OUT B` after `OUT A`, and both loopback lags (`loopback -t 1`).
+3. `dcu rx` 50 times, the transmitter left alone. The scope must not move. The spread of the lags is the receivers' own.
+4. `dcu restart` 100 times, with the pattern started again each time. Note the same numbers.
+5. Read it so:
+   - `OUT B` after `OUT A` always the same: the lanes start alike, and one fixed `lane0_start` is right for good.
+   - It takes several values: the FIFOs or serializers start apart. The list of values and how often each came is the result.
+   - `OUT A` after `TRIG OUT` moves: the chirp moves against the PPS tag too, by that much.
+   - The lags' spread in step 3 is 0, and in step 4 they follow the scope: only then may the lag be used in place of the scope.
+6. Once more against the PPS (`start --at pps`, the scope on `PPS IN`'s signal): `dp` itself may start on another place, and `TRIG OUT` with it.
+
+**Without a scope,** for `OUT A` against `OUT B` only: the board's own sampler (DCU1) sees either channel through the switch `MON_SEL`, so
+one receiver serves both.
+
+1. The same pattern on both lanes. Take a raw snapshot of the monitor's stream, triggered at a count that is a pattern start, with `monsel A`, then
+   `monsel B`, then `monsel A` again. The host tool's `capture` has no option for that stream yet: send `CAP_START` with `source` 2 and `lanes` 2.
+2. Find each one's place in the pattern. The two A results must agree to the bit, and DCU1's receiver must not have restarted in between; if not,
+   discard the set, because switching can make the clock recovery slip.
+3. B's place less A's is the offset of the two outputs, apart from the two paths' fixed difference on the board.
+
+**The cure proposed, not built:** after each start, measure the offset in the second way and load `lane0_start` and `lane1_start` turned by that many
+bits. A pattern repeats, so this is exact. Restarting until it is right is the other way; the pod needed 4 restarts on average with two places, 31
+with five.
+
+## 3b. The block RAMs and the transmitter's resets
+
+The pod lost pattern bits to transmitter resets. The gateware here shuts the block RAMs around every reset
+([gateware/README.md](../gateware/README.md) section 20). Whether the ECP5 needs it is not known.
+
+1. A pattern on both lanes, then `memcheck`: all right.
+2. `dcu restart` 5000 times (about 20 ms each and the readout), `memcheck` after every tenth. Expected: nothing wrong, ever.
+3. The LMX2572 programmed again 100 times without `mem_shut`, `memcheck` after each: this is the case that the gate cannot catch.
+4. If anything is found wrong in step 2, the enable alone is not enough: build the DCCA of section 20.
+5. To learn whether the ECP5 has the weakness at all, run step 2 with a build from before 2026-12-25 and read the patterns back.
 
 ## 4. For the next revision
 

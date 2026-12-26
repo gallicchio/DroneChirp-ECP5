@@ -710,11 +710,14 @@ class TestSafety(unittest.TestCase):
         self.wr(0x9F000500, 0x0026)                      # DONE: free to reset
         self.assertGreaterEqual(self.d.call("PMCU_RESET", timeout=8.0)["relock_ms"], 100)
         self.assertEqual(self.rd(0x9F000500) - n0, 1)
+        self.assertEqual(self.rd(0x9F00060C), 0)         # the block RAMs on the DCU's clock were shut first
+        self.assertEqual(self.d.call("MEMCHECK", timeout=10.0)["flags"] >> 3 & 1, 1)      # and are open again
 
     # -- recover.c against the bootloader's model -----------------------------------------------------------------
     def check_model_clean(self):
         for addr, what in ((0x9F000510, "protocol errors"), (0x9F00051C, "I2C time-outs"), (0x9F000520, "CAL page"),
-                           (0x9F00053C, "long clock stretches"), (0x9F00050C, "resets while WAITING")):
+                           (0x9F00053C, "long clock stretches"), (0x9F00050C, "resets while WAITING"),
+                           (0x9F00060C, "the DCU's reference stopped with its block RAMs open")):
             self.assertEqual(self.rd(addr), 0, what)
 
     def test_recover_flash_staged_image(self):
@@ -817,6 +820,35 @@ class TestSafety(unittest.TestCase):
         finally:
             self.wr(0x9F00050C, 0x12)
         self.check_model_clean()
+
+    # -- the block RAMs on the DCU's clock (README section 20) -------------------------------------------------------
+    def hurt(self, where, word, bits):
+        self.wr(0x9F000604, where << 16 | word)
+        self.wr(0x9F000600, bits)
+
+    def test_memcheck_finds_and_repairs(self):
+        rnd = random.Random(5)
+        for ln, n in ((0, 6000), (1, 12345)):
+            fn = self.write_tmp("".join(rnd.choice("01") for _ in range(n)).encode())
+            try:
+                self.run_cli("pattern", "load", fn, "-l", str(ln))
+            finally:
+                os.unlink(fn)
+        out = self.run_cli("memcheck")
+        self.assertEqual(out.count("right"), 3, out)
+        self.hurt(2, 0, 1); self.hurt(2, 700, 1 << 27)           # one bit of a cosine, one of a sine
+        self.hurt(0, 151, 1 << 9); self.hurt(1, 0, 3)            # the last word of lane 0 (k + 1), the first of lane 1
+        self.wr(0x9F000608, 1)
+        with self.assertRaises(SystemExit):
+            self.run_cli("memcheck")
+        r = self.d.call("MEMCHECK", timeout=10.0)                 # looking changes nothing
+        self.assertEqual((r["flags"], r["table_bad"], r["first"], r["pat0_bad"], r["pat1_bad"], r["left"]), (0x1F, 2, 0, 1, 1, 4))
+        self.assertIn("READ ON A BAD CLOCK", self.run_cli("info"))
+        out = self.run_cli("memcheck", "--repair")
+        self.assertIn("2 WRONG, the first at 0", out)
+        self.assertIn("all right", out)
+        r = self.d.call("MEMCHECK", timeout=10.0)
+        self.assertEqual((r["flags"], r["table_bad"], r["first"], r["left"]), (0x0F, 0, 0xFFFF, 0))
 
     # -- the watchdog ---------------------------------------------------------------------------------------------
     def test_wdt_kicker_and_arm(self):

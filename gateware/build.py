@@ -147,6 +147,11 @@ def build(device, rate, seeds=SEEDS, extra=None):
                        for s in seeds if os.path.exists(os.path.join(gw, f"seed{s}.config"))})
     print(f"[{name}] yosys ...", flush=True)
     subprocess.check_call("yosys -q -l dronechirp.rpt dronechirp.ys", shell=True, cwd=gw)
+    sys.path.insert(0, os.path.join(HERE, "tools"))
+    from ebr_ports import problems                    # a block RAM read on the DCU's clock without the gate's enable
+    bad = problems(os.path.join(gw, "dronechirp.json"))
+    if bad:
+        sys.exit("block RAMs open to the DCU's clock (cores/memgate.py):\n  " + "\n  ".join(bad))
     t_syn = time.time() - t0
     base = re.sub(r"--seed \d+", "", pnr).replace('--textcfg "dronechirp.config"', "")
     runs = {}

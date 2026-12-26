@@ -10114,3 +10114,26 @@ Asked: "ECP5 board: may tracks and gaps go down to 0.12 mm (now 0.15), with more
 - All 13 release gates found a planted fault on this board (hardware/checks/gate_proofs.txt). The first release, rev A RC1, was made at 16:45: mfg/release/.
 - Compared by hand with the board: 4,820 vias in the drill file, the outline with both notches, 1,346 parts on the parts list and the same on the placement list.
 - **The owner's next step:** read mfg/release/RELEASE_NOTES.md, then buy the six lines to send in (mfg/release_shopping_list.md). The pod comes first. Nothing is ordered, and the commits are not pushed.
+
+## 2026-12-25 18:40 - Prompt from the session that plans the owner's projects (not the owner's words)
+In short: on the pod, a transmitter reset sometimes damaged the pattern block RAMs that are read on the transmit word clock with the enable always on; gating
+the enable cured it. Find out which memories of this gateware are read on a clock from the DCU or a PLL, whether the ECP5's block RAM is known to have the
+weakness, mend it in the smallest sound way with a test that fails on the old code, and correct what the documents say about the loopback lag. Only gateware/,
+docs/ and this file may change; the released board files may not. No commit.
+Added while the work ran: another board's block RAMs with the enable always on took no damage in 25,200 resets on each of two chips, on a clock that comes
+through a plain buffer. So the clock of a PLL that is still locking is the likelier cause. Say for each memory where its clock comes from, and consider
+a DCCA.
+- **Known for the ECP5? No.** Nothing on disk says it. Possible, not proven. The memory guide FPGA-TN-02204 is not on disk and should be read.
+- **Exposed until today:** both lanes' patterns (50 block RAMs) and the DDC's two sine tables, all read on `dp` with the enable tied high. `dp` is the DCU's own TX
+  PLL's clock and runs while that PLL locks. The sine tables came with the bitstream and nothing could write them again.
+- **Mended:** the read enables go off 1 us before every restart of the DCU and every software reset, and on after the lock (gateware/cores/memgate.py). The
+  firmware shuts them before it resets the pMCU, which stops the reference. The sine tables have a second port, and `dctx_ecp5.py memcheck [--repair]` checks
+  and rewrites tables and patterns.
+- **Not covered:** a clock that is lost unannounced. `mem_suspect` says so when the TX PLL's loss of lock is seen.
+- **The loopback lag does not tell where a lane stands.** It also holds the receiver's own place, new after every transmitter reset. gateware/README.md section 4
+  and docs/BRINGUP.md said more than is known; both are corrected, and BRINGUP 3a has the measurement and a proposed cure. A comment in gen/board_info.py
+  (lines 72-73) still says that the lag is measured after every reset; that file was not to be touched.
+- **Tests:** all of gateware/run_tests.sh passes, with the new sim/run_memgate.py, which the gateware of yesterday fails (15 checks); 54 host tests.
+- **The bitstream** (19:43, seed 7) meets timing and fits: `dp` 127.6 MHz of 125 (yesterday's build: 137.2), `sys` 72.9 of 62.5, LUTs 76 %, 96 of 108 block RAMs, 7 globals.
+  Seeds 3 and 5 were stopped unrouted after 45 minutes. The router is slower than yesterday: a run with more seeds should come before a release of the gateware.
+- Details: gateware/README.md section 20. Not committed. Nothing outside gateware/, docs/ and this file changed.

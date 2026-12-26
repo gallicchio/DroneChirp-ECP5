@@ -6,15 +6,15 @@ retiming flip-flops from pattern RAMs, takes the two 1-bit GNSS samplers back on
 them into the SDRAM (raw or through a GNSS DDC), and is run over Ethernet by a VexRiscv. Everything is built with the
 open toolchain (Yosys, nextpnr-ecp5, ecppack) and LiteX.
 
-**Status (the build of 2026-12-01; checked 2026-12-09): simulated and built; never run on hardware** (no board exists
+**Status (the build of 2026-12-25): simulated and built; never run on hardware** (no board exists
 yet).
 
 | | |
 |---|---|
-| Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13, WDT_KICK's kicker 9/9 |
-| Host tool and firmware on a PC | **51/51** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board; since 2026-12-01 (section 19) the flash map's guard and the golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, the pMCU's reflash through its ROM bootloader (a model of it) and the watchdog's kicks and arming |
-| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity, WDT_KICK and PMCU_BOOT0): **timing met** (2026-12-24 19:27, both seeds that were run, 5 and 7; seed 7 kept: dp 137.2, sys 68.4 MHz, REF_MON 464 MHz where 125 is needed), 76 % of the LUTs, 96 of 108 BRAM, **7 global clocks of the 8 allowed** (`docs/BUILDS.md`). The meters of the recovered clocks (rx0, rx1, mon_rx) are left out for that; the pins of the SDRAM's and flash's data and of CLK25 have their clamps on. The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
-| Firmware | builds for the SoC (29 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
+| Testbenches (Icarus Verilog) | **all pass** (`./run_tests.sh`): pattern player 43/43, datapath (PPS start, phase registers, lag checkers) 19/19, the start control's registered compare 19/19 (cycle for cycle against the old one), the board's SerDes polarity 11/11, gearboxes 6/6, capture path 10/10, DDC 3/3, in-flight monitor 6/6 (bit-exact, a modelled filter through a 1-bit quantiser recovered line by line), clock meters and TRIG OUT 13/13, WDT_KICK's kicker 9/9, the block RAMs' gate around every reset (2026-12-25, section 20; the gateware before it fails) |
+| Host tool and firmware on a PC | **54/54** (`tools/test_dctx_ecp5.py`): the real command server, pattern packing, eye scan, capture readout, config, clocks, TRIG OUT, the monitor's lines and the delay word's I2C order (a TCA6416A model), over UDP, against a model of the board; since 2026-12-01 (section 19) the flash map's guard and the golden region's block protection, the pMCU reset's hold-off while BOOT_OPT says WAITING, the pMCU's reflash through its ROM bootloader (a model of it) and the watchdog's kicks and arming; since 2026-12-25 `memcheck`, and the block RAMs shut before the pMCU is reset |
+| Bitstreams | the 45F at 5 Gb/s (312.5 MHz x16; DCU1 snapshots, one GNSS DDC, meters, TRIG OUT; the board's pins of 2026-11-26 02:02, the delay word over I2C, the rp8 polarity, WDT_KICK and PMCU_BOOT0): **timing met** (2026-12-25 19:43, with the memory gate; seed 7: dp 127.6 of 125 MHz, sys 72.9 of 62.5; the build of 2026-12-24 had dp 137.2; seeds 3 and 5 were stopped unrouted after 45 min), 76 % of the LUTs, 96 of 108 BRAM, **7 global clocks of the 8 allowed** (`docs/BUILDS.md`). The meters of the recovered clocks (rx0, rx1, mon_rx) are left out for that; the pins of the SDRAM's and flash's data and of CLK25 have their clamps on. The board is 45F only: the 25F variant is retired (its notes are in BUILDS.md). The 3.75 Gb/s and fabric-PLL variants are not rebuilt since Prompt 40 |
+| Firmware | builds for the SoC (41 kB, with libliteeth's DHCP client); boots from the SPI flash through the LiteX BIOS; nothing transmits at power-up (P23) |
 | On hardware | nothing yet: section 14 lists what to check first |
 
 ## Contents
@@ -38,13 +38,14 @@ yet).
 17. [The delay word over I2C (done, 2026-11-26)](#17-the-delay-word-over-i2c-done-2026-11-26)
 18. [ALERT_N and MON_SEL leave the FPGA (2026-11-27)](#18-alert_n-and-mon_sel-leave-the-fpga-2026-11-27)
 19. [First-bitstream safety: WDT_KICK, PMCU_BOOT0, the pMCU's bootloader, the flash map (2026-12-01)](#19-first-bitstream-safety-wdt_kick-pmcu_boot0-the-pmcus-bootloader-the-flash-map-2026-12-01)
+20. [The block RAMs on the DCU's clock are shut around every reset (2026-12-25)](#20-the-block-rams-on-the-dcus-clock-are-shut-around-every-reset-2026-12-25)
 
 ## 1. Quick start
 
 ```bash
 cd ~/pcbs/DroneChirp-ECP5/gateware
 . ./env.sh                         # LiteX from the ECP5-2ADC-2DAC tutorial's tree, the oss-cad-suite, the RISC-V gcc
-./run_tests.sh                     # every testbench and the host tests (about 3 minutes)
+./run_tests.sh                     # every testbench and the host tests (some minutes)
 $PYTHON build.py                   # 45F, 5 Gb/s: LiteX, the BIOS, Yosys, 8 nextpnr seeds, ecppack (about 12 min)
 $PYTHON build.py --variants 45F_3g75,25F_5g --parallel 4
 make -C firmware SOC=../build/45F_5g             # firmware/build/45F_5g/firmware.fbi
@@ -105,18 +106,20 @@ python3 tools/dctx_ecp5.py capture read -l 0 -o lane0.bin
 | `cores/capture.py`, `cores/ddc.py` | RX capture into the SDRAM; the GNSS DDC (section 7) |
 | `cores/podio.py` | the pod's S lines, the frequency meters (the MC100EP196B's word is an I2C write since 2026-11-25: `firmware/delay.c`) |
 | `cores/clkmon.py`, `cores/trigout.py` | the clock meters, TRIG OUT (section 9) |
+| `cores/memgate.py` | the read enable of the block RAMs on the DCU's clock: off before every reset, on after the lock (section 20) |
 | `cores/wdt.py` | WDT_KICK's kicker for the MAX6369 on PROGRAMN: a 60 s boot grace, then only on the firmware's 2.15 s leases (section 19) |
 | `cores/monitor.py`, `tools/monlib.py` | the in-flight monitor and its host side: coefficients, the coherent grid, the bit-exact model, the lines (section 10) |
 | `sim/` | the testbenches (`run_*.py` drive Icarus and judge; `tb_*.v`) |
-| `firmware/` | the bare-metal C: `main.c` and `hw_soc.c` (the SoC), `cmd.c` (the command server), `patterns.c`, `eyescan.c`, `pmcu.c`, `config.c`, `lanes.c`, `clocks.c`, `delay.c` (the MC100EP196B's word through the TCA6416A U107, shared by the SoC and the PC model), `safety.c` (the flash map's guard, the golden region's block protection, the watchdog's kicks), `recover.c` (the pMCU's ROM bootloader client); `proto.h` is generated; `sim/` runs it on a PC, with `sim/stm32_bl.c` a model of the pMCU's I2C bootloader |
+| `firmware/` | the bare-metal C: `main.c` and `hw_soc.c` (the SoC), `cmd.c` (the command server), `patterns.c`, `eyescan.c`, `pmcu.c`, `config.c`, `lanes.c`, `clocks.c`, `delay.c` (the MC100EP196B's word through the TCA6416A U107, shared by the SoC and the PC model), `memcheck.c` (the patterns' and the NCO tables' RAMs against what they should hold; `nco_table.h`), `safety.c` (the flash map's guard, the golden region's block protection, the watchdog's kicks), `recover.c` (the pMCU's ROM bootloader client); `proto.h` is generated; `sim/` runs it on a PC, with `sim/stm32_bl.c` a model of the pMCU's I2C bootloader |
 | `tools/proto.py` | **the UDP protocol**: one definition for the firmware (`firmware/proto.h`) and the host |
 | `tools/dctx_ecp5.py`, `tools/test_dctx_ecp5.py` | the host tool (dctx.py's commands, over UDP) and its tests |
 | `tools/patlib.py` | pattern files and the RAM layout (the reference the C mirrors) |
 | `tools/podi2c.py` | DroneChirp-TXR's pMCU register map and telemetry decoding, copied unchanged |
 | `tools/dcu_smoke.py` | the first DCU-only build (the toolchain check) |
 | `tools/dcu_report.py`, `tools/regmap.py`, `tools/build_table.py`, `tools/core_sizes.py` | generate `docs/DCU_PARAMETERS.md`, `docs/REGISTERS.md`, `docs/BUILDS.md`, `docs/CORE_SIZES.md` |
+| `tools/ebr_ports.py` | every block RAM port of a build with its clock and enable; `build.py` stops if one that reads on `dp` has no gate (section 20) |
 | `tools/lpf_compare.py` | a build's LPF against the board's `dronechirp_ecp5.lpf`, ball for ball (section 15) |
-| `run_tests.sh` | every test (`sim/run_wdt.py`: the kicker) |
+| `run_tests.sh` | every test (`sim/run_wdt.py`: the kicker; `sim/run_memgate.py`: the memory gate) |
 | `RECORDER_PLAN.md` | the GNSS recorder's design, the 45F's resource split, the board's recorder pins (the next task) |
 | `brain1_patch/brain1_s4_s5.patch` | the Brain-1 pod gateware's REF_MON counter (S4) and TRIG OUT (S5), for DroneChirp-TXR (section 9) |
 
@@ -193,9 +196,22 @@ the rest for CLKDIVF's insertion delay). Built: 0.97-1.20 ns.
    (section 8) measures what the receiver makes of it.
 3. **The TX FIFO's latency changes at each TX reset.** With 2:1 gearing the TX phase-shift FIFO cannot be bypassed
    (TN-02206 Table 10.1 note 1); its latency is 1-5 word clocks (TN-02206 Table 11.1 T1; DS-02012 Table 3.26 says
-   5-7), 2 ns each at 5 Gb/s. The PPS start is deterministic in the fabric (section 6); the wire's offset is
-   measured after each reset by the loopback lag (and, in flight, by the GNSS injection fold of GATEWARE.md 1.5),
-   which includes it. The pod's GTP had the same class of problem (five MMCM phases).
+   5-7), 4 ns each at 5 Gb/s (with gearing the interface runs at half the byte clock, TN-02206 10.1; this text said
+   2 ns until 2026-12-25). The PPS start is deterministic in the fabric (section 6), the wire's offset is not.
+   **The loopback lag does not measure that offset** (corrected 2026-12-25; this text said it did).
+   - The lag is the transmitter's place, plus the wires and the flip-flop, plus **the receiver's own place**: its
+     FIFO also takes 1-5 word clocks (Table 11.1, R7), and its deserializer starts on any bit, with the word aligner
+     bypassed.
+   - Every restart of the transmitter restarts both receivers too. So a new lag may be a new transmitter, a new
+     receiver or both, and lane 0's lag less lane 1's does not give OUT A against OUT B.
+   - Between two restarts, a lag that moves does show that something moved.
+   - Unknown until a board runs: whether the two lanes' FIFOs start alike, and what `D_FFC_SYNC_TOGGLE` leaves.
+     Both lanes share one TX PLL, so whole bits are expected between them, no fractions.
+   - Also unknown: on which place `dp` itself starts against the reference and the PPS after a TX PLL restart. The PPS
+     tag is taken in `dp` and follows it, in steps of 2 ns.
+   - The pod's bench test found the same class of problem on its GTPs (2026-12-24): two places 2.67 ns apart, or five
+     1.07 ns apart with the pod's own dividers, a new one after each transmitter reset, unseen by its host tool.
+   - The measurement that settles it, and the cure proposed: `../docs/BRINGUP.md` section 3a.
 4. **The RX-on-TX-clock scheme rests on the frequency lock** (section 3). A receive source not locked to the
    LMX2572 (a test signal from elsewhere on DCU1's MMCXs) must not use it.
 5. **The CLKDIVF crossing is checked by bound, not by constraint** (section 3).
@@ -246,7 +262,8 @@ the rest for CLKDIVF's insertion delay). Built: 0.97-1.20 ns.
   it; the first word (position p0) leaves the player 9 cycles later. The target's 48-bit compare is registered, one
   cycle early against count + 1 (2026-11-26, section 17): the start still lands on the target count.
 - **Determinism:** the start is deterministic to the `dp` cycle (8 ns) against the PPS as sampled, and the quarter
-  says where in that cycle the edge fell. The wire adds the DCU's latency, fixed between TX resets (risk 3 above).
+  says where in that cycle the edge fell. The wire adds the DCU's latency: expected to be fixed between TX resets, and
+  new after each one, by an amount that nothing in the gateware measures (section 4, risk 3).
 - **Simulation** (`sim/run_datapath.py`, 19 checks): the start fires on the PPS edge, both lanes' first words in one
   cycle and exactly LATENCY + 1 after the pulse, each the right pattern from its p0; edges, quarters and intervals
   exact; a 2-cycle glitch ignored; the F9P input stamped independently; the phase registers equal the streams'
@@ -647,6 +664,7 @@ host's retries never double a write.
 | `RECOVER`, `PMCU_IMAGE` | the pMCU's ROM bootloader (section 19, `docs/RECOVERY.md`): probe, enter (BOOT_KEY or the pin), exit, read, write, erase, flash an image (staged over UDP, or the flash's `pmcu` or `golden_pmcu` copy) | `pmcu-boot`, `pmcu-flash`, `pmcu-image` |
 | `ALERT` | the pMCU's alerts from the 10 Hz poll of STATUS and ALERT_LATCH (section 18): the bits collected, how many began, active, seen; `clear` | `alert` |
 | `MON_SEL`, `DCU1_TX` | the monitor's RF switch (0 channel A, 1 channel B: U107's P16; `applied` reads the pin back); DCU1 ch0 TX (the test port): zeros or either lane, electrical idle | `monsel` |
+| `MEMCHECK` | the block RAMs read on the DCU's clock against what they should hold; `repair` writes what is wrong again (section 20) | `memcheck` |
 | `MON_START`, `MON_STATUS`, `MON_READ` | the in-fabric correlator (built only with `with_correlator`; section 10): window coefficients, NCO step, period, M; its record | `monitor` |
 | `PAT_BEGIN`, `PAT_DATA`, `PAT_COMMIT` | load a pattern (bytes LSB first, CRC-32 checked), pack, write, read back; optionally save to a flash slot | `pattern load` |
 | `PAT_FLASH`, `PAT_SLOTS`, `PHASE`, `LANE` | a pattern from a flash slot; list slots; the start phase; source (pattern, PRBS-7/15/31, fixed, zeros) and polarities | `pattern prbs`, `tx --txpol/--rxpol` |
@@ -686,7 +704,7 @@ monitor, the pMCU reset.
 | | |
 |---|---|
 | Verified in simulation | the player's bit order, lengths, start phases, markers; the gearboxes' bit order at both CLKDIVF phases; the PPS start of both lanes in one cycle, PPS stamps, phase registers, glitch rejection; the lag checker's lock, counts, inversion and its refusal of a muted loop; the capture's SDRAM image at every decimation and its overflow; the DDC bit for bit and in frequency; the firmware's command server, packing, eye-scan logic, capture readout and config, with the real host tool |
-| Verified by the builds | the DCU's 104 parameters in the bitstream; timing at -8 in every domain; 7 global clocks (2026-12-24; at most 8); the gearbox crossings under 2 ns; the pin plan's rules |
+| Verified by the builds | the DCU's 104 parameters in the bitstream; timing at -8 in every domain; 7 global clocks (2026-12-25; at most 8); the gearbox crossings under 2 ns; the pin plan's rules |
 | **Not verified at all** | anything on hardware: the TX PLL at 312.5 MHz x16, the DCU's eye at 5 Gb/s, the RX FIFO read on the TX clock, the IDDRX1F PPS sampler's bit order, the RGMII timing with both delays in the PHY, the SDRAM at 62.5 MHz, the delay chip's LEN polarity, the TCA6416A's register pairs and repeated-start read, the
 pMCU's I2C protocol, the BIOS's flash boot, the firmware's CSR layer |
 
@@ -698,7 +716,8 @@ pMCU's I2C protocol, the BIOS's flash boot, the firmware's CSR layer |
    `delay` reads back the word on its pins (the boot message names it); `flash` (the golden region's protection set,
    QE 1) and `wdt` (WDT_KICK toggling on leases; `docs/RECOVERY.md` 3 arms the watchdog);
 4. `pattern prbs`, `rxsel loopback`, `txen on --pod`, `loopback -t 10` (both lanes lock, count, no errors);
-5. `eyescan --apply`, then the windows at 3.75 Gb/s if 5 Gb/s shows none;
+5. `eyescan --apply`, then the windows at 3.75 Gb/s if 5 Gb/s shows none; `memcheck` after some hundred `dcu restart`s
+   (section 20), and the lanes' places (`../docs/BRINGUP.md` section 3a);
 6. `pps -n 5` with a GPSDO; `start --at pps` and TP0 (the pattern marker) on a scope against the PPS;
 7. `rxsel gnss` and a capture through the DDC, into GNSS-SDR on the ground.
 
@@ -1124,3 +1143,81 @@ never with SRL, never touching QE; `FLASH` / `dctx_ecp5.py flash` reports it. Tw
 **Firmware:** builds for the SoC (`make SOC=../build/45F_5g`: 38,968 bytes, was 29 kB).
 
 **Bitstream (2026-12-01 20:45, seed 3, 4 threads, nice 15, 37.7 min): timing met.** dp 133.82 MHz (needs 125), sys 70.33 (62.5), dp_full 344.2 (250), RGMII RX 191.6 and TX 197.1 (125); 10 of 16 globals; dp/dp_full crossings 1.28 and 1.05 ns (limit 2.0). 33,631 LUT4 (76.7 %), 19,820 FF (45.2 %), 96 of 108 block RAMs, 116 of 245 I/O (WDT_KICK and PMCU_BOOT0 added). BIOS 42,028 of 49,152 bytes. Against the build before (`build/history/45F_5g_before_wdt_2026-12-01.txt`): +19 LUT4, +149 FF, dp +2.6 MHz, sys -3.6 MHz (still 12.5 % over). `build/45F_5g/gateware/dronechirp.bit`; the firmware `firmware/build/45F_5g/firmware.fbi` (38,968 bytes).
+
+## 20. The block RAMs on the DCU's clock are shut around every reset (2026-12-25)
+
+**Why.** On the sister pod (a Zynq-7000) a transmitter reset sometimes damaged the pattern memories: 1 reset in 20 to 1 in
+2400 left wrong bits until the pattern was written again. Those block RAMs were read on the transmit word clock with the
+enable always on. Taking the enable away before the reset gave 0 in 8300. This gateware had the same arrangement.
+
+**Is the ECP5's block RAM known to do this? Possible, not proven.**
+- Nothing on disk says so: not the data sheet (FPGA-DS-02012 section 2.8), nor the sources of Yosys, nextpnr, Trellis, LiteX.
+- The data sheet sends the reader to the memory guide, FPGA-TN-02204, which is not in `../datasheets/`. **Read it.**
+- What supports it: the block RAM registers its address and enable on the clock like the Xilinx part, with set-up and hold
+  times and a shortest clock pulse (0.61 ns at grade 8, Trellis's timing data). A reset breaks all of these.
+- What speaks against: another project's block RAMs on a transmit word clock, enable always on, took no damage in 25,200
+  resets on a Zynq-7000 and 25,200 on a Zynq UltraScale+. That clock comes from the transceiver through a plain buffer. The
+  pod's comes through an MMCM that is still locking. So the clock of a locking PLL is the likelier cause (not proven).
+- **Here `dp` is of the worse kind.** It is the DCU's TX PLL's clock, through CLKDIVF /2. No EHXPLLL is in the path, but the
+  TX PLL itself is the one that locks, and `dp` runs while it does. Until now the addresses were at least held still then
+  by the `dp` reset, so the moment of the reset was the main exposure.
+
+**The memories of the 45F build** (96 block RAMs; `python3 tools/ebr_ports.py` lists every port of a build):
+
+| Memory | Blocks | Clock | What a wrong word would do | Now |
+|---|---|---|---|---|
+| the patterns, two lanes | 50 | read on `dp` | wrong bits in every pass, until the pattern is loaded again | gated; `memcheck` |
+| the DDC's NCO tables | 2 | read on `dp` | **a wrong sine for ever:** they come with the bitstream and nothing wrote them | gated; `memcheck` can also write them |
+| the capture FIFOs | 10 | written on `dp` | a wrong word in a capture that the reset spoils anyway | as before |
+| the BIOS ROM | 20 | read on `sys` | no boot; the BIOS checks its own CRC and says so | `sys`'s PLL is never reset by software |
+| the CPU's RAM and caches, the Ethernet buffers | 14 | `sys` | written again at boot and in use | as before |
+| `lag_history` (LUT RAM) | 0 | `dp` | written afresh all the time | as before |
+| the correlator's `mon_nco` (not in the default build) | - | read on `dp`, both ports | a wrong sine for ever | gated; no way to write it again |
+
+**When `dp` goes bad:**
+
+| Event | Announced? | Are the memories shut in time? |
+|---|---|---|
+| `dcu restart`, or software's reset of the SoC | yes | yes: 64 `sys` cycles (1 us) before |
+| power-up, the bitstream's load | the enable starts at 0 | yes |
+| the TX PLL loses lock by itself, or SCI writes to its registers | no; seen up to 500 us late | **no.** Shut when seen; `mem_suspect` is set |
+| the firmware resets or reflashes the pMCU, which stops the LMX2572 | yes, since 2026-12-25 | yes: the firmware shuts them first and restarts the DCU afterwards |
+| the LMX2572 is re-locked by anything else, or the reference vanishes | perhaps not at all: the TX PLL may follow | **no.** Shut the memories first |
+
+- Restarts of a receiver or of DCU1 do not touch `dp`.
+- **Before re-programming the LMX2572 or changing its reference on purpose:** set `dcu_control` bit 16 (`mem_shut`:
+  `dctx_ecp5.py wr 0xf0002814 0x10030`). When it has locked again: `dcu restart`, which also ends the shutting.
+- A step of the delay word moves the DCU's reference too (10 ps a step in the eye scan). It is not gated. Run `memcheck`
+  after the first scans.
+- After any loss that was not announced: `memcheck --repair`, or load the patterns again.
+
+**The gate** (`cores/memgate.py`, `DCUInit` in `dcu_raw.py`, the CRG in `soc.py`):
+1. A request to restart, or to reset the SoC, first takes the enables away through two flip-flops in `dp`.
+2. The reset comes 64 `sys` cycles (1 us) later.
+3. The enables' flip-flops stay cleared until the TX PLL has been locked for 2^20 `sys` cycles (16.8 ms).
+4. They come back after the serializers' sync, and `tx_ready` 64 cycles after that.
+- While the enables are off the player sends zeros, not the last word over and over.
+- Software's reset of the SoC no longer goes to the `sys` PLL's reset pin (it had no effect there: the primitive's
+  `PLLRST_ENA` is off). It is stretched and leaves a flip-flop, so it is free of glitches.
+
+**The check, and the repair.** `dctx_ecp5.py memcheck` compares both patterns with the copy they were loaded from, and the NCO
+tables with the firmware's own. `memcheck --repair` writes what is wrong again. `info` says when it is needed. The NCO
+tables' second port (`ddcs_table_*`) is new. For `mon_nco` the check would be a run on the TX words compared with
+`tools/monlib.py`'s bit-exact model; it is not written.
+
+**Proven in simulation** (`sim/run_memgate.py`; no board exists): the real CRG, DCU sequencer, players, DDC and a boot ROM are
+synthesized for the ECP5, and every block RAM is replaced by a watcher that looks for clock edges too close together, and for
+inputs that change at an edge, with the enable on.
+- With the gate no bad edge meets an open memory: at power-up, in four restarts, three resets of the SoC, one inside a
+  restart, one while the PLL locks, when the firmware stops the reference on purpose, and when a dead clock comes back wild.
+- The gateware before this change fails the same test.
+- When the PLL loses lock unannounced, bad edges do reach the open memories until the loss is reported. No gate can stop that.
+
+**Not built, proposed: a DCCA to stop the clock itself.** The ECP5 can hold a global clock still without a glitch
+(DS-02012 2.5.1.1). It would protect every memory on `dp` at once, writes too. Reasons to wait:
+- all that has to last on `dp` is already gated;
+- the serializers' sync toggle and `tx_idle` are timed in `dp`, and would first have to move to `dp_full`;
+- the `dp` clock meter would be blind while the PLL locks;
+- nextpnr has no timing for the DCCA's enable.
+It costs no extra global clock: nextpnr puts a DCCA on each one anyway. `MemGate`'s signal can drive it if the first board
+shows damage in spite of the gate. A DCSC does not fit: it needs both of its clocks running to switch cleanly.

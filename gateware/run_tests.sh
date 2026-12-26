@@ -15,6 +15,7 @@ run datapath  $PYTHON sim/run_datapath.py
 run startctl  $PYTHON sim/run_startctl.py      # mode 3's registered compare against the old one
 run polarity  $PYTHON sim/run_polarity.py      # the board's SerDes pair swaps (rp8), and the 45F SoC's bits
 run gearbox   $PYTHON sim/run_gearbox.py
+run memgate   $PYTHON sim/run_memgate.py     # the block RAMs on the DCU's clock are shut around every reset (some minutes)
 run capture   $PYTHON sim/run_capture.py
 run ddc       $PYTHON sim/run_ddc.py
 run monitor   $PYTHON sim/run_monitor.py

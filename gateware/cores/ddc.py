@@ -74,6 +74,11 @@ class DDC(LiteXModule):
         self.shift = Signal(5, reset=21)          # y >> shift, saturated: 21 puts noise-like input at ~2 LSB rms
         self.valid = Signal()
         self.data = Signal(40)
+        self.mem_en = Signal(reset=1)             # the NCO tables' read enable (cores/memgate.py)
+        # The NCO tables' second port (sys): software reads them back, or writes them again.  They come with the
+        # bitstream, so without it a word that went wrong would stay wrong until the FPGA is loaded again.
+        self.tab_adr, self.tab_we = Signal(NCO_BITS), Signal()
+        self.tab_dat_w, self.tab_dat_r = Signal(28), Signal(28)            # [13:0] cos, [27:14] sin
 
         # # #
 
@@ -115,8 +120,14 @@ class DDC(LiteXModule):
         cos_t, sin_t = nco_table()
         cmem = Memory(14, 1 << NCO_BITS, init=[v & 0x3fff for v in cos_t], name="nco_cos")
         smem = Memory(14, 1 << NCO_BITS, init=[v & 0x3fff for v in sin_t], name="nco_sin")
-        crp, srp = cmem.get_port(clock_domain="dp"), smem.get_port(clock_domain="dp")
-        self.specials += cmem, smem, crp, srp
+        crp, srp = [m.get_port(clock_domain="dp", has_re=True, mode=READ_FIRST) for m in (cmem, smem)]
+        ctp, stp = [m.get_port(write_capable=True, clock_domain="sys") for m in (cmem, smem)]
+        self.specials += cmem, smem, crp, srp, ctp, stp
+        self.comb += [
+            crp.re.eq(self.mem_en), srp.re.eq(self.mem_en),
+            ctp.adr.eq(self.tab_adr), stp.adr.eq(self.tab_adr), ctp.we.eq(self.tab_we), stp.we.eq(self.tab_we),
+            Cat(ctp.dat_w, stp.dat_w).eq(self.tab_dat_w), self.tab_dat_r.eq(Cat(ctp.dat_r, stp.dat_r)),
+        ]
         theta = Signal(32)
         self.sync.dp += theta.eq(theta + self.dtheta)
         # theta is delayed to meet P: P(t) needs theta(t-1) (the window starts at word t-1)
@@ -203,13 +214,19 @@ class DDCs(LiteXModule):
     if both), so one lane at a time; the CSRs are the same.  valid[i]/data[i]: lane i's output."""
     def __init__(self, rx, fs, fd=1575.42e6, channels=2):
         from migen.genlib.cdc import MultiReg
-        from litex.soc.interconnect.csr import CSRStorage, CSRField
+        from litex.soc.interconnect.csr import CSRStorage, CSRStatus, CSRField
         self._control = CSRStorage(fields=[
             CSRField("enable", size=2, description="Run the DDC of lane 0 / lane 1."),
             CSRField("shift", size=5, offset=8, reset=21, description="Output = CIC output >> shift, saturated."),
         ])
         self._dtheta0 = CSRStorage(32, reset=dtheta(fs, fd), description="Lane 0 NCO step: 2^32 frac(40 f_c / fs).")
         self._dtheta1 = CSRStorage(32, reset=dtheta(fs, fd), description="Lane 1 NCO step.")
+        self._table_adr = CSRStorage(NCO_BITS + 1, description="NCO tables: [9:0] the entry that TABLE_RDATA reads and "
+                                     "the next TABLE_DATA write goes to, [10] which DDC (a build with two).")
+        self._table_data = CSRStorage(28, description="[13:0] cos, [27:14] sin, two's complement, 8191 = 1: writing it "
+                                      "writes the entry and moves on to the next.  Only with the DDC off.")
+        self._table_rdata = CSRStatus(28, description="The entry at TABLE_ADR.")
+        self.mem_en = Signal(reset=1)              # dp: the tables' read enable (cores/memgate.py)
         self.ddc = []
         self.valid, self.data = [Signal(), Signal()], [Signal(40), Signal(40)]
         self.channels = channels
@@ -237,3 +254,10 @@ class DDCs(LiteXModule):
                           self.valid[0].eq(d.valid & ~lane1), self.valid[1].eq(d.valid & lane1),
                           self.data[0].eq(d.data), self.data[1].eq(d.data)]
             self.ddc.append(d)
+        # The NCO tables' sys port, with the pattern RAM's rule: ADR, then DATA writes, each of which moves on by one.
+        tadr = Signal(NCO_BITS + 1)
+        self.sync += If(self._table_adr.re, tadr.eq(self._table_adr.storage)).Elif(self._table_data.re, tadr.eq(tadr + 1))
+        for i, d in enumerate(self.ddc):
+            self.comb += [d.mem_en.eq(self.mem_en), d.tab_adr.eq(tadr[:NCO_BITS]), d.tab_dat_w.eq(self._table_data.storage),
+                          d.tab_we.eq(self._table_data.re & ((tadr[NCO_BITS] == i) | (len(self.ddc) == 1)))]
+        self.comb += self._table_rdata.status.eq(Mux(tadr[NCO_BITS], self.ddc[-1].tab_dat_r, self.ddc[0].tab_dat_r))

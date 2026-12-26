@@ -27,6 +27,8 @@
     dctx_ecp5.py dcu1tx zeros|lane0|lane1 [--idle]      DCU1 ch0 TX, the test port
     dctx_ecp5.py pmcu-reset | alert-usb on|off [--save]  PMCU_NRST pulse; alerts on the USB heater limit
     dctx_ecp5.py alert [--clear]                       the pMCU's alerts (its ALERT_LATCH, polled at 10 Hz)
+    dctx_ecp5.py memcheck [--repair]                   the patterns' and the DDC tables' RAMs against what they
+                                                       should hold; --repair writes what is wrong again
     dctx_ecp5.py monsel A|B                            the monitor's RF switch (U107 P16)
     dctx_ecp5.py wdt [status|arm|disarm|stop] [--save]  WDT_KICK's kicker and the pMCU's WDT_EN (CONTROL[13]); --save
                                                        stores CAL_WDT_ARM (armed at every power-up); stop: no more
@@ -182,16 +184,17 @@ def mac_str(b):
     return ":".join(f"{x:02x}" for x in b)
 
 
-DCU_TX = ["reset", "wait TX PLL", "release TX PCS", "sync", "ready"]
+DCU_TX = ["reset", "wait TX PLL", "release TX PCS", "sync", "ready", "opening the memories", "shutting the memories", "?"]
 
 
 def fmt_status(s):
     st = s["dcu_status"]
     lag_state = ["idle", "search", "LOCKED", "?"]
-    out = [f"DCU           : TX {'ready' if st & 1 else 'NOT ready'} ({DCU_TX[min((st >> 16) & 7, 4)]}), "
+    out = [f"DCU           : TX {'ready' if st & 1 else 'NOT ready'} ({DCU_TX[(st >> 16) & 7]}), "
            f"RX ready {st >> 1 & 3:02b}, TX PLL {'LOL' if st >> 4 & 1 else 'locked'}, RX LOL {st >> 5 & 3:02b}, "
            f"LOS {st >> 7 & 3:02b}, FIFO errors RX {st >> 9 & 3:02b} TX {st >> 11 & 3:02b}; {st >> 19 & 0x1fff} Mb/s, "
-           f"{s['dcu_resets'] & 0xffff} TX inits",
+           f"{s['dcu_resets'] & 0xffff} TX inits; its memories {'open' if st >> 13 & 1 else 'SHUT'}"
+           f"{', READ ON A BAD CLOCK: run memcheck --repair' if st >> 14 & 1 else ''}",
            fmt_clock_line(s),
            f"TX_EN         : request {s['pod_control'] & 1}, pin {s['pod_status'] & 1}; RX_SEL {s['pod_control'] >> 2 & 1} "
            f"({'GNSS' if s['pod_control'] >> 2 & 1 else 'loopback'}), GNSS_EN {s['pod_control'] >> 3 & 1}; "
@@ -416,6 +419,23 @@ def cmd_alert(d, a):
           f"{'yes' if r['flags'] & 2 else 'no'}")
     print(f"  collected: 0x{r['bits']:04x} ({names(r['bits'])}); last latch 0x{r['latch']:04x}; "
           f"pMCU STATUS 0x{r['pmcu_status']:04x}{'; cleared' if a.clear else ''}")
+
+
+def cmd_memcheck(d, a):
+    """The block RAMs read on the DCU's clock against what they should hold (README section 20)."""
+    r = d.call("MEMCHECK", repair=int(a.repair), timeout=10.0)
+    fl = r["flags"]
+    def line(what, present, bad, more=""):
+        print(f"  {what}: " + ("not compared" if not present else "right" if not bad else f"{bad} WRONG{more}"))
+    print(f"memories on the DCU's clock: {'open' if fl & 8 else 'SHUT'}"
+          f"{'; the TX PLL lost lock while they were being read' if fl & 16 else ''}")
+    line("the DDC's NCO tables", fl & 1, r["table_bad"], f", the first at {r['first']}")
+    for ln in range(2):
+        line(f"lane {ln}'s pattern", fl >> (1 + ln) & 1, r[f"pat{ln}_bad"])
+    if a.repair:
+        print("  after the repair: " + ("all right" if not r["left"] else f"{r['left']} STILL WRONG"))
+    if r["left"]:
+        sys.exit(1)
 
 
 # -- the first-bitstream safety items (docs/RECOVERY.md) ------------------------------------------------------------
@@ -953,6 +973,7 @@ def main(argv=None):
     p = sub.add_parser("alert-usb"); p.add_argument("state", choices=["on", "off"])
     p.add_argument("--save", action="store_true"); p.set_defaults(fn=cmd_alert_usb)
     p = sub.add_parser("alert"); p.add_argument("--clear", action="store_true"); p.set_defaults(fn=cmd_alert)
+    p = sub.add_parser("memcheck"); p.add_argument("--repair", action="store_true"); p.set_defaults(fn=cmd_memcheck)
     p = sub.add_parser("monsel"); p.add_argument("chan", choices=["A", "B", "a", "b"]); p.set_defaults(fn=cmd_monsel)
     p = sub.add_parser("dcu1tx"); p.add_argument("source", choices=["zeros", "lane0", "lane1"])
     p.add_argument("--idle", action="store_true"); p.set_defaults(fn=cmd_dcu1tx)

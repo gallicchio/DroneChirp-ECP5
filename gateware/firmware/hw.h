@@ -30,6 +30,11 @@ uint32_t hw_dcu_resets(void);
 void hw_dcu_restart(void);
 void hw_dcu_rx_restart(unsigned mask);
 int hw_dcu_sci(int write, unsigned sel, unsigned adr, unsigned data, uint8_t *out);
+void hw_mem_shut(int on);                 /* 1: the block RAMs on the DCU's clock are shut, before its reference is stopped on
+                                             purpose; hw_dcu_restart() ends it: they open again after its lock */
+void hw_mem_suspect_clear(void);          /* clears the DCU's sticky flags, mem_suspect among them */
+#define DCU_MEM_OPEN(s) (((s) >> 13) & 1)    /* the block RAMs on the DCU's clock may be read (cores/memgate.py) */
+#define DCU_MEM_SUSPECT(s) (((s) >> 14) & 1) /* the TX PLL lost lock while they were being read */
 #define DCU_TX_READY(s) ((s) & 1)
 #define DCU_RX_READY(s, ln) (((s) >> (1 + (ln))) & 1)
 #define DCU_TX_LOL(s) (((s) >> 4) & 1)
@@ -38,6 +43,9 @@ int hw_dcu_sci(int write, unsigned sel, unsigned adr, unsigned data, uint8_t *ou
 /* pattern RAM and lane settings (cores/datapath.py) */
 void hw_pat_write(int lane, uint32_t addr, uint64_t word40);
 uint64_t hw_pat_read(int lane, uint32_t addr);
+int hw_nco_built(void);                   /* the DDC's NCO tables' port (cores/ddc.py): [13:0] cos, [27:14] sin */
+uint32_t hw_nco_read(uint32_t k);
+void hw_nco_write(uint32_t k, uint32_t v);
 void hw_lane_length(int lane, uint32_t k, uint32_t r);
 void hw_lane_start(int lane, uint32_t q0, uint32_t s0);
 void hw_lane_source(int lane, unsigned source, unsigned prbs, unsigned txpol, unsigned rxpol);

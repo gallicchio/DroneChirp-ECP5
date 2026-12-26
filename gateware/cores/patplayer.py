@@ -43,6 +43,8 @@ class PatternPlayer(LiteXModule):
         start           pulse: (re)start at (q0, s0)
         stop            pulse: stop (output zero)
         enable          TX_EN in the fabric
+        mem_en          the pattern RAM's read enable (cores/memgate.py): low while the DCU's clock may be bad.  The
+                        pattern source then sends zeros; PRBS, fixed words and the position go on
         source          0 pattern RAM, 1 PRBS (prbs_config 1/2/3 = 7/15/31), 2 fixed word, 3 zeros
         fixed           the fixed word (source 2)
         out             the 40-bit word to the DCU (bit 0 first on the wire)
@@ -62,6 +64,7 @@ class PatternPlayer(LiteXModule):
         self.q0, self.s0 = Signal(aw, name="q0"), Signal(6, name="s0")
         self.start, self.stop = Signal(name="start"), Signal(name="stop")
         self.enable = Signal()
+        self.mem_en = Signal(reset=1)
         self.source = Signal(2)
         self.prbs_config = Signal(2)
         self.fixed = Signal(40)
@@ -79,8 +82,9 @@ class PatternPlayer(LiteXModule):
         mem = Memory(40, depth, name="patmem")
         self.specials += mem
         wp = mem.get_port(write_capable=True, clock_domain="sys")
-        rp = mem.get_port(clock_domain="dp", has_re=False)
+        rp = mem.get_port(clock_domain="dp", has_re=True, mode=READ_FIRST)     # its enable: never tied high (memgate.py)
         self.specials += wp, rp
+        self.comb += rp.re.eq(self.mem_en)
         self.comb += [wp.adr.eq(self.adr), wp.dat_w.eq(self.dat_w), wp.we.eq(self.we), self.dat_r.eq(wp.dat_r)]
 
         # Stage A: the position sequence and the read address (word q+1) ---------------------------------------
@@ -153,7 +157,9 @@ class PatternPlayer(LiteXModule):
             3: word.eq(0),
         })
         play = Signal()
-        self.comb += play.eq(Mux(self.source == 0, run_e, run_e | (self.source != 3)))
+        mem_on = Signal(reset=1)
+        self.sync.dp += mem_on.eq(self.mem_en)              # memory shut: zeros, not its last word over and over
+        self.comb += play.eq(Mux(self.source == 0, run_e & mem_on, run_e | (self.source != 3)))
         self.sync.dp += [
             self.out.eq(Mux(play & self.enable, word, 0)),
             self.running.eq(run_e),

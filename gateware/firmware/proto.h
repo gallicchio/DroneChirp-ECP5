@@ -67,6 +67,7 @@
 #define CMD_DCU 0x70
 #define CMD_MON_SEL 0x58
 #define CMD_DCU1_TX 0x71
+#define CMD_MEMCHECK 0x72
 #define CMD_REBOOT 0x7F
 
 struct __attribute__((packed)) proto_hdr {
@@ -613,6 +614,19 @@ struct __attribute__((packed)) req_dcu1_tx {
 };
 struct __attribute__((packed)) rep_dcu1_tx {
 	uint32_t dcu1_status;
+};
+struct __attribute__((packed)) req_memcheck {
+	uint8_t repair;
+	uint8_t pad[3];
+};
+struct __attribute__((packed)) rep_memcheck {
+	uint8_t flags;
+	uint8_t pad[1];
+	uint16_t table_bad;
+	uint16_t pat0_bad;
+	uint16_t pat1_bad;
+	uint16_t left;
+	uint16_t first;
 };
 struct __attribute__((packed)) dc_config {
 	uint32_t magic;

@@ -48,39 +48,48 @@ int pat_data(int lane, uint32_t offset, const uint8_t *data, uint32_t n)
 
 static int bit_at(const uint8_t *b, uint32_t i) { return (b[i >> 3] >> (i & 7)) & 1; }
 
+/* the RAM's next word (the periodic extension), from bit *idx of an n-bit pattern on */
+static uint64_t next_word(const uint8_t *b, uint32_t n, uint32_t *idx)
+{
+	uint64_t v = 0;
+	for (int bit = 0; bit < 40; bit++) {
+		if (bit_at(b, *idx))
+			v |= (uint64_t)1 << bit;
+		if (++*idx == n)
+			*idx = 0;
+	}
+	return v;
+}
+
+/* a loaded pattern's RAM against its copy in the SDRAM; repair writes the words that differ (also while it plays) */
+uint32_t pat_compare(int lane, int repair)
+{
+	uint32_t idx = 0, bad = 0;
+	for (uint32_t w = 0; w < pat[lane].k + 2; w++) {
+		uint64_t v = next_word(stage(lane), pat[lane].nbits, &idx);
+		if (hw_pat_read(lane, w) == v)
+			continue;
+		bad++;
+		if (repair)
+			hw_pat_write(lane, w, v);
+	}
+	return bad;
+}
+
 static int load_ram(int lane, struct pat_result *res)
 {
 	const uint8_t *b = stage(lane);
 	uint32_t n = pat[lane].nbits, k = n / 40, r = n % 40;
-	uint32_t words = k + 2, errors = 0;
+	uint32_t words = k + 2, errors;
 	if (words > hw_pattern_depth())
 		return ST_TOO_LONG;
 	hw_stop();                                  /* never rewrite a RAM that is playing */
 	uint32_t idx = 0;
-	for (uint32_t w = 0; w < words; w++) {
-		uint64_t v = 0;
-		for (int bit = 0; bit < 40; bit++) {
-			if (bit_at(b, idx))
-				v |= (uint64_t)1 << bit;
-			if (++idx == n)
-				idx = 0;
-		}
-		hw_pat_write(lane, w, v);
-	}
-	idx = 0;
-	for (uint32_t w = 0; w < words; w++) {      /* read back every word */
-		uint64_t v = 0;
-		for (int bit = 0; bit < 40; bit++) {
-			if (bit_at(b, idx))
-				v |= (uint64_t)1 << bit;
-			if (++idx == n)
-				idx = 0;
-		}
-		if (hw_pat_read(lane, w) != v)
-			errors++;
-	}
+	for (uint32_t w = 0; w < words; w++)
+		hw_pat_write(lane, w, next_word(b, n, &idx));
 	pat[lane].k = k;
 	pat[lane].r = r;
+	errors = pat_compare(lane, 0);              /* read back every word */
 	hw_lane_length(lane, k, r);
 	hw_lane_start(lane, pat[lane].p0 / 40, pat[lane].p0 % 40);
 	pat[lane].loaded = errors == 0;

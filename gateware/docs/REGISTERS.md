@@ -13,8 +13,8 @@ Both DCU0 channels, raw (dcu_raw.py): the reset sequencing's status and controls
 | `dcu_sci_dat_w` | 0xf0002808 | 8 | rw |  |
 | `dcu_sci_ctrl` | 0xf000280c | 2 | w (strobe) |  |
 | `dcu_sci_status` | 0xf0002810 | 16 | ro | [0] done<br>[15:8] dat_r |
-| `dcu_control` | 0xf0002814 | 13 | rw | [0] restart (pulse): Restart the whole DCU from the TX PLL.<br>[2:1] rx_restart (pulse): Re-acquire receiver 0 / 1.<br>[5:4] rx_enable: Receivers enabled.<br>[9:8] tx_idle: TX electrical idle, lane 0 / 1.<br>[12] clear (pulse): Clear the sticky error flags. |
-| `dcu_status` | 0xf0002818 | 32 | ro | [0] tx_ready<br>[2:1] rx_ready<br>[4] tx_lol<br>[6:5] rx_lol<br>[8:7] rx_los<br>[10:9] rx_fifo_err: Sticky: RX bridge FIFO error seen.<br>[12:11] tx_fifo_err: Sticky: TX bridge FIFO error seen.<br>[18:16] tx_fsm<br>[31:19] linerate_mbps |
+| `dcu_control` | 0xf0002814 | 17 | rw | [0] restart (pulse): Restart the whole DCU from the TX PLL.<br>[2:1] rx_restart (pulse): Re-acquire receiver 0 / 1.<br>[5:4] rx_enable: Receivers enabled.<br>[9:8] tx_idle: TX electrical idle, lane 0 / 1.<br>[12] clear (pulse): Clear the sticky error flags.<br>[16] mem_shut: Keep the memories read on this DCU's clock shut (the pattern source then sends zeros): set it before anything that may disturb that clock without a restart, such as a new setting of the LMX2572 or of the TX PLL over the SCI. |
+| `dcu_status` | 0xf0002818 | 32 | ro | [0] tx_ready<br>[2:1] rx_ready<br>[4] tx_lol<br>[6:5] rx_lol<br>[8:7] rx_los<br>[10:9] rx_fifo_err: Sticky: RX bridge FIFO error seen.<br>[12:11] tx_fifo_err: Sticky: TX bridge FIFO error seen.<br>[13] mem_open: The memories on this DCU's clock may be read.<br>[14] mem_suspect: Sticky: the TX PLL lost lock while they were being read: write the patterns again and check the NCO tables.<br>[18:16] tx_fsm: 0 reset, 1 wait TX PLL, 2 release TX PCS, 3 sync, 4 ready, 5 opening the memories, 6 shutting them.<br>[31:19] linerate_mbps |
 | `dcu_resets` | 0xf000281c | 32 | ro | [15:0] TX initialisations, [23:16] RX0, [31:24] RX1 (mod 256). |
 
 ## datapath
@@ -98,6 +98,9 @@ The GNSS DDCs (cores/ddc.py), one a lane.
 | `ddcs_control` | 0xf0004000 | 13 | rw | [1:0] enable: Run the DDC of lane 0 / lane 1.<br>[12:8] shift: Output = CIC output >> shift, saturated. |
 | `ddcs_dtheta0` | 0xf0004004 | 32 | rw | Lane 0 NCO step: 2^32 frac(40 f_c / fs). |
 | `ddcs_dtheta1` | 0xf0004008 | 32 | rw | Lane 1 NCO step. |
+| `ddcs_table_adr` | 0xf000400c | 11 | rw | NCO tables: [9:0] the entry that TABLE_RDATA reads and the next TABLE_DATA write goes to, [10] which DDC (a build with two). |
+| `ddcs_table_data` | 0xf0004010 | 28 | rw | [13:0] cos, [27:14] sin, two's complement, 8191 = 1: writing it writes the entry and moves on to the next.  Only with the DDC off. |
+| `ddcs_table_rdata` | 0xf0004014 | 28 | ro | The entry at TABLE_ADR. |
 
 ## podio
 

@@ -6,6 +6,7 @@
 #include "proto.h"
 #include "hw.h"
 #include "config.h"
+#include "memcheck.h"
 #include "patterns.h"
 #include "pmcu.h"
 #include "eyescan.h"
@@ -678,6 +679,20 @@ uint32_t cmd_handle(const uint8_t *req, uint32_t len, cmd_send_fn send)
 		}
 		((struct rep_dcu *)p)->value = v;
 		n = sizeof(struct rep_dcu);
+		break;
+	}
+	case CMD_MEMCHECK: {
+		NEED(req_memcheck);
+		const struct req_memcheck *a = (const void *)q;
+		struct rep_memcheck *o = (void *)p;
+		uint32_t s = hw_dcu_status();
+		struct memcheck r;
+		memcheck(a->repair, &r);
+		o->flags = r.has_table | r.has_pat[0] << 1 | r.has_pat[1] << 2 | DCU_MEM_OPEN(s) << 3 | DCU_MEM_SUSPECT(s) << 4;
+		o->pad[0] = 0;
+		o->table_bad = r.table_bad; o->first = r.table_first; o->left = r.left;
+		o->pat0_bad = r.pat_bad[0]; o->pat1_bad = r.pat_bad[1];
+		n = sizeof(*o);
 		break;
 	}
 	case CMD_REBOOT:

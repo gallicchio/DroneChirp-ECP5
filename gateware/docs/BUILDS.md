@@ -5,24 +5,24 @@
 | device | LFE5UM5G-45F-8BG381C |
 | line rate | 5 Gb/s = 312.5 MHz x16 |
 | pin plan | ../build/fpga_pins.json |
-| verdict | **PASS**, seed 7 (2 of 2 seeds pass) |
-| REF_MON (10 MHz) | 464.2 MHz (needs 125.00) PASS |
-| P2C_CLK meter (local, 4-bit counter) | 902.5 MHz (needs 312.50) PASS |
-| dp (datapath, 40-bit words) | 137.2 MHz (needs 125.00) PASS |
-| RGMII RXC | 223.3 MHz (needs 125.00) PASS |
-| RGMII TX (eth_ref) | 202.8 MHz (needs 125.00) PASS |
-| dp_full (DCU TX clock, gearboxes) | 280.1 MHz (needs 250.00) PASS |
-| sys (CPU, bus, SDRAM) | 68.3 MHz (needs 62.50) PASS |
+| verdict | **PASS**, seed 7 (1 of 3 seeds pass) |
+| REF_MON (10 MHz) | 433.6 MHz (needs 125.00) PASS |
+| P2C_CLK meter (local, 4-bit counter) | 799.4 MHz (needs 312.50) PASS |
+| RGMII RXC | 213.8 MHz (needs 125.00) PASS |
+| RGMII TX (eth_ref) | 195.3 MHz (needs 125.00) PASS |
+| dp (datapath, 40-bit words) | 127.6 MHz (needs 125.00) PASS |
+| dp_full (DCU TX clock, gearboxes) | 367.9 MHz (needs 250.00) PASS |
+| sys (CPU, bus, SDRAM) | 72.9 MHz (needs 62.50) PASS |
 | global clocks | 7 (at most 8: build.py MAX_GLOBALS) |
-| dp/dp_full crossings (limit 2.0 ns) | 0.97, 1.01 ns |
-| LUT4 | 33304 / 43848 (76 %) |
-| FF | 19346 / 43848 (44 %) |
+| dp/dp_full crossings (limit 2.0 ns) | 0.97, 0.97 ns |
+| LUT4 | 33421 / 43848 (76 %) |
+| FF | 19427 / 43848 (44 %) |
 | LUT RAM (RAMW) | 668 / 5481 (12 %) |
 | block RAM (DP16KD) | 96 / 108 (89 %) |
 | multipliers | 6 / 72 (8 %) |
 | I/O | 116 / 245 (47 %) |
 | BIOS | 42028 of 49152 bytes |
-| built | 2026-12-24 19:27, 19.7 min |
+| built | 2026-12-25 19:43, 49.7 min |
 | features | dcu1 snapshots, ddc, recorder pins held, etherbone, trig_out; meters clk25 dp p2c ref_mon eth_rx |
 
 **The board is 45F only** (the coordinator, 2026-11-25).

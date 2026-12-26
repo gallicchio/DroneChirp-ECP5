@@ -220,8 +220,15 @@ class DCUInit(LiteXModule):
     uninterrupted lock before each release.  Loss of lock is detected within 500 us (TN-02206 Table 8.3).
 
     Signals in: tx_lol, rx_lol[2], rx_los[2] (DCU outputs, resynchronised here).  Out: the DCU resets, tx_ready,
-    rx_ready[2].  `restart` (a pulse) starts again from the TX PLL; `rx_restart[i]` re-acquires one receiver."""
-    def __init__(self, t_short=1024, t_lock=2**20, use_los=False):
+    rx_ready[2].  `restart` (a pulse) starts again from the TX PLL; `rx_restart[i]` re-acquires one receiver.
+
+    The memories read on the DCU's clock (cores/memgate.py) are shut around every restart: `mem_open` falls, `t_shut`
+    sys cycles later come the resets; it rises when the clock has run undisturbed for `t_short` after the last release
+    (the serializers' sync toggle), and tx_ready follows `t_shut` later.  `mem_kill` clears the enables without a clock
+    while the DCU is in reset.  `mem_shut` (in) keeps them shut: software, or the SoC's own reset on its way.
+    A TX PLL that loses lock by itself is seen up to 500 us late: `mem_suspect` then says that the memories were being
+    read on a bad clock and should be checked; `mem_clear` clears it."""
+    def __init__(self, t_short=1024, t_lock=2**20, use_los=False, t_shut=64):
         self.restart    = Signal()
         self.rx_restart = [Signal(), Signal()]
         self.rx_enable  = [Signal(reset=1), Signal(reset=1)]
@@ -239,6 +246,13 @@ class DCUInit(LiteXModule):
         self.tx_lol, self.rx_lol, self.rx_los = Signal(), [Signal(), Signal()], [Signal(), Signal()]
         self.tx_resets  = Signal(16)
         self.rx_resets  = [Signal(16), Signal(16)]
+        self.mem_shut   = Signal()
+        self.mem_open   = Signal()
+        self.mem_kill   = Signal(reset=1)
+        self.mem_suspect, self.mem_clear = Signal(), Signal()
+        mem_ok = Signal()
+        self.sync += [self.mem_open.eq(mem_ok & ~self.mem_shut),
+                      If(self.mem_open & self.tx_lol, self.mem_suspect.eq(1)).Elif(self.mem_clear, self.mem_suspect.eq(0))]
 
         self.specials += MultiReg(self.tx_lol_i, self.tx_lol)
         for i in range(2):
@@ -249,6 +263,7 @@ class DCUInit(LiteXModule):
         self.fsm = fsm = FSM(reset_state="RESET-ALL")
         fsm.act("RESET-ALL",
             NextValue(self.tx_pll_rst, 1), NextValue(self.tx_pcs_rst, 1), NextValue(self.tx_ready, 0),
+            NextValue(mem_ok, 0), NextValue(self.mem_kill, 1),
             NextValue(timer, timer + 1),
             If(timer == t_short, NextValue(timer, 0), NextState("WAIT-TX-PLL"))
         )
@@ -258,7 +273,7 @@ class DCUInit(LiteXModule):
             If(timer == t_lock, NextValue(timer, 0), NextState("RELEASE-TX-PCS"))
         )
         fsm.act("RELEASE-TX-PCS",
-            NextValue(self.tx_pcs_rst, 0),
+            NextValue(self.tx_pcs_rst, 0), NextValue(self.mem_kill, 0),
             NextValue(timer, timer + 1),
             If(timer == t_short, NextValue(timer, 0),
                NextValue(self.sync_toggle, ~self.sync_toggle),    # both serializers restart at bit 0 (TN 8.9)
@@ -266,11 +281,22 @@ class DCUInit(LiteXModule):
         )
         fsm.act("SYNC",
             NextValue(timer, timer + 1),
-            If(timer == t_short, NextValue(timer, 0), NextValue(self.tx_ready, 1),
+            If(timer == t_short, NextValue(timer, 0), NextState("OPEN-MEMORIES")),
+            If(self.tx_lol, NextValue(timer, 0), NextState("RESET-ALL"))
+        )
+        fsm.act("OPEN-MEMORIES",
+            NextValue(mem_ok, 1),
+            NextValue(timer, timer + 1),
+            If(timer == t_shut, NextValue(timer, 0), NextValue(self.tx_ready, 1),
                NextValue(self.tx_resets, self.tx_resets + 1), NextState("READY"))
         )
         fsm.act("READY",
-            If(self.tx_lol | self.restart, NextValue(timer, 0), NextState("RESET-ALL"))
+            If(self.tx_lol | self.restart, NextValue(timer, 0), NextState("SHUT-MEMORIES"))
+        )
+        fsm.act("SHUT-MEMORIES",                                   # the clock still runs: the enables fall in step
+            NextValue(mem_ok, 0),
+            NextValue(timer, timer + 1),
+            If(timer == t_shut, NextValue(timer, 0), NextState("RESET-ALL"))
         )
 
         # One receiver state machine per channel, started once TX is ready.
@@ -452,6 +478,9 @@ class DCURawDual(LiteXModule):
             CSRField("rx_enable", size=2, offset=4, reset=en, description="Receivers enabled."),
             CSRField("tx_idle", size=2, offset=8, reset=tx_idle_reset, description="TX electrical idle, lane 0 / 1."),
             CSRField("clear", size=1, offset=12, pulse=True, description="Clear the sticky error flags."),
+            CSRField("mem_shut", size=1, offset=16, description="Keep the memories read on this DCU's clock shut (the "
+                     "pattern source then sends zeros): set it before anything that may disturb that clock without a "
+                     "restart, such as a new setting of the LMX2572 or of the TX PLL over the SCI."),
         ])
         self._status = CSRStatus(fields=[
             CSRField("tx_ready", size=1), CSRField("rx_ready", size=2, offset=1),
@@ -459,7 +488,12 @@ class DCURawDual(LiteXModule):
             CSRField("rx_los", size=2, offset=7),
             CSRField("rx_fifo_err", size=2, offset=9, description="Sticky: RX bridge FIFO error seen."),
             CSRField("tx_fifo_err", size=2, offset=11, description="Sticky: TX bridge FIFO error seen."),
-            CSRField("tx_fsm", size=3, offset=16), CSRField("linerate_mbps", size=13, offset=19),
+            CSRField("mem_open", size=1, offset=13, description="The memories on this DCU's clock may be read."),
+            CSRField("mem_suspect", size=1, offset=14, description="Sticky: the TX PLL lost lock while they were being "
+                     "read: write the patterns again and check the NCO tables."),
+            CSRField("tx_fsm", size=3, offset=16, description="0 reset, 1 wait TX PLL, 2 release TX PCS, 3 sync, "
+                     "4 ready, 5 opening the memories, 6 shutting them."),
+            CSRField("linerate_mbps", size=13, offset=19),
         ])
         self._resets = CSRStatus(32, description="[15:0] TX initialisations, [23:16] RX0, [31:24] RX1 (mod 256).")
         self.comb += [
@@ -470,6 +504,8 @@ class DCURawDual(LiteXModule):
             init.rx_enable[1].eq(self._control.fields.rx_enable[1]),
             self.tx_idle[0].eq(self._control.fields.tx_idle[0]),
             self.tx_idle[1].eq(self._control.fields.tx_idle[1]),
+            If(self._control.fields.mem_shut, init.mem_shut.eq(1)),          # soc.py asks through the same signal
+            init.mem_clear.eq(self._control.fields.clear),
             self._resets.status.eq(Cat(init.tx_resets, init.rx_resets[0][:8], init.rx_resets[1][:8])),
         ]
         sticky_rx, sticky_tx = Signal(2), Signal(2)
@@ -489,9 +525,12 @@ class DCURawDual(LiteXModule):
             self._status.fields.rx_los.eq(Cat(*init.rx_los)),
             self._status.fields.rx_fifo_err.eq(sticky_rx),
             self._status.fields.tx_fifo_err.eq(sticky_tx),
-            self._status.fields.tx_fsm.eq(            # 0 reset, 1 wait TX PLL, 2 release TX PCS, 3 sync, 4 ready
+            self._status.fields.mem_open.eq(init.mem_open),
+            self._status.fields.mem_suspect.eq(init.mem_suspect),
+            self._status.fields.tx_fsm.eq(
                 Mux(init.fsm.ongoing("READY"), 4, Mux(init.fsm.ongoing("SYNC"), 3,
-                Mux(init.fsm.ongoing("RELEASE-TX-PCS"), 2, Mux(init.fsm.ongoing("WAIT-TX-PLL"), 1, 0))))),
+                Mux(init.fsm.ongoing("RELEASE-TX-PCS"), 2, Mux(init.fsm.ongoing("WAIT-TX-PLL"), 1,
+                Mux(init.fsm.ongoing("OPEN-MEMORIES"), 5, Mux(init.fsm.ongoing("SHUT-MEMORIES"), 6, 0))))))),
             self._status.fields.linerate_mbps.eq(int(self.linerate / 1e6) & 0x1fff),
         ]
 

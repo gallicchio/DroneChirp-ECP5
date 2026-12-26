@@ -158,8 +158,9 @@ const struct pod_power *pod_power_cache(void) { return &power; }
 /* PMCU_NRST (open drain): the pMCU restarts, and REFCLK and P2C_CLK stop for about 0.3 s after the release while
  * its PLL relocks (the firmware agent, 2026-11-25).  So: the delay chip undriven first (its expander's ports all
  * inputs, pulled low: the board's rule), the pulse, then wait (up to 5 s) for the pMCU to answer with its PLL locked,
- * and only then drive the delay chip again with the word it had (delay.c: outputs, configuration, LEN).  The DCU's own
- * reset sequence (dcu_raw.py) re-acquires by itself when the refclk returns.  Never while BOOT_OPT says WAITING. */
+ * and only then drive the delay chip again with the word it had (delay.c: outputs, configuration, LEN).  The block RAMs
+ * on the DCU's clock are shut all the while, and the DCU is started afresh at the end (it might not notice the loss by
+ * itself).  If the PLL does not lock they stay shut: `dcu restart`.  Never while BOOT_OPT says WAITING. */
 static int quiesced, quiesced_delay_on;
 static unsigned quiesced_word;
 void pod_quiesce(void)
@@ -169,6 +170,7 @@ void pod_quiesce(void)
 		quiesced_word = hw_delay_value();
 		quiesced = 1;
 	}
+	hw_mem_shut(1);                                   /* the block RAMs on the DCU's clock (README section 20) */
 	hw_delay_enable(0);
 }
 int pod_resume(uint32_t t0, uint32_t *relock_ms)
@@ -184,6 +186,7 @@ int pod_resume(uint32_t t0, uint32_t *relock_ms)
 		hw_delay_set(quiesced_word, 0, 0);
 	}
 	quiesced = 0;
+	hw_dcu_restart();                                 /* from the start, on the new clock; its memories open at the end */
 	if (!cfg.alert_usb_limit)                         /* the pMCU came back with its default CONTROL */
 		pod_alert_usb_limit(0);
 	power.valid = 0;

@@ -8,7 +8,7 @@ include $(BUILD_DIR)/software/include/generated/variables.mak
 include $(SOC_DIRECTORY)/software/common.mak
 
 OUT := build/$(notdir $(BUILD_DIR))
-OBJECTS := crt0.o main.o hw_soc.o delay.o cmd.o config.o patterns.o pmcu.o eyescan.o lanes.o dc_crc32.o clocks.o safety.o recover.o \
+OBJECTS := crt0.o main.o hw_soc.o delay.o cmd.o config.o patterns.o memcheck.o pmcu.o eyescan.o lanes.o dc_crc32.o clocks.o safety.o recover.o \
            eth_udp.o eth_dhcp.o
 # P24: the firmware's own build of libliteeth's UDP and DHCP, with broadcast receive and the DHCP client on: the
 # SoC's library (and so the BIOS in the bitstream's ROM) is left as built.  Linked before -lliteeth, so these win.

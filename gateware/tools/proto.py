@@ -202,6 +202,14 @@ COMMANDS = {
     # V1: low A, high B); applied: P16 as the expander reads it back (0xFF if it did not answer).
     "MON_SEL":     (0x58, [("sel", "B"), ("pad", "3x")], [("sel", "B"), ("dcu1", "B"), ("applied", "B"), ("pad", "x")]),
     "DCU1_TX":     (0x71, [("source", "B"), ("idle", "B"), ("pad", "2x")], [("dcu1_status", "I")]),
+    # The block RAMs read on the DCU's clock against what they should hold (README section 20): the DDC's NCO tables, which
+    # come with the bitstream, and each lane's pattern, against the copy it was loaded from.  repair: write what is wrong
+    # again.  flags: [0] the build has the tables, [1] [2] lane 0's, 1's pattern is loaded and was compared, [3] the
+    # memories are open, [4] the TX PLL lost lock while they were being read (dcu_status mem_suspect; repair clears it).
+    # *_bad: wrong entries found; left: still wrong after a repair; first: the first wrong table entry (0xFFFF: none).
+    "MEMCHECK":    (0x72, [("repair", "B"), ("pad", "3x")],
+                    [("flags", "B"), ("pad", "x"), ("table_bad", "H"), ("pat0_bad", "H"), ("pat1_bad", "H"),
+                     ("left", "H"), ("first", "H")]),
     "REBOOT":      (0x7F, [], []),
 }
 DCU_ACTIONS = {"restart": 0, "rx_restart": 1, "sci_read": 2, "sci_write": 3}

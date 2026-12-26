@@ -25,6 +25,7 @@
  *   - WDT_KICK's kicker (cores/wdt.py): a 60 s grace from the FPGA's reset, a 2.147 s lease a kick, STOP. */
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include "../hw.h"
 #include "../proto.h"
@@ -134,6 +135,10 @@ int hw_i2c_read1(unsigned addr7, unsigned cmd, uint8_t *buf, unsigned n)
 /* the pMCU: its firmware, its ROM bootloader (stm32_bl.c), or held in reset */
 enum { PM_APP = 0, PM_BL = 1, PM_RESET = 2, PM_HUNG = 3 };
 static int pm_mode, pm_boot0, pm_empty;
+/* the pMCU's own firmware stops: so does its PLL, the DCU's reference.  The block RAMs on that clock must be shut (README
+ * section 20) */
+static int mem_shut, sim_clock_lost_open;
+static void refclk_stops(void) { if (pm_mode == PM_APP && !mem_shut) sim_clock_lost_open++; }
 static uint64_t pm_nrst_low_us, pm_release_us;
 static uint8_t cal_flash[0x80];              /* the pMCU's CAL page as saved */
 uint32_t sim_nrst_pulses, sim_resets_waiting, sim_key_entries, sim_app_starts, sim_pin_entries;
@@ -303,9 +308,28 @@ uint32_t hw_sys_clk_hz(void) { return 62500000; }
 int hw_is_25f(void) { return 0; }
 const char *hw_ident(void) { return "DroneChirp-ECP5 45F 5g gateware (PC SIMULATION, firmware/sim)"; }
 
-uint32_t hw_dcu_status(void) { return txready ? 0x7 : 0x10; }
+/* the memories open while the TX is ready; [0x600] damages: bits to flip at the place set by [0x604] (lane or 2 = the NCO
+ * tables << 16 | word); [0x608] 1: the TX PLL lost lock while they were read; [0x60C] counts the times that the firmware
+ * stopped the DCU's reference with them open */
+static uint32_t nco_ram[1024], hurt_at;
+static int mem_suspect;
+static void __attribute__((constructor)) nco_from_bitstream(void)
+{
+	for (int k = 0; k < 1024; k++)
+		nco_ram[k] = ((uint32_t)lround(8191 * cos(2 * M_PI * k / 1024)) & 0x3fff) |
+		             ((uint32_t)lround(8191 * sin(2 * M_PI * k / 1024)) & 0x3fff) << 14;
+}
+int hw_nco_built(void) { return 1; }
+uint32_t hw_nco_read(uint32_t k) { return nco_ram[k & 1023]; }
+void hw_nco_write(uint32_t k, uint32_t v) { nco_ram[k & 1023] = v & 0xfffffff; }
+void hw_mem_suspect_clear(void) { mem_suspect = 0; }
+uint32_t hw_dcu_status(void)
+{
+	return (txready ? 0x40007 : 0x10010) | (uint32_t)(txready && !mem_shut) << 13 | (uint32_t)mem_suspect << 14;
+}
 uint32_t hw_dcu_resets(void) { return resets; }
-void hw_dcu_restart(void) { resets++; running = 0; }
+void hw_dcu_restart(void) { resets++; running = 0; mem_shut = 0; }
+void hw_mem_shut(int on) { mem_shut = on; }
 void hw_dcu_rx_restart(unsigned mask) { (void)mask; }
 int hw_dcu_sci(int write, unsigned sel, unsigned adr, unsigned data, uint8_t *out)
 {
@@ -431,6 +455,7 @@ int hw_i2c_write(unsigned addr7, unsigned sub, const uint8_t *buf, unsigned n)
 	if (addr7 != 0x31 || pm_mode != PM_APP || sub < 0x4000 || sub + n > 0x4100) { vt_us += 30; return -1; }   /* (0x41xx: read-only) */
 	if (sub == 0x4000 + POD_BOOT_KEY && n == 2 && (buf[0] | buf[1] << 8) == POD_BOOT_KEY_ROM) {
 		if (pm_waiting()) sim_resets_waiting++;
+		refclk_stops();
 		pm_mode = PM_BL;                                        /* the firmware jumps to its ROM */
 		blm_enter();
 		sim_key_entries++;
@@ -573,6 +598,7 @@ uint32_t hw_bus_read(uint32_t a)
 	if (a == 0x9F000534u) return sim_app_starts;
 	if (a == 0x9F000538u) return sim_pin_entries;
 	if (a == 0x9F00053Cu) return blm.long_stretch;
+	if (a == 0x9F00060Cu) return sim_clock_lost_open;
 	if (a == 0x9F000540u) return dc_crc32(0, blm_flash, sim_crc_len < BLM_FLASH_SIZE ? sim_crc_len : BLM_FLASH_SIZE);
 	if (a == 0x9F000544u) return blm.erased_pages;
 	if (a == 0x9F000548u) return blm.gos;
@@ -603,6 +629,12 @@ void hw_bus_write(uint32_t a, uint32_t v)
 		else sim_flash_op_result = sim_flash_op_n > sizeof(zeros) ? 0xEEEEEEEEu :
 		                           (uint32_t)hw_flash_write(sim_flash_op_off, zeros, sim_flash_op_n);
 	}
+	if (a == 0x9F000600u) {
+		if (hurt_at >> 16 == 2) nco_ram[hurt_at & 1023] ^= v;
+		else ram[(hurt_at >> 16) & 1][hurt_at & 0xffff] ^= v;
+	}
+	if (a == 0x9F000604u) hurt_at = v;
+	if (a == 0x9F000608u) mem_suspect = v & 1;
 	if (a == 0x9F000420u) { wdt_reset_us = vt_us; wdt_kicked = wdt_stopped = 0; }
 	/* the pMCU: [0x500] BOOT_OPT's value; [0x504] its mode: 0 its firmware runs, 3 hung (it answers nothing);
 	 * [0x508] blank: its flash erased, the empty check latched, the ROM bootloader running, as at power-up;
@@ -744,6 +776,7 @@ void hw_pmcu_reset(int on)
 {
 	if (on && pm_mode != PM_RESET) {
 		if (pm_waiting()) sim_resets_waiting++;     /* the option write pending: what the firmware must never do */
+		refclk_stops();
 		pm_nrst_low_us = vt_us;
 		pm_mode = PM_RESET;
 	} else if (!on && pm_mode == PM_RESET) {        /* released */

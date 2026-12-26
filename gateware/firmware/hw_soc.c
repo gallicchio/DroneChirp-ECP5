@@ -44,8 +44,20 @@ const char *hw_ident(void) { return CONFIG_IDENTIFIER; }
 #define DCU_RX_ENABLE (3u << 4)
 uint32_t hw_dcu_status(void) { return dcu_status_read(); }
 uint32_t hw_dcu_resets(void) { return dcu_resets_read(); }
-void hw_dcu_restart(void) { dcu_control_write(DCU_RX_ENABLE | 1); }
-void hw_dcu_rx_restart(unsigned mask) { dcu_control_write(DCU_RX_ENABLE | ((mask & 3) << 1)); }
+#define DCU_MEM_SHUT (1u << 16)             /* stays as it was set, by hw_mem_shut() or over REG_WRITE */
+static void dcu_ctl(uint32_t pulses) { dcu_control_write((dcu_control_read() & DCU_MEM_SHUT) | DCU_RX_ENABLE | pulses); }
+void hw_dcu_restart(void)
+{
+	dcu_ctl(1);
+	dcu_control_write(DCU_RX_ENABLE);       /* a write later: by now the sequencer itself keeps the memories shut */
+}
+void hw_dcu_rx_restart(unsigned mask) { dcu_ctl((mask & 3) << 1); }
+void hw_mem_suspect_clear(void) { dcu_ctl(1u << 12); }
+void hw_mem_shut(int on)
+{
+	dcu_control_write(DCU_RX_ENABLE | (on ? DCU_MEM_SHUT : 0));
+	hw_delay_us(2);
+}
 int hw_dcu_sci(int write, unsigned sel, unsigned adr, unsigned data, uint8_t *out)
 {
 	dcu_sci_sel_write(sel);
@@ -75,6 +87,24 @@ uint64_t hw_pat_read(int lane, uint32_t addr)
 	(void)datapath_pat_rdata0_read();                          /* the RAM's read port has a cycle of latency */
 	return datapath_pat_rdata0_read() | ((uint64_t)datapath_pat_rdata1_read() << 32);
 }
+#ifdef CSR_DDCS_BASE
+int hw_nco_built(void) { return 1; }
+uint32_t hw_nco_read(uint32_t k)
+{
+	ddcs_table_adr_write(k);
+	(void)ddcs_table_rdata_read();                             /* as the pattern RAM: a cycle of latency */
+	return ddcs_table_rdata_read();
+}
+void hw_nco_write(uint32_t k, uint32_t v)
+{
+	ddcs_table_adr_write(k);
+	ddcs_table_data_write(v);                                  /* writes the entry */
+}
+#else
+int hw_nco_built(void) { return 0; }
+uint32_t hw_nco_read(uint32_t k) { (void)k; return 0; }
+void hw_nco_write(uint32_t k, uint32_t v) { (void)k; (void)v; }
+#endif
 static uint32_t lane_ctl[2] = {1 | (3 << 2) | (1 << 8), 1 | (3 << 2) | (1 << 8)};   /* PRBS-31, lag enabled */
 static void lane_ctl_write(int lane, uint32_t v)
 {

@@ -120,8 +120,10 @@ class MonitorDDC(LiteXModule):
             th = d                                                                         # c + 7
         cos_t, _ = nco_table()
         tbl = Memory(14, 1 << NCO_BITS, init=[v & 0x3fff for v in cos_t], name="mon_nco")
-        pc, ps = tbl.get_port(clock_domain="dp"), tbl.get_port(clock_domain="dp")
+        pc, ps = [tbl.get_port(clock_domain="dp", has_re=True, mode=READ_FIRST) for _ in range(2)]
         self.specials += tbl, pc, ps
+        self.mem_en = Signal(reset=1)              # both ports' read enable (cores/memgate.py)
+        self.comb += [pc.re.eq(self.mem_en), ps.re.eq(self.mem_en)]
         a = th[32 - NCO_BITS:]
         self.comb += [pc.adr.eq(a), ps.adr.eq(a - (1 << (NCO_BITS - 2)))]                # sin x = cos(x - pi/2)
         cs, sn = Signal((14, True)), Signal((14, True))
