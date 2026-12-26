@@ -1,10 +1,10 @@
 """The memories on the DCU's clock are read only while that clock is good.
 
 Why: on 2026-12-25 the pod's gateware (DroneChirp-TXR gateware/bringup/brain1_bare/RESULTS.md, section 2) ran on a real
-Zynq-7012S.  Its pattern block RAMs were read on the transmit word clock with the read enable always on, and 1 in 20 to 1 in
+Zynq-7012S.  Its pattern block RAMs were read on the transceivers' word clocks with the read enable always on, and 1 in 20 to 1 in
 2400 transmitter resets left wrong bits in a stored pattern until it was written again.  With the enable off before the
-reset: 0 in 8300.  Nobody has seen this on an ECP5.  Lattice's timing data give the EBR a shortest clock pulse and a setup
-time for address and enable; a reset of the TX PLL keeps neither.  The danger is possible, not proven (README section 20).
+reset: 0 in 48,576.  (What was hit there was read on the receivers' recovered clock.)  Nobody has seen this on an ECP5.
+Lattice's timing data give the EBR a shortest clock pulse and a setup time for address and enable; a reset of the TX PLL keeps neither.  The danger is possible, not proven (README section 20).
 
 The order of things, made by two others and carried out here:
   * dcu_raw.py DCUInit, for every restart of the DCU: `open` falls, T_SHUT sys clocks, the resets, the lock, the PCS, the

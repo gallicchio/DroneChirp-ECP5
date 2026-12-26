@@ -78,7 +78,7 @@ with five.
 
 ## 3b. The block RAMs and the transmitter's resets
 
-The pod lost pattern bits to transmitter resets. The gateware here shuts the block RAMs around every reset
+The pod lost bits of its checkers' pattern copies, which it reads on the recovered clock, to transmitter resets. The gateware here shuts the block RAMs around every reset
 ([gateware/README.md](../gateware/README.md) section 20). Whether the ECP5 needs it is not known.
 
 1. A pattern on both lanes, then `memcheck`: all right.

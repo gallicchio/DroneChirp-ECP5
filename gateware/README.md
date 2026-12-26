@@ -1147,8 +1147,13 @@ never with SRL, never touching QE; `FLASH` / `dctx_ecp5.py flash` reports it. Tw
 ## 20. The block RAMs on the DCU's clock are shut around every reset (2026-12-25)
 
 **Why.** On the sister pod (a Zynq-7000) a transmitter reset sometimes damaged the pattern memories: 1 reset in 20 to 1 in
-2400 left wrong bits until the pattern was written again. Those block RAMs were read on the transmit word clock with the
-enable always on. Taking the enable away before the reset gave 0 in 8300. This gateware had the same arrangement.
+2400 left wrong bits until the pattern was written again. Those block RAMs were read on the transceivers' word clocks with the
+enable always on. Taking the enable away before the reset gave 0 in 48,576. This gateware had the same arrangement.
+**What was hit there, measured later the same evening:** all 662 wrong words were in the copy that a checker reads on its
+receiver's recovered clock, while the PLL that both directions share locked again and the read address was moving. No copy that is
+sent was hit in the builds that could tell. Holding that recovered clock until the PLL had lock ended it (0 of 96 looks against 70);
+holding the transmit clocks did nothing. This design's default build reads no block RAM on a recovered clock (`soc.py --rx-clock
+recovered` was not looked at), so its case is weaker than the pod's: the gate is cheap insurance.
 
 **Is the ECP5's block RAM known to do this? Possible, not proven.**
 - Nothing on disk says so: not the data sheet (FPGA-DS-02012 section 2.8), nor the sources of Yosys, nextpnr, Trellis, LiteX.
@@ -1156,9 +1161,8 @@ enable always on. Taking the enable away before the reset gave 0 in 8300. This g
 - What supports it: the block RAM registers its address and enable on the clock like the Xilinx part, with set-up and hold
   times and a shortest clock pulse (0.61 ns at grade 8, Trellis's timing data). A reset breaks all of these.
 - What speaks against: another project's block RAMs on a transmit word clock, enable always on, took no damage in 25,200
-  resets on a Zynq-7000 and 25,200 on a Zynq UltraScale+. That clock comes from the transceiver through a plain buffer. The
-  pod's comes through an MMCM that is still locking. So the clock of a locking PLL is the likelier cause (not proven).
-- **Here `dp` is of the worse kind.** It is the DCU's TX PLL's clock, through CLKDIVF /2. No EHXPLLL is in the path, but the
+  resets on a Zynq-7000 and 25,200 on a Zynq UltraScale+. And no memory on the pod's transmit word clock was seen damaged.
+- **What `dp` has in common with the clock that did it:** it is the DCU's TX PLL's clock, through CLKDIVF /2. No EHXPLLL is in the path, but the
   TX PLL itself is the one that locks, and `dp` runs while it does. Until now the addresses were at least held still then
   by the `dp` reset, so the moment of the reset was the main exposure.
 
