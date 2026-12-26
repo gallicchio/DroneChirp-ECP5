@@ -751,7 +751,7 @@ nothing else changes.
 - **DCU1:** RX2/TX2 (Y14/Y15, W13/W14) and REFCLK1 (Y19/W20, EXTREF1, with the same 100 ohm and DC bias as EXTREF0).
 - **The recorder's pins** (final; `RECORDER_PLAN.md` 9):
   - the microSD: SD_CLK A5, SD_CMD B1, SD_D0-3 B2-B5, SD_CD_N C1, SD_PWR_EN C2;
-  - the eMMC: CLK D2, CMD D3, D0-7 D5/E1/E3/E4/E5/F4/F5/G5, RST_N H3;
+  - the eMMC (not fitted; its place only): CLK D2, CMD D3, D0-7 D5/E1/E3/E4/E5/F4/F5/G5, RST_N H3;
   - the two F9Ps' I2C buses (A: K5/J1, READY E2; B: J5/H1, READY F2) and the second TIMEPULSE (PPS_F9P_B, H4);
   - the Cube's TELEM2 (RX C3, TX C4, CTS C5, RTS D1);
   - **held safe until the recorder is built:** the card unpowered with its lines Hi-Z and no pull; the eMMC's clock

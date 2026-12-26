@@ -93,7 +93,7 @@ COMMAND_LONG (76), addressed to our `compid`. Each is answered with COMMAND_ACK:
 | MAV_CMD_USER_1 | 31010 | 0 stop, 1 start now, 2 start at the next GPSDO PPS | | | the pattern on both lanes. TX_EN and the pMCU's output enable follow the board's config; DENIED if the board's interlock refuses |
 | MAV_CMD_USER_2 | 31011 | channel mask (1 A, 2 B, 3 both) | row code 0-3 (A-D) | | the filter band; ACCEPTED once BAND_DRIVEN matches |
 | MAV_CMD_USER_3 | 31012 | channel mask | attenuation, dB (0-31.75, 0.25 steps) | | the attenuators |
-| MAV_CMD_USER_4 | 31013 | 0 stop, 1 start | target (0 microSD, 1 eMMC; the pod ignores it) | bands (1 L1/E1, 3 L1/E1 + B1I) | recording; DENIED for B1I where the build lacks it, or for an unqualified card |
+| MAV_CMD_USER_4 | 31013 | 0 stop, 1 start | target (0 microSD; 1 eMMC, only on an ECP5 board that had one added; the pod ignores it) | bands (1 L1/E1, 3 L1/E1 + B1I) | recording; DENIED for a target that does not answer, for B1I where the build lacks it, or for an unqualified card |
 | MAV_CMD_USER_5 | 31014 | 0 status, 1 the pre-takeoff check | | | 0: send every status value now. 1: **the check, which transmits.** About 1 s of PRBS on row A with both attenuators at 31.75 dB, through the loopback eye scan, then the delay word set to the eye's centre, then the requested band and attenuation restored. IN_PROGRESS, then ACCEPTED with `result_param2` = the window's width in steps, or FAILED with no window. STATUSTEXT gives both lanes' windows |
 
 A command sent with `confirmation` > 0 is acted on once: the board keeps the last (command, confirmation) pair.

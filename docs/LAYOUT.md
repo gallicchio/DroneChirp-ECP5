@@ -91,7 +91,7 @@ need.
 - The SerDes balls (rows W and Y) leave on F.Cu with no via: the TX pairs of row W through the gaps Lattice left in row
   Y. In1 stays solid under them from ball to receiver.
 
-The plan escapes 163 balls with none failed, using 212 vias. The eMMC (153 balls at 0.5 mm) is escaped the same way:
+The plan escapes 163 balls with none failed, using 212 vias. The eMMC's place (153 balls at 0.5 mm; the chip is not fitted) is escaped the same way:
 13 signals, 29 vias.
 
 **The decoupling:**

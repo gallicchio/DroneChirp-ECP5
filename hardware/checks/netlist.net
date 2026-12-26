@@ -2,7 +2,7 @@
 	(version "E")
 	(design
 		(source "../DroneChirp-ECP5.kicad_sch")
-		(date "2026-12-25T16:02:30")
+		(date "2026-12-25T23:32:39")
 		(tool "Eeschema 10.0.7")
 		(textvar
 			(name "DATE") "2026-11-25")
@@ -97364,6 +97364,9 @@
 			(property
 				(name "Sheetfile")
 				(value "io.kicad_sch")
+			)
+			(property
+				(name "dnp")
 			)
 			(sheetpath
 				(names "/Storage and links: microSD, eMMC, the ZED-F9Ps' I2C, the Cube Orange's TELEM/")

@@ -1,6 +1,6 @@
 # Shopping list for two assembled boards (rev A)
 
-JLCPCB's stock was read on 2026-12-25 at 13:58, as the **free** count: the smaller of its `stockCount` and `canPresaleNumber`, which is what others' orders leave.
+JLCPCB's stock was read on 2026-12-25 at 23:40, as the **free** count: the smaller of its `stockCount` and `canPresaleNumber`, which is what others' orders leave.
 Digi-Key's prices are from its search pages of 2026-11-23 to 2026-12-25. **Nothing has been bought.** `mfg/stock_check.py` asks JLCPCB again at every release.
 
 **The pod comes first.** It takes the same flip-flop, switch and filters. The table in section 2 says where one shelf does not hold enough for both.
@@ -29,17 +29,16 @@ Digi-Key's prices are from its search pages of 2026-11-23 to 2026-12-25. **Nothi
 | JLCPCB code | Part | Where | **Buy** | Free | The pod needs |
 |---|---|---|---:|---:|---:|
 | C603398 | NB7V52MMNHTBG, flip-flop | U201, U301, U710, U810, U1403 | **10** | **16** | 8: **not enough for both** |
-| C897392 | MC100EP196, delay chip | U105 | **2** | **9** | none |
+| C897392 | MC100EP196, delay chip | U105 | **2** | **12** | none |
 | C17553633 | PE42540G-Z, switch | U206, U207, U306, U307, U1402 | **10** | 26 | 8 |
 | C29788849 | LFCG-360+, filter | FL2101, FL3101 | **4** | 28 | 4 |
 | C4989717 | LFCG-1800+, filter | FL2304, FL2403, FL3304, FL3403 | **8** | 47 | 8 |
-| C719928 | FEMDRW128G-88A19, eMMC, **$126 each** | U1505 | **2** | 47 | none |
-| C49851 | INA226AIDGSR, current sensor | U1302, U1312, U1420 | **6** | 120 | |
+| C49851 | INA226AIDGSR, current sensor | U1302, U1312, U1420 | **6** | **10** | none |
 
 If the pod has taken its eight flip-flops, buy ten NB7V52MMNTXG at Digi-Key (488-NB7V52MMNTXGCT-ND, $16.84 seen) and send them with section 1.
 
-The eMMC is the second storage beside the microSD card. Left off the order it saves $126 a board and changes no copper. **Do not buy it yet:** the owner decides after a write test of a
-128 GB card (2026-12-25). The recorder needs 6.25 MB/s, and its 8 MB buffer bridges a pause of 1.3 s (gateware/RECORDER_PLAN.md). If the eMMC is dropped, the release is made again.
+**The eMMC (U1505, C719928, $126) is not on the list:** the owner left it off (2026-12-25), and its footprint stays. The recorder writes to a microSD card. A 128 GB card took 12.5 MB/s, twice the
+default rate, for 2 h 45 min without an error (gateware/RECORDER_PLAN.md section 3).
 
 All 191 other lines have more than 25 times the need free.
 
@@ -48,6 +47,7 @@ All 191 other lines have more than 25 times the need free.
 | Part | Where | Digi-Key number | Needed | **Buy** |
 |---|---|---|---:|---:|
 | S03-15100300R, Harwin, shield can 15 x 10 mm | over the GNSS front ends, clipped on by hand | 952-S03-15100300RCT-ND | 8 | **10** |
+| microSD card, 128 GB, for each flight one; the very card that flies is tested first (gateware/RECORDER_PLAN.md section 3) | J1501 | | | |
 | XT30U-F with a lead, a fan for the FPGA, a TC2030-IDC-NL cable, MMCX plug to SMA leads | bench | | | |
 
 Whether the lab has them was not checked.

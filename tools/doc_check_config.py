@@ -649,6 +649,8 @@ CLAIMS = [
      [g(min(series(ball_net("EMMC_CLK")))), "/".join(sorted({g(v) for s in ["EMMC_CMD", "EMMC_RST_N"] + ["EMMC_D%d" % k for k in range(8)] for v in series(ball_net(s))})),
       g(min(pulls(ball_net("EMMC_CMD"))["up"]) / 1e3), "/".join(sorted({g(v / 1e3) for k in range(8) for v in pulls(ball_net("EMMC_D%d" % k))["up"]})),
       g(min(pulls(ball_net("EMMC_RST_N"))["up"]) / 1e3)]),
+    ("the eMMC, fitted or not (the netlist's DNP; the owner, 2026-12-25)", r"\*\*The eMMC, (not fitted|fitted)", ["docs/INTERFACES.md"],
+     ["not fitted" if B.comps["U1505"]["dnp"] else "fitted"]),
     ("the eMMC's size (its part)", r"\): (\d+) GB, HS52 at", ["docs/INTERFACES.md"], [re.search(r"(\d+)GB", B.comps["U1505"]["value"]).group(1)]),
     ("the F9P buses' pull-ups", r"(\d+(?:\.\d)?) k up on the FPGA's side", ["docs/INTERFACES.md"],
      ["/".join(sorted({g(v / 1e3) for s in ("F9PA_SDA", "F9PA_SCL", "F9PB_SDA", "F9PB_SCL") for v in pulls(ball_net(s))["up"]}))]),

@@ -1,7 +1,7 @@
 DroneChirp-ECP5 rev A -- IMPEDANCE TABLE for JLCPCB
 
 Order: stack-up JLC08161H-7628, Impedance Control +-10%.  Written 2026-12-25 by mfg/fab_notes.py from
-  DroneChirp-ECP5.kicad_pcb (md5 962af0993459), the design's stack table (sim/em_lib/stacks.py) and the released
+  DroneChirp-ECP5.kicad_pcb (md5 21afc7b779c6), the design's stack table (sim/em_lib/stacks.py) and the released
   project's net classes.  Lengths and widths in mm.
 
 Layers, top to bottom (1.6028 mm):

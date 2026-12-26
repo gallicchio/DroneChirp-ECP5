@@ -10137,3 +10137,10 @@ a DCCA.
 - **The bitstream** (19:43, seed 7) meets timing and fits: `dp` 127.6 MHz of 125 (yesterday's build: 137.2), `sys` 72.9 of 62.5, LUTs 76 %, 96 of 108 block RAMs, 7 globals.
   Seeds 3 and 5 were stopped unrouted after 45 minutes. The router is slower than yesterday: a run with more seeds should come before a release of the gateware.
 - Details: gateware/README.md section 20. Not committed. Nothing outside gateware/, docs/ and this file changed.
+
+## 2026-12-25 23:25 - Owner prompt (logged from big-plans)
+"I'm fine leaving the $126 eMMC memory chip off DroneChirp-ECP5's parts list. Keep a footprint. A test like the one you just did will need to be done on the actual memory card used in flight."
+- The test: a 128 GB microSD card took 12.5 MB/s, twice the default recording rate, for 2 h 45 min without an error (on an ECP5-2ADC-2DAC board; gateware/RECORDER_PLAN.md section 3).
+- U1505 is marked not fitted in the generator (gen/sch_io.py, EMMC_DNP), the sheet, the netlist and the board file. In the board file one line changed. Its resistors and capacitors stay fitted.
+- The release was made again as rev A RC1.1.
+- The card's qualification is now a write of the very card that flies, once from start to end at twice the recording rate, and again after a hard landing.

@@ -68,7 +68,7 @@ Status per board is in each repo's docs/parity_status.json: done, wip, todo or n
 | P8 | TRIG OUT on an MMCX | TELEMETRY.md 8 |
 | P9 | RF and clock test points | TELEMETRY.md 9 |
 | P10 | the fast 1-bit monitor of the transmitted signal (ECP5 only: the Brain-1 has no spare transceiver) | TELEMETRY.md 10 |
-| P11 | GNSS baseband storage (ECP5: microSD + eMMC; pod: the Brain-1's microSD) | TELEMETRY.md 11, STORAGE_AND_F9P_LINK.md 2 |
+| P11 | GNSS baseband storage (ECP5: microSD, and the place for an eMMC, not fitted; pod: the Brain-1's microSD) | TELEMETRY.md 11, STORAGE_AND_F9P_LINK.md 2 |
 | P12 | two F9P I2C links (JST-GH 6, TCA4307) and both TIMEPULSEs | TELEMETRY.md 12, STORAGE_AND_F9P_LINK.md 3 |
 | P13 | the Cube Orange TELEM2 port (Pixhawk 6-pin) | TELEMETRY.md 13 |
 | P14 | rows A-1, B-1, C-7, D-7, each refitted as laid on its own board | sim/integrated_filters/chains.py, tools/make_rows_revb.py |

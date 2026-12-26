@@ -1,37 +1,37 @@
 # DroneChirp-ECP5: what an order costs
 
-5 boards, 2 assembled; prices from JLCPCB's parts API (2026-12-25 16:44); `python3 mfg/cost_estimate.py`.
+5 boards, 2 assembled; prices from JLCPCB's parts API (2026-12-25 23:57); `python3 mfg/cost_estimate.py`.
 
 | | low | high |
 |---|---:|---:|
 | bare boards (8 layers, an 80 x 236 mm rectangle with two shallow notches in its top edge, 14 x 1.5 mm at the XT30 and 19.2 x 1.28 mm at the RJ45, 188 cm2, via-in-pad, model) | $68 | $210 |
-| assembly fees (two sides, 149 Extended codes at $2.70, 4874 SMD pads and 112 through-hole joints a board) | $520 | $520 |
-| parts at JLCPCB (198 lines, attrition and minimum buys included) | $1187 | $1187 |
+| assembly fees (two sides, 148 Extended codes at $2.70, 4721 SMD pads and 112 through-hole joints a board) | $517 | $517 |
+| parts at JLCPCB (197 lines, attrition and minimum buys included) | $934 | $934 |
 | consigned parts (Digi-Key, one spare a line; 6 lines) and JLCPCB's consignment fee (2 %, at least $10) | $490 | $490 |
 | parts fitted by hand (the GNSS shield cans) | $8 | $8 |
-| duty (35 %) and shipping | $820 | $885 |
-| **total** | **$3093** | **$3300** |
-| per assembled board | $1547 | $1650 |
+| duty (35 %) and shipping | $731 | $795 |
+| **total** | **$2746** | **$2953** |
+| per assembled board | $1373 | $1477 |
 
 ## The parts that cost the most
 
 | code | part | value | refs | bought | unit | type | stock |
 |---|---|---|---:|---:|---:|---|---:|
-| C603398 | NB7V52MMNHTBG | NB7V52M | 5 | 10 | $27.085 | Extended | 16 |
-| C719928 | FEMDRW128G-88A19 | eMMC 128GB | 1 | 2 | $125.787 | Extended | 47 |
-| C17553633 | PE42540G-Z | PE42540 | 5 | 10 | $7.080 | Extended | 26 |
-| C514318 | ADCLK944BCPZ-R7 | ADCLK944 | 2 | 4 | $12.625 | Extended | 115 |
-| C897392 | MC100EP196BMNG | MC100EP196B | 1 | 2 | $17.481 | Extended | 12 |
-| C4989717 | LFCG-1800+ | LFCG-1800+ | 4 | 8 | $3.893 | Extended | 47 |
-| C5220127 | TPS7A9401DSCR | TPS7A9401 | 7 | 14 | $2.072 | Extended | 5365 |
-| C2670434 | ADS112C04IRTER | ADS112C04 | 2 | 4 | $6.701 | Extended | 824 |
-| C29788849 | LFCG-360+ | LFCG-360+ | 2 | 4 | $6.327 | Extended | 28 |
-| C3664478 | BME688 | BME688 | 1 | 2 | $11.486 | Extended | 2122 |
-| C2665711 | LMX2572RHAR | LMX2572 | 1 | 2 | $11.141 | Extended | 1088 |
-| C27882 | FT2232HL-REEL | FT2232HL | 1 | 2 | $10.360 | Extended | 883 |
-| C2683448 | LFCG-1200+ | LFCG-1200+ | 2 | 4 | $4.558 | Extended | 399 |
-| C470929 | PE43711B-Z | PE43711 | 2 | 4 | $4.109 | Extended | 1008 |
-| C97572 | W9825G6KH-6I | W9825G6KH-6I | 1 | 2 | $7.812 | Extended | 1965 |
+| C603398 | NB7V52MMNHTBG | NB7V52M | 5 | 10 | $27.076 | Extended | 16 |
+| C17553633 | PE42540G-Z | PE42540 | 5 | 10 | $7.078 | Extended | 26 |
+| C514318 | ADCLK944BCPZ-R7 | ADCLK944 | 2 | 4 | $12.622 | Extended | 115 |
+| C897392 | MC100EP196BMNG | MC100EP196B | 1 | 2 | $17.476 | Extended | 12 |
+| C4989717 | LFCG-1800+ | LFCG-1800+ | 4 | 8 | $3.892 | Extended | 47 |
+| C5220127 | TPS7A9401DSCR | TPS7A9401 | 7 | 14 | $2.072 | Extended | 5353 |
+| C2670434 | ADS112C04IRTER | ADS112C04 | 2 | 4 | $6.699 | Extended | 824 |
+| C29788849 | LFCG-360+ | LFCG-360+ | 2 | 4 | $6.325 | Extended | 28 |
+| C3664478 | BME688 | BME688 | 1 | 2 | $11.483 | Extended | 2115 |
+| C2665711 | LMX2572RHAR | LMX2572 | 1 | 2 | $11.138 | Extended | 1088 |
+| C27882 | FT2232HL-REEL | FT2232HL | 1 | 2 | $10.357 | Extended | 883 |
+| C2683448 | LFCG-1200+ | LFCG-1200+ | 2 | 4 | $4.557 | Extended | 399 |
+| C470929 | PE43711B-Z | PE43711 | 2 | 4 | $4.108 | Extended | 1008 |
+| C97572 | W9825G6KH-6I | W9825G6KH-6I | 1 | 2 | $7.810 | Extended | 1970 |
+| C544517 | HD3SS3212IRKSR | HD3SS3212 | 4 | 8 | $1.882 | Extended | 5649 |
 
 **Holes:** 5,102 drilled in 188 cm2, 271,000 a square metre: JLCPCB charges extra above 150,000, an amount that only its quotation shows and that the bare boards' line above does not hold.
 
@@ -54,13 +54,13 @@ Each column is ordered as JLCPCB takes it: at least 2 assembled, the bare boards
 |---|---:|---:|---:|---:|
 | bare boards ordered / assembled | 5 / 2 | 5 / 2 | 5 / 5 | 20 / 20 |
 | bare boards (model) | $68-210 | $68-210 | $68-210 | $152-463 |
-| assembly fees | $520 | $520 | $555 | $728 |
-| parts at JLCPCB | $1187 | $1187 | $2817 | $10444 |
+| assembly fees | $517 | $517 | $551 | $720 |
+| parts at JLCPCB | $934 | $934 | $2183 | $8060 |
 | consigned parts and fee | $490 | $490 | $1041 | $3798 |
 | parts fitted by hand | $8 | $8 | $21 | $82 |
-| duty (35 %) and shipping | $820-885 | $820-885 | $1600-1665 | $5346-5470 |
-| **total** | **$3093-3300** | **$3093-3300** | **$6100-6307** | **$20550-20985** |
-| per assembled board | $1547-1650 | $1547-1650 | $1220-1261 | $1028-1049 |
+| duty (35 %) and shipping | $731-795 | $731-795 | $1377-1442 | $4509-4633 |
+| **total** | **$2746-2953** | **$2746-2953** | **$5240-5446** | **$17322-17756** |
+| per assembled board | $1373-1477 | $1373-1477 | $1048-1089 | $866-888 |
 
-- short at JLCPCB for 5 wanted: C603398 NB7V52MMNHTBG (U201,U301,U710,U810): 16 in stock, 25 needed
-- short at JLCPCB for 20 wanted: C897392 MC100EP196BMNG (U105): 12 in stock, 20 needed; C603398 NB7V52MMNHTBG (U201,U301,U710,U810): 16 in stock, 100 needed; C29788849 LFCG-360+ (FL2101,FL3101): 28 in stock, 40 needed; C4989717 LFCG-1800+ (FL2304,FL2403,FL3304,FL3403): 47 in stock, 80 needed; C17553633 PE42540G-Z (U206,U207,U306,U307): 26 in stock, 100 needed
+- short at JLCPCB for 5 wanted: C49851 INA226AIDGSR (U1302,U1312,U1420): 10 in stock, 15 needed; C603398 NB7V52MMNHTBG (U201,U301,U710,U810): 16 in stock, 25 needed
+- short at JLCPCB for 20 wanted: C49851 INA226AIDGSR (U1302,U1312,U1420): 10 in stock, 60 needed; C897392 MC100EP196BMNG (U105): 12 in stock, 20 needed; C603398 NB7V52MMNHTBG (U201,U301,U710,U810): 16 in stock, 100 needed; C29788849 LFCG-360+ (FL2101,FL3101): 28 in stock, 40 needed; C4989717 LFCG-1800+ (FL2304,FL2403,FL3304,FL3403): 47 in stock, 80 needed; C17553633 PE42540G-Z (U206,U207,U306,U307): 26 in stock, 100 needed

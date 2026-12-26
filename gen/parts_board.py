@@ -101,8 +101,8 @@ PARTS.update({
     "EMMC128": P("EMMC153", "LFBGA-153_11.5x13mm_Layout14x14_P0.5mm", STOCK + "Package_BGA", "C719928", "FEMDRW128G-88A19",
                  "eMMC 128GB", ["FEMDRW128G"],
                  "Foresee (Longsys) 128 GB industrial eMMC 5.1 (-40 to 85 C), JEDEC FBGA-153 0.5 mm, 11.5 x 13 x 1.2 mm: the "
-                 "second recording target (docs/research/STORAGE_AND_F9P_LINK.md).  112 on JLCPCB's shelf (2026-12-01), about "
-                 "$118; the Kingston EMMC128-IY29-5B111 (C17534992, $88) it replaces had none and no source.  Its balls take "
+                 "second recording target, not fitted since 2026-12-25 (gen/sch_io.py, EMMC_DNP).  47 on JLCPCB's shelf that day, "
+                 "$126; the Kingston EMMC128-IY29-5B111 (C17534992, $88) it replaces had none and no source.  Its balls take "
                  "via-in-pad (filled, capped)"),
     "TCA6416A": P("TCA6416A", "QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm", QFN, "C182336", "TCA6416ARTWR", "TCA6416A",
                   ["TCA6416ARTWR"],

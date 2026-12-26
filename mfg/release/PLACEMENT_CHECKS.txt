@@ -155,8 +155,6 @@ Not yet seen right in a preview:
       value BME688; predicted correction 90, from the top-side fit at 270 deg, 8 pads by number, worst 0.01 mm
   U1501                          C131941      SOT-23-6
       value TPS22918; predicted correction 180, from the top-side fit at 180 deg, 6 pads by number, worst 0.21 mm
-  U1505                          C719928      LFBGA-153_11.5x13mm_Layout14x14_P0.5mm
-      value eMMC 128GB; predicted correction 0, from the top-side fit at 0 deg, 139 pads by number, worst 0.00 mm
   U1506, U1507                   C1855780     VSSOP-8_3x3mm_P0.65mm
       value TCA9511A; predicted correction 270, from the top-side fit at 90 deg, 8 pads by number, worst 0.09 mm
   Y1101                          C9006        Crystal_SMD_3225-4Pin_3.2x2.5mm

@@ -7,7 +7,7 @@ then runs through one of four switched filter rows (10 MHz-1.875 GHz), a stub se
 attenuator and a 10 dB pad to an SMA. Two GNSS front ends sample in one bit on the transmit clock's own edges, which
 ties each chirp's emission time to GNSS time. A fifth one-bit sampler watches either output in flight. Everything that
 sets the signal's level, shape or delay sits in a heater-regulated zone under a printed, foam-lined cover. The board
-also carries the FPGA's 32 MB SDRAM, a microSD and a 128 GB eMMC for recording, gigabit Ethernet, and a MAVLink link to
+also carries the FPGA's 32 MB SDRAM, a microSD card for recording, gigabit Ethernet, and a MAVLink link to
 the drone's Cube Orange, and runs from a 2S-6S pack. The first target is CHORD, then CHIME, the low-frequency arrays and
 DSA-2000.
 
@@ -45,9 +45,10 @@ radiated in flight is the one measured in the lab, and its emission time is know
 - a spare transceiver for in-flight self-calibration: the fifth sampler records the transmitted output, which the
   Brain-1 has no lane for;
 - 7-26 V straight from the pack (2S-6S), against the Brain-1's 4.5-18 V;
-- an open toolchain (yosys, nextpnr, LiteX) and its own eMMC.
+- an open toolchain (yosys, nextpnr, LiteX).
 
-Against it: 5 Gb/s at x16 is unproven in the open toolchain, the board is denser, and at five boards it costs more.
+Against it: 5 Gb/s at x16 is unproven in the open toolchain, and the board is denser. As a working unit it costs about as much as the
+pod with its Brain-1.
 The pod is ordered first. This board follows only if collaborators prefer it, or if it ends up significantly better.
 
 ## The board
@@ -56,7 +57,7 @@ The pod is ordered first. This board follows only if collaborators prefer it, or
 
 *The placed board with its planned RF copper, before routing (KiCad 10 render of the gated planned board of
 2026-11-26, build/trials/tap1b: 6 layers, 1,331 parts). The board has since moved to 8 layers and netlist rp17 (1,411
-parts), with the same 80 x 236 mm outline; new renders will follow its routing. The digital end (FPGA, SDRAM, eMMC, Ethernet, the drone's
+parts), with the same 80 x 236 mm outline; new renders will follow its routing. The digital end (FPGA, SDRAM, the eMMC's place, Ethernet, the drone's
 power input) is at the far left. The heated RF zone, with the two GNSS cans and their side SMAs, fills the rest. The
 near edge, right, carries the two transmit outputs and the REF IN and PPS IN jacks.*
 
@@ -98,9 +99,9 @@ Targets are the approved specs ([docs/SIMULATION_PLAN.md](docs/SIMULATION_PLAN.m
 | DC drop | copper drop at most 1 % on precision rails, 3 % elsewhere | the 6-layer interim planned board of 2026-11-26 (build/trials/gate_pw8): +1V2 0.31 %, +2V5_CML 0.35 %, +3V3_PLL 0.61 %, +3V3_RF 0.73 %, +3V3_DLY 0.83 %, +5V 2.14 % pass; VCCA 1.31 % and +2V5_SMP 1.02 % fail; VCCAUXA not yet laid (sim/pi/dc.py; sim/pi/README.md). **Open:** the 8-layer In4 split plane's DC and cavity gate (docs/HANDOFF_ROUTING.md 19.9, step 1), then DC, PDN, jitter and cavities on the routed board | TBD |
 | Power | 7-26 V from the drone (2S-6S), or a 3 A USB-C charger on the bench | 14.0 W typical, 26.3 W at every maximum with the heaters at their 9 W cap (sim/power_budget.py on rp17's loads, 2026-12-09; [docs/POWER_BUDGET.md](docs/POWER_BUDGET.md)) | TBD |
 | Mass | | assembled board about 131 g (the 6-layer estimate of 2026-11-26, [docs/BOARD_COMPARISON.md](docs/BOARD_COMPARISON.md); 8 layers add about 3-4 g of copper, docs/STACK_8LAYER_PLAN.md 3 item 13); cover 92.3 g printed in PETG, about 112 g with foam, gaskets, standoffs and screws ([mech/README.md](mech/README.md)) | TBD |
-| Cost | | about $1,523-1,626 an assembled board, ordering 5 PCBs with 2 assembled at JLCPCB ($3,046-3,253 in all), duty and shipping included: netlist rp17 on 8 layers, the LTC6957-1 DNP, the eMMC from JLCPCB's shelf, prices of 2026-12-09 (`mfg/cost_estimate.py`; build/COST_ESTIMATE.md, which has 1, 2, 5 and 20 boards: $5,908-6,114 for five assembled). The bare boards are a model until JLCPCB's 8-layer price is read | n/a |
+| Cost | | about $1,373-1,477 an assembled board, ordering 5 PCBs with 2 assembled at JLCPCB ($2,746-2,953 in all), duty and shipping included: rev A RC1.1 on 8 layers, without the eMMC, prices of 2026-12-25 (`mfg/cost_estimate.py`; mfg/release/COST_ESTIMATE.md, which has 1, 2, 5 and 20 boards: $5,240-5,446 for five assembled). The bare boards are a model until JLCPCB's 8-layer price is read | n/a |
 | Gateware | the 45F at 5 Gb/s, timing met | met (the 2026-12-01 build, seed 3): datapath 133.8 MHz against 125, sys 70.3 against 62.5, 33,631 LUT4 (77 %), 96 of 108 BRAM; every testbench passes; the host tool 51/51 against a board model (nextpnr-ecp5; [gateware/README.md](gateware/README.md) 11, 19) | TBD |
-| Recording | the GNSS baseband, both antennas, 6.25 MB/s by default | microSD (hinged) and a 128 GB eMMC: 5.7 h at the default rate. **Open:** the recorder is designed ([gateware/RECORDER_PLAN.md](gateware/RECORDER_PLAN.md)), not built | TBD |
+| Recording | the GNSS baseband, both antennas, 6.25 MB/s by default | a hinged microSD: 5.7 h at the default rate on a 128 GB card. The place for an eMMC is on the board, not fitted. **Open:** the recorder is designed ([gateware/RECORDER_PLAN.md](gateware/RECORDER_PLAN.md)), not built | TBD |
 
 ## Gallery
 
@@ -148,7 +149,7 @@ radio-astronomy bands at 4.99-5.0, 6.65-6.675 and 10.6-10.7 GHz.</td></tr>
 <tr><td><img src="docs/images/ecp5/bga_escape_south.png" alt="BGA escape plan"><br>
 <img src="docs/images/ecp5/sim/em_lib_diff_bga.png" alt="BGA escape EM"></td>
 <td><b>The FPGA's escape, and its SerDes lanes in EM.</b> The 381-ball, 0.8 mm package (left) and the eMMC's 153-ball,
-0.5 mm package (right) escape by filled, capped vias in their pads, planned ball by ball in gen/bga.py: F.Cu red, In2
+0.5 mm land (right; the chip is not fitted) escape by filled, capped vias in their pads, planned ball by ball in gen/bga.py: F.Cu red, In2
 green, In3 blue, B.Cu purple (the plan as drawn early on 2026-11-26). A synthetic openEMS model of the DCU lanes'
 escape (the board's numbers, no package model) passes the via spec by 12-14 dB, with mode conversion near
 -55 dB.</td></tr>
@@ -165,7 +166,7 @@ heaters have since moved twice (t2 #1 on 2026-11-26, T1's pl_t1 on 2026-12-01; d
 frozen placement passes every timing path.</td></tr>
 <tr><td><img src="docs/images/ecp5/readme/closeup_digital.png" alt="digital end"><br>
 <img src="docs/images/ecp5/readme/closeup_bga_bottom.png" alt="under the FPGA"></td>
-<td><b>The digital end.</b> The LFE5UM5G-45F, its W9825G6KH SDRAM and SPI flash, the eMMC, the RTL8211F Ethernet
+<td><b>The digital end.</b> The LFE5UM5G-45F, its W9825G6KH SDRAM and SPI flash, the eMMC (drawn, not fitted), the RTL8211F Ethernet
 PHY and RJ45, the FT2232H for JTAG and serial behind the USB-C (J1201), the microSD (J1501, no 3D model yet, so its
 pads show), and the drone's power entry (XT30, the 8 A fuse, LM76005). A VexRiscv
 runs the LiteX firmware, and the gateware times every pattern and capture against the PPS inputs

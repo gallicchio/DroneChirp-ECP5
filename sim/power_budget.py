@@ -121,7 +121,7 @@ LOADS = [
      "ADS7128 0.43 mA, TLV9001 0.06, TMP1075 0.03 each, BME688 under 1 mA (gas heater off), LSM6DSO 0.55, INA226 0.33"),
     ("+3V3", "TRIG OUT into 50 ohm", 2, 40, "2.0 V into 50 ohm while high: 40 mA at most (both gates)"),
     ("+3V3", "microSD (writing) and its switch, the UART and I2C buffers", 60, 200, "an SD card writing at high speed: about 100 mA, 200 mA peaks (SD spec's class limits)"),
-    ("+3V3", "eMMC (writing, HS52)", 80, 220, "datasheets/txt/femdrw128g.txt Table 4: ICC 100 mA + ICCQ 120 mA at 200 MHz DDR (the maximum); less at HS52"),
+    ("+3V3", "eMMC (writing, HS52): not fitted, counted for one added by hand", 80, 220, "datasheets/txt/femdrw128g.txt Table 4: ICC 100 mA + ICCQ 120 mA at 200 MHz DDR (the maximum); less at HS52"),
     ("+2V8_GNSS", "eight BGA524N6", 30, 40, "the pod's (2.6-5 mA each)"),
     ("+3V3", "pMCU, sensors, HD3SS3212 x2 (the RX muxes), PE42540 x5, logic, the MAX6369", 25, 40,
      "the pod's 18 mA (sim/budget.py:203-204) and rev B's switches; the watchdog's 20 uA (rp13)"),

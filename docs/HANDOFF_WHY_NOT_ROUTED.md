@@ -108,9 +108,8 @@ be in a current check or on a short list with its current and the reason why it 
 1. **The routed copy is installed** (2026-12-25, at the owner's word).
 2. **The edge at the XT30 and the RJ45 has two notches** (2026-12-25): 14 x 1.5 mm and 19.2 x 1.28 mm, `PLUG_RECESS` in `gen/outline.py`. The plug's body and the cable's
    latch no longer meet the board. `mech/plug_check.py` holds the mating room of all 27 connectors.
-
-**The owner's to decide**
-- **The eMMC**, the second storage for the GNSS recordings beside the microSD card. It costs $126 a board. Left off the order, no copper changes. It stays until he says.
+3. **The eMMC (U1505) is not fitted; its footprint stays** (the owner, 2026-12-25). It costs $126 a board, and the microSD card keeps up: 12.5 MB/s, twice the default rate, for
+   2 h 45 min without an error (measured on an ECP5-2ADC-2DAC board; gateware/RECORDER_PLAN.md section 3). The very card that flies is tested the same way first. No copper changed.
 
 ### What the gates say
 

@@ -3,7 +3,7 @@ FOOTPRINT vs ORDERED PART -- does the part fit the copper?
 
 board  ../hardware/DroneChirp-ECP5.kicad_pcb
 BOM    release/DroneChirp-ECP5_revA_bom.csv
-run    2026-12-25T16:41:03-08:00
+run    2026-12-25T23:55:08-08:00
 1418 footprint(s) placed, 5102 drill(s) on the board
 
   ok C1525       C_0402_1005Metric                            C0402              107 placement(s)
@@ -277,7 +277,6 @@ run    2026-12-25T16:41:03-08:00
   ok C50714      SOT-363_SC-70-6                              SOT-363_L2.0-W1.3- 1 placement(s) bottom
   !! C131941     SOT-23-6                                     SOT-23-6_L2.9-W1.6 1 placement(s)
        land  worst pad-centre miss 0.214 mm (pad 1) at 180 deg, 6 pad(s) matched by name: their land 0.80-1.90 mm out, KiCad's 0.48-1.80, the lead's foot about 0.9-1.4: on both
-  ok C719928     LFBGA-153_11.5x13mm_Layout14x14_P0.5mm       FBGA-153_L13.0-W11 1 placement(s)
   ok C1855780    VSSOP-8_3x3mm_P0.65mm                        VSSOP-8_L3.0-W3.0- 2 placement(s)
   ok C19829631   SOT-353_SC-70-5                              SOT-353-5_L2.0-W1. 3 placement(s)
   ok C470929     QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm          VQFN-24_L4.0-W4.0- 2 placement(s)

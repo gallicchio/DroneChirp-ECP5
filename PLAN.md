@@ -335,13 +335,13 @@ line-by-line measurement of the transmitted signal.
 - **The setting:** the drone carries a Cube Orange flight controller and this board; nothing else computes, and no
   high-rate link reaches the ground. §1's "GNSS sample streaming to the drone's companion computer" is withdrawn.
 - **Instead,** docs/TELEMETRY.md items 11-13:
-  - **11:** the GNSS baseband (L1/E1 + B1I, both antennas, 2-bit I/Q, 12.5 MB/s) is recorded to on-board storage, a
-    microSD or eMMC.
+  - **11:** the GNSS baseband (L1/E1 + B1I, both antennas, 2-bit I/Q, 12.5 MB/s) is recorded to a microSD card
+    on the board.
   - **12:** the ZED-F9P's raw measurements are logged with it.
   - **13:** the board talks MAVLink to the Cube Orange (logging the autopilot's state, taking commands, reporting status).
 - **Post-processing:** GNSS-SDR and RTKLIB, against the ground station's data.
-- **Storage and the F9P link, as built (board agent, 2026-11-25; docs/research/STORAGE_AND_F9P_LINK.md):** both media on
-  bank 7: a microSD in a hinged-lid Hirose DM3CS-SF and a soldered 128 GB eMMC (Foresee FEMDRW128G-88A19 from JLCPCB's shelf since netlist rp16, the Kingston EMMC128-IY29-5B111 consigned before;
-  via-in-pad for its 0.5 mm balls); one LiteSDCard core, muxed. Each ZED-F9P on its own I2C bus through a TCA4307 (J901,
+- **Storage and the F9P link, as built (board agent, 2026-11-25; docs/research/STORAGE_AND_F9P_LINK.md):** on
+  bank 7, a microSD in a hinged-lid Hirose DM3CS-SF, and the place for a 128 GB eMMC (Foresee FEMDRW128G-88A19;
+  via-in-pad for its 0.5 mm balls), which is not fitted (the owner, 2026-12-25). Each ZED-F9P on its own I2C bus through a TCA4307 (J901,
   J902, JST-GH 6), both TIMEPULSEs to GR_PCLK balls (PPS_F9P J3, PPS_F9P_B H4). The F9P UART is gone.
 

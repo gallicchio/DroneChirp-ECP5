@@ -1,4 +1,4 @@
-# The two boards compared (snapshot 2026-11-25, Prompt 47; refreshed 2026-12-09 by the consistency audit: the pod's column is RC3's, the ECP5's rests on netlist rp17 and, where it says so, on its 6-layer board of 2026-11-26)
+# The two boards compared (snapshot 2026-11-25, Prompt 47; refreshed 2026-12-09 by the consistency audit: the pod's column is RC3's, the cost table is of 2026-12-25; the ECP5's column rests on netlist rp17 and, where it says so, on its 6-layer board of 2026-11-26)
 
 Jason: "what is the cost to produce 5 boards with 2 assembled for each of these designs? (Put the price of the Brain-1
 separately in parenthesis.) Then estimate weight and all other relevant parameters in a nice comparison table about
@@ -13,28 +13,29 @@ This file is shared (docs/PARITY.md) and is a snapshot: redo it at release.
 
 ## Cost: 5 bare PCBs, 2 assembled, at JLCPCB
 
-From `mfg/cost_estimate.py --boards 5 --assembled 2` in each repo: the pod's RC3 netlist (rc3_9m) and the ECP5's rp17,
-JLCPCB's prices of 2026-12-09, consigned parts at Digi-Key or Mouser, 35 % duty and shipping included.
+From `mfg/cost_estimate.py --boards 5 --assembled 2` in each repo: the pod's RC3.2 (its mfg/release/COST_ESTIMATE.md, prices of
+2026-12-24) and the ECP5's rev A RC1 without the eMMC (prices of 2026-12-25), consigned parts at Digi-Key or Mouser, 35 % duty and
+shipping included.
 
 | | the pod | the ECP5 board |
 |---|---:|---:|
-| bare boards | $45-142 (6 layers, 126 cm2; RC3's 80 x 161.5 mm) | $68-210 (8 layers, 188 cm2, via-in-pad; a model: JLCPCB's 8-layer price is still to read) |
-| assembly fees | $439 (121 Extended codes, 2,782 SMD pads and 159 through-hole joints a board) | $523 (149 Extended codes, 4,860 SMD pads and 216 through-hole joints a board) |
-| parts at JLCPCB | $463 (150 lines) | $877 (198 lines) |
-| consigned parts + fee | $421 (5 lines) | $761 (6 lines: the FPGA 3 x $92.50, 5 NB7V52M and 5 PE42540 a board, the LFCV-1450+, ADL5904 and B8666) |
+| bare boards | $45-142 (6 layers, 126 cm2; 80 x 161.5 mm) | $68-210 (8 layers, 188 cm2, via-in-pad; a model: JLCPCB's 8-layer price is still to read) |
+| assembly fees | $477 (136 Extended codes, 2,958 SMD pads and 65 through-hole joints a board) | $517 (148 Extended codes, 4,721 SMD pads and 112 through-hole joints a board) |
+| parts at JLCPCB | $740 (167 lines) | $934 (197 lines) |
+| consigned parts + fee | $188 (4 lines) | $490 (6 lines, the FPGA 3 x $101.75 of it) |
 | GNSS shield cans | $8 | $8 |
-| duty (35 %) and shipping | $507-556 | $808-873 |
-| **total, 5 PCBs with 2 assembled** | **$1,884-2,029** (+ 2 Brain-1s: **$880**) | **$3,046-3,253** (rp17, 2026-12-09) |
-| per assembled board | $942-1,014 (+ Brain-1 $439.95) | $1,523-1,626 |
-| **a working unit, per board** | **about $1,382-1,454 with its Brain-1** | **about $1,520-1,630** |
+| duty (35 %) and shipping | $536-584 | $731-795 |
+| **total, 5 PCBs with 2 assembled** | **$1,994-2,139** (+ 2 Brain-1s: **$880**) | **$2,746-2,953** |
+| per assembled board | $997-1,070 (+ Brain-1 $439.95) | $1,373-1,477 |
+| **a working unit, per board** | **about $1,437-1,510 with its Brain-1** | **about $1,370-1,480** |
 
-- **The ECP5 board costs more at this quantity** because:
-  - it has 1,395 fitted parts against the pod's 899, and 75 % more pads;
-  - it consigns more: the FPGA, a fifth NB7V52M and a fifth PE42540 a board (its eMMC has come from JLCPCB's shelf
-    since rp16);
+- **The ECP5 board alone costs more** because:
+  - it has 1,401 fitted parts against the pod's 977, and 60 % more pads;
+  - the FPGA is its own, about $102, where the pod's is on the Brain-1;
   - duty applies to all of it.
-- At 50+ boards the setup fees spread out and the gap narrows. Five assembled: the pod $3,470-3,615, the ECP5
-  $5,908-6,114; twenty: $11,007-11,305 and $19,630-20,065 (each repo's build/COST_ESTIMATE.md).
+- **As a working unit the two cost about the same.** Leaving the eMMC off (2026-12-25) saves $347 on two assembled ECP5 boards.
+- Five assembled: the pod $3,669-3,814 and five Brain-1s $2,200, the ECP5 $5,240-5,446. Twenty: $11,766-12,063 and $8,799 of
+  Brain-1s, against $17,322-17,756 (each repo's cost estimate; JLCPCB's stock does not hold all parts for twenty).
 - The Brain-1 is $439.95 (Digi-Key Marketplace, 18 in stock, 5 a month) or $449.95 from Opal Kelly.
 - **Order notes:** on 2026-11-27 the pod's U412 became an ADS7128IRTER (C2867992) in place of the TLA2528IRTER, which
   had 1 in stock against 4; the two share a package and footprint. RC3's R418 is 16.7 k 0.1 % (C861155). The pod's
@@ -71,7 +72,7 @@ JLCPCB's prices of 2026-12-09, consigned parts at Digi-Key or Mouser, 35 % duty 
 | CHORD (row D + LFCV-1450+) | -60 dB aliased into the band, worst line -28 to -31.7 dB | within 0.5-3 dB of the pod; about +0.5 dB a line |
 | in-flight self-calibration | none (the Brain-1 has no spare transceiver) | a fifth 1-bit sampler at 5 GS/s on either channel's filtered output (absorptive PE42540), recorded |
 | GNSS samplers | 2 lanes | 2 lanes |
-| GNSS recording | the Brain-1's microSD (boot card + a recording partition), via a Linux daemon | a hinged microSD (Hirose DM3CS-SF) **and** a 128 GB eMMC (5.7 h at the default rate) |
+| GNSS recording | the Brain-1's microSD (boot card + a recording partition), via a Linux daemon | a hinged microSD (Hirose DM3CS-SF): 5.7 h at the default rate on a 128 GB card; the place for an eMMC, not fitted |
 | default recording | L1/E1 window, both antennas, 6.25 MB/s | the same files (docs/RECORDING_FORMAT.md) |
 | F9P link | two Qwiic I2C buses (TCA4307), both TIMEPULSEs | the same |
 | flight controller | MAVLink on the Cube's TELEM2 (Pixhawk GH-6) | the same (docs/MAVLINK.md) |
@@ -91,4 +92,4 @@ JLCPCB's prices of 2026-12-09, consigned parts at Digi-Key or Mouser, 35 % duty 
 | FPGA design | v2 (REF_MON, TRIG OUT); the bitstream rebuilt 2026-12-08 for RC3's S-line pins, timing met (WNS +0.314 ns) | the 12-01 build, seed 3: dp 133.8 MHz, 77 % of LUT4; 51/51 host tests; the recorder will take it to about 86 % |
 | recorder | designed (shared format), not built | designed (RECORDER_PLAN.md, 3.5-5.5 days), not built |
 | main risks | Brain-1 supply (5 a month); commercial temperature; two boards and a connector in vibration; 18 V input limit | 5 Gb/s at x16 is unproven in the open toolchain (fallbacks: Diamond's values over SCI, a fabric PLL, 3.75 Gb/s); a denser first-of-kind board; more firmware to write. (ECP5-2ADC-2DAC rev A's microSD is off this list since 2026-12-24: its circuit works, its gateware was at fault) |
-| availability | Brain-1 18 at Digi-Key Marketplace; consigned parts at Digi-Key | LFE5UM5G-45F: Mouser 135 at $92.50; the eMMC from JLCPCB's shelf (FEMDRW128G-88A19, since rp16) |
+| availability | Brain-1 18 at Digi-Key Marketplace; consigned parts at Digi-Key | LFE5UM5G-45F: Mouser 135 at $92.50 |

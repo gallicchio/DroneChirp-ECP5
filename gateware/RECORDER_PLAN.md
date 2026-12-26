@@ -6,7 +6,7 @@ day for Prompt 43. It is not built yet.
 **Specification:**
 - `../docs/TELEMETRY.md` section 5, items 11-13;
 - `../PLAN.md` section 10;
-- `../docs/research/STORAGE_AND_F9P_LINK.md` (Prompt 43: the L1 window, the two storage targets, the F9P over I2C).
+- `../docs/research/STORAGE_AND_F9P_LINK.md` (Prompt 43: the L1 window, the storage, the F9P over I2C).
 
 The drone has no companion computer and no high-rate link, so the board records to on-board storage, for GNSS-SDR,
 PocketSDR and RTKLIB after landing:
@@ -27,7 +27,7 @@ PocketSDR and RTKLIB after landing:
 | Part | Days |
 |---|---|
 | DDC chain (two channels, plus the B1I option) and its bit-exact simulation | 1 |
-| SD PHY, the microSD/eMMC mux, eMMC initialisation, ring, firmware preallocation, card qualification, card-model rate proof | 1.5-2.5 |
+| SD PHY, ring, firmware preallocation, card qualification, card-model rate proof (the estimate of 2026-11-25, which held the eMMC's mux and initialisation too) | 1.5-2.5 |
 | The F9Ps' I2C (two buses), UBX, TELEM UART and MAVLink | 1 |
 | Offload | 0.5 |
 
@@ -46,7 +46,7 @@ The coordinator's choices:
 | Remove: the single GNSS DDC (measured alone: 1,814) | -1,800 | -2 | -4 |
 | Remove: one lag checker (time-shared between the lanes; measured: 1,381) | -1,400 | 0 | -1 |
 | **Add: the recorder DDC, L1/E1 on both lanes.** Two channels: each a DDC (1.8k) plus its half-band FIR, requantizer and packer (0.3k) | +4,200 | +5 | +10 |
-| Add: the storage PHY (100 MHz domain), LiteSDCard core and DMAs, the microSD/eMMC pin mux | +2,000 | +2 | 0 |
+| Add: the storage PHY (100 MHz domain), LiteSDCard core and DMAs (the estimate holds a microSD/eMMC pin mux, which is not needed without the eMMC) | +2,000 | +2 | 0 |
 | Add: two hardware I2C masters for the F9Ps (litei2c, with FIFOs: bit-banging both at 100 kHz would take about 36 % of the CPU) | +800 | 0 | 0 |
 | Add: the TELEM UART with RTS/CTS | +300 | 0 | 0 |
 | Add: ring mode on capture lane 0 | +300 | 0 | 0 |
@@ -133,49 +133,67 @@ GATEWARE.md 1.4 and 3.2 require.
 - The 2-bit statistics: P(|v| = 3) is 0.32 at T = sigma.
 - The packed bytes decode back with DroneChirp-TXR's `onebit_ddc.pack_two_bit_iq` and its inverse.
 
-## 3. Storage: two targets behind one LiteSDCard core
+## 3. Storage: a microSD card
 
-- **The targets.** A register selects one, through a pin multiplexer in the fabric. A second core, to mirror both,
-  waits until the 45F has room.
-  - **The hinged microSD** (DM3CS-SF): the field medium, one card a flight. 4-bit SD at 50 MHz high speed.
-  - **A soldered eMMC** (128 GB or more): the B1I mode, and a day without swapping (5.7 h at the default rate). (Until
-    2026-12-24 also "insurance against whatever killed rev A's microSD". That card was never dead: ECP5-2ADC-2DAC's
-    bring-up gateware drove DAT0-DAT2 to 0. Mended, two cards read with every CRC right at 25 and 50 MHz, 4 lines.
-    Speed is still an open argument for the eMMC: sustained writing and the longest stall of a real card are not
-    measured yet.)
-    - The board routes 8 bits; 4 are used at first, so LiteSDCard's PHY is unchanged. 52 MHz.
+- **The recorder writes to the hinged microSD** (DM3CS-SF): one card a flight, 4-bit SD at 50 MHz high speed, for the default
+  recording and for B1I. A 128 GB card holds 5.7 h at the default rate and 2.8 h with B1I.
+- **A real card keeps up** (measured on an ECP5-2ADC-2DAC board on 2026-12-25; its STATUS and BRINGUP_LOG have the numbers):
+  - A 128 GB card, native SD, 4 bits, 50 MHz, took 12.50 MB/s for 9,880 s (2 h 45 min, 123.5 GB, nearly the whole card) without an
+    error and without slowing down. The longest pause was 63.6 ms and at most 1 MB waited. 4,116 blocks read back right.
+  - 20 MB/s held for 90 s, longest pause 71.7 ms. 12.5 MB/s over blocks written before held for 60 s, longest pause 52.4 ms.
+  - That was one card, at room temperature, without vibration and without a file system.
+- **Nothing wider can be recorded anyway.** The SAWs pass 1559-1606 MHz, and the FPGA is 86 % full by default and 91 % with B1I
+  (section 1). A higher rate would go out over the gigabit Ethernet.
+- **The eMMC is an option to add by hand; it is not fitted** (U1505, the owner, 2026-12-25). As planned (4 bits, 52 MHz, 26 MB/s) it
+  is no faster than the card's bus (25 MB/s), and it costs $126. Its pads, resistors and capacitors are on the board.
+  - **The firmware must work without it.** A build with the pin multiplexer (below) looks for the chip once at start: CMD1, for at most
+    1 s. No answer (CMD is pulled up, so it reads all ones) means "no eMMC" and is no fault. A build without it has no target 1.
+    No other code waits for the chip.
+  - "Storage present" and the storage fault bit (`docs/MAVLINK.md`) speak of the microSD. A command that names target 1 is DENIED
+    where no eMMC answered.
+  - The pin multiplexer in the fabric and the eMMC's initialisation are built when a board has the chip. Until then the safe
+    hold of section 9 stays.
+  - The board routes 8 bits; 4 would be used at first, so LiteSDCard's PHY would be unchanged.
 - **The PHY in its own 100 MHz domain.**
   - LiteSDCard clocks the card from sys / 2: 31.25 MHz at our 62.5 MHz sys, about 14-15 MB/s.
   - So the PHY moves to an `sd` domain at 100 MHz, from a free output of the sys PLL (25 MHz x 4). That gives 50 MHz
-    for the card and the same domain for the eMMC's 52 MHz.
+    for the card.
   - The core and its DMAs stay in sys, with an async FIFO between them.
   - The bus is SDR. Its timing is set by an output delay or an inverted clock; check it against the card's 2 ns hold.
   - **Keep a sampling adjustment for the card's data.** On ECP5-2ADC-2DAC at 50 MHz only two sampling points exist, 0 and
     10 ns after CLK rises at the pin. Both read clean on two cards, about nine blocks each, at room temperature; the edges
     of the window are unknown (2026-12-24).
-  - **LiteSDCard is unproven on our hardware:** nobody has tried it on that board. Its `gateware/bringup/rtl/sd_host.v`
-    has read real cards, but writes one block at a time, and so far only to simulated cards. It serves as a cross-check,
-    not as the recorder's core.
+  - **LiteSDCard is unproven on our hardware:** nobody has tried it on that board. What wrote the 123.5 GB there is its own
+    `gateware/bringup/rtl/sd_host.v` with `sd_stream.v` (one CMD25, the data at a steady rate, every pause timed). Decide
+    between the two before the recorder is built.
 - **Initialisation (firmware):**
   - **microSD:** CMD0, CMD8, ACMD41, CMD2, CMD3, CMD7, ACMD6 (4-bit), then CMD6 to high speed, then 50 MHz.
-  - **eMMC:** CMD0, then CMD1 (OCR, sector mode), CMD2, CMD3 (the host sets the RCA), CMD7, then CMD6 SWITCH, then 52
+  - **eMMC, only where one was added:** CMD0, then CMD1 (OCR, sector mode), CMD2, CMD3 (the host sets the RCA), CMD7, then CMD6 SWITCH, then 52
     MHz.
     - The CMD6 SWITCH writes EXT_CSD BUS_WIDTH (183) = 1 for 4 bits, and HS_TIMING (185) = 1. Check each one with
       CMD13.
     - Then CMD8 SEND_EXT_CSD for the size, from SEC_COUNT.
 - **Rates:**
-  - The default 6.25 MB/s is within Class 10's guarantee with 1.6x margin, and about 3x on real cards.
-  - The B1I mode's 12.5 MB/s is for the eMMC, or for a qualified card.
+  - The default 6.25 MB/s is within Class 10's guarantee with 1.6x margin.
+  - The B1I mode's 12.5 MB/s is above that guarantee: only a card that passed the test below is used for it.
 - **Card qualification** (a firmware command, `REC_QUALIFY`; `dctx_ecp5.py rec qualify`):
-  - It writes at 2x the selected recording rate for 10 minutes and logs the busy time of every write.
-  - It reports the worst and the 99.9th percentile, and **pass or fail** against the ring's capacity.
-  - The result and the card's CID go into a log, so only cards that passed get flown. Prefer industrial pSLC or MLC
-    cards.
+  - **The very card that flies is tested,** not another one of its kind (the owner, 2026-12-25).
+  - It writes the card once from start to end at twice the recording rate and times every pause. At 12.5 MB/s a 128 GB card takes
+    2 h 51 min. Everything on the card is lost, and it is formatted anew afterwards.
+  - With B1I, twice the rate would be 25 MB/s, all that the bus carries. The test then runs at 20 MB/s, 1.6 times the rate (1 h 47 min).
+  - Blocks from all over the card are read back and compared.
+  - It reports the longest pause and the 99.9th percentile, and **pass or fail** against the ring's capacity.
+  - The result, the date and the card's own number (its CID) go into the ground log. Only cards that passed get flown. The
+    number stays out of this public repository.
+  - **It is repeated after a hard landing.**
+  - Prefer industrial pSLC or MLC cards.
+  - Not known yet: how a card does that has been full before (tried for 60 s only), and how one does cold, hot or shaken.
 - **The ring:** capture lane 0 in ring mode.
   - It is a new `ring` bit: the DMA wraps at `base + size` and never stops for a full buffer.
   - The read pointer is a CSR the firmware advances after each card write, and the overflow flag goes into the
     metadata.
-  - 8 MB of SDRAM is 1.3 s at the default rate and 0.64 s at 12.5 MB/s, against 100+ ms card stalls.
+  - 8 MB of SDRAM is 1.3 s at the default rate and 0.64 s at 12.5 MB/s, against card pauses of up to 72 ms measured, and 100 ms or
+    more to be allowed for.
   - With 25 MB/s out, a 150 ms stall drains in 150 ms (at 12.5 MB/s in).
 - **Proof in simulation:** `sim/run_sdcard.py`.
   - LiteSDCard's core and PHY run at 100 MHz against a card model: a Python or Verilog responder for CMD25 multi-block
@@ -185,7 +203,7 @@ GATEWARE.md 1.4 and 3.2 require.
 - **Power:** the card's lines are Hi-Z or low before SD_PWR_EN goes low, and again before it goes high (section 9).
 - **Software:** the firmware writes sectors directly, not through FatFs, as in section 4.
 - **To add with the PHY: a test on the synthesised JSON,** in `run_tests.sh` or `build.py`. It fails on a constant bit in any
-  `inout` port, and on a constant port that is not on a short list (today `sdcard_pwr_en` and `emmc_clk`, held low on purpose).
+  `inout` port, and on a constant port that is not on a short list (today `sdcard_pwr_en` and `emmc_clk`, held low on purpose; `emmc_clk` stays on that list).
   yosys 0.70 ties an input-only bit of an `inout` port to 0 and drives it, while the RTL simulation passes; on another board
   a microSD card seemed dead for five weeks. Give such a bit its own `BB` with T = 1. The netlist of 2026-12-24 has no
   `inout` port (LiteX puts a `BB` on each of the 44 bidirectional pads).
@@ -314,7 +332,8 @@ On TELEM2, unchanged by Prompt 43.
 **Already in the gateware, in a safe state.** `pinmap.py` (`OPTIONAL_TELEMETRY`), `dc_platform.py` (`sdcard`, `emmc`,
 `f9p_i2c` 0/1, `pps_f9p_b`, `telem_serial`) and `soc.py` hold them as follows:
 - **microSD:** SD_PWR_EN low (the card off); the SD lines Hi-Z with no FPGA pull (a pull would feed an unpowered card).
-- **eMMC:** EMMC_CLK low; CMD and DAT Hi-Z; RST_N released (47 k up on the board).
+- **eMMC (not fitted):** EMMC_CLK low; CMD and DAT Hi-Z; RST_N released. The board's 10 k and 47 k pull them all up, so no input floats
+  with the chip missing.
 - **The F9Ps' I2C:** both buses released (open drain, idle high through the board's 2.2 k).
 - **TELEM:** TX idles high, RTS is low.
 - **`recpins_status`** reads: card present; TELEM RX and CTS; both TCA4307 READYs; PPS_F9P_B.
@@ -331,7 +350,7 @@ does not use.
 | | SD_D0-3 | B2, B3, B4, B5 | inout | same as CMD |
 | | SD_CD_N | C1 | in | low when a card is present |
 | | SD_PWR_EN | C2 | out | high powers the card through a TPS22918 (quick discharge); 100 k down holds it off while unconfigured. **Keep every SD line low or Hi-Z while the card is off** |
-| eMMC (Foresee FEMDRW128G-88A19, 128 GB, eMMC 5.1; rp16: it replaced the Kingston EMMC128-IY29-5B111) | EMMC_CLK | D2 | out | 33 ohm in series at the FPGA; 8 mA FAST |
+| eMMC, **not fitted** (its place takes the Foresee FEMDRW128G-88A19, 128 GB, eMMC 5.1) | EMMC_CLK | D2 | out | 33 ohm in series at the FPGA; 8 mA FAST |
 | | EMMC_CMD | D3 | inout | 22 ohm at the FPGA |
 | | EMMC_D0-7 | D5, E1, E3, E4, E5, F4, F5, G5 | inout | 22 ohm at the FPGA; 4 bits used at first |
 | | EMMC_RST_N | H3 | out | 47 k up on the board |
@@ -389,7 +408,7 @@ GR_PCLK6_0), H2/G1 (REF_MON_P/N, PCLKT6_0/PCLKC6_0), L4 (RX_SEL), L3 (TX_EN). No
   4. CMD0, then the initialisation of section 3, ending with CMD6 to high speed.
   5. Only then the 50 MHz clock.
 - **To power the microSD down:** lines Hi-Z or low first, then SD_PWR_EN low.
-- **The eMMC** is always powered:
+- **The eMMC,** if one was added, is always powered:
   1. Pulse EMMC_RST_N low (at least 1 us; RST_n_FUNCTION in EXT_CSD must be enabled for it to act).
   2. 74 clocks at 400 kHz.
   3. Section 3's sequence.

@@ -1,9 +1,9 @@
 """Storage and links (docs/TELEMETRY.md items 11-13, PLAN.md section 10; references 15xx): there is no companion
 computer on the drone, so the board records the GNSS baseband itself and talks to the flight controller.
 
-    item 11  both recording media (docs/research/STORAGE_AND_F9P_LINK.md, Prompt 43), one LiteSDCard core muxed in the
-             gateware: a microSD in a hinged-lid socket (Hirose DM3CS-SF; native 4-bit SD at 50 MHz, its own power
-             switch, card detect, ESD) and a soldered 128 GB eMMC (8 data bits routed, 4 used at first; HS52 at 3.3 V)
+    item 11  the recorder's storage (docs/research/STORAGE_AND_F9P_LINK.md, Prompt 43): a microSD in a hinged-lid socket
+             (Hirose DM3CS-SF; native 4-bit SD at 50 MHz, its own power switch, card detect, ESD); and the place for a
+             128 GB eMMC, not fitted (EMMC_DNP below; 8 data bits routed, 4 used at first; HS52 at 3.3 V)
     item 12  each ZED-F9P's Qwiic I2C port (its UART1 is the Cube's, its UART2 the RTK cross-link): a JST-GH 6 and a
              TCA4307 hot-swap buffer per F9P, two I2C buses to the FPGA, and both TIMEPULSEs
     item 13  the Cube Orange's TELEM port: a Pixhawk-standard 6-pin JST-GH (1 5V, 2 TX, 3 RX, 4 CTS, 5 RTS, 6 GND, named
@@ -167,10 +167,14 @@ def microsd():
 
 # ------------------------------------------------------------------------------------------------------------- eMMC
 XM, YM = 533.4, 90.17                    # the eMMC (BGA-153; its used balls)
+# (the owner, 2026-12-25) the $126 chip is left off the order and its footprint stays: a 128 GB microSD card took 12.5 MB/s, the fastest
+# recording, for 2 h 45 min without an error (docs/TELEMETRY.md item 11).  Its resistors and capacitors stay fitted (cents), so that
+# the chip alone has to be added.  False fits it again; then the board file's U1505 and the release are made anew.
+EMMC_DNP = True
 
 
 def emmc():
-    u = part("EMMC128", "U1505", XM, YM, value="eMMC 128GB", ref_at=(XM + 3.81, YM + 30.48), val_at=(XM + 3.81, YM + 31.75))
+    u = part("EMMC128", "U1505", XM, YM, value="eMMC 128GB", dnp=EMMC_DNP, ref_at=(XM + 3.81, YM + 30.48), val_at=(XM + 3.81, YM + 31.75))
     xml = XM - 20.32
     # the lines: CLK straight, the rest fanned out downward (the lower a ball, the nearer the eMMC its line turns down),
     # 17.78 apart so each pull-up stands on its own line
@@ -226,8 +230,9 @@ def emmc():
         down("C 100nF BGA", x1, yb, ref=c01, text="left" if side < 0 else "right", drop=0, fsize=1.27)
         down("C 4.7uF", x2, yb, ref=c47, text="left" if side < 0 else "right", drop=0, fsize=1.27)
         flag("+3V3", xf, yb)
-    title(x_l - 12, YM - 50.8, "eMMC (item 11): 128 GB soldered, 8 data bits routed, HS52 at 3.3 V (VCC = VCCQ = +3V3)", size=1.6)
-    note(XM - 118, YM + 192, "Foresee FEMDRW128G-88A19 (128 GB, -40 to 85 C; JLCPCB C719928, from rp16) on the JEDEC 153-ball map "
+    title(x_l - 12, YM - 50.8, "eMMC (item 11): NOT FITTED, its place only; 8 data bits routed, HS52 at 3.3 V (VCC = VCCQ = +3V3)", size=1.6)
+    note(XM - 118, YM + 192, "U1505 is not fitted (the owner, 2026-12-25): the microSD card is the recorder's storage.  The resistors and "
+         "capacitors here are, so that the chip can be added by hand.  Its part: Foresee FEMDRW128G-88A19 (128 GB, -40 to 85 C; JLCPCB C719928, from rp16) on the JEDEC 153-ball map "
          "(datasheets/txt/femdrw128g.txt Table 2; the Kingston EMMC128-IY29-5B111 and Samsung KLMDG4UCTB-B041 share it).  "
          "VCC and VCCQ both +3V3 (VCCQ's 2.7-3.6 V range: 52 MHz SDR/DDR), each with its own 4.7 uF and 100 nF (its note "
          "3); VDDi 1 uF; CMD 10 k and DAT0-7 47 k up (Table 11: 4.7-100 k and 10-100 k); RST_N 47 k up (the FPGA "

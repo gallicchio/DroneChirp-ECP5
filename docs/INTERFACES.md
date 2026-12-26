@@ -463,10 +463,10 @@ reference of its own and a reference input. The two are wired alike. The pMCU's 
   CLK, 22 ohm the rest) and pulls CMD and DAT0-3 up to the card's switched supply: drive SD_PWR_EN high to power the
   card (100 k down), keep the SD lines low or high-impedance while it is off. SD_CD_N is low with a card in. Fast slew,
   8 mA in the LPF.
-- **The eMMC** (bank 7: EMMC_CLK D2, EMMC_CMD D3, EMMC_D0-7 D5 E1 E3 E4 E5 F4 F5 G5, EMMC_RST_N H3): 128 GB, HS52 at
+- **The eMMC, not fitted: its place, resistors and capacitors only** (bank 7: EMMC_CLK D2, EMMC_CMD D3, EMMC_D0-7 D5 E1 E3 E4 E5 F4 F5 G5, EMMC_RST_N H3): 128 GB, HS52 at
   3.3 V (VCC = VCCQ = +3V3, always on). 33 ohm on CLK, 22 ohm on the rest at the FPGA; CMD 10 k and DAT0-7 47 k up;
-  RST_N 47 k up. One LiteSDCard core serves the microSD or the eMMC through the gateware's pin mux; 4-bit first, the
-  8 data bits are routed. Fast slew, 8 mA.
+  RST_N 47 k up. All 8 data bits are routed. Fast slew, 8 mA. With the chip missing the pull-ups hold every
+  line high and the FPGA holds CLK low.
 - **The two ZED-F9Ps' Qwiic I2C ports** (bank 6: F9PA_SDA K5, F9PA_SCL J1, F9PB_SDA J5, F9PB_SCL H1; bank 7:
   F9PA_READY E2, F9PB_READY F2): two separate buses (each F9P at 0x42), each through a TCA9511A hot-swap buffer (drawn as the TCA4307 until 2026-12-25; the same pins and levels, no stuck-bus recovery)
   (connected only while that F9P is powered; READY high when connected), 2.2 k up on the FPGA's side, open drain in
