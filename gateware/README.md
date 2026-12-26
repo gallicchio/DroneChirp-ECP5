@@ -578,7 +578,7 @@ registered mode-3 compare, the rp8 polarity and the lag checker's FSM in `dp`.
 
 | | 45F_5g |
 |---|---|
-| device | LFE5UM5G-45F-8BG381C |
+| device | LFE5UM5G-45F-8BG381I (the industrial grade; the tools know it as the 8BG381C) |
 | line rate | 5 Gb/s = 312.5 MHz x16 |
 | pin plan | ../build/fpga_pins.json |
 | verdict | **PASS**, seed 3 (2 of 4 seeds pass) |

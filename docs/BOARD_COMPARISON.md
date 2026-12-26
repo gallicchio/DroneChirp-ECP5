@@ -63,7 +63,7 @@ JLCPCB's prices of 2026-12-09, consigned parts at Digi-Key or Mouser, 35 % duty 
 | | the pod (DroneChirp-TXR rev B) | the ECP5 board (DroneChirp-ECP5) |
 |---|---|---|
 | architecture | two boards: the pod on the Brain-1's Port B (SYZYGY TXR-2) | one board |
-| FPGA and CPU | Zynq XC7Z012S-1: one Cortex-A9 with Linux (PetaLinux/PYNQ) | LFE5UM5G-45F-8BG381C: a VexRiscv soft CPU, bare-metal firmware (39 kB) |
+| FPGA and CPU | Zynq XC7Z012S-1: one Cortex-A9 with Linux (PetaLinux/PYNQ) | LFE5UM5G-45F-8BG381I (industrial grade): a VexRiscv soft CPU, bare-metal firmware (39 kB) |
 | toolchain | Vivado 2024.1 (free for this part) | open: yosys, nextpnr, LiteX |
 | line rate | 3.75 Gb/s (GTP) | 5.0 Gb/s (DCU, 312.5 MHz x16) |
 | first Nyquist zone | 1.875 GHz | 2.5 GHz |

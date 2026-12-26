@@ -9,7 +9,7 @@ and 3.4-3.7, and still hold; this file says what is different.
 **Sources of truth:** `gen/fpga.py` -> `build/fpga_pins.json` (every ball) -> `gen/lpf.py` -> `gateware/dronechirp_ecp5.lpf`;
 `tools/pin_doc.py` writes section 1's table from the same file.
 
-## 1. The FPGA's pins (LFE5UM5G-45F-8BG381C)
+## 1. The FPGA's pins (LFE5UM5G-45F-8BG381I)
 
 Every bank's VCCIO is +3V3, so every single-ended line is LVCMOS33. The footprint also takes the
 LFE5UM5G-25F-8BG381C: it has no DCU1 (the MMCX test port and the monitor sampler) and leaves six I/O balls unconnected (A15, C9, D10, E10, M5,
@@ -116,12 +116,12 @@ T16), none of which this plan uses. Directions are the FPGA's.
 | Storage and links (docs/TELEMETRY.md 11-13) | `EMMC_D6` | F5 | 7 | PL20D | inout |  |
 | Storage and links (docs/TELEMETRY.md 11-13) | `EMMC_D7` | G5 | 7 | PL29B | inout |  |
 | Storage and links (docs/TELEMETRY.md 11-13) | `EMMC_RST_N` | H3 | 7 | PL29D | out | eMMC hardware reset: 22 ohm, 47 k up (low resets once RST_n_ENABLE is set) |
-| Storage and links (docs/TELEMETRY.md 11-13) | `F9PA_READY` | E2 | 7 | PL32D/PCLKC7_0 | in | F9P A's TCA4307 READY: high = connected (its F9P powered, start-up done) |
+| Storage and links (docs/TELEMETRY.md 11-13) | `F9PA_READY` | E2 | 7 | PL32D/PCLKC7_0 | in | F9P A's hot-swap buffer (TCA9511A) READY: high = connected (its F9P powered, start-up done) |
 | Storage and links (docs/TELEMETRY.md 11-13) | `F9PA_SCL` | J1 | 6 | PL41B | inout | F9P A's I2C clock, open drain |
-| Storage and links (docs/TELEMETRY.md 11-13) | `F9PA_SDA` | K5 | 6 | PL44B/VREF1_6 | inout | F9P A's Qwiic I2C (J901) through a TCA4307: open drain, 2.2 k up, 100 kHz |
-| Storage and links (docs/TELEMETRY.md 11-13) | `F9PB_READY` | F2 | 7 | PL32C/PCLKT7_0 | in | F9P B's TCA4307 READY |
+| Storage and links (docs/TELEMETRY.md 11-13) | `F9PA_SDA` | K5 | 6 | PL44B/VREF1_6 | inout | F9P A's Qwiic I2C (J901) through a TCA9511A hot-swap buffer: open drain, 2.2 k up, 100 kHz |
+| Storage and links (docs/TELEMETRY.md 11-13) | `F9PB_READY` | F2 | 7 | PL32C/PCLKT7_0 | in | F9P B's hot-swap buffer (TCA9511A) READY |
 | Storage and links (docs/TELEMETRY.md 11-13) | `F9PB_SCL` | H1 | 6 | PL41C | inout | F9P B's I2C clock, open drain |
-| Storage and links (docs/TELEMETRY.md 11-13) | `F9PB_SDA` | J5 | 6 | PL38B | inout | F9P B's Qwiic I2C (J902) through a TCA4307 |
+| Storage and links (docs/TELEMETRY.md 11-13) | `F9PB_SDA` | J5 | 6 | PL38B | inout | F9P B's Qwiic I2C (J902) through a TCA9511A hot-swap buffer |
 | Storage and links (docs/TELEMETRY.md 11-13) | `SD_CD_N` | C1 | 7 | PL26A | in | the socket's card-detect switch: low with a card in (10 k up) |
 | Storage and links (docs/TELEMETRY.md 11-13) | `SD_CLK` | A5 | 7 | PL11B/ULC_GPLL0C_IN | out | microSD CLK, 50 MHz (high speed): 33 ohm at the FPGA |
 | Storage and links (docs/TELEMETRY.md 11-13) | `SD_CMD` | B1 | 7 | PL23B | inout | microSD CMD: 22 ohm, 47 k up to SD_VDD |
@@ -468,7 +468,7 @@ reference of its own and a reference input. The two are wired alike. The pMCU's 
   RST_N 47 k up. One LiteSDCard core serves the microSD or the eMMC through the gateware's pin mux; 4-bit first, the
   8 data bits are routed. Fast slew, 8 mA.
 - **The two ZED-F9Ps' Qwiic I2C ports** (bank 6: F9PA_SDA K5, F9PA_SCL J1, F9PB_SDA J5, F9PB_SCL H1; bank 7:
-  F9PA_READY E2, F9PB_READY F2): two separate buses (each F9P at 0x42), each through a TCA4307 hot-swap buffer
+  F9PA_READY E2, F9PB_READY F2): two separate buses (each F9P at 0x42), each through a TCA9511A hot-swap buffer (drawn as the TCA4307 until 2026-12-25; the same pins and levels, no stuck-bus recovery)
   (connected only while that F9P is powered; READY high when connected), 2.2 k up on the FPGA's side, open drain in
   the LPF, 100 kHz. Both TIMEPULSEs: PPS_F9P (J3, F9P A) and **PPS_F9P_B (H4, GR_PCLK7_1)**. J901 (F9P A) and J902 (F9P B),
   JST-GH 6: 1 the Qwiic cable's 3.3 V (sensed only), 2 SDA, 3 SCL, 4 GND, 5 TIMEPULSE, 6 GND.

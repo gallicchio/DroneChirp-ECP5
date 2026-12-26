@@ -1,0 +1,1045 @@
+DroneChirp-ECP5 rev A -- FABRICATION NOTES (rev A RC1 release candidate, 2026-12-25: the board's first release; awaiting the owner's review and order)
+Written 2026-12-25 by mfg/fab_notes.py from hardware/DroneChirp-ECP5.kicad_pcb (md5 962af0993459) and this folder's files.
+Nothing is ordered or uploaded.
+
+JLCPCB ORDER FORM -- set it top to bottom; the fields are in the form's own order (as it was on 2026-12-24).
+A line marked >> is NOT JLCPCB's default: change it, and do not leave the default named on its right.
+An indented field is a dialog the form raises there.
+15 fields differ from JLCPCB's defaults.
+
+  Upload
+     Add gerber file .............................  DroneChirp-ECP5_revA_gerbers.zip  the form reads the size and the layer count from it
+  PCB
+     Base Material ...............................  FR-4
+  >> Layers ......................................  8 (High Precision PCB)        NOT the default 2.  counted in the board file's layer table
+     Dimensions ..................................  80 x 235.5 mm                 the Edge.Cuts outline's box (an 80 x 236 mm rectangle with two shallow notches
+                                                                                  in its top edge, 14 x 1.5 mm at the XT30 and 19.2 x 1.28 mm at the RJ45);
+                                                                                  check the form shows it
+     PCB Qty .....................................  5                             2 of them assembled
+     Product Type ................................  Industrial/Consumer electronics  the true one of the three; the duty is the same whichever is chosen
+  PCB Specifications
+     Different Design ............................  1
+     Delivery Format .............................  Single PCB                    JLCPCB adds the assembly rails itself (Edge Rails below)
+     PCB Thickness ...............................  1.6mm                         the form's nominal; the stack-up below builds 1.6028 mm
+     PCB Color ...................................  Green
+     Silkscreen ..................................  White
+  >> Material Type ...............................  FR4 TG170                     NOT the default FR4 TG135.  High-Tg: two lead-free reflow passes on a
+                                                                                  multilayer board (JLCPCB's multilayer design guidelines, 2026-11-24)
+  >> Surface Finish ..............................  ENIG                          NOT the default OSP.  1346 placements on two sides, 21 of them through-hole:
+                                                                                  OSP is used up by each reflow and by the hand soldering
+     Gold Thickness ..............................  1 U"                          appears under ENIG; 2 U" is for gold fingers and wearing contacts
+  High-spec Options
+     Outer Copper Weight .........................  1 oz                          the stack-up's
+     Inner Copper Weight .........................  0.5 oz                        the stack-up's
+     Specify Layer Sequence (only if the form shows it) .. No                            the Gerber file names give the order (.gtl, .g1 ... .gbl); the 8-layer
+                                                                                         form of 2026-12-01 has no such row
+  >> Specify Stackup .............................  Yes                           NOT the default No.  the Layer Stackup row appears below it
+     Layer Stackup ...............................  JLC08161H-7628                every line of the impedance table is drawn for its 0.2104 mm of prepreg under
+                                                                                  each outer layer; if the form does not offer it, STOP and ask.  A 'special
+                                                                                  stackup': Standard PCBA only
+       then its Reminder dialog ..................  Yes                           it says 'The actual thickness of this stackup is 1.6028mm (tolerance +-10%),
+                                                                                  not 1.6mm ... Do you still want to select this stackup?' (seen for
+                                                                                  JLC06161H-7628 on 2026-10-09).  YES: no connector clamps the board's edge (at
+                                                                                  the edges: J101 J201 J301 J402 J701 J801 (SMA_BWSMA-KWE-Z001): 5 through-hole
+                                                                                  pads, on one face, nothing grips the board; J1201
+                                                                                  (USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal): 4 through-hole, 16
+                                                                                  surface on the front pads, on one face, nothing grips the board), and the
+                                                                                  impedances depend on the dielectric under each line, not on the total
+  >> Impedance Control ...........................  +-10%                         NOT the default No requirement.  appears once a stack-up is chosen.  It binds
+                                                                                  JLCPCB to IMPEDANCE_TABLE.txt, which is in the Gerber zip (2 controlled rows,
+                                                                                  the pairs too); without the table the order waits on an engineering question
+     Impedance Test Report .......................  No                            a test coupon's report; the order binds the widths already
+     Via Covering ................................  Epoxy Filled & Capped         666 via holes cut component pads (C1011.2; C1016.2; C1017.1; C1017.2; C1018.1;
+                                                                                  C1018.2; C1019.1; C1019.2; C1020.1; C1020.2; C1021.1; C1021.2; C1022.1;
+                                                                                  C1022.2 ...) and 385 more sit in exposed pads (thermal vias) (the design
+                                                                                  declares vias in pads: gen/board_info.VIA_IN_PAD).  A hole in a pad, open or
+                                                                                  tented, wicks the pad's solder; Plugged is solder mask in the hole, and JLCPCB
+                                                                                  keeps a plugged via 0.35 mm from any mask opening, so it cannot be used in a
+                                                                                  pad (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-01: Plugged
+                                                                                  (filled with solder mask): "Filled vias must not have soldermask openings on
+                                                                                  either side" and "should have >= 0.35 mm clearance from other soldermask
+                                                                                  openings (e.g. pads)").  Filled and capped leaves the pad flat copper
+                                                                                  (jlcpcb.com/capabilities/pcb-capabilities: Epoxy Filled & Capped: "Vias are
+                                                                                  filled with epoxy resin or copper paste and then plated over to achieve an
+                                                                                  opaque and smooth finish ... This process is the default for 6-layer and above
+                                                                                  multilayer boards.  Compatible with via diameters from 0.15 to 0.55 mm").
+                                                                                  Price: free on 8 layers (jlcpcb.com/news/free-via-in-pad-6-20-layer-pcbs-pofv
+                                                                                  (2026-11-30): via-in-pad on 6-20 layer boards is "upgraded to POFV" (plated
+                                                                                  over filled via), and "its costs will no longer be added to the total price";
+                                                                                  "POFV for 4-layer PCBs still requires charges"; "Via hole size: 0.2 to 0.5
+                                                                                  mm")
+     Via Plating Method (only if the form shows it) .. Not Specified                 left as the form opens
+  >> Min via hole size/diameter ..................  0.15mm/(0.25/0.3mm)           NOT the default 0.3mm/(0.4/0.45mm).  the board's smallest via is 0.15 mm drill
+                                                                                  in a 0.3 mm pad (4820 vias, 6 sizes).  Price: 0.15 mm hole in a 0.3 mm pad on
+                                                                                  8 layers: AN EXTRA CHARGE by JLCPCB's published rule (cart.jlcpcb.com/quote
+                                                                                  and jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-01: "Additional
+                                                                                  charges will apply when the via hole<0.3mm and the via diameter<=0.4mm"; "For
+                                                                                  multi-layer boards, if the via diameter>=0.45mm, the 0.2mm hole is also
+                                                                                  without an extra charge"; "0.2mm or 0.25mm hole size with via diameter less
+                                                                                  than 0.45mm, will cost more").  Read the price panel after setting it: the
+                                                                                  cart's figure is the proof (docs/TO_FETCH.md)
+       then its notice ...........................  '4-Wire Kelvin Test' is selected by the form itself  High-precision PCBs with 0.15 mm holes get it
+                                                                                                         automatically (about $17.79 on the 8-layer quote of
+                                                                                                         2026-12-01, on top of about $37.76 for the hole size);
+                                                                                                         holes of 0.2 mm or more avoid both
+     Board Outline Tolerance .....................  +-0.2mm (Regular)
+  >> Confirm Production file .....................  Yes                           NOT the default No.  about $1: JLCPCB's production Gerbers come back to be
+                                                                                  compared with this release before they make it
+     Mark on PCB .................................  Remove Mark                   no order number is printed.  The board carries no JLCJLCJLCJLC text (searched)
+     Electrical Test .............................  Flying Probe Fully Test
+     Gold Fingers ................................  No
+     Castellated Holes ...........................  No
+     Press-Fit Hole ..............................  No
+     Edge Plating ................................  No
+     Blind Slots .................................  No
+     UL Marking ..................................  No
+     Backdrill ...................................  No
+     Humidity Indicator Card .....................  No
+  >> PCB Remark ..................................  "Fill and cap ALL 4924 plated holes of 0.15/0.2/0.25/0.3 mm, in pads too. Rails on left and right edges only: see PANEL_REQUEST.txt in the zip."
+                                                                                  NOT the default none.  142 characters of the box's 200; paste the text between
+                                                                                  the quotes, on one line
+  PCB Assembly
+  >> PCB Assembly ................................  On                            NOT the default Off.
+  >> PCBA Type ...................................  Standard                      NOT the default Economic.  Economic takes neither a special stack-up nor parts
+                                                                                  on two sides
+  >> Assembly Side ...............................  Both Sides                    NOT the default Top Side.  the upload CPL places 862 on the top and 484 on the
+                                                                                  bottom
+  >> PCBA Qty ....................................  2                             NOT the default 5.
+     Edge Rails/Fiducials ........................  Added by JLCPCB               two 5 mm rails for the line, round an outline that is not a rectangle.  Parts
+                                                                                  reach past the bottom, left, right, top edges (J101 4.6 mm, J1201 0.5 mm, J201
+                                                                                  4.6 mm, J301 4.6 mm, J402 4.6 mm, J701 4.6 mm, J801 4.6 mm), so the order
+                                                                                  carries a PANEL REQUEST (below, PANEL_REQUEST.txt in the zip, the drawing
+                                                                                  PANEL_REQUEST.png): rails on the left and right edges only, routed gaps left
+                                                                                  5.6 mm, right 5.6 mm
+  >> Confirm Parts Placement .....................  Yes                           NOT the default No.  free: read the preview against PLACEMENT_CHECKS.txt, BOTH
+                                                                                  sides (the back has 484 parts)
+     Stencil Storage .............................  No
+     Fixture Storage .............................  No
+     Parts Selection .............................  By Customer (Self-Service)    the BOM is 204 lines, one per LCSC code; 1 without a JLCPCB code yet
+                                                                                  (CONSIGNED LFE5UM5G-45F-8BG381I): RELEASE_NOTES.md says what each waits on.  6
+                                                                                  of the lines are SENT IN BY US (consigned: C3283682 B39162B8666L210, 6 a
+                                                                                  board, C4989879 LFCV-1450+, 4 a board, C5184243 USB4105-GF-A-120, 1 a board,
+                                                                                  C3308714 S0911-46R, 24 a board, LFE5UM5G-45F-8BG381I LFE5UM5G-45F-8BG381I, 1 a
+                                                                                  board, C206813 ADL5904ACPZN-R7, 4 a board).  On the BOM page, after the
+                                                                                  upload, choose our own consigned stock for each of them, not JLCPCB's shelf:
+                                                                                  for one part JLCPCB does not mix the two (its consignment terms, read
+                                                                                  2026-12-24).  The parts must have arrived and been booked in before the order
+                                                                                  is placed.  Accept no "do not place": all 204 lines must show as placed
+  Advanced Options
+     Bake Components .............................  No
+     Photo Confirmation ..........................  No
+     Board Cleaning ..............................  No
+     Conformal Coating ...........................  No
+     Packaging ...................................  Antistatic bubble film
+     Special stencil .............................  No
+  >> Depanel boards & edge rail before delivery ..  Yes                           NOT the default No.  about $2 on ECP5-2ADC-2DAC's order: the boards come
+                                                                                  without JLCPCB's rails
+     Solder Paste ................................  High temp.                    lead-free
+     Flying Probe Test ...........................  No                            the bare boards are already flying-probe tested
+     Nitrogen reflow soldering ...................  No
+     Function test ...............................  No
+  >> Assembly remark .............................  "Pin 1 is at the silkscreen mark (no drawing at JLCPCB): U206 U207 U306 U307 U1001 U1402. Connectors overhang the bottom, left, right edges: rails and tabs as in PANEL_REQUEST.txt."
+                                                                                  NOT the default none.  179 characters of the box's 200; paste the text between
+                                                                                  the quotes, on one line.  The BOM and the CPL already leave out the 16 parts
+                                                                                  of excluded_from_assembly.csv
+  Stencil
+     Stencil .....................................  Off                           the assembly makes its own
+  Files
+     BOM .........................................  DroneChirp-ECP5_revA_bom.csv
+     CPL .........................................  DroneChirp-ECP5_revA_cpl_jlcpcb_upload.csv  not the _kicad_native one
+
+THE BOARD AS READ (DroneChirp-ECP5.kicad_pcb)
+  outline: 80 x 235.5 mm (8 arcs, 12 cut-outs, 12 lines; not a plain rectangle).  The 12 cut-outs are drawn on Edge.Cuts, the narrowest 3 mm across: routed
+    through the board, not plated
+  copper layers: 8 (F.Cu, In1.Cu, In2.Cu, In3.Cu, In4.Cu, In5.Cu, In6.Cu, B.Cu); the file's nominal thickness 1.6 mm
+  vias: 4820: 1219 of 0.15 mm drill in a 0.3 mm pad; 948 of 0.2 mm drill in a 0.35 mm pad; 2414 of 0.25 mm drill in a 0.45 mm pad; 2 of 0.3 mm drill in a 0.5 mm
+    pad; 2 of 0.3 mm drill in a 0.55 mm pad; 235 of 0.3 mm drill in a 0.6 mm pad.  Smallest plated hole on the board: 0.15 mm.  Form option: 0.15mm/(0.25/0.3mm)
+  via tenting in the file: front yes, back yes; vias with their own setting: 0
+  via holes that cut a component pad's copper (pad shape against the drilled hole, either face, any net): 666 in ordinary pads,
+    385 in exposed pads (thermal vias: FL2101 4, FL2201 3, FL2304 2, FL2401 7, FL2402 8, FL2403 2, FL3101 3, FL3201 3, FL3304 4, FL3401 6, FL3402 8, J1501 7,
+      J1502 4, J901 4, J902 4, Q501 4, Q502 2, Q503 4, Q504 4, U102 27, U103 2, U104 2, U105 10, U106 6, U107 8, U1101 12, U1204 2, U1303 21, U1307 8, U1308 6,
+      U1309 4, U1310 4, U1311 1, U1313 21, U1401 2, U1402 9, U1403 2, U1404 2, U1405 2, U1407 2, U1419 6, U201 2, U203 2, U204 9, U206 9, U207 9, U301 2, U303
+      2, U304 9, U306 9, U307 9, U404 6, U405 8, U406 6, U407 32, U410 4, U411 4, U412 2, U413 2, U710 2, U711 3, U712 3, U810 2, U811 3, U812 4); 44 more come
+      within 0.05 mm of a pad without cutting it
+    C1011  pad 2   back  at (46.47, 32.77) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    C1016  pad 2   back  at (37.55, 78.30) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    C1017  pad 1   back  at (43.00, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1017  pad 2   back  at (43.00, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1018  pad 1   back  at (40.60, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1018  pad 2   back  at (40.60, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1019  pad 1   back  at (41.40, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1019  pad 2   back  at (41.40, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1020  pad 1   back  at (42.20, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1020  pad 2   back  at (42.20, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1021  pad 1   back  at (39.00, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1021  pad 2   back  at (39.00, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1022  pad 1   back  at (39.80, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1022  pad 2   back  at (39.80, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1023  pad 1   back  at (43.00, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1023  pad 2   back  at (42.20, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1024  pad 1   back  at (43.00, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1024  pad 2   back  at (43.00, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1025  pad 1   back  at (42.20, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1025  pad 2   back  at (42.20, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1026  pad 1   back  at (43.00, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1026  pad 2   back  at (42.20, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1027  pad 1   back  at (43.00, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1027  pad 2   back  at (42.20, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1028  pad 1   back  at (39.00, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1028  pad 2   back  at (39.80, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1029  pad 1   back  at (39.00, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1029  pad 2   back  at (39.80, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1030  pad 1   back  at (41.40, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1030  pad 2   back  at (41.40, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1031  pad 1   back  at (43.00, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1031  pad 2   back  at (42.20, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1032  pad 1   back  at (39.00, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1032  pad 2   back  at (39.80, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1033  pad 1   back  at (39.00, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1033  pad 2   back  at (39.00, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1034  pad 1   back  at (40.60, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1034  pad 2   back  at (40.60, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1044  pad 1   back  at (42.20, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1044  pad 2   back  at (43.00, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1045  pad 1   back  at (44.60, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1045  pad 2   back  at (44.60, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1046  pad 1   back  at (39.80, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1046  pad 2   back  at (39.00, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1047  pad 1   back  at (41.40, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1047  pad 2   back  at (41.40, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1048  pad 1   back  at (37.40, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1048  pad 2   back  at (37.40, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1049  pad 1   back  at (40.60, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1049  pad 2   back  at (40.60, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1050  pad 1   back  at (43.80, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1050  pad 2   back  at (43.80, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1051  pad 1   back  at (44.60, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1051  pad 2   back  at (45.40, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1052  pad 1   back  at (37.40, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1052  pad 2   back  at (37.40, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1053  pad 1   back  at (44.60, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1053  pad 2   back  at (44.60, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1054  pad 1   back  at (38.20, 63.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1054  pad 2   back  at (38.20, 62.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1055  pad 1   back  at (37.40, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1055  pad 2   back  at (38.20, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1056  pad 1   back  at (44.60, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1056  pad 2   back  at (43.80, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1057  pad 1   back  at (37.40, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1057  pad 2   back  at (38.20, 64.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1058  pad 1   back  at (38.20, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1058  pad 2   back  at (38.20, 65.10) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1059  pad 1   back  at (43.80, 65.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1059  pad 2   back  at (43.80, 66.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1063  pad 1   back  at (44.60, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1063  pad 2   back  at (43.80, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1064  pad 1   back  at (37.40, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1064  pad 2   back  at (38.20, 61.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1065  pad 1   back  at (44.60, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1065  pad 2   back  at (43.80, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1066  pad 1   back  at (37.40, 68.30) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1066  pad 2   back  at (37.40, 67.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1067  pad 2   back  at (50.05, 73.45) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    C1068  pad 1   back  at (47.00, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1068  pad 2   back  at (47.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1069  pad 1   back  at (41.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1069  pad 2   back  at (42.20, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1070  pad 1   back  at (40.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1070  pad 2   back  at (39.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1071  pad 1   back  at (46.20, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1071  pad 2   back  at (45.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1073  pad 1   back  at (37.40, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1073  pad 2   back  at (37.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1074  pad 1   back  at (44.60, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1074  pad 2   back  at (44.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1078  pad 1   back  at (40.60, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1078  pad 2   back  at (40.60, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1079  pad 1   back  at (41.40, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1079  pad 2   back  at (41.40, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1080  pad 1   back  at (43.80, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1080  pad 2   back  at (43.80, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1081  pad 1   back  at (38.20, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1081  pad 2   back  at (38.20, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1082  pad 1   back  at (36.35, 73.95) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    C1083  pad 1   back  at (39.80, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1083  pad 2   back  at (39.80, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1084  pad 1   back  at (42.20, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1084  pad 2   back  at (42.20, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1085  pad 1   back  at (39.00, 69.90) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1085  pad 2   back  at (39.00, 70.70) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C1086  pad 2   back  at (57.50, 65.56) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    C1087  pad 2   back  at (57.50, 62.34) mm from the outline's top-left corner: the hole reaches 0.35 mm into the pad
+    C1213  pad 2   back  at (43.55, 16.20) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    C126   pad 1   back  at (41.46, 145.45) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C128   pad 1   back  at (38.54, 145.45) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C129   pad 2   back  at (39.41, 146.11) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    C1301  pad 1   back  at (19.45, 29.15) mm from the outline's top-left corner: the hole reaches 0.11 mm into the pad
+    C1305  pad 2   front at (33.45, 17.60) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1305  pad 2   front at (33.45, 18.40) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1305  pad 2   front at (33.45, 19.20) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1305  pad 2   front at (33.45, 20.00) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1308  pad 1   front at (26.30, 31.90) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    C1310  pad 1   front at (31.05, 37.95) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    C1310  pad 1   front at (31.75, 38.15) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1318  pad 2   front at (7.10, 21.70) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1318  pad 2   front at (7.20, 22.50) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1318  pad 2   front at (7.20, 23.30) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1318  pad 2   front at (7.20, 24.10) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1319  pad 2   front at (2.65, 31.99) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1319  pad 2   front at (3.84, 31.99) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1319  pad 2   front at (3.24, 32.59) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1320  pad 2   front at (2.65, 39.95) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1320  pad 2   front at (3.84, 39.95) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1320  pad 2   front at (3.24, 40.55) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1321  pad 1   back  at (32.60, 40.00) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    C1324  pad 2   front at (35.55, 39.49) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1325  pad 1   back  at (59.85, 48.70) mm from the outline's top-left corner: the hole reaches 0.18 mm into the pad
+    C1325  pad 2   back  at (59.12, 46.65) mm from the outline's top-left corner: the hole reaches 0.35 mm into the pad
+    C1326  pad 2   back  at (56.37, 46.70) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1332  pad 2   front at (54.20, 49.55) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    C1333  pad 1   back  at (56.65, 49.75) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1334  pad 2   front at (56.75, 37.62) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1335  pad 2   back  at (56.75, 37.62) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1339  pad 2   front at (61.22, 68.55) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1339  pad 2   front at (61.97, 68.69) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1340  pad 2   front at (64.22, 68.55) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1340  pad 2   front at (63.62, 69.00) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1341  pad 2   front at (53.00, 76.05) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    C1344  pad 2   front at (61.13, 76.58) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    C1344  pad 2   front at (60.40, 76.10) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1347  pad 1   back  at (74.80, 61.20) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    C1348  pad 2   back  at (77.20, 66.25) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    C1349  pad 2   front at (75.77, 79.19) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1349  pad 2   front at (76.52, 79.19) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1360  pad 1   front at (69.75, 62.95) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    C1360  pad 1   front at (69.75, 64.55) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    C1360  pad 1   front at (70.15, 63.55) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    C1360  pad 2   front at (70.07, 67.31) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1360  pad 2   front at (70.07, 68.11) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1360  pad 2   front at (70.07, 68.91) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1360  pad 2   front at (70.07, 69.71) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    C1361  pad 2   front at (76.02, 56.32) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1361  pad 2   front at (77.22, 56.32) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1361  pad 2   front at (76.61, 56.92) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1362  pad 2   front at (78.06, 52.32) mm from the outline's top-left corner: the hole reaches 0.31 mm into the pad
+    C1362  pad 2   front at (77.67, 51.62) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1362  pad 2   front at (76.02, 51.77) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    C1365  pad 1   back  at (77.15, 62.15) mm from the outline's top-left corner: the hole reaches 0.18 mm into the pad
+    C1365  pad 2   back  at (78.30, 62.65) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    C1408  pad 1   back  at (41.85, 143.46) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1410  pad 1   back  at (41.60, 139.78) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1418  pad 1   front at (50.80, 179.04) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1418  pad 2   front at (51.76, 179.04) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1427  pad 2   back  at (55.60, 71.05) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    C1435  pad 2   back  at (50.95, 138.40) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    C1437  pad 2   back  at (46.41, 138.01) mm from the outline's top-left corner: the hole reaches 0.13 mm into the pad
+    C1451  pad 2   back  at (22.65, 134.36) mm from the outline's top-left corner: the hole reaches 0.13 mm into the pad
+    C1463  pad 1   back  at (40.75, 158.72) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1464  pad 1   back  at (43.72, 157.25) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1465  pad 1   back  at (43.72, 155.25) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1467  pad 1   back  at (42.25, 151.28) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1468  pad 1   back  at (39.75, 151.28) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1470  pad 1   back  at (36.27, 155.75) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C1501  pad 1   front at (11.82, 67.05) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    C1506  pad 1   back  at (24.00, 54.50) mm from the outline's top-left corner: the hole reaches 0.13 mm into the pad
+    C1506  pad 2   back  at (23.50, 54.50) mm from the outline's top-left corner: the hole reaches 0.13 mm into the pad
+    C1513  pad 1   front at (14.83, 75.20) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    C160   pad 1   back  at (38.50, 96.10) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    C205   pad 1   back  at (16.02, 139.03) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C305   pad 1   back  at (68.02, 139.03) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C413   pad 2   front at (33.10, 191.00) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    C503   pad 1   front at (41.70, 172.35) mm from the outline's top-left corner: the hole reaches 0.02 mm into the pad
+    C506   pad 2   front at (37.75, 182.15) mm from the outline's top-left corner: the hole reaches 0.04 mm into the pad
+    C720   pad 1   back  at (36.83, 135.75) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C725   pad 1   front at (22.20, 136.95) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    C727   pad 2   front at (22.65, 134.36) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    C737   pad 1   back  at (18.28, 141.49) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    C820   pad 1   back  at (49.22, 137.35) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    C833   pad 1   back  at (54.25, 137.25) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    D1301  pad 2   front at (23.05, 19.00) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1301  pad 2   front at (23.05, 19.80) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1301  pad 2   front at (23.85, 19.00) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1301  pad 2   front at (23.85, 19.80) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1301  pad 2   front at (24.65, 19.00) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1301  pad 2   front at (24.65, 19.80) mm from the outline's top-left corner: the hole reaches 0.38 mm into the pad
+    D1506  pad 1   front at (10.90, 62.40) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    D403   pad 2   front at (19.55, 99.80) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    F1301  pad 1   front at (15.95, 20.35) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    F1301  pad 1   front at (16.65, 20.55) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    FL2101 pad 3   front at (4.31, 175.79) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    FL2101 pad 3   front at (4.31, 176.69) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2201 pad 3   front at (11.37, 176.21) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    FL2201 pad 3   front at (11.37, 176.96) mm from the outline's top-left corner: the hole reaches 0.05 mm into the pad
+    FL2304 pad 3   front at (20.02, 176.57) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2401 pad 3   front at (25.02, 167.57) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    FL2401 pad 3   front at (24.02, 163.38) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2401 pad 3   front at (26.97, 163.38) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2402 pad 3   front at (24.02, 169.22) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2402 pad 3   front at (24.02, 173.93) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2402 pad 3   front at (26.97, 169.22) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL2403 pad 3   front at (26.87, 176.32) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    FL2403 pad 3   front at (26.87, 177.07) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL3101 pad 3   front at (77.56, 175.65) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    FL3101 pad 3   front at (77.56, 176.54) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL3201 pad 3   front at (70.52, 176.81) mm from the outline's top-left corner: the hole reaches 0.06 mm into the pad
+    FL3201 pad 3   front at (70.52, 176.06) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    FL3304 pad 3   front at (62.36, 177.32) mm from the outline's top-left corner: the hole reaches 0.06 mm into the pad
+    FL3304 pad 3   front at (62.36, 176.57) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    J1201  pad A4  front at (46.25, 7.95) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    J1201  pad A4  front at (46.30, 7.40) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    J1201  pad A9  front at (41.55, 7.85) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    J1201  pad A9  front at (41.55, 7.05) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    J1201  pad B4  front at (41.55, 7.85) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    J1201  pad B4  front at (41.55, 7.05) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    J1201  pad B9  front at (46.25, 7.95) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    J1201  pad B9  front at (46.30, 7.40) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    J1501  pad 6   front at (6.12, 59.34) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    J1501  pad SH  front at (1.82, 58.39) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    J1501  pad SH  front at (1.82, 59.14) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    L1101  pad 2   front at (66.10, 32.10) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    R1025  pad 1   front at (37.85, 6.20) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    R104   pad 2   front at (45.70, 175.95) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    R1104  pad 2   back  at (56.90, 54.85) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    R1106  pad 2   back  at (58.70, 55.20) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R1109  pad 1   front at (62.45, 35.35) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    R1110  pad 1   front at (61.20, 35.40) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R1110  pad 2   front at (61.35, 36.35) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    R1117  pad 1   front at (72.80, 30.80) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R112   pad 2   front at (36.20, 144.82) mm from the outline's top-left corner: the hole reaches 0.05 mm into the pad
+    R1201  pad 1   front at (35.75, 10.50) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    R1214  pad 2   back  at (43.85, 29.00) mm from the outline's top-left corner: the hole reaches 0.05 mm into the pad
+    R122   pad 2   front at (46.80, 147.50) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R1302  pad 2   front at (17.38, 30.03) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    R1303  pad 1   front at (15.55, 29.25) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    R1304  pad 2   front at (17.60, 28.73) mm from the outline's top-left corner: the hole reaches 0.26 mm into the pad
+    R1311  pad 1   front at (26.95, 44.15) mm from the outline's top-left corner: the hole reaches 0.18 mm into the pad
+    R1311  pad 1   front at (27.55, 43.75) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    R1311  pad 1   front at (28.25, 44.65) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    R1311  pad 1   front at (27.55, 44.55) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    R1311  pad 1   front at (28.25, 43.95) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    R1311  pad 2   front at (27.20, 41.95) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    R1311  pad 2   front at (27.20, 40.85) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    R1311  pad 2   front at (28.50, 41.65) mm from the outline's top-left corner: the hole reaches 0.32 mm into the pad
+    R1311  pad 2   front at (27.80, 41.25) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    R1312  pad 1   back  at (39.15, 9.75) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    R1312  pad 1   back  at (39.15, 10.55) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    R1312  pad 2   back  at (40.10, 10.95) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    R1312  pad 2   back  at (40.62, 11.00) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    R1312  pad 2   back  at (40.58, 10.00) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R1312  pad 2   back  at (40.58, 10.50) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R1315  pad 1   back  at (27.70, 42.70) mm from the outline's top-left corner: the hole reaches 0.06 mm into the pad
+    R1315  pad 2   back  at (28.05, 43.05) mm from the outline's top-left corner: the hole reaches 0.00 mm into the pad
+    R1318  pad 1   front at (29.45, 43.80) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    R1327  pad 2   front at (59.65, 72.95) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    R1330  pad 1   front at (55.00, 70.25) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    R1336  pad 2   front at (52.45, 72.75) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R1339  pad 1   back  at (74.75, 64.75) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    R1351  pad 1   front at (75.15, 63.00) mm from the outline's top-left corner: the hole reaches 0.02 mm into the pad
+    R1401  pad 2   front at (43.65, 105.35) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    R1416  pad 1   back  at (52.30, 182.05) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    R1419  pad 2   back  at (41.25, 165.20) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    R1420  pad 2   back  at (52.00, 71.15) mm from the outline's top-left corner: the hole reaches 0.22 mm into the pad
+    R1424  pad 1   back  at (53.55, 72.00) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    R1429  pad 2   front at (45.65, 148.00) mm from the outline's top-left corner: the hole reaches 0.11 mm into the pad
+    R1435  pad 2   back  at (34.95, 206.30) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    R1505  pad 1   front at (33.25, 55.60) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    R1518  pad 1   front at (20.05, 63.10) mm from the outline's top-left corner: the hole reaches 0.06 mm into the pad
+    R1547  pad 2   back  at (24.00, 84.40) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    R172   pad 2   back  at (39.60, 208.45) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    R409   pad 2   front at (34.00, 104.75) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    R432   pad 2   front at (39.75, 202.94) mm from the outline's top-left corner: the hole reaches 0.26 mm into the pad
+    R434   pad 2   front at (23.30, 189.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    R505   pad 2   back  at (58.62, 122.69) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R505   pad 2   back  at (59.67, 122.40) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R516   pad 2   front at (59.14, 206.32) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R516   pad 2   front at (58.99, 207.22) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R517   pad 1   front at (44.20, 205.30) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    R523   pad 2   front at (51.40, 184.90) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    R527   pad 2   back  at (18.37, 210.37) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R527   pad 2   back  at (19.12, 209.92) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R535   pad 1   back  at (28.90, 36.62) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    R541   pad 2   back  at (13.92, 119.57) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    R712   pad 2   back  at (34.20, 134.80) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    R716   pad 1   front at (37.11, 138.51) mm from the outline's top-left corner: the hole reaches 0.21 mm into the pad
+    R816   pad 1   front at (49.50, 139.80) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    R819   pad 2   front at (42.50, 137.10) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    SH711  pad 1   front at (22.59, 110.59) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH711  pad 1   front at (23.20, 111.04) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH712  pad 1   front at (32.65, 110.89) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH714  pad 1   front at (34.89, 120.75) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH715  pad 1   front at (20.09, 115.00) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    SH723  pad 1   front at (22.24, 132.40) mm from the outline's top-left corner: the hole reaches 0.02 mm into the pad
+    SH723  pad 1   front at (23.15, 132.40) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH723  pad 1   front at (24.05, 132.40) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH724  pad 1   front at (33.20, 132.59) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    SH725  pad 1   front at (20.15, 126.50) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH725  pad 1   front at (20.15, 127.25) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH726  pad 1   front at (35.14, 126.50) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH726  pad 1   front at (35.14, 127.25) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH811  pad 1   front at (46.59, 110.44) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH812  pad 1   front at (55.97, 111.12) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    SH813  pad 1   front at (46.39, 120.79) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH813  pad 1   front at (47.14, 120.79) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH814  pad 1   front at (58.97, 120.67) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    SH814  pad 1   front at (58.00, 120.44) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH816  pad 1   front at (59.44, 116.54) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH821  pad 1   front at (49.09, 122.19) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH821  pad 1   front at (49.69, 122.65) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH822  pad 1   front at (53.84, 122.19) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH822  pad 1   front at (54.44, 122.65) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH823  pad 1   front at (46.89, 132.19) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH824  pad 1   front at (56.14, 132.75) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    SH825  pad 1   front at (44.84, 126.44) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    SH826  pad 1   front at (59.14, 127.09) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    SH826  pad 1   front at (59.59, 126.50) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    TP1308 pad 1   back  at (8.85, 90.80) mm from the outline's top-left corner: the hole reaches 0.40 mm into the pad
+    TP1308 pad 1   back  at (8.25, 90.20) mm from the outline's top-left corner: the hole reaches 0.47 mm into the pad
+    U1001  pad A12 front at (42.20, 57.95) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    U1001  pad A3  front at (34.90, 58.05) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U1001  pad B12 front at (42.05, 58.55) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    U1001  pad B14 front at (43.80, 58.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad B15 front at (44.60, 58.65) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    U1001  pad B20 front at (48.60, 58.70) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    U1001  pad B3  front at (35.00, 58.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad B7  front at (38.20, 58.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad B8  front at (38.95, 58.75) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1001  pad C12 front at (42.10, 59.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1001  pad C13 front at (43.00, 59.50) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    U1001  pad C15 front at (44.60, 59.20) mm from the outline's top-left corner: the hole reaches 0.00 mm into the pad
+    U1001  pad C16 front at (45.40, 59.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad C17 front at (46.30, 59.40) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1001  pad C19 front at (47.80, 59.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad C3  front at (35.00, 59.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad C5  front at (36.60, 59.50) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad C6  front at (37.40, 59.35) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U1001  pad D1  front at (33.40, 60.30) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    U1001  pad D12 front at (42.20, 60.20) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1001  pad D13 front at (43.15, 60.40) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U1001  pad D14 front at (43.80, 60.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad D16 front at (45.40, 60.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad D17 front at (46.15, 60.25) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    U1001  pad D18 front at (47.20, 60.30) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    U1001  pad D20 front at (48.55, 60.30) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    U1001  pad D3  front at (35.10, 60.30) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1001  pad D4  front at (35.80, 60.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad D5  front at (36.60, 60.30) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad D6  front at (37.35, 60.30) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    U1001  pad D7  front at (38.20, 60.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad E1  front at (33.40, 61.10) mm from the outline's top-left corner: the hole reaches 0.30 mm into the pad
+    U1001  pad E16 front at (45.60, 61.10) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    U1001  pad E17 front at (46.20, 61.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad E3  front at (34.70, 61.10) mm from the outline's top-left corner: the hole reaches 0.00 mm into the pad
+    U1001  pad E4  front at (35.80, 61.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad E5  front at (36.60, 61.10) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad E6  front at (37.40, 61.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F10 front at (40.60, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F11 front at (41.40, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F12 front at (42.20, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F13 front at (43.00, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F14 front at (43.80, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F15 front at (44.60, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F17 front at (46.15, 61.85) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    U1001  pad F3  front at (35.00, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F4  front at (35.80, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F5  front at (36.60, 61.90) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad F6  front at (37.40, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F7  front at (38.20, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F8  front at (39.00, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad F9  front at (39.80, 61.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G10 front at (40.60, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G11 front at (41.40, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G12 front at (42.20, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G13 front at (43.00, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G14 front at (43.80, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G15 front at (44.60, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G16 front at (45.45, 62.70) mm from the outline's top-left corner: the hole reaches 0.23 mm into the pad
+    U1001  pad G17 front at (46.20, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G3  front at (35.00, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G4  front at (35.80, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G5  front at (36.60, 62.70) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad G6  front at (37.40, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G7  front at (38.20, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G8  front at (39.00, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad G9  front at (39.80, 62.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H10 front at (40.60, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H11 front at (41.40, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H12 front at (42.20, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H13 front at (43.00, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H14 front at (43.80, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H15 front at (44.60, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H19 front at (47.80, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H6  front at (37.40, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H7  front at (38.20, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H8  front at (39.00, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad H9  front at (39.80, 63.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J10 front at (40.60, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J11 front at (41.40, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J12 front at (42.20, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J13 front at (43.00, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J14 front at (43.80, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J15 front at (44.60, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J2  front at (34.20, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J5  front at (36.60, 64.30) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad J6  front at (37.40, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J7  front at (38.20, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J8  front at (39.00, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad J9  front at (39.80, 64.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K10 front at (40.60, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K11 front at (41.40, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K12 front at (42.20, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K13 front at (43.00, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K14 front at (43.80, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K15 front at (44.60, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K6  front at (37.40, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K7  front at (38.20, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K8  front at (39.00, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad K9  front at (39.80, 65.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L10 front at (40.60, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L11 front at (41.40, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L12 front at (42.20, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L13 front at (43.00, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L14 front at (43.80, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L15 front at (44.60, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L6  front at (37.40, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L7  front at (38.20, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L8  front at (39.00, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad L9  front at (39.80, 65.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M10 front at (40.60, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M11 front at (41.40, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M12 front at (42.20, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M13 front at (43.00, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M14 front at (43.80, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M15 front at (44.60, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M16 front at (45.40, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M17 front at (46.30, 66.70) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1001  pad M2  front at (34.20, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M6  front at (37.40, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M7  front at (38.20, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M8  front at (39.00, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad M9  front at (39.80, 66.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N10 front at (40.60, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N11 front at (41.40, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N12 front at (42.20, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N13 front at (43.00, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N14 front at (43.80, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N15 front at (44.60, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N20 front at (48.55, 67.30) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    U1001  pad N6  front at (37.40, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N7  front at (38.20, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N8  front at (39.00, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad N9  front at (39.80, 67.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P10 front at (40.60, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P11 front at (41.40, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P12 front at (42.20, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P13 front at (43.00, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P14 front at (43.80, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P15 front at (44.60, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P6  front at (37.40, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P7  front at (38.20, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P8  front at (39.00, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad P9  front at (39.80, 68.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad R19 front at (47.80, 69.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad R4  front at (36.05, 69.10) mm from the outline's top-left corner: the hole reaches 0.03 mm into the pad
+    U1001  pad R5  front at (36.60, 69.10) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad T10 front at (40.60, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T11 front at (41.40, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T12 front at (42.20, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T14 front at (43.80, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T15 front at (44.60, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T5  front at (36.60, 69.90) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad T6  front at (37.40, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T7  front at (38.20, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T8  front at (39.00, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad T9  front at (39.80, 69.90) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U10 front at (40.60, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U11 front at (41.40, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U12 front at (42.20, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U13 front at (43.00, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U14 front at (43.80, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U15 front at (44.60, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U4  front at (35.80, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U5  front at (36.60, 70.70) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad U6  front at (37.40, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U7  front at (38.20, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U8  front at (39.00, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad U9  front at (39.80, 70.70) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V10 front at (40.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V11 front at (41.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V12 front at (42.20, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V13 front at (43.00, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V14 front at (43.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V15 front at (44.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V16 front at (45.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V17 front at (46.20, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V18 front at (47.00, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V19 front at (47.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V2  front at (33.95, 71.45) mm from the outline's top-left corner: the hole reaches 0.02 mm into the pad
+    U1001  pad V20 front at (48.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V3  front at (35.00, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V4  front at (35.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V5  front at (36.60, 71.50) mm from the outline's top-left corner: the hole reaches 0.27 mm into the pad
+    U1001  pad V6  front at (37.40, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V7  front at (38.20, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V8  front at (39.00, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad V9  front at (39.80, 71.50) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W12 front at (42.20, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W15 front at (44.60, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W16 front at (45.40, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W19 front at (47.80, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W3  front at (35.00, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W6  front at (37.40, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad W7  front at (38.20, 72.30) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad Y16 front at (45.40, 73.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1001  pad Y17 front at (46.20, 73.10) mm from the outline's top-left corner: the hole reaches 0.28 mm into the pad
+    U1002  pad 11  front at (39.00, 36.80) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    U1002  pad 12  front at (37.60, 37.20) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U1002  pad 20  front at (38.25, 43.55) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 22  front at (38.70, 45.65) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 23  front at (37.45, 46.45) mm from the outline's top-left corner: the hole reaches 0.05 mm into the pad
+    U1002  pad 24  front at (37.50, 47.25) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 31  front at (49.70, 47.25) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 32  front at (49.90, 46.45) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 34  front at (49.35, 44.85) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 37  front at (49.10, 42.45) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1002  pad 45  front at (50.45, 35.95) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    U1002  pad 48  front at (49.60, 33.65) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1003  pad 5   front at (25.00, 76.90) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    U1004  pad 6   back  at (26.65, 76.45) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1005  pad 2   back  at (24.20, 72.30) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1006  pad 6   back  at (30.40, 74.70) mm from the outline's top-left corner: the hole reaches 0.09 mm into the pad
+    U101   pad 3   front at (41.30, 168.65) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U104   pad 2   front at (48.20, 145.60) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U105   pad 18  back  at (37.20, 204.75) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U105   pad 22  back  at (37.60, 202.75) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U105   pad 27  back  at (39.25, 201.05) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U106   pad 9   front at (38.50, 96.10) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U107   pad 1   back  at (28.75, 202.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1101  pad 15  front at (59.55, 29.60) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 16  front at (59.30, 30.00) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 19  front at (59.55, 31.20) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 20  front at (59.30, 31.60) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 23  front at (61.00, 32.25) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 24  front at (61.40, 32.50) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 25  front at (61.80, 32.25) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 30  front at (63.85, 32.05) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1101  pad 32  front at (64.45, 31.20) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 33  front at (64.20, 30.80) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1101  pad 34  front at (64.45, 30.40) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1202  pad 14  front at (41.25, 13.10) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1202  pad 2   front at (47.25, 13.75) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1202  pad 24  front at (37.70, 18.55) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1304  pad 12  front at (32.05, 40.95) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U1304  pad 3   front at (32.15, 42.98) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1304  pad 5   front at (33.10, 42.95) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1304  pad 6   front at (33.60, 42.75) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U1305  pad 1   front at (56.65, 49.75) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1305  pad 1   front at (56.65, 49.75) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1305  pad 11  front at (56.37, 46.70) mm from the outline's top-left corner: the hole reaches 0.13 mm into the pad
+    U1305  pad 7   front at (59.85, 48.70) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U1305  pad 9   front at (59.12, 46.65) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1305  pad 9   front at (59.12, 46.65) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1307  pad 4   front at (54.50, 76.15) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1308  pad 3   front at (62.10, 75.55) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1308  pad 5   front at (61.70, 76.80) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    U1309  pad 11  front at (71.85, 73.10) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1309  pad 12  front at (72.10, 72.55) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    U1310  pad 2   front at (64.45, 86.95) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U1311  pad 10  front at (76.70, 65.30) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U1311  pad 11  front at (77.20, 65.30) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U1311  pad 4   front at (77.20, 63.10) mm from the outline's top-left corner: the hole reaches 0.15 mm into the pad
+    U1313  pad 9   front at (73.10, 45.60) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1401  pad 16  front at (39.80, 140.70) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    U1403  pad 8   back  at (48.30, 179.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U1404  pad 10  back  at (39.35, 168.50) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U1404  pad 4   back  at (37.10, 167.85) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    U1404  pad 7   back  at (38.50, 167.10) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    U1407  pad 8   back  at (20.50, 199.30) mm from the outline's top-left corner: the hole reaches 0.11 mm into the pad
+    U1410  pad 7   back  at (14.40, 36.60) mm from the outline's top-left corner: the hole reaches 0.25 mm into the pad
+    U1505  pad A6  front at (24.00, 56.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad B2  front at (26.00, 56.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad B3  front at (25.50, 56.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad B4  front at (25.00, 56.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad B5  front at (24.50, 56.05) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U1505  pad B6  front at (24.00, 56.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad C2  front at (26.00, 55.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad C4  front at (25.00, 55.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad C6  front at (24.00, 55.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad E6  front at (24.00, 54.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad E7  front at (23.50, 54.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad F5  front at (24.50, 54.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad G5  front at (24.50, 53.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad H10 front at (22.00, 53.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad H5  front at (24.50, 53.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad J10 front at (22.00, 52.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad J5  front at (24.50, 52.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad K5  front at (24.50, 52.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad K8  front at (23.00, 52.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad K9  front at (22.50, 52.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad M4  front at (25.00, 51.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad M5  front at (24.50, 51.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad M6  front at (24.00, 51.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad N2  front at (26.00, 50.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad N4  front at (25.00, 50.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad N5  front at (24.50, 50.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad P3  front at (25.50, 50.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad P4  front at (25.00, 50.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad P5  front at (24.50, 50.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1505  pad P6  front at (24.00, 50.00) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U1506  pad 1   front at (10.80, 83.50) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U201   pad 8   front at (14.10, 137.60) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U203   pad 10  front at (24.10, 201.40) mm from the outline's top-left corner: the hole reaches 0.01 mm into the pad
+    U205   pad 2   front at (21.33, 215.16) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U302   pad 1   front at (73.85, 141.30) mm from the outline's top-left corner: the hole reaches 0.12 mm into the pad
+    U308   pad 1   back  at (69.05, 180.80) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U404   pad 6   front at (46.10, 98.00) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U404   pad 7   front at (46.70, 97.50) mm from the outline's top-left corner: the hole reaches 0.10 mm into the pad
+    U404   pad 7   front at (46.70, 97.50) mm from the outline's top-left corner: the hole reaches 0.24 mm into the pad
+    U405   pad 7   front at (53.75, 97.55) mm from the outline's top-left corner: the hole reaches 0.07 mm into the pad
+    U405   pad 7   front at (53.75, 97.55) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U407   pad 11  front at (36.25, 193.80) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 19  front at (40.25, 194.95) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 2   front at (36.55, 189.30) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 38  front at (42.20, 187.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U407   pad 39  front at (41.75, 187.80) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 40  front at (41.20, 188.25) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U407   pad 41  front at (40.75, 187.80) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 42  front at (40.30, 187.75) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U407   pad 43  front at (39.80, 187.70) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 44  front at (39.20, 187.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U407   pad 47  front at (37.70, 188.10) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U407   pad 8   front at (36.60, 192.30) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U407   pad 9   front at (36.20, 192.70) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U413   pad 13  back  at (58.85, 129.45) mm from the outline's top-left corner: the hole reaches 0.05 mm into the pad
+    U501   pad 2   front at (38.70, 179.80) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U509   pad 1   front at (33.65, 170.25) mm from the outline's top-left corner: the hole reaches 0.08 mm into the pad
+    U511   pad 2   front at (4.70, 181.75) mm from the outline's top-left corner: the hole reaches 0.20 mm into the pad
+    U712   pad 5   back  at (17.00, 143.50) mm from the outline's top-left corner: the hole reaches 0.19 mm into the pad
+    U712   pad 6   back  at (17.50, 143.35) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    U810   pad 1   front at (45.20, 137.85) mm from the outline's top-left corner: the hole reaches 0.16 mm into the pad
+    U811   pad 2   front at (56.30, 137.00) mm from the outline's top-left corner: the hole reaches 0.17 mm into the pad
+    U811   pad 6   front at (54.25, 137.25) mm from the outline's top-left corner: the hole reaches 0.14 mm into the pad
+    X1001  pad 2   back  at (44.64, 45.17) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1101  pad 2   front at (68.39, 28.30) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1101  pad 2   front at (69.00, 27.84) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1101  pad 3   front at (67.10, 28.75) mm from the outline's top-left corner: the hole reaches 0.35 mm into the pad
+    Y1101  pad 4   front at (66.69, 30.34) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1201  pad 2   front at (53.30, 12.45) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1201  pad 2   front at (53.44, 13.20) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1201  pad 4   front at (51.59, 14.64) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+    Y1201  pad 4   front at (52.19, 15.09) mm from the outline's top-left corner: the hole reaches 0.37 mm into the pad
+  JLCJLCJLCJLC text on the board: none
+  parts that reach past the outline (courtyard against the outline's box); in JLCPCB's placement preview each must point off its edge:
+    SMA_BWSMA-KWE-Z001: 5 through-hole pads: sits on one face; the board's thickness does not matter to it.  J101 bottom 4.6, J201 bottom 4.6, J301 bottom
+      4.6, J402 bottom 4.6, J701 left 4.6, J801 right 4.6
+    USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal: 4 through-hole, 16 surface on the front pads: sits on one face; the board's thickness does not
+      matter to it.  J1201 top 0.5
+
+IMPEDANCE TABLE (IMPEDANCE_TABLE.txt, the same text, is in DroneChirp-ECP5_revA_gerbers.zip)
+
+  Order: stack-up JLC08161H-7628, Impedance Control +-10%.  Written 2026-12-25 by mfg/fab_notes.py from
+    DroneChirp-ECP5.kicad_pcb (md5 962af0993459), the design's stack table (sim/em_lib/stacks.py) and the released
+    project's net classes.  Lengths and widths in mm.
+  
+  Layers, top to bottom (1.6028 mm):
+    L1 F.Cu    copper   0.035     parts, RF CPWG, pairs, short signals
+               prepreg  0.2104 
+    L2 In1.Cu  copper   0.0152    GND plane (solid across every bridge)
+               core     0.2    
+    L3 In2.Cu  copper   0.0152    signals: the fast inner layer, stripline In1/In3
+               prepreg  0.2104 
+    L4 In3.Cu  copper   0.0152    GND plane
+               core     0.2    
+    L5 In4.Cu  copper   0.0152    the supplies (split plane), signals only at a high cost
+               prepreg  0.2104 
+    L6 In5.Cu  copper   0.0152    signals: slow and long nets, stripline In4/In6
+               core     0.2    
+    L7 In6.Cu  copper   0.0152    GND plane
+               prepreg  0.2104 
+    L8 B.Cu    copper   0.035     heaters, parts, signals
+  
+  If your own calculation needs another width or gap for a CONTROLLED row, send the proposed value as an engineering
+    question before changing it.  Change nothing else on any layer.
+  
+  CONTROLLED: hold each row to its target within +-10%.
+    row  layer      kind                                 width   gap     reference                target   length   nets
+    1    L1 F.Cu    single-ended coplanar, ground below  0.29    0.25    L2 In1.Cu                50 ohm   399.2    109
+    2    L3 In2.Cu  single-ended coplanar stripline      0.17    0.25    L2 In1.Cu and L4 In3.Cu  50 ohm   189.9    6
+  
+    row 1: the pour beside it: 0.25 mm as filled (70 % of its length within 0.02 of 0.25, least 0.25).  The stack
+      table's 50 ohm line here is 0.29 mm wide with the pour 0.25 mm off; its own solve of that, as built: 52.7 ohm.
+      17.9 mm of other nets' track on F.Cu is also 0.29 mm wide (G0_D, G1_D, Net-(C208-Pad2), Net-(C210-Pad2),
+      Net-(C308-Pad2), Net-(C310-Pad2)): not part of this row.
+      nets: BANK_A_IN, BANK_A_OUT, BANK_B_IN, BANK_B_OUT, FFQB_A, FFQB_B, FFQ_A, FFQ_B, G0_JACK, G0_N1, G1_JACK, G1_N1,
+        Net-(C2101-Pad2), Net-(C2102-Pad2), Net-(C2103-Pad2), Net-(C217-Pad2), Net-(C2201-Pad2), Net-(C2203-Pad2),
+        Net-(C2205-Pad2), Net-(C2207-Pad2), Net-(C2301-Pad2), Net-(C2303-Pad2), Net-(C2305-Pad2), Net-(C2401-Pad2),
+        Net-(C2403-Pad2), Net-(C2405-Pad2), Net-(C3101-Pad2), Net-(C3102-Pad2), Net-(C3103-Pad2), Net-(C317-Pad2),
+        Net-(C3201-Pad2), Net-(C3203-Pad2), Net-(C3205-Pad2), Net-(C3207-Pad2), Net-(C3301-Pad2), Net-(C3303-Pad2),
+        Net-(C3305-Pad2), Net-(C3401-Pad2), Net-(C3403-Pad2), Net-(C3405-Pad2), Net-(D201-A1), Net-(D301-A1),
+        Net-(FL2101-IN), Net-(FL2201-IN), Net-(FL2301-ANT), Net-(FL2301-CELL), Net-(FL2302-CELL), Net-(FL2303-CELL),
+        Net-(FL2401-IN), Net-(FL2401-OUT), Net-(FL2402-OUT), Net-(FL3101-IN), Net-(FL3201-IN), Net-(FL3301-ANT),
+        Net-(FL3301-CELL), Net-(FL3302-CELL), Net-(FL3303-CELL), Net-(FL3401-IN), Net-(FL3401-OUT), Net-(FL3402-OUT),
+        Net-(L2103-Pad2), Net-(L2105-Pad2), Net-(L2107-Pad2), Net-(L2204-Pad2), Net-(L2206-Pad2), Net-(L292-Pad2),
+        Net-(L293-Pad2), Net-(L294-Pad2), Net-(L295-Pad2), Net-(L3103-Pad2), Net-(L3105-Pad2), Net-(L3107-Pad2),
+        Net-(L3204-Pad2), Net-(L3206-Pad2), Net-(L392-Pad2), Net-(L393-Pad2), Net-(L394-Pad2), Net-(L395-Pad2),
+        Net-(T201-Secondary), Net-(T201-Secondary_Dot), Net-(T301-Secondary), Net-(T301-Secondary_Dot),
+        Net-(U102-RFoutAM), Net-(U102-RFoutAP), Net-(U103-CLK), Net-(U204-RF2), Net-(U301-CLK), Net-(U301-CLK_N),
+        Net-(U304-RF2), POSTF_A, POSTF_B, ROW_AA_IN, ROW_AA_OUT, ROW_AB_IN, ROW_AB_OUT, ROW_AC_IN, ROW_AC_OUT,
+        ROW_AD_IN, ROW_AD_OUT, ROW_BA_IN, ROW_BA_OUT, ROW_BB_IN, ROW_BB_OUT, ROW_BC_IN, ROW_BC_OUT, ROW_BD_IN,
+        ROW_BD_OUT, TX2_MMCX_N, TX2_MMCX_P
+  
+    row 2: the pour beside it: 0.25 mm as filled (65 % of its length within 0.02 of 0.25, least 0.25).  The stack
+      table's 50 ohm line here is 0.17 mm wide with the pour 0.25 mm off; its own solve of that, as built: 50.4 ohm.
+      3.2 mm of other nets' track on In2.Cu is also 0.17 mm wide (G0_D, G1_D): not part of this row.
+      nets: G0_N1, G0_O1, G1_N1, G1_O1, Net-(U103-Q2), Net-(U103-Q2_N)
+    (L6 In5.Cu: the table's 50 ohm width is 0.17 mm; no track of the 50 ohm nets has it there)
+    (L8 B.Cu: the table's 50 ohm width is 0.29 mm; no track of the 50 ohm nets has it there)
+  
+  Where the widths and gaps come from (they must agree): sim/em_lib/stacks.py F 0.29/0.25, In2 0.17/0.25, In5 0.17/0.25,
+    B 0.29/0.25; sim/rf_lines.py RF_W 0.29, RF_GAP 0.25, IN2_W 0.17, pairs 0.2/0.15; the project's classes RF 0.29
+    (pairs 0.29/0.25), DIFF 0.2 (pairs 0.2/0.15), USB 0.2 (pairs 0.2/0.15).
+  
+  CONTROLLED PAIRS: hold each coupled row to 100 ohm differential within +-10%.
+    31 pairs, each followed leg by leg (sim/pair_skew.py's list for this board).  Lengths are mm of LEG: a pair counts twice.
+    layer      leg width  gap between the legs     reference                length   note
+    L1 F.Cu    0.1        apart                    L2 In1.Cu                10.1     each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.12       0.28 to 0.52 (in all)    L2 In1.Cu                7.7      the legs closing in or parting
+    L1 F.Cu    0.12       apart                    L2 In1.Cu                23.8     each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.127      0.23 to 0.37 (in all)    L2 In1.Cu                1.7      the legs closing in or parting
+    L1 F.Cu    0.127      apart                    L2 In1.Cu                16.2     each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.15       0.2 to 0.52 (in all)     L2 In1.Cu                10.4     the legs closing in or parting
+    L1 F.Cu    0.15       apart                    L2 In1.Cu                89.5     each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.2        0.15                     L2 In1.Cu                290.9    the stack table's pair (0.2/0.15 with the pour 0.35 off): 98 ohm as built
+    L1 F.Cu    0.2        0.3                      L2 In1.Cu                78.6     no solve of this geometry in the stack table
+    L1 F.Cu    0.2        0.18 to 0.6 (in all)     L2 In1.Cu                37.6     the legs closing in or parting
+    L1 F.Cu    0.2        apart                    L2 In1.Cu                201.3    each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.25       0.28                     L2 In1.Cu                4.0      the legs closing in or parting
+    L1 F.Cu    0.25       apart                    L2 In1.Cu                14.6     each leg alone, over 0.6 mm from its partner
+    L1 F.Cu    0.29       apart                    L2 In1.Cu                17.9     each leg alone, over 0.6 mm from its partner
+    L3 In2.Cu  0.12       0.15                     L2 In1.Cu and L4 In3.Cu  865.2    the stack table's pair (0.12/0.15 with the pour 0.35 off): 101 ohm as built
+    L3 In2.Cu  0.12       0.05 to 0.58 (in all)    L2 In1.Cu and L4 In3.Cu  10.5     the legs closing in or parting
+    L3 In2.Cu  0.12       apart                    L2 In1.Cu and L4 In3.Cu  65.1     each leg alone, over 0.6 mm from its partner
+    L3 In2.Cu  0.127      apart                    L2 In1.Cu and L4 In3.Cu  5.0      each leg alone, over 0.6 mm from its partner
+    L3 In2.Cu  0.15       0.24 to 0.55 (in all)    L2 In1.Cu and L4 In3.Cu  13.1     the legs closing in or parting
+    L3 In2.Cu  0.15       apart                    L2 In1.Cu and L4 In3.Cu  281.6    each leg alone, over 0.6 mm from its partner
+    L3 In2.Cu  0.17       apart                    L2 In1.Cu and L4 In3.Cu  3.2      each leg alone, over 0.6 mm from its partner
+    L3 In2.Cu  0.2        0.29                     L2 In1.Cu and L4 In3.Cu  2.0      the legs closing in or parting
+    L3 In2.Cu  0.2        apart                    L2 In1.Cu and L4 In3.Cu  19.5     each leg alone, over 0.6 mm from its partner
+    L6 In5.Cu  0.12       0.15                     L5 In4.Cu and L7 In6.Cu  560.9    the stack table's pair (0.12/0.15 with the pour 0.35 off): 101 ohm as built
+    L6 In5.Cu  0.12       0.16                     L5 In4.Cu and L7 In6.Cu  14.7     the stack table's pair (0.12/0.15 with the pour 0.35 off): 101 ohm as built
+    L6 In5.Cu  0.12       0.18                     L5 In4.Cu and L7 In6.Cu  86.3     no solve of this geometry in the stack table
+    L6 In5.Cu  0.12       0.38 to 0.48 (in all)    L5 In4.Cu and L7 In6.Cu  4.3      the legs closing in or parting
+    L6 In5.Cu  0.12       apart                    L5 In4.Cu and L7 In6.Cu  44.6     each leg alone, over 0.6 mm from its partner
+    L6 In5.Cu  0.127      apart                    L5 In4.Cu and L7 In6.Cu  11.1     each leg alone, over 0.6 mm from its partner
+    L6 In5.Cu  0.15       apart                    L5 In4.Cu and L7 In6.Cu  47.2     each leg alone, over 0.6 mm from its partner
+    L6 In5.Cu  0.2        apart                    L5 In4.Cu and L7 In6.Cu  10.9     each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.12       apart                    L7 In6.Cu                3.4      each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.127      apart                    L7 In6.Cu                4.6      each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.15       0.2 to 0.45 (in all)     L7 In6.Cu                5.3      the legs closing in or parting
+    L8 B.Cu    0.15       apart                    L7 In6.Cu                46.0     each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.2        0.15                     L7 In6.Cu                92.6     the stack table's pair (0.2/0.15 with the pour 0.35 off): 98 ohm as built
+    L8 B.Cu    0.2        0.27 to 0.6 (in all)     L7 In6.Cu                12.2     the legs closing in or parting
+    L8 B.Cu    0.2        apart                    L7 In6.Cu                61.2     each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.25       0.25                     L7 In6.Cu                3.7      the legs closing in or parting
+    L8 B.Cu    0.25       apart                    L7 In6.Cu                8.6      each leg alone, over 0.6 mm from its partner
+    L8 B.Cu    0.29       apart                    L7 In6.Cu                3.0      each leg alone, over 0.6 mm from its partner
+    The pour beside the legs, as filled (mm from the leg's edge): F.Cu 0.1 mm legs: nearest 0.20, median 0.53; F.Cu 0.12
+      mm legs: nearest 0.20, median 0.29; F.Cu 0.127 mm legs: nearest 0.10, median 0.25; F.Cu 0.15 mm legs: nearest
+      0.10, median 0.28; F.Cu 0.2 mm legs: nearest 0.10, median 0.33; F.Cu 0.25 mm legs: nearest 0.10, median 0.10; F.Cu
+      0.29 mm legs: nearest 0.10, median 0.10; In2.Cu 0.12 mm legs: nearest 0.20, median 0.20; In2.Cu 0.15 mm legs:
+      nearest 0.20, median 0.25; In2.Cu 0.2 mm legs: nearest 0.20, median 0.20; In5.Cu 0.12 mm legs: nearest 0.20,
+      median 0.20; In5.Cu 0.127 mm legs: nearest 0.20, median 0.20; In5.Cu 0.15 mm legs: nearest 0.10, median 0.20;
+      In5.Cu 0.2 mm legs: nearest 0.10, median 0.20; B.Cu 0.15 mm legs: nearest 0.10, median 0.28; B.Cu 0.2 mm legs:
+      nearest 0.10, median 0.24; B.Cu 0.25 mm legs: nearest 0.10, median 0.39.
+  
+  NOT CONTROLLED, build exactly as drawn: the 50 ohm nets' track at other widths (necks into pins, ties, feeds): F.Cu
+    0.15 mm wide, 17.4 mm; F.Cu 0.25 mm wide, 84.3 mm; F.Cu 0.4 mm wide, 32.8 mm.
+
+PANEL REQUEST (PANEL_REQUEST.txt, the same text, is in DroneChirp-ECP5_revA_gerbers.zip; the drawing is PANEL_REQUEST.png)
+
+  Board 80 x 235.5 mm, an 80 x 236 mm rectangle with two shallow notches in its top edge, 14 x 1.5 mm at the XT30 and 19.2 x 1.28 mm at the RJ45.  Positions
+     in mm from the outline's top-left corner, x across, y down.  A drawing of the same is kept with the order papers.
+
+  1. Process rails (5 mm) on the left edge (x = 0) and the right edge (x = 80) ONLY.  No rail on the other two edges.  Why: the left and right edges need a
+     5.6 mm gap at most, the top and bottom edges 5.6 mm.
+  2. Routed gap between the board and the rail on the left edge (x = 0): at least 5.6 mm over the whole edge (J701 overhangs it by up to 4.6 mm; the gap is
+     that plus 1 mm).
+  3. Routed gap between the board and the rail on the right edge (x = 80): at least 5.6 mm over the whole edge (J801 overhangs it by up to 4.6 mm; the gap is
+     that plus 1 mm).
+  4. Tabs (mouse bites, at least 4 mm wide) only inside these windows, y from the corner:
+       the left edge (x = 0): y 1-101, y 116-218.3, y 227.3-234.5
+       the right edge (x = 80): y 1-101, y 110-123.5, y 131.52-218.3, y 227.3-234.5
+     No tab within 1 mm of an overhanging part or within 3 mm of a narrow edge bridge beside a cut-out (left y 104-107, 1.5 mm wide; left y 221.3-224.3, 1.5
+     mm wide; right y 221.3-224.3, 1.5 mm wide; right y 104-107, 1.5 mm wide).
+  5. Parts that overhang the edges WITHOUT a rail (nothing may be put there: no frame, no tab):
+       the top edge (y = 0): J1201 0.5 mm at x 38.7-49.3
+       the bottom edge (y = 235.5): J101 4.6 mm at x 30-36, J201 4.6 mm at x 11-17, J301 4.6 mm at x 63-69, J402 4.6 mm at x 44-50
+  6. The panel is then about 101.2 x 235.5 mm.  Depanel before delivery; the tabs are milled or cut, not snapped, because the edge bridges beside the cut-outs
+     are narrow.
+
+  JLCPCB's rule for the rails and tabs (jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-01): "For SMT assembly at JLCPCB, use 5 mm tooling edges";
+     mouse bites: "Panel board spacing: 1.6 or 2 mm", "The minimum width of breakaway tab is 4mm".
+
+PARTS EXCLUDED FROM ASSEMBLY (excluded_from_assembly.csv): 16.  Their pads are on the board and stay bare; they are on neither the BOM nor the CPL.
+  C216    1nF              C_0402_1005Metric            C237166    Top     DNP in the schematic
+  C217    1nF              C_0402_1005Metric            C237166    Top     DNP in the schematic
+  C316    1nF              C_0402_1005Metric            C237166    Top     DNP in the schematic
+  C317    1nF              C_0402_1005Metric            C237166    Top     DNP in the schematic
+  L201    100nH            L_0603_1608Metric            C98088     Top     DNP in the schematic
+  L301    100nH            L_0603_1608Metric            C98088     Top     DNP in the schematic
+  R175    4.7k             R_0402_1005Metric            C25900     Bottom  DNP in the schematic
+  R405    49.9             R_0402_1005Metric            C25120     Top     DNP in the schematic
+  R1421   150              R_0402_1005Metric            C25082     Bottom  DNP in the schematic
+  R1541   4.7k             R_0402_1005Metric            C25900     Top     DNP in the schematic
+  R1542   4.7k             R_0402_1005Metric            C25900     Top     DNP in the schematic
+  R1548   4.7k             R_0402_1005Metric            C25900     Top     DNP in the schematic
+  R1549   4.7k             R_0402_1005Metric            C25900     Top     DNP in the schematic
+  U101    LTC6957-1        MSOP-12_3x4.039mm_P0.65mm    C689884    Top     DNP in the schematic
+  U205    PGA-103+ (DNP)   SOT-89-3                     C3008207   Top     DNP in the schematic
+  U305    PGA-103+ (DNP)   SOT-89-3                     C3008207   Top     DNP in the schematic
+  also not fitted by JLCPCB, no part to fit (copper only): 52 (H1 H2 H3 H4 H5 H6 J403 J1202 TL201 TL202 TL203 TL204 TL301 TL302 TL303 TL304 TP1001 TP1002
+    TP1003 TP1004 TP1201 TP1301 TP1302 TP1303 TP1304 TP1305 TP1306 TP1307 TP1308 TP1401 TP1402 TP1403 TP1404 TP1405 TP1406 TP1407 TP1408 TP1409 TP1410 TP1411
+    TP1412 TP1413 TP1414 TP1415 TP1416 TP1417 TP1418 TP1419 TP1420 TP1421 TP1422 TP1501)
+  also not fitted by JLCPCB, fitted by hand (DroneChirp-ECP5_revA_by_hand.csv): 4 (SH701 SH702 SH801 SH802)
+
+FILES IN THIS FOLDER
+  upload: DroneChirp-ECP5_revA_gerbers.zip (20 files, IMPEDANCE_TABLE.txt and PANEL_REQUEST.txt among them); DroneChirp-ECP5_revA_bom.csv (204 lines);
+    DroneChirp-ECP5_revA_cpl_jlcpcb_upload.csv (1346 placements: 862 top, 484 bottom)
+  read with the order: RELEASE_NOTES.md (what is still open), PLACEMENT_CHECKS.txt (the preview, both sides), excluded_from_assembly.csv, PANEL_REQUEST.png (the
+    panel)
+  for reference, not uploaded: DroneChirp-ECP5_revA_cpl_kicad_native.csv, FOOTPRINT_CHECK.txt, PREVIEW_CHECK.txt, the gerbers/ folder
+
+FOR A PERSON TO DECIDE OR CHECK BEFORE ORDERING (RELEASE_NOTES.md lists these with the rest)
+  - 5,102 holes in 188 cm2 are about 271,000 a square metre, and JLCPCB charges extra above 150,000: read the charge off its quotation;
+  - vias outside JLCPCB's filled-and-capped range (0.15-0.55 mm diameter, 0.2-0.5 mm hole): 1454 of 0.15/0.3 mm, 0.3/0.6 mm.  The order asks for every via
+    filled.  If JLCPCB's engineer says that these cannot be, tented is good enough for them, but not for the 379 in component pads (C1017.1 C1017.2 C1018.1
+    C1018.2 C1019.1 C1019.2 C1020.1 C1020.2 C1021.1 C1021.2 C1022.1 C1022.2 C1023.1 C1023.2 C1024.1 C1024.2 C1025.1 C1025.2 C1026.1 C1026.2 C1027.1 C1027.2
+    C1028.1 C1028.2 C1029.1 C1029.2 C1030.1 C1030.2 C1031.1 C1031.2 C1032.1 C1032.2 C1033.1 C1033.2 C1034.1 C1034.2 C1044.1 C1044.2 C1045.1 C1045.2 C1046.1
+    C1046.2 C1047.1 C1047.2 C1048.1 C1048.2 C1049.1 C1049.2 C1050.1 C1050.2 C1051.1 C1051.2 C1052.1 C1052.2 C1053.1 C1053.2 C1054.1 C1054.2 C1055.1 C1055.2
+    C1056.1 C1056.2 C1057.1 C1057.2 C1058.1 C1058.2 C1059.1 C1059.2 C1063.1 C1063.2 C1064.1 C1064.2 C1065.1 C1065.2 C1066.1 C1066.2 C1068.1 C1068.2 C1069.1
+    C1069.2 C1070.1 C1070.2 C1071.1 C1071.2 C1073.1 C1073.2 C1074.1 C1074.2 C1078.1 C1078.2 C1079.1 C1079.2 C1080.1 C1080.2 C1081.1 C1081.2 C1082.1 C1083.1
+    C1083.2 C1084.1 C1084.2 C1085.1 C1085.2 C1308.1 C1310.1 C1321.1 C1360.1 C1501.1 C1506.1 C1506.2 C1513.1 C160.1 C725.1 C737.1 C833.1 D1506.1 F1301.1
+    J1201.A4 J1201.A9 J1201.B4 J1201.B9 R1214.2 R1311.1 R1311.2 R1312.1 R1330.1 R1339.1 R1419.2 R1547.2 R535.1 R712.2 R716.1 R816.1 SH812.1 SH814.1 U1001.B14
+    U1001.B3 U1001.B7 U1001.B8 U1001.C16 U1001.C19 U1001.C3 U1001.C5 U1001.D14 U1001.D16 U1001.D4 U1001.D5 U1001.D7 U1001.E17 U1001.E4 U1001.E5 U1001.E6
+    U1001.F10 U1001.F11 U1001.F12 U1001.F13 U1001.F14 U1001.F15 U1001.F3 U1001.F4 U1001.F5 U1001.F6 U1001.F7 U1001.F8 U1001.F9 U1001.G10 U1001.G11 U1001.G12
+    U1001.G13 U1001.G14 U1001.G15 U1001.G16 U1001.G17 U1001.G3 U1001.G4 U1001.G5 U1001.G6 U1001.G7 U1001.G8 U1001.G9 U1001.H10 U1001.H11 U1001.H12 U1001.H13
+    U1001.H14 U1001.H15 U1001.H19 U1001.H6 U1001.H7 U1001.H8 U1001.H9 U1001.J10 U1001.J11 U1001.J12 U1001.J13 U1001.J14 U1001.J15 U1001.J2 U1001.J5 U1001.J6
+    U1001.J7 U1001.J8 U1001.J9 U1001.K10 U1001.K11 U1001.K12 U1001.K13 U1001.K14 U1001.K15 U1001.K6 U1001.K7 U1001.K8 U1001.K9 U1001.L10 U1001.L11 U1001.L12
+    U1001.L13 U1001.L14 U1001.L15 U1001.L6 U1001.L7 U1001.L8 U1001.L9 U1001.M10 U1001.M11 U1001.M12 U1001.M13 U1001.M14 U1001.M15 U1001.M16 U1001.M2 U1001.M6
+    U1001.M7 U1001.M8 U1001.M9 U1001.N10 U1001.N11 U1001.N12 U1001.N13 U1001.N14 U1001.N15 U1001.N6 U1001.N7 U1001.N8 U1001.N9 U1001.P10 U1001.P11 U1001.P12
+    U1001.P13 U1001.P14 U1001.P15 U1001.P6 U1001.P7 U1001.P8 U1001.P9 U1001.R19 U1001.R4 U1001.R5 U1001.T10 U1001.T11 U1001.T12 U1001.T14 U1001.T15 U1001.T5
+    U1001.T6 U1001.T7 U1001.T8 U1001.T9 U1001.U10 U1001.U11 U1001.U12 U1001.U13 U1001.U14 U1001.U15 U1001.U4 U1001.U5 U1001.U6 U1001.U7 U1001.U8 U1001.U9
+    U1001.V10 U1001.V11 U1001.V12 U1001.V13 U1001.V14 U1001.V15 U1001.V16 U1001.V17 U1001.V18 U1001.V19 U1001.V2 U1001.V20 U1001.V3 U1001.V4 U1001.V5 U1001.V6
+    U1001.V7 U1001.V8 U1001.V9 U1001.W12 U1001.W15 U1001.W16 U1001.W19 U1001.W3 U1001.W6 U1001.W7 U1001.Y16 U1001.Y17 U1003.5 U1004.6 U1005.2 U1006.6 U101.3
+    U105.18 U105.22 U106.9 U1101.15 U1101.16 U1101.19 U1101.20 U1101.23 U1101.24 U1101.25 U1101.32 U1101.33 U1101.34 U1307.4 U1308.3 U1308.5 U1309.11 U1310.2
+    U1313.9 U1404.10 U1407.8 U1505.A6 U1505.B2 U1505.B3 U1505.B4 U1505.B6 U1505.C2 U1505.C4 U1505.C6 U1505.E6 U1505.E7 U1505.F5 U1505.G5 U1505.H10 U1505.H5
+    U1505.J10 U1505.J5 U1505.K5 U1505.K8 U1505.K9 U1505.M4 U1505.M5 U1505.M6 U1505.N2 U1505.N4 U1505.N5 U1505.P3 U1505.P4 U1505.P5 U1505.P6 U1506.1 U203.10
+    U308.1 U405.7 U407.11 U407.19 U407.2 U407.39 U407.41 U407.43 U407.8 U413.13 U511.2 U712.6 U811.6 U1407 (exposed pad)): those must be filled, so do not
+    agree to an open or a tented hole there;
+  - 666 via holes cut component pads (THE BOARD AS READ lists them): the order fills and caps every via; look at those pads in JLCPCB's production file before
+    confirming;
+  - impedance row 1: 17.9 mm of other nets' track on F.Cu is also 0.29 mm wide (G0_D, G1_D, Net-(C208-Pad2), Net-(C210-Pad2), Net-(C308-Pad2),
+    Net-(C310-Pad2)): a fab that picks lines by width would take it too;
+  - impedance row 1 (F.Cu, 0.29 mm): the design's own solve of the line as drawn is 52.7 ohm against the 50 ohm target: inside +-10%, but JLCPCB's calculator
+    decides whether it asks to change the width;
+  - JLCPCB's production file shows the panel: check its rails are on the left and right edges only, the routed gaps (left 5.6 mm, right 5.6 mm) and no tab at
+    a jack, against PANEL_REQUEST.png, before confirming;

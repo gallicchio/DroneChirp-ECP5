@@ -38,6 +38,7 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 |---|---|---|
 | The PLL's loop | the phase noise of `CLK TP` from 1 kHz to 1 MHz, at the 125 MHz reference | the model's loop gain was 2 pi too high until 2026-12-24; the new pump setting is computed: 68 kHz, 65 degrees |
 | RFoutB's phase after each lock | PPS against the loopback over 20 power cycles | 312.5 MHz is no whole multiple of the reference; steps of 200 ps may show |
+| The two lanes' whole-bit offset | the loopback lag of each lane, after a transceiver reset; then OUT A against OUT B on a scope with the same pattern on both | by the copper's lengths OUT A plays each bit one clock (200 ps) late. Where both outputs must agree, start lane 0's pattern one bit later than lane 1's (`lane0_start`, [gateware/README.md](../gateware/README.md), "Start phase"). Nothing does it by itself |
 | The switches' common nodes | U206.13, U306.13 and U1402.13 with a 10 Mohm probe at power-up | nothing holds them at 0 V; about 2.4 V is expected, leaving slowly |
 | The FPGA's junction | its own temperature sensor in still air at room temperature | two estimates put it at 79 and 88 C at 25 C in the room (`THERMAL.md`, last section); the commercial grade ends at 85 C: use a fan |
 | The heater loops' gain | a step of the set point on each string | the gains come from a thermal model |
@@ -46,4 +47,19 @@ Short list for the first board, started 2026-12-24. Nothing here has been measur
 
 - **L1302, the 3.3 V converter's coil, saturates before the converter limits its current.** The SWPA4030S2R2NT saturates at 4.9 A or less; the LM61460 limits at 8.9 to
   11.5 A, and its data sheet asks for a coil that does not saturate below that. At the budget's 1.9 A (3.0 A at every maximum) the coil is fine. In a short on +3V3 the
-  current runs away until the limit acts: set the bench supply's current limit low at first power. The cure is a 2.2 uH coil of 11 A or more; it needs a larger place.
+  current runs away until the limit acts: set the bench supply's current limit low at first power. The cure is a 2.2 uH coil of 11 A or more. A moulded 4.1 mm coil that
+  fits the pads to 0.07 mm is on JLCPCB's list (C39676081, listed at 10.5 A to saturation, 22 mohm). Its data sheet could not be read on 2026-12-25, so it was not taken.
+  Measure one before it goes in.
+
+## 5. Lights and test pads whose names did not fit on the board
+
+Seen from the top, the XT30 at the upper left. The row of lights has short words under it: 5V, 3V, (none: DONE), 0, 1, 2, 3.
+
+| Part | What | Where |
+|---|---|---|
+| D1302, D1303 | +5V and +3V3 are there | top edge between the XT30 and the USB jack, the first two lights |
+| D1001 | DONE: the FPGA is configured | the third light |
+| D1002, D1003, D1004, D1005 | LED0, LED1, LED2, LED3 (gateware) | the next four, left to right |
+| TP1404, TP1405, TP1406 | SNS_SCL, SNS_SDA, PMCU_SCL | the block of eight pads near the lower edge, first row, left to right |
+| TP1407, TP1408, TP1409 | PMCU_SDA, SPI_SCK, SPI_MOSI | second row |
+| TP1410, TP1411 | PPS_GPSDO, PPS_F9P | third row |

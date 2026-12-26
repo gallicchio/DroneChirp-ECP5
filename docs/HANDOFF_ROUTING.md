@@ -1,12 +1,10 @@
 # DroneChirp-ECP5: hand-off for the routing campaigns (2026-11-25, evening)
 
-**The owner lifted the parking for one evening: "Yes, route the ECP5 version again until 11:30pm tonight" (2026-12-24, about
-17:30), and "Yes, try bigger changes. It seemed like we were stuck before." It was parked on 2026-12-22 (section 19.d).
-Section 19.e has what that evening tried and found: the board is routed to the end on a copy in `build/best_2026-12-24/`. `hardware/` is unchanged; it waits for
-the owner's yes.**
+**The state (2026-12-25): routed to the end and in `hardware/`; every release gate passes, and a first release is made (not ordered).** The owner on 2026-12-25: "you should try to push
+the DroneChirp-ECP5 through to completion and commit." It had been parked on 2026-12-22 (section 19.d), and taken up again on the evening of 2026-12-24 (section
+19.e). What stands before an order is in [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md).
 
-*For the current state read section 19.9 (the state at the pause, 2026-12-01) and section 19.c (the coordinator's notes
-for whoever resumes) first; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
+*Section 19.9 is the state at the pause of 2026-12-01 and section 19.c the coordinator's notes of that time; sections 1-18 are the record of 2026-11-25 to 12-01, when the board had 6 layers. (Added by
 the consistency audit, 2026-12-09.)*
 
 The board agent who took phase 2 through placement and thermal stops here, as the coordinator decided. A fresh board
@@ -4277,6 +4275,17 @@ signal nets in the first pass and explain 17 of the 59 lost nets. The rest was n
 | h21b | the last of them, its cut-off ground pads tied | 0 | the USB branch to the heaters' switch U1311: held at 0.27 A, it can carry 2.0 A (the coordinator's finding) |
 | **i5** | that branch wide on three layers, with three to five holes at each change of layer | **0** | see "What still stands" in [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md) |
 | **i7** | i5 with 1.2 mm holes for the RJ45's LED pins, and R1207 moved to EE_DO (2026-12-25) | **0** | the same as i5 |
+| j1 to j8 | pairs trimmed to their skew limits; ground vias at the fast vias; lines moved from under metal; TP_REF laid short; loose ends and narrow necks cleaned (2026-12-25) | 0 | one place after the other; Q2's clock line last |
+| **j9** | second or larger holes on nine supply vias, C727 at its line | **0** | 20 return paths, 10 pair vias and 1 ground pad, accepted: [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md) |
+
+**Left as they are on j9** (the copper agent's list, 2026-12-25; none of them fails a release gate):
+- the 31 ground-via rows of [HANDOFF_WHY_NOT_ROUTED.md](HANDOFF_WHY_NOT_ROUTED.md#what-the-gates-say). Five of the vias stand in the thermal slots, where only In1 is whole: a ground via there would join
+  one plane. For SQ_N, P2C_CLK_P, CLK_SM_P and SQ2_P there is no room. For LOOP1_N and REF_MON_P a via fits, but other holes' clearances cut it off from the planes;
+- C827, lane 1's twin of C727, stands 4.4 mm from C825.2 (C727 now 2.4 mm from C725.2);
+- the two loop lines differ: lane 0's takes about 285 ps, lane 1's about 129 ps. No gate compares them;
+- 17 fast nets are in the class Default (G0/G1_D, _DB, _MQ, _MQB, LOOP0/1_T_P/N, U104-IN0_P/N, U104-OUT2_N, REFBUF_OUT2_P, SQ2_P/N). The rows that go by class (`fast_via_gnd`)
+  skip them; `return_vias` goes by the net list and holds them;
+- PLL_SYSREFREQ is 59 mm long now (42 before) and PPS_GPSDO 249 mm (225). Both are slow nets.
 
 **The s line was stopped** when f reached 0. Its lesson stands: with the supplies last, every signal fits.
 

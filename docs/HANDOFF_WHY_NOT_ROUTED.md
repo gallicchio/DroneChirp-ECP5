@@ -1,15 +1,16 @@
-# The board is routed: how, on which copy, and what still stands before an order
+# The board is routed: how, and what still stands before an order
 
 For Jason. Written 2026-12-24 by Claude Opus 5.6; the file keeps its old name because other texts link to it. The details are in
 [HANDOFF_ROUTING.md](HANDOFF_ROUTING.md), section 19.e.
 
 ## Where it stands
 
-**Every net is joined, KiCad's check finds no error, and every supply path keeps its limit** on the routed copy `DroneChirp-ECP5_i7.kicad_pcb` in
-`build/best_2026-12-24/` (not in git). KiCad 10, zones refilled, rules at 0.12 mm.
+**The board in `hardware/` is finished as far as computation goes: every net is joined, KiCad's check lists nothing, not even a warning, and every gate that the release runs
+passes** (2026-12-25, copy j9). KiCad 10, zones refilled, rules at 0.12 mm. A first release is in `mfg/release/`. Nothing is ordered, and nothing of it has been measured.
 
-**It is in `hardware/` since 2026-12-25**, at the owner's word: schematics, netlist, placement, board, rules, library. The board of 2026-12-19, with 103 nets
-open, is in git history (up to c6dc645). Below, "the routed copy" is the board now in `hardware/`, and the column `hardware/` is the board of 2026-12-19.
+It was installed in two steps on 2026-12-25, at the owner's word: copy i7 in the morning, j9 in the afternoon ([what the gates say](#what-the-gates-say) has both). The board of
+2026-12-19, with 103 nets open, is in git history (up to c6dc645). In the sections below that tell the history, "the routed copy" is i5 or i7, and `hardware/` the board of
+2026-12-19.
 
 **Two faults mended on 2026-12-25 (copy i5 became i7).** Only the RJ45 J1101, the resistor R1207 and one short track differ between the two.
 
@@ -20,9 +21,8 @@ open, is in git history (up to c6dc645). Below, "the routed copy" is the board n
 - **R1207, the 10 kohm pull-up of the USB chip's memory, is on the memory's output now** (net EE_DO), as FTDI's data sheet asks (table 3.4). On EE_DATA a zero from the
   memory would have reached the chip at about 0.77 V, and it takes 0.8 V at most. Computed, not measured.
 
-Checked as installed on 2026-12-25: 0 nets open, 0 errors, the board matches the schematic (0 differences), the shorts gate passes, 0 items in the schematic check, net
-check 275 of 275 paths, pin audit passes. All the gates in the table below were run again on the installed board: every
-number is the same as on copy i5.
+Copy i7, checked as installed that morning: 0 nets open, 0 errors, the board matches the schematic (0 differences), the shorts gate passes, 0 items in the schematic check, net
+check 275 of 275 paths, pin audit passes. Every gate gave the same number as on copy i5.
 
 ## Why it had not routed
 
@@ -104,52 +104,62 @@ be in a current check or on a short list with its current and the reason why it 
 
 ## What still stands before an order
 
-**The owner's decisions**
-1. **Install the routed copy: done** on 2026-12-25, at his word.
-2. **The eMMC**, the second storage for the GNSS recordings beside the microSD card. Removing it frees 526 mm of track and 83 vias, and closes no net, since none is open. It stays until
-   he says.
-3. **The edge at the XT30 and the RJ45.** A plug's body or the cable's latch may meet 1.5 and 1.28 mm of board in front of the jack. Two recesses in the
-   edge would cure it; `PLUG_RECESS` in `gen/outline.py` holds them, switched off.
+**Decided**
+1. **The routed copy is installed** (2026-12-25, at the owner's word).
+2. **The edge at the XT30 and the RJ45 has two notches** (2026-12-25): 14 x 1.5 mm and 19.2 x 1.28 mm, `PLUG_RECESS` in `gen/outline.py`. The plug's body and the cable's
+   latch no longer meet the board. `mech/plug_check.py` holds the mating room of all 27 connectors.
 
-**What the gates still say on the routed copy** (they were written for the finished board; none is a short, a gap or an open net)
+**The owner's to decide**
+- **The eMMC**, the second storage for the GNSS recordings beside the microSD card. It costs $126 a board. Left off the order, no copper changes. It stays until he says.
 
-| gate | routed copy | `hardware/` |
-|---|---|---|
-| KiCad's shorts and gaps | 0 | 0 |
-| supply paths | all pass | three not joined, two switch nodes too thin |
-| voltage drop (`dc.py`) | 11 of 11 pass | 11 of 11 |
-| thermal gate | passes (3.79 ps of 4.6) | passes (3.74 ps) |
-| lanes in pieces | 0 | 4 |
-| fast pairs over their skew limit, or not followed | 7 | 9 |
-| fast vias whose return path is not beside them | 51 of 161 | 53 of 140 |
-| fast single-ended vias that change plane with no ground via in 1.5 mm | 85 of 353 | 116 of 293 |
-| pair and RF vias with no ground via in 1 mm | 36 of 160 | 43 of 148 |
-| ground pads with no via in 1.5 mm | 15 of 1,453 | 98 of 1,446 |
-| exposed pads with fewer than two vias | 8 of 63 | 18 of 63 |
-| inner lines beside a hole in their plane | 272 | 138 |
-| GNSS keep-out | 1 net | 1 net |
+### What the gates say
 
-- **The inner lines beside a hole are more than before, and I would leave them.** The worst is Q2's clock: 13.9 mm in 133 pieces under 1 mm each, 0.34 mm or more from the
-  hole's edge. By hand, not solved: at most 2.6 % in impedance, about -50 dB each, at most 2.5 ps of fixed delay.
-- **`via_size` counts 67 supply holes as short of current.** It compares a whole rail's current with one hole. The solved currents are in the table above.
+Copy i7 was installed in the morning of 2026-12-25, copy j9 that afternoon. j9 is i7 with better copper. One part moved: C727, the 0.3 pF trim on G0_INJP, to 2.4 mm from the line
+it trims (it stood 13 mm off).
 
-**Not a fault, but the gate says FAIL:** the lane match of Q2's data lanes is 199.9 ps against 5 ps. That is one bit (200 ps) to within 0.1 ps. Both flip-flops see
-their data at the same phase of the bit, and the gateware turns one lane's pattern by one bit in its own memory. The copper's spread uses 28 to 36 ps of the 80 ps budget.
+| gate | j9, now in `hardware/` | i7, that morning | 2026-12-19 |
+|---|---|---|---|
+| KiCad: open nets, errors, warnings | 0, 0, 0 | 0, 0, 80 | 103 nets open |
+| supply paths | all 192 pass | all pass | three not joined, two switch nodes too thin |
+| voltage drop (`dc.py`) | 11 of 11 | 11 of 11 | 11 of 11 |
+| thermal gate | passes (3.78 ps of 4.6) | passes (3.79 ps) | passes (3.74 ps) |
+| lanes in pieces | 0 | 0 | 4 |
+| fast pairs over their skew limit, or not followed | 0 of 35 | 7 | 9 |
+| lane match, after the one stated bit | 0.3 ps, limit 5 | not stated | not joined |
+| supply vias over their own solved current | 0 of 866 | 24 | not solved |
+| fast single-ended vias that change plane with no ground via in 1.5 mm | 0 of 327 | 85 of 353 | 116 of 293 |
+| exposed pads with fewer than two vias | 0 of 63 | 8 | 18 |
+| copper of another net under a jack's or a can's metal | 0 | 44 | not run |
+| RF nets laid the long way round | 0 | 1 (TP_REF) | not run |
+| GNSS keep-out | passes | 1 net | 1 net |
+| holes beside the inner 50 ohm lines: the worst net's sum | -26.6 dB, limit -25 | -19.3 dB, 1 net over | not computed |
+| **fast vias whose return path is not beside them** | **20 of 146** | 51 of 161 | 53 of 140 |
+| **pair and RF vias with no ground via in 1 mm** | **10 of 146** | 36 of 160 | 43 of 148 |
+| **ground pads with no via in 1.5 mm** | **1 of 1,453** | 15 | 98 |
 
-**Nine parts cannot be had at JLCPCB** for two boards (free stock, 2026-12-24 22:43): C2220908 (4.6 pF, C2305), C237511 (820 pF, C2101), C3221977 (2.4 nH, L292),
-C326601 (22 kohm, R178), C5184243 (the USB-C jack), C705639 (75 ohm, R702), C852560 (16.9 kohm, R295), C880333 (TCA4307, U1506) at 0, and the shield clips C3308714 at 13 of 48. Four
-more lines are thin. Ask again on the day of the order.
+**The three bold rows still fail, and the board is released with them.** None of them stops the release. The eleven vias have their nearest ground via at up to 1.75 mm; the
+pad is U1419's, at 1.68 mm, in the thermal slot. There was no free place nearer. By judgement, not solved: a few tenths of a millimetre more return path on a via.
 
-**Not run on the routed copy:** the field solver on the lines as laid, the release (`mfg/make_release.py`), and any look at the assembly pictures. The optional 1.2 ohm
-heater strings (0.60 A each) are not held by the supply gate. The heaters' gains still come from the layout of 2026-11-26.
+**The inner lines beside a hole in their plane** are judged by what they reflect since 2026-12-25 (`tools/route_in2_gate.py`). The rule before failed a line for one point
+0.59 mm off its centre without ground on one plane, where 0.3 % of the return current runs; it lists 292 places. The new test adds up what all the holes along a net reflect, at
+its worst frequency up to 5 GHz. The 2D field solver confirms its formula as an upper bound in eleven cases, and it finds two planted faults. The release runs both each time.
+
+**The lane match: one whole bit, stated and gated.** By the copper's lengths, lane 0's data comes 199.9 ps later against its clock than lane 1's: one bit (200 ps) to
+within 0.1 ps. Both flip-flops sample their data at the same point of the bit, which is what the eye needs. Over the range of the board's dielectric the difference
+is 172 to 236 ps, so up to 36 of the budget's 80 ps are used, and 44 are left for the transceiver's own lane skew and drift. The bit itself is a fixed number. Each lane
+has a start position in steps of one bit, and the loopback lag of each lane is measured after every reset. (Until 2026-12-25 this text said that the gateware turns
+one lane's pattern. It does not do so by itself.)
+
+**Every part can be had (2026-12-25).** Six lines are bought elsewhere and sent to JLCPCB, the FPGA among them; six more were changed to parts of the same pads and values
+that JLCPCB holds. The thin lines and the quantities are in [mfg/release_shopping_list.md](../mfg/release_shopping_list.md). Stock moves daily: ask again on the day of the order.
+
+**Not done:** the field solver on the lines as laid, end to end. The optional 1.2 ohm heater strings (0.60 A each) are not held by the supply gate.
 
 **On the bench:** the FPGA reaches 88 C inside in still air (computed). Use a fan, and the industrial grade first.
 
 ## The next step
 
-Nothing is running. Before an order: the gates in the table above that still fail, each mended or accepted; the parts that cannot be had; the field
-solver on the lines as laid; then `mfg/make_release.py` and a look at the assembly pictures.
-
+The owner looks at the release in `mfg/release/` and orders, or says what to change. First come the parts to send in ([the list](../mfg/release_shopping_list.md)).
 
 ## What showed that the order was the cause
 

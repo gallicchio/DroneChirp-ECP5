@@ -10102,3 +10102,15 @@ Asked: "ECP5 board: may tracks and gaps go down to 0.12 mm (now 0.15), with more
 ## 2026-12-24 23:05 - The evening's result (no new prompt)
 - A copy is routed to the end: 0 nets open, no error in KiCad's check, every supply path within its limit (computed): `build/best_2026-12-24/DroneChirp-ECP5_i5.kicad_pcb`.
 - `hardware/` is unchanged. Installing the copy is the owner's decision. What still stands: docs/HANDOFF_WHY_NOT_ROUTED.md.
+
+## 2026-12-25 13:33 - Owner prompt (logged from big-plans)
+"I'll push things to github now. But you should try to push the DroneChirp-ECP5 through to completion and commit."
+- The parking of 2026-12-22 is lifted. Commits stay on the computer they are made on; the owner pushes.
+- Parts that JLCPCB cannot supply have a replacement or a line to send in (gen/parts.py, mfg/release_shopping_list.md). The FPGA is the industrial grade.
+- The board prints its name, date, supply voltage, connector, light and test-pad names (gen/silk.py, brought over from the pod).
+- The top edge has two notches at the XT30 and the RJ45. Every plug is checked against the board's own parts (mech/plug_check.py).
+- Copy j9 is the board since 16:13: nothing in KiCad's check with the schematic compared, every pair within its skew limit, 0 of 32 inner lines reflecting more than -25 dB.
+- 31 ground-via places miss our own layout rules and are accepted (docs/HANDOFF_WHY_NOT_ROUTED.md, "What the gates say").
+- All 13 release gates found a planted fault on this board (hardware/checks/gate_proofs.txt). The first release, rev A RC1, was made at 16:45: mfg/release/.
+- Compared by hand with the board: 4,820 vias in the drill file, the outline with both notches, 1,346 parts on the parts list and the same on the placement list.
+- **The owner's next step:** read mfg/release/RELEASE_NOTES.md, then buy the six lines to send in (mfg/release_shopping_list.md). The pod comes first. Nothing is ordered, and the commits are not pushed.

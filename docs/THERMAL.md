@@ -1114,7 +1114,7 @@ A reviewer estimated that the commercial FPGA (junction 0 to 85 C) passes its li
 | the same, a fan on the digital half (35 W/m2 K) | 52 C | 69 C |
 | -10 C air in flight | 28 C | 45 C |
 
-- **Buy the industrial grade,** LFE5UM5G-45F-8BG381I (-40 to 100 C, same balls). The commercial part is over its limit on the
+- **Buy the industrial grade,** LFE5UM5G-45F-8BG381I (-40 to 100 C, same balls). It is what the board orders since 2026-12-25. The commercial part is over its limit on the
   bench at 25 C, and a winter start below 0 C is outside its grade too.
 - **On the bench, blow on the digital half as well.** At the budget's maximum loads even the industrial part passes 100 C in
   still air. The first image reads the FPGA's own temperature sensor.
