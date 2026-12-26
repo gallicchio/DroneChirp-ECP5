@@ -38,7 +38,8 @@ Digi-Key's prices are from its search pages of 2026-11-23 to 2026-12-25. **Nothi
 
 If the pod has taken its eight flip-flops, buy ten NB7V52MMNTXG at Digi-Key (488-NB7V52MMNTXGCT-ND, $16.84 seen) and send them with section 1.
 
-The eMMC is the second storage beside the microSD card. Left off the order it saves $126 a board and changes no copper.
+The eMMC is the second storage beside the microSD card. Left off the order it saves $126 a board and changes no copper. **Do not buy it yet:** the owner decides after a write test of a
+128 GB card (2026-12-25). The recorder needs 6.25 MB/s, and its 8 MB buffer bridges a pause of 1.3 s (gateware/RECORDER_PLAN.md). If the eMMC is dropped, the release is made again.
 
 All 191 other lines have more than 25 times the need free.
 
